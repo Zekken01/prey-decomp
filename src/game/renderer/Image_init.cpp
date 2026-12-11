@@ -1564,12 +1564,12 @@ idImage	*idImageManager::ImageFromFile( const char *_name, textureFilter_t filte
 	// HACK: to allow keep fonts from being mip'd, as new ones will be introduced with localization
 	// this keeps us from having to make a material for each font tga
 	// HUMANHEAD: menu, help, shuttle and tip art and fonts are never shrunk either
-	if ( name.Find( "fontImage_") >= 0 || name.Find( "guis/assets/menu" ) >= 0 || name.Find( "guis/assets/help" ) >= 0 ||
-		name.Find( "guis/assets/shuttle" ) >= 0 || name.Find( "textures/interface/tips" ) >= 0 || name.Find( "fonts/" ) >= 0 ) {
+	if ( name.Find( "fontImage_") != -1 || name.Find( "guis/assets/menu" ) != -1 || name.Find( "guis/assets/help" ) != -1 ||
+		name.Find( "guis/assets/shuttle" ) != -1 || name.Find( "textures/interface/tips" ) != -1 || name.Find( "fonts/" ) != -1 ) {
 		allowDownSize = false;
 	}
 	// HUMANHEAD: save game thumbnails keep full quality
-	if ( name.Find( "savegames/" ) >= 0 ) {
+	if ( name.Find( "savegames/" ) != -1 ) {
 		allowDownSize = false;
 		depth = TD_HIGH_QUALITY;
 	}
