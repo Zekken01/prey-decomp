@@ -158,6 +158,25 @@ idRenderWorldLocal::~idRenderWorldLocal
 ===================
 */
 idRenderWorldLocal::~idRenderWorldLocal() {
+	// HUMANHEAD: game portals and sound area data
+	if ( gamePortals ) {
+		delete[] gamePortals;
+		gamePortals = NULL;
+	}
+	if ( validSoundAreas ) {
+		delete[] validSoundAreas;
+		validSoundAreas = NULL;
+	}
+	if ( soundAreaDistances ) {
+		delete[] soundAreaDistances;
+		soundAreaDistances = NULL;
+	}
+	if ( soundAreaBounds ) {
+		delete[] soundAreaBounds;
+		soundAreaBounds = NULL;
+	}
+	// HUMANHEAD END
+
 	// free all the entityDefs, lightDefs, portals, etc
 	FreeWorld();
 
