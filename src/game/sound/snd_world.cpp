@@ -1074,6 +1074,9 @@ void idSoundWorldLocal::ForegroundUpdate( int current44kHzTime ) {
 		current44kHzTime = lastAVI44kHz;
 	}
 
+	// HUMANHEAD: work out which sound areas the listener can hear this frame
+	rw->PrecalculateValidSoundAreas( listenerQU, listenerArea );
+
 	//
 	// check to see if each sound is visible or not
 	// speed up by checking maxdistance to origin
@@ -1119,6 +1122,13 @@ void idSoundWorldLocal::ForegroundUpdate( int current44kHzTime ) {
 				textPos[2] -= 8;
 				rw->DrawText( va("%i", def->index), textPos, 0.1f, idVec4(1,0,0,1), listenerAxis );
 				textPos[2] += 8;
+
+				// HUMANHEAD: draw the area the emitter is in, below the index
+				textPos[2] -= 16;
+				int area = rw->PointInArea( def->origin );
+				rw->DrawText( va("area:\t%i", area), textPos, 0.1f, idVec4(1,0,0,1), listenerAxis );
+				textPos[2] += 16;
+				// HUMANHEAD END
 
 				// run through all the channels
 				for ( k = 0; k < SOUND_MAX_CHANNELS ; k++ ) {
