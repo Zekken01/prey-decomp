@@ -1179,6 +1179,24 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			continue;
 		}
 
+		// HUMANHEAD
+		if (  !token.Icmp( "portalRenderMap" ) ) {
+			ts->dynamic = DI_PORTAL_RENDER;
+			ts->width = src.ParseInt();
+			ts->height = src.ParseInt();
+			ts->texgen = TG_SCREEN;
+			continue;
+		}
+
+		if (  !token.Icmp( "skyboxRenderMap" ) ) {
+			ts->dynamic = DI_SKYBOX_RENDER;
+			ts->width = src.ParseInt();
+			ts->height = src.ParseInt();
+			ts->texgen = TG_SCREEN;
+			continue;
+		}
+		// HUMANHEAD END
+
 		if (  !token.Icmp( "xrayRenderMap" ) ) {
 			ts->dynamic = DI_XRAY_RENDER;
 			ts->width = src.ParseInt();
@@ -1228,6 +1246,18 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			ts->cinematic->InitFromFile( token.c_str(), true );
 			continue;
 		}
+
+		// HUMANHEAD
+		if ( !token.Icmp( "profilemap" ) ) {
+			if ( !src.ReadToken( &token ) ) {
+				common->Warning( "missing parameter for 'profilemap' keyword in material '%s'", GetName() );
+				continue;
+			}
+			ts->cinematic = new hhProfilerGraph();
+			ts->cinematic->InitFromFile( token.c_str(), true );
+			continue;
+		}
+		// HUMANHEAD END
 
 		if ( !token.Icmp( "cubeMap" ) ) {
 			str = R_ParsePastImageProgram( src );
@@ -1311,6 +1341,33 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			ss->privatePolygonOffset = src.ParseFloat();
 			continue;
 		}
+
+		// HUMANHEAD: view-dependent stages
+		if ( !token.Icmp( "glowStage" ) ) {
+			ss->isGlow = true;
+			continue;
+		}
+		if ( !token.Icmp( "scopeView" ) ) {
+			ss->isScopeView = true;
+			continue;
+		}
+		if ( !token.Icmp( "shuttleView" ) ) {
+			ss->isShuttleView = true;
+			continue;
+		}
+		if ( !token.Icmp( "notScopeView" ) ) {
+			ss->isNotScopeView = true;
+			continue;
+		}
+		if ( !token.Icmp( "spiritWalk" ) ) {
+			ss->isSpiritWalk = true;
+			continue;
+		}
+		if ( !token.Icmp( "notSpiritWalk" ) ) {
+			ss->isNotSpiritWalk = true;
+			continue;
+		}
+		// HUMANHEAD END
 
 		// texture coordinate generation
 		if ( !token.Icmp( "texGen" ) ) {
