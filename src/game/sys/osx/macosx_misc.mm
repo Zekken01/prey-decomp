@@ -330,23 +330,9 @@ idSysLocal::OpenURL
 ==================
 */
 void idSysLocal::OpenURL( const char *url, bool doexit ) {
-	static bool	quit_spamguard = false;
-
-	if ( quit_spamguard ) {
-		common->DPrintf( "Sys_OpenURL: already in a doexit sequence, ignoring %s\n", url );
-		return;
-	}
-
-	common->Printf("Open URL: %s\n", url);
-
-	
+	// HUMANHEAD: the Mac build only hands the URL to the workspace
 	[[ NSWorkspace sharedWorkspace] openURL: [ NSURL URLWithString: 
 		[ NSString stringWithCString: url ] ] ];
-
-	if ( doexit ) {
-		quit_spamguard = true;
-		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
-	}
 }
 
 /*
