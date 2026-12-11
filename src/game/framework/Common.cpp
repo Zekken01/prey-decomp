@@ -2286,6 +2286,74 @@ void Com_LocalizeMaps_f( const idCmdArgs &args ) {
 }
 
 /*
+==================
+Com_LocalizeSubs_f
+
+HUMANHEAD: localize the subtitles in sound shaders
+==================
+*/
+void Com_LocalizeSubs_f( const idCmdArgs &args ) {
+
+	if ( args.Argc() < 2 ) {
+		common->Printf( "Usage: localizeSubs <count | dictupdate | all> <sndshd>\n" );
+		return;
+	}
+
+	bool saveDict;
+	bool write;
+	if ( idStr::Icmp( args.Argv(1), "count" ) == 0 ) {
+		saveDict = false;
+		write = false;
+	} else if ( idStr::Icmp( args.Argv(1), "dictupdate" ) == 0 ) {
+		saveDict = true;
+		write = false;
+	} else if ( idStr::Icmp( args.Argv(1), "all" ) == 0 ) {
+		saveDict = true;
+		write = true;
+	} else {
+		common->Printf( "Invalid Command\n" );
+		common->Printf( "Usage: localizeGuis <count | all> <map>\n" );
+		return;
+	}
+
+	idLangDict strTable;
+
+	idStr filename = va("strings/english%.3i.lang", com_product_lang_ext.GetInteger());
+	if(strTable.Load( filename ) == false) {
+		//This is a new file so set the base index
+		strTable.SetBaseID(com_product_lang_ext.GetInteger()*100000);
+	}
+	strTable.SetBaseID( 41000 );
+
+	common->SetRefreshOnPrint( true );
+
+	int count;
+	if ( args.Argc() == 3 ) {
+		count = commonLocal.LocalizeSub( args.Argv(2), strTable, write );
+	} else {
+		idFileList *files;
+		idStr game = cvarSystem->GetCVarString( "fs_game" );
+		if(game.Length()) {
+			files = fileSystem->ListFilesTree( "sound", "*.sndshd", true, game );
+		} else {
+			files = fileSystem->ListFilesTree( "sound", "*.sndshd", true );
+		}
+		count = 0;
+		for ( int i = 0; i < files->GetNumFiles(); i++ ) {
+			count += commonLocal.LocalizeSub( files->GetFile( i ), strTable, write );
+		}
+		fileSystem->FreeFileList( files );
+	}
+
+	common->Printf( "Localize String Count: %d\n", count );
+	common->SetRefreshOnPrint( false );
+
+	if ( saveDict ) {
+		strTable.Save( filename );
+	}
+}
+
+/*
 =================
 LocalizeGuis_f
 =================
@@ -2589,6 +2657,7 @@ void idCommonLocal::InitCommands( void ) {
 	cmdSystem->AddCommand( "localizeGuis", Com_LocalizeGuis_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "localize guis" );
 	cmdSystem->AddCommand( "localizeMaps", Com_LocalizeMaps_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "localize maps" );
 	cmdSystem->AddCommand( "reloadLanguage", Com_ReloadLanguage_f, CMD_FL_SYSTEM, "reload language dict" );
+	cmdSystem->AddCommand( "localizeSubs", Com_LocalizeSubs_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "localize subtitles" );	// HUMANHEAD
 
 	//D3XP Localization
 	cmdSystem->AddCommand( "localizeGuiParmsTest", Com_LocalizeGuiParmsTest_f, CMD_FL_SYSTEM, "Create test files that show gui parms localized and ignored." );
