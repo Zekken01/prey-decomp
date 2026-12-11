@@ -1033,6 +1033,13 @@ void idSoundEmitterLocal::StopSound( const s_channelType channel ) {
 			continue;
 		}
 
+		// HUMANHEAD: a stopped voice no longer ducks the other sounds, and its subtitle goes away
+		if ( chan->parms.soundClass == 1 ) {
+			soundWorld->SetVoiceDucker( false );
+		}
+		subtitleActive[i] = false;
+		// HUMANHEAD END
+
 		// stop it
 		chan->Stop();
 
