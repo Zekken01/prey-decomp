@@ -1479,7 +1479,7 @@ void idWindow::SetupFromState() {
 	}
 	
 	CalcClientRect(0,0);
-	if ( scripts[ ON_ACTION ] ) {
+	if ( scripts[ ON_ACTION ] || scripts[ ON_ACTIONRELEASE ] ) {	// HUMANHEAD: release scripts also take focus
 		cursor = idDeviceContext::CURSOR_HAND;
 		flags |= WIN_CANFOCUS;
 	}
