@@ -871,6 +871,55 @@ void idAASReach::FlagReachableAreas( idAASFileLocal *file ) {
 
 /*
 ================
+idAASReach::Reachability_Teleport
+
+HUMANHEAD: links the areas of every entity with "build_reach" set to the
+area of its "cameraTarget" entity. Written from the Mac binary.
+================
+*/
+void idAASReach::Reachability_Teleport( idAASFileLocal *file ) {
+	for ( int i = 0; i < mapFile->GetNumEntities(); i++ ) {
+		idMapEntity *ent = mapFile->GetEntity( i );
+		if ( !ent->epairs.GetInt( "build_reach" ) ) {
+			continue;
+		}
+
+		idStr target = ent->epairs.GetString( "cameraTarget" );
+		if ( target == "" ) {
+			continue;
+		}
+
+		const idMapFile *map = mapFile;
+		idMapEntity *targetEnt = map->FindEntity( target );
+		if ( !targetEnt ) {
+			continue;
+		}
+
+		idVec3 start = map->GetEntity( i )->epairs.GetVector( "origin", "0 0 0" );
+		idVec3 end = targetEnt->epairs.GetVector( "origin", "0 0 0" );
+		if ( start == vec3_origin || end == vec3_origin ) {
+			continue;
+		}
+
+		int fromAreaNum = file->PointAreaNum( start );
+		int toAreaNum = file->PointAreaNum( end );
+		if ( !fromAreaNum || !toAreaNum ) {
+			continue;
+		}
+
+		idReachability *reach = new idReachability;
+		reach->travelType = TFL_WALK;
+		reach->toAreaNum = toAreaNum;
+		reach->fromAreaNum = fromAreaNum;
+		reach->travelTime = 1;
+		reach->start = start;
+		reach->end = end;
+		AddReachabilityToArea( reach, fromAreaNum );
+	}
+}
+
+/*
+================
 idAASReach::Build
 ================
 */
@@ -897,6 +946,8 @@ bool idAASReach::Build( const idMapFile *mapFile, idAASFileLocal *file ) {
 		}
 		Reachability_EqualFloorHeight( i );
 	}
+
+	Reachability_Teleport( file );	// HUMANHEAD
 
 	lastPercent = -1;
 	for ( i = 1; i < file->areas.Num(); i++ ) {
