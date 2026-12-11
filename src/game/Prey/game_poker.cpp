@@ -740,7 +740,7 @@ void hhPoker::BestHand(float probability) {
 					}
 					if (value == -1) {	// Need a value
 						value = CARD_ACE;
-						while (!deck.HasCard(hhCard(value, suit))) {
+						while (!deck.HasCard(MP_TEMP(hhCard(value, suit)))) {
 							value--;
 						}
 					}
@@ -748,7 +748,7 @@ void hhPoker::BestHand(float probability) {
 				else if (value != -1) {
 					// Choose a suit different from held values
 					suit = 0;
-					while ( !deck.HasCard(hhCard(value, suit)) ) {
+					while ( !deck.HasCard(MP_TEMP(hhCard(value, suit))) ) {
 						if (++suit >= NUM_SUITS) {
 							break;
 						}
@@ -762,7 +762,7 @@ void hhPoker::BestHand(float probability) {
 				if (value == -1) {	// This means any card is okay, give one from deck
 					hand.AddCard(deck.GetCard());
 				}
-				else if (deck.HasCard(hhCard(value,suit))) {
+				else if (deck.HasCard(MP_TEMP(hhCard(value,suit)))) {
 					hand.AddCard(deck.GetCard(value, suit));
 				}
 				else {

@@ -218,7 +218,7 @@ void hhBeamSystem::SetTargetLocation(idVec3 newLoc) {
 // NOTE: The offset can be used as an offset from the joint as well.
 //==========================================================================
 
-void hhBeamSystem::SetTargetEntity( idEntity *ent, int traceId, idVec3 &offset ) {
+void hhBeamSystem::SetTargetEntity( idEntity *ent, int traceId, idVec3 offset ) {	// MACPORT: by value, as in the Mac binary's symbol
 	idVec3 origin;
 	idMat3 axis;
 

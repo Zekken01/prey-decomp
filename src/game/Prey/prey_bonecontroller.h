@@ -27,7 +27,7 @@ class hhBoneController {
 
 		void				AdjustScanRateToLinearizeBonePath( float fLinearScanRate );
 
-		bool				Add( idAngles &Ang ) { return TurnTo( Ang + m_IdealAng ); };
+		bool				Add( idAngles &Ang ) { return TurnTo( MP_TEMP( Ang + m_IdealAng ) ); };	// MACPORT: MP_TEMP, see sys/osx/macport.h
 		void				Clear( void ) { m_IdealAng.Zero(); };
 		const idAngles		&CurrentAngles() const { return m_CurrentAng; };
 

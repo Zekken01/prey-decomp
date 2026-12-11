@@ -40,6 +40,7 @@
 #if defined(MACOS_X) || defined(__APPLE__)
 
 #include "osx/apple_bool.h"
+#include "osx/macport.h"	// MACPORT
 
 #ifdef __ppc__
 	#define BUILD_STRING				"MacOSX-ppc"

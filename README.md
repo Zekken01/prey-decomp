@@ -19,7 +19,7 @@ The SDK's `framework/licensee.h` says `ENGINE_VERSION "Prey 1.2"`, the same vers
 - `config/<binary>/symbols.txt` — every function: address, size, section, symbol.
 - `config/<binary>/anchors.txt` — static-initializer symbols in address order, one per translation unit.
 - `config/<binary>/triage.txt` — every function with the tree its source can start from.
-- `tools/` — `macho.py` (reader), `split.py`, `triage.py`.
+- `tools/` — see "Tools" below.
 - `src/game/` — Prey SDK source, ported to compile with Apple GCC (`MACPORT` comments mark every change).
 - `src/engine/` — empty so far.
 
@@ -48,10 +48,21 @@ python tools/triage.py config/game upstream/prey-sdk/src upstream/doom3/neo
 
 ## Status
 
-- **Toolchain:** Apple GCC 4.0.1 build 5367 `cc1plus`, cross-built; true Xcode 2.4.1 `MacOSX10.4u.sdk`. See `toolchain/README.md`.
-- **Source port:** `src/game` is the Prey SDK plus the edits needed to compile under GCC on Mac. Every edit is marked `MACPORT` with its reason. All 56 `idLib` files compile clean. `game/` and `Prey/` have not been attempted.
-- **First match:** `idStr::Icmp` (`idLib/Str.cpp`) compiles to the same 40 instructions as the original in `game_i386.so` with `-O3 -fPIC -fomit-frame-pointer -mtune=prescott`. This is an instruction-text comparison of one function, not a byte comparison; `-mtune=pentium4`, `-mtune=nocona` and `-march=prescott` tie on this function.
-- **Defines in use:** `MACOS_X __DOOM__ GAME_DLL HUMANHEAD NDEBUG` (from the SDK's Visual Studio project, minus the Windows ones and `_D3SDK`).
+Scoreboard: `python tools/progress.py config/game build/game/_list.txt` (after a build and `check.py --list`).
+
+| `game.so` | functions | bytes |
+|---|---|---|
+| byte-identical | 10,350 / 12,169 (85.1%) | 61.4% (incl. static init) |
+| compiled, differs | 1,796 | |
+| not compiled yet | 23 | |
+
+- **Compiler:** Apple GCC 4.0.1 **build 5363** (Xcode 2.4), not 5367: 5363 matches `ShortSwap`, 5341 does not, 5367 matches 4% fewer `idLib` functions.
+- **Flags** (`tools/flags.txt`): `-O3 -fPIC -fomit-frame-pointer -march=prescott -mfpmath=sse -finline -finline-limit=1000 -fno-common -fpermissive`. The inline and `-fno-common` flags come from Doom 3's Mac `game.xcodeproj`. `-finline-limit=1000` beats 800, 1200 and 2000.
+- **Defines:** `MACOS_X __DOOM__ GAME_DLL HUMANHEAD NDEBUG`.
+- **Assembler:** LLVM (`clang --target=i386-apple-darwin8`); `check.py` adds the size suffix old GNU `as` assumed on `fistp`/`fist`/`fild`.
+- **Sources:** `config/game/build_list.txt`, from the SDK's Visual Studio projects (Release), plus `idLib/bv/Frustum_gcc.cpp` as the SDK's SCons build does. All 285 compile.
+- **Source port:** every edit to the SDK is marked `MACPORT` with its reason. Temporaries passed to non-const reference parameters use `MP_TEMP()` (`sys/osx/macport.h`), because the Mac binary keeps the reference signatures.
+- **Not yet started:** the engine (`PREY`).
 
 ### What the Mac binary told us so far
 
@@ -65,7 +76,7 @@ python tools/triage.py config/game upstream/prey-sdk/src upstream/doom3/neo
 - `sys/osx/apple_bool.h` is a reconstructed empty header; the original is not public.
 - `idHierarchy<type>::GetPriorSiblingNode` and the `idEntityPtr` / `idScriptVariable::LinkTo` inline definitions were moved below the declarations they need. Code is unchanged, but Aspyr's actual fix is unknown.
 
-## Tools added for the port
+## Tools
 
 Run inside the WSL distro (`wsl -d prey-decomp -u root -- bash "/mnt/f/fuck around/prey-decomp/tools/<script>" ...`):
 
@@ -73,6 +84,24 @@ Run inside the WSL distro (`wsl -d prey-decomp -u root -- bash "/mnt/f/fuck arou
 - `pilot.sh <file> <name> [flags]` — compile one file, list errors.
 - `peek.sh <file> <mangled symbol> [flags]` — print one function's instructions.
 - `peek_sweep.sh <file> <symbol> <reference.txt>` — try tuning flags against an original listing.
+
+Run on Windows:
+
+- `check.py <dir of .s> <original> [--list]` — assemble with LLVM and byte-compare every function.
+- `compare.py <obj> <original> [symbol]` — byte-compare one object (relocated bytes masked).
+- `fdiff.py <obj> <original> <symbol>` — side-by-side disassembly diff of one function.
+- `progress.py <config dir> <check list> [--write]` — scoreboard; `--write` updates `config/<binary>/status.txt`.
+- `sweep.ps1 <dir> <original> "<flags>" ...` — compare flag sets (`$env:CCBUILD` picks the compiler build).
+- `srclist.py <vcproj> <config>` — source files a VS2005 project builds.
+
+Full build and check of `game.so`:
+
+```
+$env:WSLENV="OUTDIR/p"; $env:OUTDIR="F:\fuck around\prey-decomp\build\game"
+wsl -d prey-decomp -u root -- bash "/mnt/f/fuck around/prey-decomp/tools/compile_all.sh" config/game/build_list.txt <flags from tools/flags.txt>
+python tools/check.py build/game orig/game_i386.so --list > build/game/_list.txt
+python tools/progress.py config/game build/game/_list.txt --write
+```
 
 ## Licences
 

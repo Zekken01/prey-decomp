@@ -540,16 +540,16 @@ void hhArcadeGame::DoPlayerMove() {
 		return;
 	}
 
-	bool bValidXMove = playerMove.x && MoveIsValid(idVec2(playerMove.x, 0), player);
-	bool bValidYMove = playerMove.y && MoveIsValid(idVec2(0, playerMove.y), player);
+	bool bValidXMove = playerMove.x && MoveIsValid(MP_TEMP(idVec2(playerMove.x, 0)), player);
+	bool bValidYMove = playerMove.y && MoveIsValid(MP_TEMP(idVec2(0, playerMove.y)), player);
 
 	// Allow move direction to alternate between X and Y
 	if (player.lastMove.x) {
 		if (bValidYMove) {
-			DoMove(idVec2(0, playerMove.y), player);
+			DoMove(MP_TEMP(idVec2(0, playerMove.y)), player);
 		}
 		else if (bValidXMove) {
-			DoMove(idVec2(playerMove.x, 0), player);
+			DoMove(MP_TEMP(idVec2(playerMove.x, 0)), player);
 		}
 		else if (MoveIsValid(player.lastMove, player)) {
 			DoMove(player.lastMove, player);
@@ -557,10 +557,10 @@ void hhArcadeGame::DoPlayerMove() {
 	}
 	else {
 		if (bValidXMove) {
-			DoMove(idVec2(playerMove.x, 0), player);
+			DoMove(MP_TEMP(idVec2(playerMove.x, 0)), player);
 		}
 		else if (bValidYMove) {
-			DoMove(idVec2(0, playerMove.y), player);
+			DoMove(MP_TEMP(idVec2(0, playerMove.y)), player);
 		}
 		else if (MoveIsValid(player.lastMove, player)) {
 			DoMove(player.lastMove, player);

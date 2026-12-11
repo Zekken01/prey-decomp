@@ -82,7 +82,7 @@ public:
 	static float			RandomSign();
 	static idVec3			RandomSpreadDir( const idMat3& baseAxis, const float spread );
 
-	static idVec3			RandomPointInBounds(idBounds &bounds);
+	static idVec3			RandomPointInBounds(idBounds bounds);	// MACPORT: by value, as in the Mac binary's symbol
 	static idVec3			RandomPointInShell( const float innerRadius, const float outerRadius );
 
 	static void				SplitString( const idCmdArgs& input, idList<idStr>& pieces );

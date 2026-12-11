@@ -997,7 +997,11 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 	nextSteamTime	= 0; // HUMANHEAD mdl
 
 	//HUMANHEAD rww - check lglcd validity and reset values
+#ifdef _WIN32
 	logitechLCDEnabled = sys->LGLCD_Valid();
+#else	// MACPORT: no Logitech LCD on Mac (idSys has no LGLCD_* methods)
+	logitechLCDEnabled = false;
+#endif
 	logitechLCDDisplayAlt = false;
 	logitechLCDButtonsLast = 0;
 	logitechLCDUpdateTime = 0;

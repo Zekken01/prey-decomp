@@ -7,7 +7,7 @@ foreach ($f in $FlagSets) {
     $i++
     $out = Join-Path $root "build\sweep\$i"
     if (Test-Path $out) { Remove-Item -Recurse -Force $out }
-    $env:WSLENV = "OUTDIR/p"
+    $env:WSLENV = "OUTDIR/p:CCBUILD"
     $env:OUTDIR = $out
     $args2 = @("-d", "prey-decomp", "-u", "root", "--", "bash", "/mnt/f/fuck around/prey-decomp/tools/compile_all.sh", $Dir) + ($f -split ' ')
     $c = & wsl @args2 2>&1 | Select-String "compiled clean"

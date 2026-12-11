@@ -11,7 +11,7 @@
 //=============================================================================
 
 CLASS_DECLARATION( hhWraith, hhDeathWraith )
-	EVENT( AI_FindEnemy,		hhWraith::Event_FindEnemy )
+	EVENT( AI_FindEnemy,		hhDeathWraith::Event_FindEnemy )	// MACPORT: named through the derived class; same function, legal access for GCC
 END_CLASS
 
 

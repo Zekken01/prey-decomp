@@ -111,7 +111,7 @@ hhVehicleFireController::SetBarrelOffsetList
 void hhVehicleFireController::SetBarrelOffsetList( const char* keyPrefix, hhCycleList<idVec3>& offsetList ) {
 	const idKeyValue* kv = dict->MatchPrefix( keyPrefix );
 	while( kv ) {
-		offsetList.Append( dict->GetVector(kv->GetKey().c_str()) );
+		offsetList.Append( MP_TEMP(dict->GetVector(kv->GetKey().c_str())) );	// MACPORT: MP_TEMP, see sys/osx/macport.h
 		kv = dict->MatchPrefix( keyPrefix, kv );
 	}
 }

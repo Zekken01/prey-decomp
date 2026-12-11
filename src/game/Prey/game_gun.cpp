@@ -291,5 +291,5 @@ void hhGun::Event_SetEnemy(idEntity *newEnemy) {
 void hhGun::Event_FireAt(idEntity *victim) {
 	idVec3 dir = victim->GetOrigin() - GetOrigin();
 	dir.Normalize();
-	Fire(dir.ToMat3());
+	Fire(MP_TEMP(dir.ToMat3()));	// MACPORT: MP_TEMP, see sys/osx/macport.h
 }

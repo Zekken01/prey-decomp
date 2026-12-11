@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from macho import MachO, relocations  # noqa: E402
 
-CODE = ("__text", "__textcoal_nt")
+CODE = ("__text", "__textcoal_nt", "__StaticInit")
 
 # NOP fill sequences an assembler may use for `.align n,0x90` (longest first)
 NOPS = [

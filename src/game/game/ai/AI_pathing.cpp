@@ -571,7 +571,7 @@ pathNode_t *BuildPathTree( const obstacle_t *obstacles, int numObstacles, const 
 	int blockingEdgeNum, blockingObstacle, obstaclePoints, bestNumNodes = MAX_OBSTACLE_PATH;
 	float blockingScale;
 	pathNode_t *root, *node, *child;
-	idQueue(pathNode_t, next) pathNodeQueue, treeQueue;
+	idQueueTemplate<pathNode_t, offsetof( pathNode_t, next ) > pathNodeQueue, treeQueue;	// MACPORT: as in Doom 3 GPL; GCC rejects the idQueue macro's cast in a template argument
 
 	root = pathNodeAllocator.Alloc();
 	root->Init();
