@@ -1772,3 +1772,34 @@ idSndWindow::AnimationLength
 int idSndWindow::AnimationLength() {
 	return -1;
 }
+
+// HUMANHEAD: a cinematic for the profiler graph material; it never shows anything
+/*
+==============
+hhProfilerGraph::InitFromFile
+==============
+*/
+bool hhProfilerGraph::InitFromFile( const char *qpath, bool looping ) {
+	return true;
+}
+
+/*
+==============
+hhProfilerGraph::ImageForTime
+==============
+*/
+cinData_t hhProfilerGraph::ImageForTime( int milliseconds ) {
+	cinData_t cinData;
+	memset( &cinData, 0, sizeof( cinData ) );
+	return cinData;
+}
+
+/*
+==============
+hhProfilerGraph::AnimationLength
+==============
+*/
+int hhProfilerGraph::AnimationLength() {
+	return -1;
+}
+// HUMANHEAD END
