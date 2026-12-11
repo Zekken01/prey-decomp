@@ -1858,6 +1858,24 @@ void idMaterial::ParseDeform( idLexer &src ) {
 		deformDecl = declManager->FindType( DECL_PARTICLE, token.c_str(), true );
 		return;
 	}
+	// HUMANHEAD
+	if ( !token.Icmp( "beam" ) ) {
+		deform = DFRM_BEAM;
+		return;
+	}
+	if ( !token.Icmp( "corona" ) ) {
+		deform = DFRM_CORONA;
+		cullType = CT_TWO_SIDED;
+		deformRegisters[0] = ParseExpression( src );
+		SetMaterialFlag( MF_NOSHADOWS );
+		return;
+	}
+	if ( !token.Icmp( "jitter" ) ) {
+		deform = DFRM_JITTER;
+		deformRegisters[0] = ParseExpression( src );
+		return;
+	}
+	// HUMANHEAD END
 	src.Warning( "Bad deform type '%s'", token.c_str() );
 	SetMaterialFlag( MF_DEFAULTED );
 }
