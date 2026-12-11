@@ -2115,7 +2115,7 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 		return false;
 	}
 
-	if ( game->GetPersistentPlayerInfo( 0 ).GetInt( "health" ) <= 0 ) {
+	if ( game->GetPersistentPlayerInfo( 0 ).GetInt( "health" ) <= 0 || game->PlayerIsDeathwalking() ) {	// HUMANHEAD: no saving in deathwalk
 		MessageBox( MSG_OK, common->GetLanguageDict()->GetString ( "#str_04311" ), common->GetLanguageDict()->GetString ( "#str_04312" ), true );
 		common->Printf( "You must be alive to save the game\n" );
 		return false;
@@ -2147,7 +2147,7 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 	descriptionFile.SetFileExtension( ".txt" );
 
 	// Open savegame file
-	idFile *fileOut = fileSystem->OpenFileWrite( gameFile );
+	idFile *fileOut = fileSystem->OpenFileWrite( gameFile, "fs_savepath" );
 	if ( fileOut == NULL ) {
 		common->Warning( "Failed to open save file '%s'\n", gameFile.c_str() );
 		if ( pauseWorld ) {
@@ -2185,15 +2185,25 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 
 	// Write screenshot
 	if ( !autosave ) {
-		renderSystem->CropRenderSize( 320, 240, false );
-		game->Draw( 0 );
+		// HUMANHEAD: full size shot; from a menu, use the menu background shot
+		renderSystem->CropRenderSize( 640, 480, false );
+		if ( GetActiveMenu() ) {
+			if ( !globalImages->menuShotImage || globalImages->menuShotImage->uploadWidth == 16 ) {
+				renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, declManager->FindMaterial( "guis/assets/loading/loading.tga" ) );
+			} else {
+				renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 1, 1, 0, declManager->FindMaterial( "_menushot" ) );
+			}
+		} else {
+			game->Draw( 0 );
+		}
+		// HUMANHEAD END
 		renderSystem->CaptureRenderToFile( previewFile, true );
 		renderSystem->UnCrop();
 	}
 
 	// Write description, which is just a text file with
 	// the unclean save name on line 1, map name on line 2, screenshot on line 3
-	idFile *fileDesc = fileSystem->OpenFileWrite( descriptionFile );
+	idFile *fileDesc = fileSystem->OpenFileWrite( descriptionFile, "fs_savepath" );
 	if ( fileDesc == NULL ) {
 		common->Warning( "Failed to open description file '%s'\n", descriptionFile.c_str() );
 		if ( pauseWorld ) {
@@ -2219,10 +2229,15 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 		idStr sshot = mapSpawnData.serverInfo.GetString( "si_map" );
 		sshot.StripPath();
 		sshot.StripFileExtension();
-		fileDesc->Printf( "\"guis/assets/autosave/%s\"\n", sshot.c_str() );
+		fileDesc->Printf( "\"guis/assets/loading/%s\"\n", sshot.c_str() );
 	} else {
 		fileDesc->Printf( "\"\"\n" );
 	}
+
+	// HUMANHEAD
+	unsigned int timePlayed = game->GetTimePlayed();
+	fileDesc->Printf( "\"%i\"\n", timePlayed );
+	// HUMANHEAD END
 
 	fileSystem->CloseFile( fileDesc );
 
@@ -2233,6 +2248,12 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 
 	syncNextGameFrame = true;
 
+	// HUMANHEAD
+	if ( !autosave ) {
+		sessLocal.SaveGUI( SEC2MS( 3.0f ) );
+	}
+	loadGameName = saveName;
+	// HUMANHEAD END
 
 	return true;
 #endif
