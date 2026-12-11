@@ -80,6 +80,9 @@ idCVar com_updateLoadSize( "com_updateLoadSize", "0", CVAR_BOOL | CVAR_SYSTEM | 
 idCVar com_videoRam( "com_videoRam", "64", CVAR_INTEGER | CVAR_SYSTEM | CVAR_NOCHEAT | CVAR_ARCHIVE, "holds the last amount of detected video ram" );
 idCVar com_precache( "com_precache", "1", CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT, "if on, precaches needed resources" );
 idCVar com_profanity( "com_profanity", "1", CVAR_BOOL | CVAR_GAME | CVAR_NOCHEAT | CVAR_ARCHIVE, "if off, blocks profanity" );
+extern "C" void PbShutdown( void );	// HUMANHEAD: punkbuster/pbsdk.cpp
+extern "C" void PbCaptureConsoleOutput( char *msg, int len );	// HUMANHEAD: punkbuster/pbsdk.cpp
+
 idCVar com_clPunkBuster( "cl_punkbuster", "0", CVAR_BOOL | CVAR_USERINFO | CVAR_ROM | CVAR_ARCHIVE, "is client side PunkBuster enabled?" );
 idCVar com_svPunkBuster( "sv_punkbuster", "0", CVAR_BOOL | CVAR_SERVERINFO | CVAR_ROM | CVAR_ARCHIVE, "is server side PunkBuster enabled?" );
 idCVar com_product_lang_ext( "com_product_lang_ext", "1", CVAR_INTEGER | CVAR_SYSTEM | CVAR_ARCHIVE, "Extension to use when creating language files." );
@@ -381,6 +384,8 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 
 	// echo to console buffer
 	console->Print( msg );
+
+	PbCaptureConsoleOutput( msg, strlen( msg ) );	// HUMANHEAD
 
 	// remove any color codes
 	idStr::RemoveColors( msg );
@@ -1476,7 +1481,6 @@ void Com_SetMachineSpec_f( const idCmdArgs &args ) {
 bool	OSX_PlayiTunesTrack( int track, idList<idVec3> &speakers );
 void	OSX_StopiTunesControlThread( void );
 void	OSX_StopiTunesTrack( void );
-extern "C" void PbShutdown( void );	// HUMANHEAD: punkbuster/pbsdk.cpp
 void	OSX_PauseiTunesTrack( void );
 void	OSX_UnPauseiTunesTrack( void );
 float	OSX_GetCurrentAmplitude( void );
