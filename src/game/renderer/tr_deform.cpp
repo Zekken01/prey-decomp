@@ -935,6 +935,76 @@ static void R_JitterDeform( drawSurf_t *surf ) {
 
 /*
 =====================
+R_BeamNormalize
+
+HUMANHEAD: normalize that leaves a zero vector alone
+=====================
+*/
+static ID_INLINE void R_BeamNormalize( idVec3 &v ) {
+	float sqrLength = v.x * v.x + v.y * v.y + v.z * v.z;
+	if ( sqrLength ) {
+		float invLength = idMath::InvSqrt( sqrLength );
+		v.x *= invLength;
+		v.y *= invLength;
+		v.z *= invLength;
+	}
+}
+
+/*
+=====================
+R_BeamDeform
+
+HUMANHEAD: turns the beam model to face the view, around the axis running
+from the vertex a third of the way in to the one a third from the end.
+=====================
+*/
+static void R_BeamDeform( drawSurf_t *surf ) {
+	int		i;
+	const srfTriangles_t	*tri;
+	srfTriangles_t	*newTri;
+	idMat3	axis;
+	idVec3	localView;
+
+	tri = surf->geo;
+	if ( tri->numVerts < 6 ) {
+		return;
+	}
+
+	R_GlobalPointToLocal( surf->space->modelMatrix, tr.viewDef->renderView.vieworg, localView );
+
+	// this srfTriangles_t and all its indexes and caches are in frame
+	// memory, and will be automatically disposed of
+	newTri = (srfTriangles_t *)R_FrameAlloc( sizeof( *newTri ) );
+	memset( newTri, 0, sizeof( *newTri ) );
+	newTri->numVerts = tri->numVerts;
+	newTri->numIndexes = tri->numIndexes;
+	newTri->indexes = (glIndex_t *)R_FrameAlloc( newTri->numIndexes * sizeof( newTri->indexes[0] ) );
+
+	idDrawVert *ac = (idDrawVert *)_alloca( newTri->numVerts * sizeof( idDrawVert ) );
+
+	int third = tri->numVerts / 3;
+	int last = tri->numVerts - third - 1;
+	axis[0] = tri->verts[ last ].xyz - tri->verts[ third ].xyz;
+	R_BeamNormalize( axis[0] );
+	axis[1] = localView.Cross( axis[0] );
+	R_BeamNormalize( axis[1] );
+	axis[2] = axis[0].Cross( axis[1] );
+	R_BeamNormalize( axis[2] );
+
+	for ( i = 0 ; i < tri->numVerts ; i++ ) {
+		ac[i].xyz = tri->verts[i].xyz * axis;
+		ac[i].st = tri->verts[i].st;
+	}
+
+	for ( i = 0 ; i < tri->numIndexes ; i++ ) {
+		newTri->indexes[i] = tri->indexes[i];
+	}
+
+	R_FinishDeform( surf, newTri, ac );
+}
+
+/*
+=====================
 R_EyeballDeform
 
 Each eyeball surface should have an separate upright triangle behind it, long end
@@ -1333,6 +1403,9 @@ void R_DeformDrawSurf( drawSurf_t *drawSurf ) {
 		break;
 	case DFRM_JITTER:	// HUMANHEAD
 		R_JitterDeform( drawSurf );
+		break;
+	case DFRM_BEAM:		// HUMANHEAD
+		R_BeamDeform( drawSurf );
 		break;
 	case DFRM_PARTICLE:
 		R_ParticleDeform( drawSurf, true );
