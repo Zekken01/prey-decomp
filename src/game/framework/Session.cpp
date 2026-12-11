@@ -91,6 +91,8 @@ void Session_RescanSI_f( const idCmdArgs &args ) {
 	}
 }
 
+static idStr mapCmdPreviousArg;	// HUMANHEAD: last map given to map/devmap
+
 /*
 ==================
 Session_Map_f
@@ -109,6 +111,17 @@ static void Session_Map_f( const idCmdArgs &args ) {
 	}
 	map.StripFileExtension();
 
+	// HUMANHEAD: "!" repeats the last map
+	if ( !idStr::Cmp( map, "!" ) ) {
+		map = mapCmdPreviousArg;
+		if ( !map.Length() ) {
+			return;
+		}
+	} else {
+		mapCmdPreviousArg = map;
+	}
+	// HUMANHEAD END
+
 	// make sure the level exists before trying to change, so that
 	// a typo at the server console won't end the game
 	// handle addon packs through reloadEngine
@@ -117,6 +130,7 @@ static void Session_Map_f( const idCmdArgs &args ) {
 	switch ( ff ) {
 	case FIND_NO:
 		common->Printf( "Can't find map %s\n", string.c_str() );
+		mapCmdPreviousArg.Clear();	// HUMANHEAD
 		return;
 	case FIND_ADDON:
 		common->Printf( "map %s is in an addon pak - reloading\n", string.c_str() );
@@ -129,7 +143,13 @@ static void Session_Map_f( const idCmdArgs &args ) {
 	}
 
 	cvarSystem->SetCVarBool( "developer", false );
-	sessLocal.StartNewGame( map, true );
+	sessLocal.StartNewGame( map, false );
+
+	// HUMANHEAD: particles are reloaded when not precaching
+	if ( !com_precache.GetBool() ) {
+		declManager->ReloadType( DECL_PARTICLE );
+	}
+	// HUMANHEAD END
 }
 
 /*
@@ -150,6 +170,17 @@ static void Session_DevMap_f( const idCmdArgs &args ) {
 	}
 	map.StripFileExtension();
 
+	// HUMANHEAD: "!" repeats the last map
+	if ( !idStr::Cmp( map, "!" ) ) {
+		map = mapCmdPreviousArg;
+		if ( !map.Length() ) {
+			return;
+		}
+	} else {
+		mapCmdPreviousArg = map;
+	}
+	// HUMANHEAD END
+
 	// make sure the level exists before trying to change, so that
 	// a typo at the server console won't end the game
 	// handle addon packs through reloadEngine
@@ -158,6 +189,7 @@ static void Session_DevMap_f( const idCmdArgs &args ) {
 	switch ( ff ) {
 	case FIND_NO:
 		common->Printf( "Can't find map %s\n", string.c_str() );
+		mapCmdPreviousArg.Clear();	// HUMANHEAD
 		return;
 	case FIND_ADDON:
 		common->Printf( "map %s is in an addon pak - reloading\n", string.c_str() );
@@ -169,8 +201,15 @@ static void Session_DevMap_f( const idCmdArgs &args ) {
 		break;
 	}
 
+	cvarSystem->SetCVarFloat( "timescale", 1.0f );	// HUMANHEAD
 	cvarSystem->SetCVarBool( "developer", true );
 	sessLocal.StartNewGame( map, true );
+
+	// HUMANHEAD: particles are reloaded when not precaching
+	if ( !com_precache.GetBool() ) {
+		declManager->ReloadType( DECL_PARTICLE );
+	}
+	// HUMANHEAD END
 }
 
 /*
