@@ -1320,6 +1320,89 @@ void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3
 	}
 }
 
+/*
+===================
+idRenderWorldLocal::SoundPortalFlow_r
+
+HUMANHEAD: floods out from the listener through the sound portals, marking
+every area a sound can reach, the shortest distance to it in meters and the
+bounds of its portals. Closed portals add distance and count as occlusions.
+===================
+*/
+void idRenderWorldLocal::SoundPortalFlow_r( int depth, const soundPortalTrace_t *prevStack, int areaNum, float dist, int occlusions, const idVec3 &origin ) {
+	if ( dist >= 23622.0f || depth == 10 || occlusions > 1 ) {
+		return;
+	}
+
+	if ( areaNum >= numPortalAreas || areaNum < 0 ) {
+		common->Error( "idRenderWorldLocal::SoundPortalFlow_r: bad currentArea (%i) at (%f %f %f)", areaNum, origin.x, origin.y, origin.z );
+		return;
+	}
+
+	validSoundAreas[areaNum >> 3] |= 1 << ( areaNum & 7 );
+
+	float meters = dist * 0.0254f;
+	float &areaDist = soundAreaDistances[areaNum];
+	if ( areaDist == 0.0f || areaDist > meters ) {
+		areaDist = meters;
+	}
+
+	soundPortalTrace_t newStack;
+	newStack.portalArea = areaNum;
+	newStack.prevStack = prevStack;
+
+	int numPortals = NumPortalsInArea( areaNum );
+	for ( int p = 0; p < numPortals; p++ ) {
+		exitPortal_t re = GetPortal( areaNum, p, false );
+
+		idBounds bounds;
+		re.w->GetBounds( bounds );
+		soundAreaBounds[areaNum].AddBounds( bounds );
+
+		if ( re.blockingBits & PS_BLOCK_SOUND ) {
+			continue;
+		}
+
+		int occlusion;
+		float portalDist;
+		if ( re.blockingBits & ( PS_BLOCK_VIEW | PS_BLOCK_AIR ) ) {
+			occlusion = 1;
+			portalDist = 150.0f;
+		} else {
+			occlusion = 0;
+			portalDist = 0.0f;
+		}
+
+		int otherArea = re.areas[0];
+		if ( otherArea == areaNum ) {
+			otherArea = re.areas[1];
+		}
+
+		// don't flow back through an area already on the stack
+		const soundPortalTrace_t *prev;
+		for ( prev = prevStack; prev; prev = prev->prevStack ) {
+			if ( prev->portalArea == otherArea ) {
+				break;
+			}
+		}
+		if ( prev ) {
+			continue;
+		}
+
+		idVec3 enter, exit;
+		if ( IsGamePortal( re.portalHandle ) ) {
+			portalDist += 150.0f;
+			enter = GetGamePortalSrc( re.portalHandle );
+			exit = GetGamePortalDst( re.portalHandle );
+		} else {
+			enter = re.w->GetCenter();
+			exit = enter;
+		}
+
+		SoundPortalFlow_r( depth + 1, &newStack, otherArea, dist + ( enter - origin ).LengthFast() + portalDist, occlusions + occlusion, exit );
+	}
+}
+
 void idRenderWorldLocal::DemoSmokeEvent( const idDeclParticle *smoke, const int systemTimeOffset, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
 	// HUMANHEAD: written from the Mac binary
 	if ( !session->writeDemo ) {

@@ -159,6 +159,7 @@ public:
 	virtual float			DistanceToSoundArea( const int area );
 	virtual float			MaxSoundAreaExtents( const int area );
 	virtual void			DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis );
+	void					SoundPortalFlow_r( int depth, const soundPortalTrace_t *prevStack, int areaNum, float dist, int occlusions, const idVec3 &origin );	// HUMANHEAD
 	virtual void			DemoSmokeEvent( const idDeclParticle *smoke, const int systemTimeOffset, const float diversity, const idVec3 &origin, const idMat3 &axis );
 
 	// HUMANHEAD: virtuals only the local class has; the Mac binary's vtable puts them after DebugScreenRect

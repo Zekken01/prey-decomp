@@ -553,10 +553,7 @@ public:
 	int		activeSounds;
 };
 
-typedef struct soundPortalTrace_s {
-	int		portalArea;
-	const struct soundPortalTrace_s	*prevStack;
-} soundPortalTrace_t;
+// HUMANHEAD: soundPortalTrace_t moved to sound.h; the renderer walks sound portals too
 
 class idSoundWorldLocal : public idSoundWorld {
 public:
