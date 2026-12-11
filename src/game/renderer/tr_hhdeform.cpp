@@ -228,3 +228,40 @@ void HH_DeformAlphaGlow( const viewDef_t *view, const renderEntity_t *ent, srfTr
 		tri->verts[i].xyz += tri->verts[i].normal * pulse;
 	}
 }
+
+/*
+=================
+HH_DeformPinchPoint
+
+Squeezes the model toward a point on its x axis.
+=================
+*/
+void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	idBounds bounds = ent->bounds;
+	float width = ( bounds[1].x - bounds[0].x ) * 0.2f;
+	idVec3 center = bounds.GetCenter();
+	idVec3 pinch( ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2], center.y, center.z );
+	idVec3 offset = vec3_origin - pinch;
+	idVec3 end = ( center + idVec3( bounds[1].x, 0.0f, 0.0f ) ) * ent->axis;
+	idVec3 start = ( center + idVec3( bounds[0].x, 0.0f, 0.0f ) ) * ent->axis;
+
+	if ( r_debugDeformations.GetBool() && view && view->renderWorld ) {
+		idBounds tmp;
+		tmp.FromTransformedBounds( bounds, vec3_origin, ent->axis );
+		idBounds worldBounds = tmp;
+		view->renderWorld->DebugBounds( colorBlue, worldBounds, ent->origin, 0 );
+		view->renderWorld->DebugArrow( colorYellow, ent->origin + start, ent->origin + end, 5, 0 );
+		view->renderWorld->DebugAxis( pinch, mat3_identity );
+	}
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 p = tri->verts[i].xyz + offset;
+		float dist = idMath::Fabs( p.x );
+		if ( width > dist ) {
+			float scale = dist / width;
+			p.y *= scale;
+			p.z *= scale;
+		}
+		tri->verts[i].xyz = p - offset;
+	}
+}
