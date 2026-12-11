@@ -390,6 +390,8 @@ public:
 	static idCVar		image_downSizeBumpLimit;	// downsize bump limit
 	static idCVar		image_ignoreHighQuality;	// ignore high quality on materials
 	static idCVar		image_downSizeLimit;		// downsize diffuse limit
+	static idCVar		image_useHighRes;			// HUMANHEAD
+	static idCVar		image_downSizeSoftLimit;	// HUMANHEAD
 
 	// built-in images
 // HUMANHEAD: glow images first (Init stores _glowScreen at 0x0, _glowComposite at 0x4)
