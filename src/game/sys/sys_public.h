@@ -418,6 +418,7 @@ void			Sys_SetFatalError( const char *error );
 // display perference dialog
 void			Sys_DoPreferences( void );
 void			Sys_UpdateConsole( void );	// MACOS_X: called by InitGame after the startup variables
+const char *	Sys_GetSystemLanguage( void );	// MACOS_X: language name from the system settings
 
 
 #if GAMEPAD_SUPPORT	// VENOM BEGIN

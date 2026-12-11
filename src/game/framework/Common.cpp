@@ -1619,7 +1619,7 @@ void idCommonLocal::InitLanguageDict( void ) {
 	idStrList langList = langFiles->GetList();
 
 	StartupVariable( "sys_lang", false );	// let it be set on the command line - this is needed because this init happens very early
-	idStr langName = cvarSystem->GetCVarString( "sys_lang" );
+	idStr langName = Sys_GetSystemLanguage();	// MACOS_X: the Mac build asks the system for the language
 
 	//Loop through the list and filter
 	idStrList currentLangList = langList;
