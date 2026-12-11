@@ -17,22 +17,21 @@ from contextlib import redirect_stdout
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import compare  # noqa: E402
+import asfix  # noqa: E402
 
 CLANG = os.environ.get("CLANG", "clang")
 
 
-# Old GNU as (cctools) accepted x87 integer ops without a size suffix and took
-# them as 16-bit; LLVM requires the suffix.
-X87_NOSUFFIX = re.compile(r"^(\t)(fistp|fist|fild)(\t)(?!%)", re.M)
+ASFIX_TIME = os.path.getmtime(asfix.__file__)
 
 
 def assemble(s_path):
     o_path = s_path[:-2] + ".o"
-    if os.path.exists(o_path) and os.path.getmtime(o_path) >= os.path.getmtime(s_path):
+    if os.path.exists(o_path) and os.path.getmtime(o_path) >= max(os.path.getmtime(s_path), ASFIX_TIME):
         return o_path, ""
     src = s_path
     text = open(s_path, encoding="latin1").read()
-    fixed = X87_NOSUFFIX.sub(r"\1\2s\3", text)
+    fixed = asfix.fix(text)
     if fixed != text:
         src = s_path[:-2] + ".fixed.s"
         open(src, "w", encoding="latin1", newline="\n").write(fixed)

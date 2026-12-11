@@ -1,0 +1,41 @@
+"""Rewrite Apple GCC assembly so LLVM's assembler encodes it as Apple's cctools `as` did.
+
+Usage: python tools/asfix.py <in.s> <out.s>
+
+Fixes:
+  - x87 integer ops without a size suffix (fistp, fist, fild): old GNU as took
+    them as 16-bit; LLVM requires the `s` suffix.
+  - ALU ops with a symbolic immediate and %eax as destination: cctools `as`
+    used the short %eax form (opcode 05/0d/15/1d/25/2d/35/3d/a9 + imm32);
+    LLVM uses the generic 81 /r form, one byte longer. Emitted as .byte/.long
+    so the relocation stays the same.
+"""
+import re
+import sys
+
+X87_NOSUFFIX = re.compile(r"^(\t)(fistp|fist|fild)(\t)(?!%)", re.M)
+
+EAX_SHORT = {"addl": 0x05, "orl": 0x0D, "adcl": 0x15, "sbbl": 0x1D, "andl": 0x25,
+             "subl": 0x2D, "xorl": 0x35, "cmpl": 0x3D, "testl": 0xA9}
+NUMERIC = re.compile(r"^-?(0x[0-9a-fA-F]+|[0-9]+)$")
+EAX_IMM = re.compile(r"^\t(addl|orl|adcl|sbbl|andl|subl|xorl|cmpl|testl)\t\$(.+), ?%eax[ \t]*$", re.M)
+
+
+def _eax(m):
+    expr = m.group(2).strip()
+    if NUMERIC.match(expr):
+        return m.group(0)
+    return f"\t.byte 0x{EAX_SHORT[m.group(1)]:02x}\n\t.long {expr}"
+
+
+def fix(text):
+    text = X87_NOSUFFIX.sub(r"\1\2s\3", text)
+    text = EAX_IMM.sub(_eax, text)
+    return text
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    t = open(sys.argv[1], encoding="latin1").read()
+    open(sys.argv[2], "w", encoding="latin1", newline="\n").write(fix(t))
