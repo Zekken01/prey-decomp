@@ -735,10 +735,7 @@ void idDeviceContext::SetFontByScale(float scale) {
 	float smallLimit = gui_smallFontLimit.GetFloat();
 	float mediumLimit = gui_mediumFontLimit.GetFloat();
 	float screenScale = ( renderSystem->GetScreenWidth() / 1280.0f ) * ( renderSystem->GetScreenHeight() / 1024.0f );
-	if ( screenScale > 1.0f ) {
-		screenScale = 1.0f;
-	}
-	mediumLimit -= 0.3f * screenScale;
+	mediumLimit += ( screenScale > 1.0f ? 1.0f : screenScale ) * -0.3f;
 
 	if (scale <= smallLimit) {
 		useFont = &activeFont->fontInfoSmall;
