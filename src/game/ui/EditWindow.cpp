@@ -276,6 +276,12 @@ const char *idEditWindow::HandleEvent(const sysEvent_t *event, bool *updateVisua
 			}
 		}
 
+		// HUMANHEAD: refuse the field's invalid keys
+		if ( invalidKeys.Length() && invalidKeys.Find( key ) != -1 ) {
+			return "";
+		}
+		// HUMANHEAD END
+
 		if ( dc->GetOverStrike() ) {
 			if ( maxChars && cursorPos >= maxChars ) {
 	       		return "";
@@ -296,6 +302,11 @@ const char *idEditWindow::HandleEvent(const sysEvent_t *event, bool *updateVisua
 		if ( cursorPos < len + 1 ) {
 			cursorPos++;
 		}
+		// HUMANHEAD: tell the gui when the field is full
+		if ( cursorPos >= maxChars ) {
+			RunScript( ON_MAXCHARS );
+		}
+		// HUMANHEAD END
 		EnsureCursorVisible();
 
 	} else if ( event->evType == SE_KEY && event->evValue2 ) {
