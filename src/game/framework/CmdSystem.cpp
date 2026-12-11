@@ -281,7 +281,15 @@ void idCmdSystemLocal::ExecNow_f( const idCmdArgs &args ) {
 	}
 	common->Printf( "execing %s\n", args.Argv(1) );
 
-	cmdSystemLocal.ExecuteCommandText( f );
+	// run the file one line at a time
+	idStr line;
+	for ( const char *p = f; *p; p++ ) {
+		line += *p;
+		if ( *p == '\n' || *p == '\r' ) {
+			cmdSystemLocal.ExecuteCommandText( line );
+			line.Empty();
+		}
+	}
 
 	fileSystem->FreeFile( f );
 }
