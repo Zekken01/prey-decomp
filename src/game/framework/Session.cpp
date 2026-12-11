@@ -1023,8 +1023,10 @@ void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 
 	// bring up the loading screen manually, since demos won't
 	// call ExecuteMapChange()
-	guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
-	guiLoading->SetStateString( "demo", common->GetLanguageDict()->GetString( "#str_02087" ) );
+	if ( !cvarSystem->GetCVarBool( "com_hideleveltransitions" ) ) {	// HUMANHEAD
+		guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
+		guiLoading->SetStateString( "demo", common->GetLanguageDict()->GetString( "#str_02087" ) );
+	}
 	readDemo = new idDemoFile;
 	demoName.DefaultFileExtension( ".demo" );
 	if ( !readDemo->OpenForReading( demoName ) ) {
@@ -1037,10 +1039,18 @@ void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 		return;
 	}
 
-	insideExecuteMapChange = true;
-	UpdateScreen();
-	insideExecuteMapChange = false;
-	guiLoading->SetStateString( "demo", "" );
+	// HUMANHEAD
+	if ( guiLoading ) {
+		guiLoading->SetStateFloat( "map_loading", 0.0f );
+		guiLoading->SetStateString( "friendlyname", common->GetLanguageDict()->GetString( "#str_02087" ) );
+	}
+	if ( !cvarSystem->GetCVarBool( "com_hideleveltransitions" ) ) {
+		insideExecuteMapChange = true;
+		UpdateScreen();
+		insideExecuteMapChange = false;
+		guiLoading->SetStateString( "demo", "" );
+	}
+	// HUMANHEAD END
 
 	// setup default render demo settings
 	// that's default for <= Doom3 v1.1
