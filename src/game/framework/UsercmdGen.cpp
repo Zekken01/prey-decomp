@@ -390,10 +390,7 @@ private:
 
 	static idCVar	in_yawSpeed;
 	static idCVar	in_pitchSpeed;
-	static idCVar	in_angleSpeedKey;
 	static idCVar	in_freeLook;
-	static idCVar	in_alwaysRun;
-	static idCVar	in_toggleRun;
 	static idCVar	in_toggleCrouch;
 	static idCVar	in_toggleZoom;
 	static idCVar	sensitivity;
@@ -407,10 +404,7 @@ private:
 
 idCVar idUsercmdGenLocal::in_yawSpeed( "in_yawspeed", "140", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "yaw change speed when holding down _left or _right button" );
 idCVar idUsercmdGenLocal::in_pitchSpeed( "in_pitchspeed", "140", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "pitch change speed when holding down look _lookUp or _lookDown button" );
-idCVar idUsercmdGenLocal::in_angleSpeedKey( "in_anglespeedkey", "1.5", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "angle change scale when holding down _speed button" );
 idCVar idUsercmdGenLocal::in_freeLook( "in_freeLook", "1", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "look around with mouse (reverse _mlook button)" );
-idCVar idUsercmdGenLocal::in_alwaysRun( "in_alwaysRun", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "always run (reverse _speed button) - only in MP" );
-idCVar idUsercmdGenLocal::in_toggleRun( "in_toggleRun", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "pressing _speed button toggles run on/off - only in MP" );
 idCVar idUsercmdGenLocal::in_toggleCrouch( "in_toggleCrouch", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "pressing _movedown button toggles player crouching/standing" );
 idCVar idUsercmdGenLocal::in_toggleZoom( "in_toggleZoom", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "pressing _zoom button toggles zoom on/off" );
 idCVar idUsercmdGenLocal::sensitivity( "sensitivity", "5", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "mouse view sensitivity" );
@@ -437,9 +431,7 @@ idUsercmdGenLocal::idUsercmdGenLocal( void ) {
 	impulse = 0;
 
 	toggled_crouch.Clear();
-	toggled_run.Clear();
-	toggled_zoom.Clear();
-	toggled_run.on = in_alwaysRun.GetBool();
+	toggled_zoom.Clear();	// HUMANHEAD: the run toggle is left to its constructor
 
 	ClearAngles();
 	Clear();
@@ -759,8 +751,7 @@ void idUsercmdGenLocal::MakeCurrent( void ) {
 	if ( !Inhibited() ) {
 		// update toggled key states
 		toggled_crouch.SetKeyState( ButtonState( UB_DOWN ), in_toggleCrouch.GetBool() );
-		toggled_run.SetKeyState( ButtonState( UB_SPEED ), in_toggleRun.GetBool() && idAsyncNetwork::IsActive() );
-		toggled_zoom.SetKeyState( ButtonState( UB_ZOOM ), in_toggleZoom.GetBool() );
+		toggled_zoom.Clear();	// HUMANHEAD: no run toggle, the game handles zoom
 
 		// keyboard angle adjustment
 		AdjustAngles();

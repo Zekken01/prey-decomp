@@ -104,6 +104,7 @@ def main(argv):
             orig_funcs[f.addr] = f
 
     funcs = object_functions(o)
+    global_i = [n for n, _, _, _ in funcs if n.startswith("__GLOBAL__I_")]
     # anchors: our symbols whose name occurs exactly once in the original
     anchors = {}
     for name, sect, start, end in funcs:
@@ -120,6 +121,16 @@ def main(argv):
             return None
         if len(c) == 1:
             return next(iter(c))
+        if name.startswith("__Z41__static_initialization_and_destruction_0"):
+            # the original puts each file's static initialiser right before
+            # its __GLOBAL__I_<first global>; pair through that symbol
+            for gname in global_i:
+                g = cands.get(gname)
+                if g and len(g) == 1:
+                    gaddr = next(iter(g))
+                    before = [v for v in c if v < gaddr]
+                    if before:
+                        return max(before)
         al = anchors.get(sect.index)
         if not al:
             return None
