@@ -1109,6 +1109,29 @@ void idCommonLocal::WriteConfigToFile( const char *filename ) {
 
 /*
 ===============
+Cmd_MemStats_f
+
+HUMANHEAD
+===============
+*/
+void Cmd_MemStats_f( const idCmdArgs &args ) {
+	sysMemoryStats_t stats;
+	Sys_GetCurrentMemoryStatus( stats );
+	common->Printf( "%d MB used / %d MB total\n", stats.totalPageFile - stats.availPageFile, stats.totalPageFile );
+}
+
+/*
+===============
+Cmd_MemStatsProcess_f
+
+HUMANHEAD: empty on Mac
+===============
+*/
+void Cmd_MemStatsProcess_f( const idCmdArgs &args ) {
+}
+
+/*
+===============
 idCommonLocal::WriteConfiguration
 
 Writes key bindings and archived cvars to config file if modified
@@ -1205,6 +1228,32 @@ static void Com_MaterialEditor_f( const idCmdArgs &args ) {
 	MaterialEditorInit();
 }
 #endif // ID_ALLOW_TOOLS
+
+/*
+===============
+Com_WriteBindings_f
+
+HUMANHEAD
+===============
+*/
+void Com_WriteBindings_f( const idCmdArgs &args ) {
+	idStr	filename;
+
+	if ( args.Argc() != 2 ) {
+		commonLocal.Printf( "Usage: writebindings <filename>\n" );
+		return;
+	}
+
+	filename = args.Argv(1);
+	filename.DefaultFileExtension( ".binds" );
+	commonLocal.Printf( "Writing %s.\n", filename.c_str() );
+	idFile *f = fileSystem->OpenFileWrite( filename, "fs_savepath" );
+	if ( !f ) {
+		__builtin_trap();	// UNVERIFIED: the binary has int $5 here, which is what this GCC emits for a trap
+	}
+	idKeyInput::WriteBindings( f );
+	fileSystem->CloseFile( f );
+}
 
 /*
 ============
@@ -2612,7 +2661,8 @@ void idCommonLocal::InitCommands( void ) {
 	cmdSystem->AddCommand( "writeConfig", Com_WriteConfig_f, CMD_FL_SYSTEM, "writes a config file" );
 	cmdSystem->AddCommand( "reloadEngine", Com_ReloadEngine_f, CMD_FL_SYSTEM, "reloads the engine down to including the file system" );
 	cmdSystem->AddCommand( "setMachineSpec", Com_SetMachineSpec_f, CMD_FL_SYSTEM, "detects system capabilities and sets com_machineSpec to appropriate value" );
-	cmdSystem->AddCommand( "execImageQuality", Com_ExecImageQuality_f, CMD_FL_SYSTEM, "execs the appropriate config files and sets cvars based on com_imageQuality" );
+	cmdSystem->AddCommand( "execImageQuality", Com_ExecImageQuality_f, CMD_FL_SYSTEM, "sets cvars based on com_imageQuality" );
+	cmdSystem->AddCommand( "writeBindings", Com_WriteBindings_f, CMD_FL_SYSTEM, "writes a bindings file" );	// HUMANHEAD
 
 #if	!defined( ID_DEMO_BUILD ) && !defined( ID_DEDICATED )
 	// compilers
@@ -2666,6 +2716,10 @@ void idCommonLocal::InitCommands( void ) {
 	// build helpers
 	cmdSystem->AddCommand( "startBuild", Com_StartBuild_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "prepares to make a build" );
 	cmdSystem->AddCommand( "finishBuild", Com_FinishBuild_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "finishes the build process" );
+
+	// HUMANHEAD
+	cmdSystem->AddCommand( "memstats", Cmd_MemStats_f, CMD_FL_SYSTEM, "prints out system memory usage" );
+	cmdSystem->AddCommand( "memstatsprocess", Cmd_MemStatsProcess_f, CMD_FL_SYSTEM, "prints out process memory usage" );
 
 #ifdef ID_DEDICATED
 	cmdSystem->AddCommand( "help", Com_Help_f, CMD_FL_SYSTEM, "shows help" );
