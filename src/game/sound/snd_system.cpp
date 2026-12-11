@@ -1217,6 +1217,17 @@ soundSubtitleList_t *idSoundSystemLocal::GetSubtitleList( int subIndex ) {
 
 /*
 ===================
+idSoundSystemLocal::GetSubNameFromIndex
+
+HUMANHEAD: written from the Mac binary; the index is 1-based
+===================
+*/
+const char *idSoundSystemLocal::GetSubNameFromIndex( int subIndex ) {
+	return subtitleList[subIndex-1].soundName.c_str();
+}
+
+/*
+===================
 idSoundSystemLocal::GetSubtitle
 
 HUMANHEAD: written from the Mac binary; both indexes are 1-based

@@ -1260,6 +1260,16 @@ void idSoundWorldLocal::WriteToSaveGameSoundShaderParams( idFile *saveGame, soun
 	saveGame->WriteFloat(params->shakes);
 	saveGame->WriteInt(params->soundShaderFlags);
 	saveGame->WriteInt(params->soundClass);
+	// HUMANHEAD: subtitles are saved by sound name, since indexes are not stable
+	if ( params->subIndex ) {
+		saveGame->WriteBool( true );
+		saveGame->WriteString( soundSystemLocal.GetSubNameFromIndex( params->subIndex ) );
+	} else {
+		saveGame->WriteBool( false );
+	}
+	saveGame->WriteInt(params->profanityIndex);
+	saveGame->WriteFloat(params->profanityDelay);
+	saveGame->WriteFloat(params->profanityDuration);
 }
 
 /*
@@ -1430,6 +1440,17 @@ void idSoundWorldLocal::ReadFromSaveGameSoundShaderParams( idFile *saveGame, sou
 	saveGame->ReadFloat(params->shakes);
 	saveGame->ReadInt(params->soundShaderFlags);
 	saveGame->ReadInt(params->soundClass);
+	// HUMANHEAD: subtitles are saved by sound name
+	bool hasSub = false;
+	saveGame->ReadBool( hasSub );
+	if ( hasSub ) {
+		idStr subName;
+		saveGame->ReadString( subName );
+		params->subIndex = soundSystemLocal.GetSubtitleIndex( subName.c_str() );
+	}
+	saveGame->ReadInt(params->profanityIndex);
+	saveGame->ReadFloat(params->profanityDelay);
+	saveGame->ReadFloat(params->profanityDuration);
 }
 
 /*

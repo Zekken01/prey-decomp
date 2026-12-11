@@ -444,6 +444,7 @@ public:
 	virtual void				SetSubtitleData(int subIndex, int subNum, const char *subText, float subTime, int subChannel) = 0;
 	virtual soundSub_t			*GetSubtitle(int subIndex, int subNum) = 0;
 	virtual soundSubtitleList_t *GetSubtitleList(int subIndex) = 0;
+	virtual const char *		GetSubNameFromIndex(int subIndex) = 0;
 	//HUMANHEAD END
 };
 

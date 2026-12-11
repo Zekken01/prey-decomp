@@ -750,6 +750,7 @@ public:
 	virtual void			SetSubtitleData( int subIndex, int subNum, const char *subText, float subTime, int subChannel );
 	virtual soundSub_t *	GetSubtitle( int subIndex, int subNum );
 	virtual soundSubtitleList_t *GetSubtitleList( int subIndex );
+	virtual const char *	GetSubNameFromIndex( int subIndex );
 
 	//-------------------------
 
