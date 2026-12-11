@@ -592,6 +592,16 @@ bool idServerScan::IsFiltered( const networkServer_t server ) {
 		return true;
 	}
 
+	// HUMANHEAD: gui_filter_pb 1 hides servers running PunkBuster, 2 hides the others
+	bool pbServer = ( server.serverInfo.GetString( "sv_punkbuster" )[ 0 ] == '1' );
+	if ( pbServer && gui_filter_pb.GetInteger() == 1 ) {
+		return true;
+	}
+	if ( !pbServer && gui_filter_pb.GetInteger() == 2 ) {
+		return true;
+	}
+	// HUMANHEAD END
+
 	// filter based on the game doom or XP
 	if(gui_filter_game.GetInteger() == 1) { //Only Doom
 		if(idStr::Icmp(server.serverInfo.GetString("fs_game"), "")) {
