@@ -294,6 +294,7 @@ public:
 	int					fadeEnd44kHz;
 	float				fadeStartVolume;		// in dB
 	float				fadeEndVolume;			// in dB
+	bool				fadeFrom;				// HUMANHEAD: byte at 0x10 in the Mac binary, set by the fade functions; name UNVERIFIED
 
 	void				Clear();
 	float				FadeDbAt44kHz( int current44kHz );
@@ -486,6 +487,10 @@ public:
 	idVec3				origin;
 	int					listenerId;		
 	soundShaderParms_t	parms;						// default overrides for all channels
+	// HUMANHEAD: per-channel subtitle state used by UpdateSubtitle and StartSound (Mac binary
+	// offsets 0x48 and 0x68); names UNVERIFIED
+	int					subtitleLast[SOUND_MAX_CHANNELS];
+	bool				subtitleActive[SOUND_MAX_CHANNELS];
 
 
 	// the following are calculated in UpdateEmitter, and don't need to be archived
@@ -499,6 +504,7 @@ public:
 	float				distance;					// in meters, this may be the straight-line distance, or
 													// it may go through a chain of portals.  If there
 													// is not an open-portal path, distance will be > maxDistance
+	int					unknown90;					// HUMANHEAD: 4 bytes at 0x90 in the Mac binary, zeroed by Clear; name UNVERIFIED
 
 	// a single soundEmitter can have many channels playing from the same point
 	idSoundChannel		channels[SOUND_MAX_CHANNELS];

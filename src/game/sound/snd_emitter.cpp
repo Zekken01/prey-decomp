@@ -42,6 +42,7 @@ void idSoundFade::Clear() {
 	fadeEnd44kHz = 0;
 	fadeStartVolume = 0;
 	fadeEndVolume = 0;
+	fadeFrom = false;	// HUMANHEAD
 }
 
 /*
@@ -185,7 +186,7 @@ void idSoundChannel::Clear( void ) {
 	memset( &parms, 0, sizeof(parms) );
 
 	triggered = false;
-	openalSource = NULL;
+	openalSource = (ALuint)-1;	// HUMANHEAD: -1 in the Mac binary, not NULL
 	openalStreamingOffset = 0;
 	openalStreamingBuffer[0] = openalStreamingBuffer[1] = openalStreamingBuffer[2] = 0;
 	lastopenalStreamingBuffer[0] = lastopenalStreamingBuffer[1] = lastopenalStreamingBuffer[2] = 0;
@@ -365,10 +366,13 @@ void idSoundEmitterLocal::Clear( void ) {
 	for( i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
 		channels[i].ALStop();
 		channels[i].Clear();
+		subtitleLast[i] = -1;		// HUMANHEAD
+		subtitleActive[i] = false;
 	}
 
 	removeStatus = REMOVE_STATUS_SAMPLEFINISHED;
 	distance = 0.0f;
+	unknown90 = 0;	// HUMANHEAD
 
 	lastValidPortalArea = -1;
 

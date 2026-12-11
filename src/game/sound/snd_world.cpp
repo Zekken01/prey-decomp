@@ -1963,6 +1963,11 @@ float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound, const int lo
 
 		parms = &chan->parms;
 
+		// HUMANHEAD pdm: voice amplitude counts only sounds flagged for it
+		if ( voiceOnly && !( parms->soundShaderFlags & SSF_VOICEAMPLITUDE ) ) {
+			continue;
+		}
+
 		int	localTriggerTimes = chan->trigger44kHzTime;
 
 		bool looping = ( parms->soundShaderFlags & SSF_LOOPING ) != 0;
