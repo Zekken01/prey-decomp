@@ -3600,9 +3600,41 @@ void idWindow::WriteSaveGameTransition( idTransitionData &trans, idFile *savefil
 		WriteSaveGameString( winName, savefile );
 		savefile->Write( &trans.interp, sizeof( trans.interp ) );
 	} else {
-		offset = -1;
-		savefile->Write( &offset, sizeof( offset ) );
+		// HUMANHEAD: a defined var has no offset; save it by owner window and var name
+		idWindow *owner = ( trans.data ) ? gui->GetDesktop()->GetDefinedVarOwner( trans.data ) : NULL;
+		if ( owner ) {
+			savefile->WriteInt( 0 );
+			WriteSaveGameString( owner->name, savefile );
+			WriteSaveGameString( trans.data->GetName(), savefile );
+			savefile->Write( &trans.interp, sizeof( trans.interp ) );
+		} else {
+			offset = -1;
+			savefile->Write( &offset, sizeof( offset ) );
+		}
+		// HUMANHEAD END
 	}
+}
+
+/*
+================
+idWindow::GetDefinedVarOwner
+
+HUMANHEAD: the window whose definevars hold var
+================
+*/
+idWindow *idWindow::GetDefinedVarOwner( idWinVar *var ) {
+	if ( definedVars.FindIndex( var ) >= 0 ) {
+		return this;
+	}
+	for ( int i = 0; i < drawWindows.Num(); i++ ) {
+		if ( drawWindows[i].win ) {
+			idWindow *owner = drawWindows[i].win->GetDefinedVarOwner( var );
+			if ( owner ) {
+				return owner;
+			}
+		}
+	}
+	return NULL;
 }
 
 /*
@@ -3614,7 +3646,23 @@ void idWindow::ReadSaveGameTransition( idTransitionData &trans, idFile *savefile
 	int offset;
 
 	savefile->Read( &offset, sizeof( offset ) );
-	if ( offset != -1 ) {
+	if ( offset == 0 ) {
+		// HUMANHEAD: a defined var, saved by owner window and var name
+		idStr winName;
+		idStr varName;
+		ReadSaveGameString( winName, savefile );
+		ReadSaveGameString( varName, savefile );
+		savefile->Read( &trans.interp, sizeof( trans.interp ) );
+		trans.data = NULL;
+		trans.offset = 0;
+		if ( winName.Length() && varName.Length() ) {
+			drawWin_t *dw = gui->GetDesktop()->FindChildByName( winName );
+			if ( dw && dw->win ) {
+				trans.data = dw->win->GetWinVarByName( varName );
+			}
+		}
+		// HUMANHEAD END
+	} else if ( offset != -1 ) {
 		idStr winName;
 		ReadSaveGameString( winName, savefile );
 		savefile->Read( &trans.interp, sizeof( trans.interp ) );

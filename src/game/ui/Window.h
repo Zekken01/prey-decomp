@@ -247,6 +247,7 @@ public:
 	idWindow *RecurseForWindowWithBinding( const char *bind );
 	void ClearDuplicateTransitions( idWinVar *var );
 	void StartWritingDemo( idDemoFile *demo );
+	idWindow *GetDefinedVarOwner( idWinVar *var );	// HUMANHEAD
 
 	virtual size_t Allocated();
 	idStr* GetStrPtrByName(const char *_name);
