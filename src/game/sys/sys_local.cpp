@@ -126,7 +126,8 @@ void idSysLocal::DLL_GetFileName( const char *baseName, char *dllName, int maxLe
 #elif defined( __linux__ )
 	idStr::snPrintf( dllName, maxLength, "%s" CPUSTRING ".so", baseName );
 #elif defined( MACOS_X )
-	idStr::snPrintf( dllName, maxLength, "%s" ".dylib", baseName );
+	// HUMANHEAD: Prey's Mac game library is a bundle (string from the Mac binary)
+	idStr::snPrintf( dllName, maxLength, "%s.so.bundle/Contents/MacOS/%s.so", baseName, baseName );
 #else
 #error OS define is required
 #endif
@@ -156,6 +157,7 @@ void idSysLocal::FPU_EnableExceptions( int exceptions ) {
 	Sys_FPU_EnableExceptions( exceptions );
 }
 
+#if !HUMANHEAD	// not in Prey's Mac build
 /*
 =================
 Sys_TimeStampToStr
@@ -207,4 +209,5 @@ const char *Sys_TimeStampToStr( ID_TIME_T timeStamp ) {
 
 	return timeString;
 }
+#endif
 

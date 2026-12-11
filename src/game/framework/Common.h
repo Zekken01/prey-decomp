@@ -203,6 +203,16 @@ public:
 								// Returns a pointer to the dictionary with language specific strings.
 	virtual const idLangDict *	GetLanguageDict( void ) = 0;
 
+	// HUMANHEAD: iTunes jukebox (Mac build). vtable slots 0x84-0xa0 from the Mac binary.
+	virtual bool				SetiTunesTrack( int track, idList<idVec3> &speakers ) = 0;
+	virtual void				StopiTunesControlThread( void ) = 0;
+	virtual void				StopiTunesTrack( void ) = 0;
+	virtual void				PauseiTunesTrack( void ) = 0;
+	virtual void				UnPauseiTunesTrack( void ) = 0;
+	virtual float				GetCurrentiTunesAmplitude( void ) = 0;
+	virtual int					GetNumiTunesTracks( void ) = 0;
+	virtual void				SetiTunesJukeboxVolume( float volume ) = 0;
+
 //HUMANHEAD rww - actively check for reads after initial loading sequence
 #if !GOLD
 	bool						initialLoadDone;

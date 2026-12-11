@@ -141,6 +141,7 @@ sys/posix/posix_main.cpp
 sys/posix/posix_net.cpp
 sys/posix/posix_signal.cpp
 sys/posix/posix_threads.cpp
+sys/sys_local.cpp
 idLib/Base64.cpp
 idLib/BitMsg.cpp
 idLib/CmdArgs.cpp
