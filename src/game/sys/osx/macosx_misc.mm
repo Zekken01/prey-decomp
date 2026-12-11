@@ -157,41 +157,40 @@ GetMusicLibraryFile
 ==================
 */
 OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
+	OSStatus err = noErr;
+	Boolean found = false;
+
 	if ( !libraryRef ) {
 		return paramErr;
 	}
 
 	for ( int i = 0; i < 2; i++ ) {
 		FSRef folderRef;
-		OSStatus err = FSFindFolder( kUserDomain, kMusicLibraryFolders[i], kDontCreateFolder, &folderRef );
-		if ( err != noErr ) {
-			continue;
-		}
-		CFURLRef folderURL = CFURLCreateFromFSRef( NULL, &folderRef );
-		if ( !folderURL ) {
-			continue;
-		}
-		bool found;
-		CFURLRef fileURL = CFURLCreateCopyAppendingPathComponent( NULL, folderURL, CFSTR( "iTunes/iTunes Music Library.xml" ), false );
-		if ( fileURL ) {
-			if ( CFURLGetFSRef( fileURL, libraryRef ) ) {
-				Boolean isFolder = false;
-				Boolean wasAliased = false;
-				err = FSResolveAliasFile( libraryRef, true, &isFolder, &wasAliased );
-				found = ( err == noErr );
-			} else {
-				found = false;
+		err = FSFindFolder( kUserDomain, kMusicLibraryFolders[i], kDontCreateFolder, &folderRef );
+		if ( err == noErr ) {
+			CFURLRef folderURL = CFURLCreateFromFSRef( NULL, &folderRef );
+			if ( folderURL ) {
+				CFURLRef fileURL = CFURLCreateCopyAppendingPathComponent( NULL, folderURL, CFSTR( "iTunes/iTunes Music Library.xml" ), false );
+				if ( fileURL ) {
+					if ( CFURLGetFSRef( fileURL, libraryRef ) ) {
+						Boolean isFolder = false;
+						Boolean wasAliased = false;
+						err = FSResolveAliasFile( libraryRef, true, &isFolder, &wasAliased );
+						found = ( err == noErr );
+					}
+					CFRelease( fileURL );
+				}
+				CFRelease( folderURL );
 			}
-			CFRelease( fileURL );
-		} else {
-			found = false;
 		}
-		CFRelease( folderURL );
 		if ( found ) {
-			return err;
+			break;
 		}
 	}
-	return '!XML';
+	if ( !found ) {
+		err = '!XML';
+	}
+	return err;
 }
 
 /*
