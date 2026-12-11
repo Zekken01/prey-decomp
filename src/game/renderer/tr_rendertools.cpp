@@ -300,7 +300,7 @@ stencil buffer.  Stencil of 0 = black, 1 = red, 2 = green,
 3 = blue, ..., 7+ = white
 ===================
 */
-static void R_ColorByStencilBuffer( int count ) {
+void R_ColorByStencilBuffer( int count ) {
 	int		i;
 	// HUMANHEAD: a caller-chosen number of stencil values, colored on a ramp.
 	// Written from the Mac binary.

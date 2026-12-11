@@ -175,3 +175,51 @@ bool idDeclTable::Parse( const char *text, const int textLength ) {
 
 	return true;
 }
+
+/*
+=================
+idDeclTable::IntegratePreviousAreas
+
+HUMANHEAD: area under the table up to element numAreas, one trapezoid
+per pair of elements. Written from the Mac binary.
+=================
+*/
+float idDeclTable::IntegratePreviousAreas( int numAreas, float inverseNumAreas ) const {
+	int previousArea = numAreas - 1;
+	if ( numAreas > 0 ) {
+		return IntegratePreviousAreas( previousArea, inverseNumAreas ) + IntegrateArea( previousArea, numAreas, inverseNumAreas );
+	}
+	return 0.0f;
+}
+
+/*
+=================
+idDeclTable::Integrate
+
+HUMANHEAD: area under the table from 0 to frac, with frac in [0, 1].
+Written from the Mac binary.
+=================
+*/
+float idDeclTable::Integrate( float frac ) const {
+	float numAreas = NumElements() - 2.0f;
+	if ( numAreas <= 0.0f ) {
+		return 0.0f;
+	}
+
+	float inverseNumAreas = 1.0f / numAreas;
+	int area = ( int )( numAreas * frac );
+	float previous = IntegratePreviousAreas( area, inverseNumAreas );
+	float f = fmodf( frac, inverseNumAreas );
+	return ( ( values[area] - values[area + 1] ) * f * 0.5f + values[area] ) * f + previous;
+}
+
+/*
+=================
+idDeclTable::IntegrateArea
+
+HUMANHEAD: trapezoid between two elements. Written from the Mac binary.
+=================
+*/
+float idDeclTable::IntegrateArea( int fromElement, int toElement, float inverseNumAreas ) const {
+	return ( values[fromElement] + values[toElement] ) * 0.5f * inverseNumAreas;
+}
