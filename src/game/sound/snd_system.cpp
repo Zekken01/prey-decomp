@@ -1230,15 +1230,16 @@ HUMANHEAD: written from the Mac binary; indexes are 1-based
 ===================
 */
 void idSoundSystemLocal::SetSubtitleData( int subIndex, int subNum, const char *subText, float subTime, int subChannel ) {
+	subNum--;	// HUMANHEAD: 1-based
 	idList<soundSub_t> &subs = subtitleList[subIndex-1].subList;
 	soundSub_t blank;
 	memset( &blank, 0, sizeof( blank ) );
-	while ( subNum - 1 >= subs.Num() ) {
+	while ( subNum >= subs.Num() ) {
 		subs.Append( blank );
 	}
-	subs[subNum-1].subText = subText;
-	subs[subNum-1].subTime = subTime;
-	subs[subNum-1].subChannel = subChannel;
+	subs[subNum].subText = subText;
+	subs[subNum].subTime = subTime;
+	subs[subNum].subChannel = subChannel;
 }
 
 /*
