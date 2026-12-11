@@ -130,24 +130,30 @@ idWinVar *idSliderWindow::GetWinVarByName(const char *_name, bool fixup, drawWin
 
 const char *idSliderWindow::HandleEvent(const sysEvent_t *event, bool *updateVisuals) {
 
+	cmd = "";	// HUMANHEAD
+
 	if (!(event->evType == SE_KEY && event->evValue2)) {
 		return "";
 	}
 
 	int key = event->evValue;
 
-	if ( event->evValue2 && key == K_MOUSE1 ) {
+	if ( key == K_MOUSE1 ) {
 		SetCapture(this);
 		RouteMouseCoords(0.0f, 0.0f);
 		return "";
 	} 
 
+	bool changed = false;	// HUMANHEAD
+
 	if ( key == K_RIGHTARROW || key == K_KP_RIGHTARROW || ( key == K_MOUSE2 && gui->CursorY() > thumbRect.y ) )  {
 		value = value + stepSize;
+		changed = true;
 	}
 
 	if ( key == K_LEFTARROW || key == K_KP_LEFTARROW || ( key == K_MOUSE2 && gui->CursorY() < thumbRect.y ) ) {
 		value = value - stepSize;
+		changed = true;
 	}
 
 	if (buddyWin) {
@@ -157,7 +163,19 @@ const char *idSliderWindow::HandleEvent(const sysEvent_t *event, bool *updateVis
 		UpdateCvar( false );
 	}
 
-	return "";
+	// HUMANHEAD: run the slider change script and return its commands
+	if ( changed ) {
+		RunScript( ON_SLIDERCHANGE );
+	}
+
+	gui->GetReturnCmd() = cmd;
+	if ( gui->GetPendingCmd().Length() ) {
+		gui->GetReturnCmd() += " ; ";
+		gui->GetReturnCmd() += gui->GetPendingCmd();
+		gui->GetPendingCmd().Clear();
+	}
+	cmd = "";
+	return gui->GetReturnCmd();
 }
 
 
