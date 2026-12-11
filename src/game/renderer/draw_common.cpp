@@ -1092,13 +1092,15 @@ int RB_STD_DrawShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	// if we are about to draw the first surface that needs
 	// the rendering in a texture, copy it over
-	if ( drawSurfs[0]->material->GetSort() >= SS_POST_PROCESS ) {
+	// HUMANHEAD: also copy when the ARB2 path has not sized _currentRender yet
+	if ( drawSurfs[0]->material->GetSort() >= SS_POST_PROCESS
+		|| ( tr.backEndRenderer == BE_ARB2 && globalImages->currentRenderImage->uploadWidth == 16 ) ) {
 		if ( r_skipPostProcess.GetBool() ) {
 			return 0;
 		}
 
-		// only dump if in a 3d view
-		if ( backEnd.viewDef->viewEntitys && tr.backEndRenderer == BE_ARB2 ) {
+		// HUMANHEAD: Prey dumps for 2D views too
+		if ( tr.backEndRenderer == BE_ARB2 ) {
 			globalImages->currentRenderImage->CopyFramebuffer( backEnd.viewDef->viewport.x1,
 				backEnd.viewDef->viewport.y1,  backEnd.viewDef->viewport.x2 -  backEnd.viewDef->viewport.x1 + 1,
 				backEnd.viewDef->viewport.y2 -  backEnd.viewDef->viewport.y1 + 1, true );
@@ -1827,4 +1829,34 @@ void	RB_STD_DrawView( void ) {
 
 	RB_RenderDebugTools( drawSurfs, numDrawSurfs );
 
+}
+
+/*
+=============
+RB_STD_DrawGlowView
+
+HUMANHEAD: the glow view draws depth and the non-light shader passes
+only. Written from the Mac binary.
+=============
+*/
+void	RB_STD_DrawGlowView( void ) {
+	drawSurf_t	 **drawSurfs;
+	int			numDrawSurfs;
+
+	RB_LogComment( "---------- RB_STD_DrawGlowView ----------\n" );
+
+	backEnd.depthFunc = GLS_DEPTHFUNC_EQUAL;
+
+	drawSurfs = (drawSurf_t **)&backEnd.viewDef->drawSurfs[0];
+	numDrawSurfs = backEnd.viewDef->numDrawSurfs;
+
+	// clear the z buffer, set the projection matrix, etc
+	RB_BeginDrawingView();
+
+	RB_STD_FillDepthBuffer( drawSurfs, numDrawSurfs );
+
+	// disable stencil shadow test
+	qglStencilFunc( GL_ALWAYS, 128, 255 );
+
+	RB_STD_DrawShaderPasses( drawSurfs, numDrawSurfs );
 }
