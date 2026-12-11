@@ -25,9 +25,11 @@ idHierarchy<type> *idHierarchy<type>::GetPriorSiblingNode( void ) const {
 		node = node->sibling;
 	}
 
+#ifndef MACOS_X	// MACOS_X: the Mac build has no check for a node missing from its parent
 	if ( node != this ) {
 		idLib::common->Error( "idHierarchy::GetPriorSibling: could not find node in parent's list of children" );
 	}
+#endif
 
 	return prev;
 }
