@@ -2141,7 +2141,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 	}
 
 	// global volume scale
-	if ( parms->soundClass == SOUNDCLASS_MUSIC ) {	// HUMANHEAD: music has its own volume
+	if ( chan->parms.soundClass == SOUNDCLASS_MUSIC ) {	// HUMANHEAD: music has its own volume
 		volume *= soundSystemLocal.dB2Scale( idSoundSystemLocal::s_musicvolume.GetFloat() );
 	} else {
 		volume *= soundSystemLocal.dB2Scale( idSoundSystemLocal::s_volume.GetFloat() );
@@ -2187,6 +2187,9 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 		} else if ( mind > 0.0f ) {
 			// we tweak the spatialization bias when you are inside the minDistance
 			spatialize = dlen / mind;
+			if ( parms->soundShaderFlags & SSF_OMNI_WHEN_CLOSE ) {	// HUMANHEAD pdm
+				omni = true;
+			}
 		}
 	}
 
