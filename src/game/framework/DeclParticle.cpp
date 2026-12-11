@@ -29,6 +29,8 @@ If you have questions concerning this license or the applicable additional terms
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
+extern idCVar r_lowParticleDetail;	// HUMANHEAD bjk
+
 struct ParticleParmDesc {
 	const char *name;
 	int count;
@@ -1379,6 +1381,12 @@ Vertex order is:
 */
 int idParticleStage::CreateParticle( particleGen_t *g, idDrawVert *verts ) const {
 	idVec3	origin;
+
+	// HUMANHEAD bjk: skip optional stages on low particle detail
+	if ( lowSkippable && r_lowParticleDetail.GetInteger() ) {
+		return 0;
+	}
+	// HUMANHEAD END
 
 	verts[0].Clear();
 	verts[1].Clear();
