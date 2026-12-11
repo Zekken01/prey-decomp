@@ -998,20 +998,33 @@ low level output
 ===============
 */
 
+// HUMANHEAD: output also goes to the Mac console window
+void Sys_WriteConsoleText( const char *msg );	// sys/osx/macosx_console.mm
+
+// the caller hides the tty line first
+static void Posix_VPrintf( const char *fmt, va_list arg ) {
+	char msg[4096];
+
+	idStr::vsnPrintf( msg, sizeof( msg ) - 1, fmt, arg );
+	msg[sizeof( msg ) - 1] = '\0';
+	printf( msg );
+	Sys_WriteConsoleText( msg );
+	tty_Show();
+}
+// HUMANHEAD END
+
 void Sys_DebugPrintf( const char *fmt, ... ) {
 	va_list argptr;
 
 	tty_Hide();
 	va_start( argptr, fmt );
-	vprintf( fmt, argptr );
+	Posix_VPrintf( fmt, argptr );
 	va_end( argptr );
-	tty_Show();
 }
 
 void Sys_DebugVPrintf( const char *fmt, va_list arg ) {
 	tty_Hide();
-	vprintf( fmt, arg );
-	tty_Show();
+	Posix_VPrintf( fmt, arg );
 }
 
 void Sys_Printf(const char *msg, ...) {
@@ -1019,15 +1032,13 @@ void Sys_Printf(const char *msg, ...) {
 
 	tty_Hide();
 	va_start( argptr, msg );
-	vprintf( msg, argptr );
+	Posix_VPrintf( msg, argptr );
 	va_end( argptr );
-	tty_Show();
 }
 
 void Sys_VPrintf(const char *msg, va_list arg) {
 	tty_Hide();
-	vprintf(msg, arg);
-	tty_Show();
+	Posix_VPrintf( msg, arg );
 }
 
 /*
