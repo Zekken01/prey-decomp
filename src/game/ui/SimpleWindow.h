@@ -78,6 +78,10 @@ protected:
 	float 			textAlignx;
 	float 			textAligny;
 	int				textShadow;
+// HUMANHEAD: pointer at 0x88, cleared first in the constructor; assumed to be the demo state
+// as in idWindow (idSimpleWindow::StartWritingDemo exists). UNVERIFIED.
+	class hhDemoState *demoState;
+// HUMANHEAD END
 
 	idWinStr		text;
 	idWinBool		visible;

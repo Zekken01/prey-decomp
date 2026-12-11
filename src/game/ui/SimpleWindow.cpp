@@ -36,6 +36,9 @@ If you have questions concerning this license or the applicable additional terms
 
 
 idSimpleWindow::idSimpleWindow(idWindow *win) {
+// HUMANHEAD
+	demoState = NULL;
+// HUMANHEAD END
 	gui = win->GetGui();
 	dc = win->dc;
 	drawRect = win->drawRect;

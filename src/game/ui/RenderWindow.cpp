@@ -101,6 +101,9 @@ void idRenderWindow::PreRender() {
 		spawnArgs.Set("classname", "func_static");
 		spawnArgs.Set("model", modelName);
 		spawnArgs.Set("origin", modelOrigin.c_str());
+// HUMANHEAD
+		spawnArgs.Set("skin", skinName);
+// HUMANHEAD END
 		gameEdit->ParseSpawnArgsToRenderEntity( &spawnArgs, &worldEntity );
 		if ( worldEntity.hModel ) {
 			idVec3 v = modelRotate.ToVec3();
@@ -158,7 +161,13 @@ void idRenderWindow::Draw(int time, float x, float y) {
 	refdef.width = drawRect.w;
 	refdef.height = drawRect.h;
 	refdef.fov_x = 90;
-	refdef.fov_y = 2 * atan((float)drawRect.h / drawRect.w) * idMath::M_RAD2DEG;
+// HUMANHEAD: no division by zero for an empty rect
+	if ( drawRect.w == 0.0f ) {
+		refdef.fov_y = ( M_PI / 2.0 ) * idMath::M_RAD2DEG;
+	} else {
+		refdef.fov_y = 2 * atan((float)drawRect.h / drawRect.w) * idMath::M_RAD2DEG;
+	}
+// HUMANHEAD END
 
 	refdef.time = time;
 	world->RenderScene(&refdef);
@@ -175,6 +184,11 @@ idWinVar *idRenderWindow::GetWinVarByName(const char *_name, bool fixup, drawWin
 	if (idStr::Icmp(_name, "model") == 0) {
 		return &modelName;
 	}
+// HUMANHEAD
+	if (idStr::Icmp(_name, "skin") == 0) {
+		return &skinName;
+	}
+// HUMANHEAD END
 	if (idStr::Icmp(_name, "anim") == 0) {
 		return &animName;
 	}

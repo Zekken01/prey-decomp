@@ -60,6 +60,9 @@ private:
 	qhandle_t   modelDef;
 	idWinStr modelName;
 	idWinStr animName;
+// HUMANHEAD: "skin" gui variable (0x698)
+	idWinStr skinName;
+// HUMANHEAD END
 	idStr	 animClass;
 	idWinVec4 lightOrigin;
 	idWinVec4 lightColor;
