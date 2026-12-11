@@ -458,6 +458,7 @@ public:
 	virtual void		StopSound( const s_channelType channel );
 	virtual void		FadeSound( const s_channelType channel, float to, float over );
 	void				FadeSoundFrom( const s_channelType channel, float startDelay, float to, float over );	// HUMANHEAD
+	void				UpdateSubtitle( int ch );	// HUMANHEAD
 
 	virtual bool		CurrentlyPlaying( void ) const;
 
