@@ -1038,6 +1038,12 @@ void idRenderModelMD5::PurgeModel() {
 	joints.Clear();
 	defaultPose.Clear();
 	meshes.Clear();
+	// HUMANHEAD: the skinning-space matrices go too
+	if ( skinSpaceToLocalMats ) {
+		Mem_Free16( skinSpaceToLocalMats );
+		skinSpaceToLocalMats = NULL;
+	}
+	// HUMANHEAD END
 }
 
 /*
