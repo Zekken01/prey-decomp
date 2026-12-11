@@ -1351,6 +1351,9 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 	idVec3 origin;
 	idMat3 axis;
 	idStr soundShader;
+	idStr location;	// HUMANHEAD
+
+	Sys_EnterCriticalSection();	// HUMANHEAD
 
 	ClearAllSoundEmitters();
 
@@ -1457,15 +1460,26 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 		}
 	}
 
-	if ( session->GetSaveGameVersion() >= 17 ) {
-		savefile->Read( &slowmoActive, sizeof( slowmoActive ) );
-		savefile->Read( &slowmoSpeed, sizeof( slowmoSpeed ) );
-		savefile->Read( &enviroSuitActive, sizeof( enviroSuitActive ) );
-	} else {
-		slowmoActive		= false;
-		slowmoSpeed			= 0;
-		enviroSuitActive	= false;
+	// HUMANHEAD: always present in Prey saves
+	savefile->Read( &slowmoActive, sizeof( slowmoActive ) );
+	savefile->Read( &slowmoSpeed, sizeof( slowmoSpeed ) );
+	savefile->Read( &enviroSuitActive, sizeof( enviroSuitActive ) );
+	savefile->Read( &spiritWalkActive, sizeof( spiritWalkActive ) );
+
+	areaLocations.Clear();
+	savefile->ReadInt( num );
+	for ( i = 0; i < num; i++ ) {
+		savefile->ReadString( location );
+		areaLocations.Append( location );
 	}
+
+	// force the reverb environments to be set again
+	for ( i = 0; i < 4; i++ ) {
+		soundSystemLocal.efxSlotEnvironment[i] = -1;
+	}
+
+	Sys_LeaveCriticalSection();
+	// HUMANHEAD END
 }
 
 /*
