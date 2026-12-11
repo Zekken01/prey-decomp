@@ -389,6 +389,10 @@ public:
 	static idCVar		image_downSizeLimit;		// downsize diffuse limit
 
 	// built-in images
+// HUMANHEAD: glow images first (Init stores _glowScreen at 0x0, _glowComposite at 0x4)
+	idImage *			glowScreenImage;
+	idImage *			glowCompositeImage;
+// HUMANHEAD END
 	idImage *			defaultImage;
 	idImage *			flatNormalMap;				// 128 128 255 in all pixels
 	idImage *			ambientNormalMap;			// tr.ambientLightVector encoded in all pixels
@@ -406,10 +410,13 @@ public:
 	idImage *			scratchImage2;
 	idImage *			accumImage;
 	idImage *			currentRenderImage;			// for SS_POST_PROCESS shaders
-	idImage *			scratchCubeMapImage;
+// HUMANHEAD: no scratchCubeMapImage in Prey
 	idImage *			specularTableImage;			// 1D intensity texture with our specular function
-	idImage *			specular2DTableImage;		// 2D intensity texture with our specular function with variable specularity
+// HUMANHEAD: no specular2DTableImage in Prey
 	idImage *			borderClampImage;			// white inside, black outside
+// HUMANHEAD
+	idImage *			menuShotImage;
+// HUMANHEAD END
 
 	//--------------------------------------------------------
 	
@@ -420,6 +427,13 @@ public:
 	idList<idImage*>	images;
 	idStrList			ddsList;
 	idHashIndex			ddsHash;
+// HUMANHEAD: two more string list / hash pairs. The first feeds removeTGAs.bat in FinishBuild;
+// the second is cleared by StartBuild. Names UNVERIFIED.
+	idStrList			removeTGAList;
+	idHashIndex			removeTGAHash;
+	idStrList			unknownDDSList;
+	idHashIndex			unknownDDSHash;
+// HUMANHEAD END
 
 	bool				insideLevelLoad;			// don't actually load images now
 

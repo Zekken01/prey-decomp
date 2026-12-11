@@ -394,6 +394,10 @@ typedef struct viewDef_s {
 	bool				isXraySubview;
 
 	bool				isEditor;
+// HUMANHEAD: extra flag at 0x184; only copied between viewDefs and tested in R_RenderView and
+// R_RenderSceneGlow, never set to a constant. Name and meaning UNVERIFIED.
+	bool				unknown184;
+// HUMANHEAD END
 
 	int					numClipPlanes;			// mirrors will often use a single clip plane
 	idPlane				clipPlanes[MAX_CLIP_PLANES];		// in world space, the positive side

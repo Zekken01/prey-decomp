@@ -1318,7 +1318,7 @@ GL_State( GLS_DEPTHMASK | GLS_DEPTHFUNC_ALWAYS );//!@#
 	// texture 6 is the specular lookup table
 	GL_SelectTextureNoClient( 6 );
 	if ( r_testARBProgram.GetBool() ) {
-		globalImages->specular2DTableImage->Bind();	// variable specularity in alpha channel
+		globalImages->specularTableImage->Bind();	// HUMANHEAD: no specular2DTableImage in Prey	// variable specularity in alpha channel
 	} else {
 		globalImages->specularTableImage->Bind();
 	}

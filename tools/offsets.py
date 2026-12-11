@@ -25,7 +25,7 @@ DECL = re.compile(r"^\s*(?:mutable\s+)?(?!return|typedef|friend|using|static|vir
 def members(header, cls):
     text = open(os.path.join(SRC, header), encoding="latin1").read()
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    m = re.search(r"\n(class|struct)\s+" + re.escape(cls) + r"\b[^;{]*\{", text)
+    m = re.search(r"\n(?:typedef\s+)?(class|struct)\s+" + re.escape(cls) + r"\b[^;{]*\{", text)
     if not m:
         sys.exit(f"class {cls} not found in {header}")
     i, depth = m.end(), 1
