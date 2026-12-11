@@ -751,6 +751,9 @@ void idCommonLocal::Error( const char *fmt, ... ) {
 	} else if( com_editors & ( EDITOR_GUI | EDITOR_DEBUGGER ) ) {
 		com_errorEntered = 0;
 		throw idException( errorMessage );
+	} else if( com_editors & EDITOR_AF ) {	// HUMANHEAD: AF editor gets the fatal path without the recursion flag
+		com_errorEntered = 0;
+		Printf( "********************\nERROR: %s\n********************\n", errorMessage );
 	} else if ( code == ERP_DROP ) {
 		Printf( "********************\nERROR: %s\n********************\n", errorMessage );
 		com_errorEntered = 0;
