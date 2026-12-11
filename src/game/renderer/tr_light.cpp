@@ -719,6 +719,11 @@ void R_LinkLightSurf( const drawSurf_t **link, const srfTriangles_t *tri, const 
 			// FIXME: share with the ambient surface?
 			float *regs = (float *)R_FrameAlloc( shader->GetNumRegisters() * sizeof( float ) );
 			drawSurf->shaderRegisters = regs;
+			// HUMANHEAD: pass the precalculated eye distance
+			if ( shader->TestMaterialFlag( MF_USESDISTANCE ) ) {
+				space->entityDef->parms.shaderParms[SHADERPARM_DISTANCE] = space->entityDef->parms.eyeDistance;
+			}
+			// HUMANHEAD END
 			shader->EvaluateRegisters( regs, space->entityDef->parms.shaderParms, tr.viewDef, space->entityDef->parms.referenceSound );
 		}
 
@@ -1141,6 +1146,8 @@ bool R_IssueEntityDefCallback( idRenderEntityLocal *def ) {
 	return update;
 }
 
+int HH_EntityWantsDynamicModel( const renderEntity_t *ent );	// HUMANHEAD: tr_hhdeform.cpp
+
 /*
 ===================
 R_EntityDefDynamicModel
@@ -1167,7 +1174,10 @@ idRenderModel *R_EntityDefDynamicModel( idRenderEntityLocal *def ) {
 		common->Error( "R_EntityDefDynamicModel: NULL model" );
 	}
 
-	if ( model->IsDynamicModel() == DM_STATIC ) {
+	// HUMANHEAD: deform effects can force a static model through the dynamic path
+	int hhWantsDynamic = HH_EntityWantsDynamicModel( &def->parms );
+
+	if ( model->IsDynamicModel() == DM_STATIC && !hhWantsDynamic ) {
 		def->dynamicModel = NULL;
 		def->dynamicModelFrameCount = 0;
 		return model;
@@ -1291,9 +1301,19 @@ void R_AddDrawSurf( const srfTriangles_t *tri, const viewEntity_t *space, const 
 			generatedShaderParms[0] = refRegs[ pStage->color.registers[0] ];
 			generatedShaderParms[1] = refRegs[ pStage->color.registers[1] ];
 			generatedShaderParms[2] = refRegs[ pStage->color.registers[2] ];
+			// HUMANHEAD: pass the precalculated eye distance
+			if ( shader->TestMaterialFlag( MF_USESDISTANCE ) ) {
+				generatedShaderParms[SHADERPARM_DISTANCE] = renderEntity->eyeDistance;
+			}
+			// HUMANHEAD END
 
 			shaderParms = generatedShaderParms;
 		} else {
+			// HUMANHEAD: pass the precalculated eye distance
+			if ( shader->TestMaterialFlag( MF_USESDISTANCE ) ) {
+				space->entityDef->parms.shaderParms[SHADERPARM_DISTANCE] = renderEntity->eyeDistance;
+			}
+			// HUMANHEAD END
 			// evaluate with the entityDef's shader parms
 			shaderParms = renderEntity->shaderParms;
 		}
@@ -1361,6 +1381,11 @@ void R_AddDrawSurf( const srfTriangles_t *tri, const viewEntity_t *space, const 
 		if ( !R_PreciseCullSurface( drawSurf, ndcBounds ) ) {
 			// did we ever use this to forward an entity color to a gui that didn't set color?
 //			memcpy( tr.guiShaderParms, shaderParms, sizeof( tr.guiShaderParms ) );
+			// HUMANHEAD: a gui drawn while recording a demo forces the entity to be archived again
+			if ( session->writeDemo ) {
+				space->entityDef->archived = false;
+			}
+			// HUMANHEAD END
 			R_RenderGuiSurf( gui, drawSurf );
 		}
 
