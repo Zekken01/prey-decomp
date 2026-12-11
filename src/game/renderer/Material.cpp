@@ -2413,12 +2413,17 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 	}
 
 	// currently a surface can only have one unique texgen for all the stages on old hardware
+	// HUMANHEAD: stages drawn only in or out of the scope view may use another texgen
 	texgen_t firstGen = TG_EXPLICIT;
+	bool viewDependent = false;
 	for ( i = 0; i < numStages; i++ ) {
 		if ( pd->parseStages[i].texture.texgen != TG_EXPLICIT ) {
+			if ( pd->parseStages[i].isNotScopeView || pd->parseStages[i].isScopeView ) {
+				viewDependent = true;
+			}
 			if ( firstGen == TG_EXPLICIT ) {
 				firstGen = pd->parseStages[i].texture.texgen;
-			} else if ( firstGen != pd->parseStages[i].texture.texgen ) {
+			} else if ( firstGen != pd->parseStages[i].texture.texgen && !viewDependent ) {
 				common->Warning( "material '%s' has multiple stages with a texgen", GetName() );
 				break;
 			}
