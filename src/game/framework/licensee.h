@@ -178,10 +178,11 @@
 #define INGAME_DEBUGGER_ENABLED			0
 #define INGAME_PROFILER_ENABLED			0
 #else
-#define INGAME_DEBUGGER_ENABLED			1
 #ifdef MACOS_X
+#define INGAME_DEBUGGER_ENABLED			0		// MACOS_X: the Mac build has no in-game debugger
 #define INGAME_PROFILER_ENABLED			0		// MACOS_X: the Mac build has no in-game profiler
 #else
+#define INGAME_DEBUGGER_ENABLED			1
 #define INGAME_PROFILER_ENABLED			1
 #endif
 #endif

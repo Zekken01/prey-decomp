@@ -11,6 +11,7 @@ the original, the bytes are compared after:
 Prints MATCH / DIFF per function and a summary. -v shows the first differing
 offset for each DIFF.
 """
+import re
 import os
 import sys
 
@@ -105,6 +106,20 @@ def main(argv):
 
     funcs = object_functions(o)
     global_i = [n for n, _, _, _ in funcs if n.startswith("__GLOBAL__I_")]
+    # A file with no named globals gets __GLOBAL__I_<input path>_<crc>_<random>.
+    # The original was built from another path with another random seed, so
+    # pair those names on "<file>.cpp_<crc>" alone.
+    for gname in global_i:
+        if gname in cands:
+            continue
+        mm = re.search(r"\.cpp_([0-9A-F]{8})_[0-9A-F]{8}$", gname)
+        if not mm:
+            continue
+        stem = os.path.splitext(os.path.basename(obj))[0]
+        tail = stem + ".cpp_" + mm.group(1)
+        hits = {v for n, vs in cands.items() if n.startswith("__GLOBAL__I_") and re.search(r"_" + re.escape(tail) + r"_[0-9A-F]{8}$", n) for v in vs}
+        if len(hits) == 1:
+            cands[gname] = hits
     # anchors: our symbols whose name occurs exactly once in the original
     anchors = {}
     for name, sect, start, end in funcs:
