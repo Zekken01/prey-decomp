@@ -289,7 +289,14 @@ ID_INLINE void idPluecker::ToDir( idVec3 &dir ) const {
 }
 
 ID_INLINE float idPluecker::PermutedInnerProduct( const idPluecker &a ) const {
-	return p[0] * a.p[4] + p[1] * a.p[5] + p[2] * a.p[3] + p[4] * a.p[0] + p[5] * a.p[1] + p[3] * a.p[2];
+	// HUMANHEAD: summed in double precision
+	double d0 = (double)p[0] * a.p[4];
+	double d1 = (double)p[1] * a.p[5];
+	double d2 = (double)p[2] * a.p[3];
+	double d3 = (double)p[4] * a.p[0];
+	double d4 = (double)p[5] * a.p[1];
+	double d5 = (double)p[3] * a.p[2];
+	return (float)( d0 + d1 + d2 + d3 + d4 + d5 );
 }
 
 ID_INLINE float idPluecker::Length( void ) const {
