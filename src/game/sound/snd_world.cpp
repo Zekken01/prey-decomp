@@ -649,7 +649,7 @@ void idSoundWorldLocal::AVIUpdate() {
 			} else if ( s > 32767.0f ) {
 				outD[j] = 32767;
 			} else {
-				outD[j] = idMath::FtoiFast( s );
+				outD[j] = (short)s;	// HUMANHEAD: plain truncation
 			}
 		}
 		// write to file
