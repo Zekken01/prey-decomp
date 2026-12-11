@@ -307,6 +307,7 @@ void SoundSystemRestart_f( const idCmdArgs &args ) {
 	soundSystem->SetMute( true );
 	soundSystemLocal.ShutdownHW();
 	soundSystemLocal.InitHW();
+	soundSystemLocal.soundCache->ReloadSounds( true );	// HUMANHEAD
 	soundSystem->SetMute( false );
 }
 
