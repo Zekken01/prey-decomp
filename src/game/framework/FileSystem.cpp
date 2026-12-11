@@ -291,7 +291,9 @@ typedef struct {
 	bool				addon_search;				// is in the search list
 	addonInfo_t			*addon_info;
 	pureStatus_t		pureStatus;
+#ifndef HUMANHEAD	// HUMANHEAD: not in Prey's pack_t
 	bool				isNew;						// for downloaded paks
+#endif
 	fileInPack_t		*hashTable[FILE_HASH_SIZE];
 	fileInPack_t		*buildBuffer;
 } pack_t;
@@ -1340,7 +1342,9 @@ pack_t *idFileSystemLocal::LoadZipFile( const char *zipfile ) {
 	pack->addon_search = false;
 	pack->addon_info = NULL;
 	pack->pureStatus = PURE_UNKNOWN;
+#ifndef HUMANHEAD
 	pack->isNew = false;
+#endif
 
 	pack->length = len;
 
@@ -1417,7 +1421,9 @@ int idFileSystemLocal::AddZipFile( const char *path ) {
 		return 0;
 	}
 	// insert the pak at the end of the search list - temporary until we restart
+#ifndef HUMANHEAD
 	pak->isNew = true;
+#endif
 	search = new searchpath_t;
 	search->dir = NULL;
 	search->pack = pak;
@@ -2679,6 +2685,7 @@ fsPureReply_t idFileSystemLocal::SetPureServerChecksums( const int pureChecksums
 				}
 				success = false;
 			}
+#ifndef HUMANHEAD
 			if ( pack && pack->isNew ) {
 				// that's a downloaded pack, we will need to restart
 				if ( fs_debug.GetBool() ) {
@@ -2686,6 +2693,7 @@ fsPureReply_t idFileSystemLocal::SetPureServerChecksums( const int pureChecksums
 				}
 				success = false;
 			}
+#endif
 			if ( pack ) {
 				if ( canPrepend ) {
 					// we still have a chance
