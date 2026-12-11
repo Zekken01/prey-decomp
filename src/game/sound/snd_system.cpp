@@ -649,7 +649,7 @@ int idSoundSystemLocal::AsyncUpdate( int inTime ) {
 		return 0;
 	}
 
-	ulong dwCurrentWritePos;
+	ulong dwCurrentWritePos = 0;	// HUMANHEAD
 	dword dwCurrentBlock;
 
 	// If not using openal, get actual playback position from sound hardware
