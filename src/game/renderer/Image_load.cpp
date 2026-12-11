@@ -2108,6 +2108,14 @@ void idImage::Print() const {
 
 	common->Printf( "%4i %4i ",	uploadWidth, uploadHeight );
 
+	// HUMANHEAD: mark high resolution images
+	if ( highRes ) {
+		common->Printf( "H " );
+	} else {
+		common->Printf( "  " );
+	}
+	// HUMANHEAD END
+
 	switch( filter ) {
 	case TF_DEFAULT:
 		common->Printf( "dflt " );
