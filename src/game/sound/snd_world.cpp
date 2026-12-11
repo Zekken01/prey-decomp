@@ -776,7 +776,7 @@ set at maxDistance
 */
 static const int MAX_PORTAL_TRACE_DEPTH = 10;
 
-void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTrace_t *prevStack, const int soundArea, const float dist, const idVec3& soundOrigin, idSoundEmitterLocal *def ) {
+void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTrace_t *prevStack, const int soundArea, const float dist, int occlusions, const idVec3& soundOrigin, idSoundEmitterLocal *def ) {
 
 	if ( dist >= def->distance ) {
 		// we can't possibly hear the sound through this chain of portals
@@ -788,6 +788,7 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 		if ( fullDist < def->distance ) {
 			def->distance = fullDist;
 			def->spatializedOrigin = soundOrigin;
+			def->unknown90 = occlusions;	// HUMANHEAD
 		}
 		return;
 	}
@@ -797,13 +798,26 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 		return;
 	}
 
+	// HUMANHEAD: an area outside the world is heard straight through
+	if ( soundArea < 0 || soundArea >= rw->NumAreas() ) {
+		def->distance = dist + ( soundOrigin - listenerQU ).LengthFast();
+		def->spatializedOrigin = soundOrigin;
+		def->unknown90 = occlusions;
+		return;
+	}
+
 	soundPortalTrace_t newStack;
 	newStack.portalArea = soundArea;
 	newStack.prevStack = prevStack;
 
-	int numPortals = rw->NumPortalsInArea( soundArea );
+	int numPortals = rw->NumSoundPortalsInArea( soundArea );	// HUMANHEAD
 	for( int p = 0; p < numPortals; p++ ) {
-		exitPortal_t re = rw->GetPortal( soundArea, p );
+		exitPortal_t re = rw->GetSoundPortal( soundArea, p );	// HUMANHEAD
+
+		// HUMANHEAD: some portals stop sound completely
+		if ( re.blockingBits & PS_BLOCK_SOUND ) {
+			continue;
+		}
 
 		float	occlusionDistance = 0;
 
@@ -812,6 +826,7 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 			// we could just completely cut sound off, but reducing the volume works better
 			// continue;
 			occlusionDistance = idSoundSystemLocal::s_doorDistanceAdd.GetFloat();
+			occlusions++;	// HUMANHEAD
 		}
 
 		// what area are we about to go look at
@@ -828,6 +843,19 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 			}
 		}
 		if ( prev ) {
+			continue;
+		}
+
+		// HUMANHEAD: game portals carry the sound from their source to their destination
+		if ( rw->IsGamePortal( re.portalHandle ) ) {
+			if ( !def->ShouldFlowThroughGamePortals() ) {
+				continue;
+			}
+			occlusionDistance += idSoundSystemLocal::s_doorDistanceAdd.GetFloat();
+			occlusions++;
+			idVec3 portalSrc = rw->GetGamePortalSrc( re.portalHandle );
+			idVec3 portalDst = rw->GetGamePortalDst( re.portalHandle );
+			ResolveOrigin( stackDepth+1, &newStack, otherArea, dist+(portalSrc-soundOrigin).LengthFast()+occlusionDistance, occlusions, portalDst, def );
 			continue;
 		}
 
@@ -858,7 +886,10 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 				float	d = edgeNormal * fromVert;
 				if ( d > 0 ) {
 					// move it in
-					float div = edgeNormal.Normalize();
+					float div = 0.0f;	// HUMANHEAD: guard a zero length edge
+					if ( edgeNormal.LengthSqr() != 0.0f ) {
+						div = edgeNormal.Normalize();
+					}
 					d /= div;
 
 					source -= d * edgeNormal;
@@ -921,7 +952,7 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 		idVec3 tlen = source - soundOrigin;
 		float tlenLength = tlen.LengthFast();
 
-		ResolveOrigin( stackDepth+1, &newStack, otherArea, dist+tlenLength+occlusionDistance, source, def );
+		ResolveOrigin( stackDepth+1, &newStack, otherArea, dist+tlenLength+occlusionDistance, occlusions, source, def );
 	}
 }
 

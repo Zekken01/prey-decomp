@@ -576,7 +576,7 @@ void idSoundEmitterLocal::Spatialize( idVec3 listenerPos, int listenerArea, idRe
 			return;
 		}
 
-		soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, origin, this );
+		soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, 0, origin, this );	// HUMANHEAD: occlusions
 		distance /= METERS_TO_DOOM;
 	} else {
 		// no portals available
