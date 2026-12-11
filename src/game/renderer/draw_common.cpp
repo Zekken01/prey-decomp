@@ -1866,6 +1866,7 @@ void RB_STD_FogAllLights( void ) {
 
 	if ( r_skipFogLights.GetBool() || r_showOverDraw.GetInteger() != 0 
 		 || backEnd.viewDef->isXraySubview /* dont fog in xray mode*/
+		 || backEnd.viewDef->isEditor	// HUMANHEAD
 		 ) {
 		return;
 	}
