@@ -33,6 +33,7 @@ If you have questions concerning this license or the applicable additional terms
 
 dmapGlobals_t	dmapGlobals;
 idStrList		c_portalErrors;		// HUMANHEAD: reported after the map is built
+extern bool		g_anyPortalRecursionErrors;	// HUMANHEAD: portals.cpp
 
 /*
 ============
@@ -54,6 +55,8 @@ bool ProcessModel( uEntity_t *e, bool floodFill ) {
 	// classify the leafs as opaque or areaportal
 	FilterBrushesIntoTree( e );
 
+	g_anyPortalRecursionErrors = false;	// HUMANHEAD
+
 	// see if the bsp is completely enclosed
 	if ( floodFill && !dmapGlobals.noFlood ) {
 		if ( FloodEntities( e->tree ) ) {
@@ -70,6 +73,15 @@ bool ProcessModel( uEntity_t *e, bool floodFill ) {
 			return false;
 		}
 	}
+
+	// HUMANHEAD: FloodPortals_r gave up on too deep a recursion
+	if ( g_anyPortalRecursionErrors ) {
+		common->Printf ( "*****************************************\n" );
+		common->Warning( "failed due to recursion in FloodPortals_r" );
+		common->Printf ( "*****************************************\n" );
+		return false;
+	}
+	// HUMANHEAD END
 
 	// get minimum convex hulls for each visible side
 	// this must be done before creating area portals,
