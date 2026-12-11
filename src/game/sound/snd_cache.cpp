@@ -378,19 +378,23 @@ void idSoundSample::MakeDefault( void ) {
 	}
 
 	if ( idSoundSystemLocal::useOpenAL ) {
+		// HUMANHEAD: buffer creation is guarded against the async mixer
+		Sys_EnterCriticalSection();
 		alGetError();
 		alGenBuffers( 1, &openalBuffer );
 		if ( alGetError() != AL_NO_ERROR ) {
 			common->Error( "idSoundCache: error generating OpenAL hardware buffer" );
 		}
-		
-		alGetError();
-		alBufferData( openalBuffer, objectInfo.nChannels==1?AL_FORMAT_MONO16:AL_FORMAT_STEREO16, nonCacheData, objectMemSize, objectInfo.nSamplesPerSec );
-		if ( alGetError() != AL_NO_ERROR ) {
-			common->Error( "idSoundCache: error loading data into OpenAL hardware buffer" );
-		} else {
-			hardwareBuffer = true;
+		if ( alIsBuffer( openalBuffer ) ) {
+			alGetError();
+			alBufferData( openalBuffer, objectInfo.nChannels==1?AL_FORMAT_MONO16:AL_FORMAT_STEREO16, nonCacheData, objectMemSize, objectInfo.nSamplesPerSec );
+			if ( alGetError() != AL_NO_ERROR ) {
+				common->Error( "idSoundCache: error loading data into OpenAL hardware buffer" );
+			} else {
+				hardwareBuffer = true;
+			}
 		}
+		Sys_LeaveCriticalSection();
 	}
 
 	defaultSound = true;
@@ -509,6 +513,9 @@ void idSoundSample::Load( void ) {
 
 	// create hardware audio buffers 
 	if ( idSoundSystemLocal::useOpenAL ) {
+		// HUMANHEAD: buffer creation is guarded against the async mixer
+		Sys_EnterCriticalSection();
+
 		// PCM loads directly
 		if ( objectInfo.wFormatTag == WAVE_FORMAT_TAG_PCM ) {
 			alGetError();
@@ -637,6 +644,8 @@ void idSoundSample::Load( void ) {
 			soundCacheAllocator.Free( nonCacheData );
 			nonCacheData = NULL;
 		}
+
+		Sys_LeaveCriticalSection();
 	}
 
 	fh.Close();
