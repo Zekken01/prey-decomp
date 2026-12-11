@@ -1682,6 +1682,55 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			continue;
 		}
 
+		// HUMANHEAD: stages for a minimum shader level, and their fallbacks.
+		// When copying files every stage is kept, so all images get copied.
+		if ( cvarSystem->GetCVarInteger( "fs_copyFiles" ) ) {
+			continue;
+		}
+		if ( !token.Icmp( "shaderLevel1" ) ) {
+			if ( r_shaderLevel.GetInteger() > 0 && !r_skipNewAmbient.GetBool() ) {
+				continue;
+			}
+			src.SkipBracedSection( false );
+			return;
+		}
+		if ( !token.Icmp( "shaderLevel2" ) ) {
+			if ( r_shaderLevel.GetInteger() > 1 && !r_skipNewAmbient.GetBool() ) {
+				continue;
+			}
+			src.SkipBracedSection( false );
+			return;
+		}
+		if ( !token.Icmp( "shaderLevel3" ) ) {
+			if ( r_shaderLevel.GetInteger() > 2 && !r_skipNewAmbient.GetBool() ) {
+				continue;
+			}
+			src.SkipBracedSection( false );
+			return;
+		}
+		if ( !token.Icmp( "shaderFallback1" ) ) {
+			if ( r_shaderLevel.GetInteger() > 0 && !r_skipNewAmbient.GetBool() ) {
+				src.SkipBracedSection( false );
+				return;
+			}
+			continue;
+		}
+		if ( !token.Icmp( "shaderFallback2" ) ) {
+			if ( r_shaderLevel.GetInteger() > 1 && !r_skipNewAmbient.GetBool() ) {
+				src.SkipBracedSection( false );
+				return;
+			}
+			continue;
+		}
+		if ( !token.Icmp( "shaderFallback3" ) ) {
+			if ( r_shaderLevel.GetInteger() > 2 && !r_skipNewAmbient.GetBool() ) {
+				src.SkipBracedSection( false );
+				return;
+			}
+			continue;
+		}
+		// HUMANHEAD END
+
 
 		common->Warning( "unknown token '%s' in material '%s'", token.c_str(), GetName() );
 		SetMaterialFlag( MF_DEFAULTED );
