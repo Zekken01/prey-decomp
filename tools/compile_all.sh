@@ -1,0 +1,31 @@
+#!/bin/bash
+# Usage (inside the WSL distro): compile_all.sh <dir under src/game> [flags...]
+# Compiles every .cpp under the directory with Apple GCC and prints a
+# per-file error count. Output goes to build/pilot/<dir>/<file>.s and .err.
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SRC="$ROOT/src/game"
+DIR="$1"; shift
+OUT="${OUTDIR:-$ROOT/build/pilot}"
+mkdir -p "$OUT"
+export ROOT SRC OUT
+export FLAGS="$*"
+cd "$SRC"
+one() {
+    rel="$1"
+    o="$OUT/${rel%.cpp}"
+    mkdir -p "$(dirname "$o")"
+    # shellcheck disable=SC2086
+    "$ROOT/toolchain/cc.sh" "$rel" "$o.s" -DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG \
+        -I"$SRC/game" -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers \
+        $FLAGS 2> "$o.err"
+    rc=$?
+    echo "$rc $(grep -c 'error' "$o.err") $rel"
+}
+export -f one
+find "$DIR" -name '*.cpp' | sort | xargs -P "$(nproc)" -I{} bash -c 'one "{}"' > "$OUT/_summary.txt"
+sort -k3 "$OUT/_summary.txt" -o "$OUT/_summary.txt"
+total=$(wc -l < "$OUT/_summary.txt")
+ok=$(awk '$1==0' "$OUT/_summary.txt" | wc -l)
+echo "compiled clean: $ok / $total"
+awk '$1!=0 {print "  FAIL errors=" $2, $3}' "$OUT/_summary.txt"

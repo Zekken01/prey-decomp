@@ -1,0 +1,22 @@
+# Original binaries and anything derived from their bytes
+orig/
+build/
+
+# Pristine upstream trees are fetched, not committed
+upstream/
+
+# Toolchain builds and the WSL disk image
+toolchain/
+wsl/
+
+# IDA databases
+*.i64
+*.idb
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+
+__pycache__/
+*.pyc
