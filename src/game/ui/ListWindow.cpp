@@ -651,3 +651,29 @@ void idListWindow::StateChanged( bool redraw ) {
 	UpdateList();
 }
 
+/*
+================
+idListWindow::RunNamedEvent
+
+HUMANHEAD: "viewBottom" scrolls so the last item shows when it is
+selected. Written from the Mac binary.
+================
+*/
+void idListWindow::RunNamedEvent( const char* eventName ) {
+	idWindow::RunNamedEvent( eventName );
+
+	if ( !idStr::Icmp( eventName, "viewBottom" ) ) {
+		if ( GetCurrentSel() == listItems.Num() - 1 ) {
+			if ( scroller->GetHigh() > 0.0f ) {
+				float lineHeight = GetMaxCharHeight();
+				if ( top > GetCurrentSel() - 1 ) {
+					top = GetCurrentSel() - 1;
+				}
+				if ( top < GetCurrentSel() - lineHeight + 2 ) {
+					top = GetCurrentSel() - lineHeight + 2;
+				}
+				scroller->SetValue( top );
+			}
+		}
+	}
+}
