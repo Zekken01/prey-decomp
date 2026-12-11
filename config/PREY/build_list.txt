@@ -290,3 +290,7 @@ sound/OggVorbis/vorbissrc/smallft.c
 sound/OggVorbis/vorbissrc/synthesis.c
 sound/OggVorbis/vorbissrc/vorbisfile.c
 sound/OggVorbis/vorbissrc/windowvb.c
+sys/osx/DOOMController.mm
+sys/osx/macosx_event.mm
+sys/osx/macosx_glimp.mm
+sys/osx/macosx_misc.mm
