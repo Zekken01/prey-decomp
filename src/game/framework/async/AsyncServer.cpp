@@ -33,6 +33,15 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "../Session_local.h"
 
+// HUMANHEAD: PunkBuster entry points
+extern "C" {
+void	PbClAddEvent( int event, int datalen, char *data );
+void	PbSvAddEvent( int event, int clientIndex, int datalen, char *data );
+void	PbServerForceProcess( void );
+}
+#define PB_EV_PACKET		13			// UNVERIFIED name
+// HUMANHEAD END
+
 const int MIN_RECONNECT_TIME			= 2000;
 const int EMPTY_RESEND_TIME				= 500;
 const int PING_RESEND_TIME				= 500;
@@ -2061,6 +2070,11 @@ void idAsyncServer::ProcessRemoteConsoleMessage( const netadr_t from, const idBi
 
 	cmdSystem->BufferCommandText( CMD_EXEC_NOW, string );
 
+	// HUMANHEAD: run PunkBuster server commands now, so their output is redirected
+	if ( idStr::Icmpn( string, "pb_sv_", 6 ) == 0 ) {
+		PbServerForceProcess();
+	}
+
 	common->EndRedirect();
 
 	if ( noRconOutput ) {
@@ -2147,6 +2161,39 @@ bool idAsyncServer::ConnectionlessMessage( const netadr_t from, const idBitMsg &
 	char		string[MAX_STRING_CHARS*2];  // M. Quinn - Even Balance - PB Packets need more than 1024
 
 	msg.ReadString( string, sizeof( string ) );
+
+	// HUMANHEAD: PunkBuster packets start with 0xffffffff and read as an
+	// empty string. Server packets go to the server PunkBuster with the
+	// sender's client number; client packets go to the local client.
+	if ( idStr::Icmp( string, "" ) == 0 ) {
+		if ( msg.GetSize() > (int)sizeof( string ) ) {
+			return false;
+		}
+		memcpy( string, msg.GetData(), msg.GetSize() );
+		if ( idStr::Icmpn( string, "\xff\xff\xff\xffpb_", 7 ) == 0 ) {
+			int i;
+			for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
+				serverClient_t &client = clients[i];
+				if ( client.clientState >= SCS_CONNECTED ) {
+					netadr_t adr = client.channel.GetRemoteAddress();
+					if ( Sys_CompareNetAdrBase( from, adr ) && from.port == adr.port ) {
+						break;
+					}
+				}
+			}
+			if ( i >= MAX_ASYNC_CLIENTS ) {
+				i = -1;
+			}
+			if ( string[7] != 'C' && string[7] != '1' && string[7] != 'J' ) {
+				PbSvAddEvent( PB_EV_PACKET, i, msg.GetSize() - 4, string + 4 );
+			}
+			if ( string[7] != 'S' && string[7] != '2' && string[7] != 'G' && string[7] != 'I' && string[7] != 'Y' && string[7] != 'B' && string[7] != 'L' ) {
+				PbClAddEvent( PB_EV_PACKET, msg.GetSize() - 4, string + 4 );
+			}
+		}
+		return false;
+	}
+	// HUMANHEAD END
 
 	// info request
 	if ( idStr::Icmp( string, "getInfo" ) == 0 ) {
