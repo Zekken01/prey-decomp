@@ -59,6 +59,12 @@ void		idRenderWorldLocal::StartWritingDemo( idDemoFile *demo ) {
 		}
 	}
 
+	// HUMANHEAD: and the game portal state
+	for ( i = 0 ; i < numGamePortals ; i++ ) {
+		SetPortalState( gamePortals[i].portal.portalHandle, gamePortals[i].portal.blockingBits );
+	}
+	// HUMANHEAD END
+
 	// clear the archive counter on all defs
 	for ( i = 0 ; i < lightDefs.Num() ; i++ ) {
 		if ( lightDefs[i] ) {
