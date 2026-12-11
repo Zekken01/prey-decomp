@@ -177,3 +177,21 @@ void HH_DeformVibrate( const viewDef_t *view, const renderEntity_t *ent, srfTria
 		tri->verts[i].xyz = tri->verts[i].xyz * mat;
 	}
 }
+
+/*
+=================
+HH_DeformTurbulent
+
+Swirls the texture coordinates.
+=================
+*/
+void HH_DeformTurbulent( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		float phase = ( tri->verts[i].xyz.x * 0.003f + tri->verts[i].xyz.y * 0.007f + tri->verts[i].xyz.z * 0.011f ) * 10.0f + time + time;
+		tri->verts[i].st.x += idMath::Sin( phase ) * amplitude;
+		tri->verts[i].st.y += idMath::Sin( phase + 0.5f ) * amplitude;
+	}
+}
