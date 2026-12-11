@@ -887,6 +887,13 @@ int idRenderWorldLocal::NumPortalsInArea( int areaNum ) {
 	for ( portal = area->portals ; portal ; portal = portal->next ) {
 		count++;
 	}
+	// HUMANHEAD: game portals leaving this area count too
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( gamePortals[i].portal.areas[0] == areaNum ) {
+			count++;
+		}
+	}
+	// HUMANHEAD END
 	return count;
 }
 
