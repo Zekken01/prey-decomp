@@ -603,11 +603,13 @@ hhHand *hhHand::GetPreviousHand( hhPlayer *player ) {
 			prevHand = previousHand;
 		}	 	
 	}
+#ifndef MACOS_X	// MACOS_X: no warning; GCC cannot pass the idEntityPtr arguments through "..."
 	// Else we are neither, throw a warning.  How are we here?
 	else {
 		gameLocal.Warning( "ERROR GetPreviousHand: ERROR: Tried to get a previous hand when we (%p) are not on the player (%p/%p)",
 							this, player->handNext, player->hand );
 	}
+#endif
 
 	return( prevHand );
 }
@@ -894,8 +896,7 @@ bool hhHand::CheckHandRemove( hhPlayer *player ) {
 
 	// We aren't here!
 	if ( IsAttached() && ( player->hand != this ) ) {
-		gameLocal.Warning( "ERROR: DoHandRemove: Tried to detach from an player we are not assigned to %d %p %p",
-							(int) IsAttached(), player->hand, this );
+		gameLocal.Warning( "ERROR: DoHandRemove: Tried to detach from an player we are not assigned" );	// MACOS_X: no detail arguments
 		return( false );
 	}
 
