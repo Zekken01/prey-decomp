@@ -99,6 +99,12 @@ const char *idListWindow::HandleEvent(const sysEvent_t *event, bool *updateVisua
 	const char *ret = idWindow::HandleEvent(event, updateVisuals);
 
 	float vert = GetMaxCharHeight();
+	// HUMANHEAD: rows are at least as tall as the tallest tab icon
+	for ( int i = 0; i < tabInfo.Num(); i++ ) {
+		if ( tabInfo[i].iconSize.y > vert ) {
+			vert = tabInfo[i].iconSize.y;
+		}
+	}
 	int numVisibleLines = textRect.h / vert;
 
 	int key = event->evValue;
