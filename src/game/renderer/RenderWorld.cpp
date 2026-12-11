@@ -1239,7 +1239,7 @@ bool idRenderWorldLocal::ModelTrace( modelTrace_t &trace, qhandle_t entityHandle
 
 		shader = R_RemapShaderBySkin( surf->shader, def->parms.customSkin, def->parms.customShader );
 
-		if ( shader->GetSurfaceFlags() & SURF_COLLISION ) {
+		if ( shader && ( shader->GetSurfaceFlags() & SURF_COLLISION ) ) {	// HUMANHEAD: null check
 			collisionSurface = true;
 			break;
 		}
