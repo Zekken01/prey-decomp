@@ -99,6 +99,9 @@ public:
 	enum {
 		CURSOR_ARROW,
 		CURSOR_HAND,
+// HUMANHEAD: guicursor_menu.tga, cursorImages[2]
+		CURSOR_MENU,
+// HUMANHEAD END
 		CURSOR_COUNT
 	};
 
@@ -135,6 +138,9 @@ private:
 	void				SetFontByScale( float scale );
 	void				Clear( void );
 
+// HUMANHEAD: 0x20 bytes before cursorImages (0x20) in the Mac binary; contents UNVERIFIED
+	int					unknown00[8];
+// HUMANHEAD END
 	const idMaterial	*cursorImages[CURSOR_COUNT];
 	const idMaterial	*scrollBarImages[SCROLLBAR_COUNT];
 	const idMaterial	*whiteImage;

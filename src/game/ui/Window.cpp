@@ -1152,11 +1152,11 @@ void idWindow::SetupTransforms(float x, float y) {
 		trans = rot.ToMat3();
 	}
 
-	if ( shear.x || shear.y ) {
+	if ( shear.x() || shear.y() ) {
 		static idMat3 smat;
 		smat.Identity();
-		smat[0][1] = shear.x;
-		smat[1][0] = shear.y;
+		smat[0][1] = shear.x();
+		smat[1][0] = shear.y();
 		trans *= smat;
 	}
 
@@ -1813,6 +1813,11 @@ idWinVar *idWindow::GetWinVarByName(const char *_name, bool fixup, drawWin_t** o
 	if (idStr::Icmp(_name, "rotate") == 0) {
 		retVar = &rotate;
 	}
+// HUMANHEAD
+	if (idStr::Icmp(_name, "shear") == 0) {
+		retVar = &shear;
+	}
+// HUMANHEAD END
 	if (idStr::Icmp(_name, "noEvents") == 0) {
 		retVar = &noEvents;
 	}
@@ -1825,6 +1830,11 @@ idWinVar *idWindow::GetWinVarByName(const char *_name, bool fixup, drawWin_t** o
 	if (idStr::Icmp(_name, "hidecursor") == 0) {
 		retVar = &hideCursor;
 	}
+// HUMANHEAD
+	if (idStr::Icmp(_name, "noninteractive") == 0) {
+		retVar = &noninteractive;
+	}
+// HUMANHEAD END
 
 	idStr key = _name;
 	bool guiVar = (key.Find(VAR_GUIPREFIX) >= 0);
@@ -1968,17 +1978,8 @@ bool idWindow::ParseInternalVar(const char *_name, idParser *src) {
 		textAligny = src->ParseFloat();
 		return true;
 	}
-	if (idStr::Icmp(_name, "shear") == 0) {
-		shear.x = src->ParseFloat();
-		idToken tok;
-		src->ReadToken( &tok );
-		if ( tok.Icmp( "," ) ) {
-			src->Error( "Expected comma in shear definiation" );
-			return false;
-		}
-		shear.y = src->ParseFloat();
-		return true;
-	}
+// HUMANHEAD: shear is parsed as a gui variable, not here
+// HUMANHEAD END
 	if (idStr::Icmp(_name, "wantenter") == 0) {
 		if ( src->ParseBool() ) {
 			flags |= WIN_WANTENTER;

@@ -181,6 +181,12 @@ public:
 		ON_ACTIONRELEASE,
 		ON_ENTER,
 		ON_ENTERRELEASE,
+// HUMANHEAD: four more scripts (ScriptNames has 15 entries); enum names UNVERIFIED
+		ON_TABACTIVATE,
+		ON_MAXCHARS,
+		ON_STARTUP,
+		ON_SLIDERCHANGE,
+// HUMANHEAD END
 		SCRIPT_COUNT
 	};
 
@@ -396,7 +402,9 @@ protected:
 	float textAligny;
 	idStr	name;
 	idStr	comment;
-	idVec2	shear;
+// HUMANHEAD: shear is a gui variable in Prey (GetWinVarByName returns &shear, offset 0xc8)
+	idWinVec2	shear;
+// HUMANHEAD END
 
 	signed char	textShadow;
 	unsigned char fontNum;
@@ -416,6 +424,10 @@ protected:
 	idWinFloat	rotate;
 	idWinStr	text;
 	idWinBackground	backGroundName;			// 
+// HUMANHEAD: "noninteractive" gui variable (0x280) and demo state (0x290); names UNVERIFIED
+	idWinBool	noninteractive;
+	class hhDemoState *demoState;
+// HUMANHEAD END
 
 	idList<idWinVar*> definedVars;
 	idList<idWinVar*> updateVars;
