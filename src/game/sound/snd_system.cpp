@@ -1483,6 +1483,9 @@ void SoundFX_Comb::Initialize() {
 void SoundFX_Comb::ProcessSample( float* in, float* out ) {
 	float gain = idSoundSystemLocal::s_reverbFeedback.GetFloat();
 	int len = idSoundSystemLocal::s_reverbTime.GetFloat() + param;
+	if ( len == 0 ) {	// HUMANHEAD: avoid a zero-length delay line
+		len = 1;
+	}
 
 	Initialize();
 
