@@ -186,7 +186,8 @@ void idSoundCache::BeginLevelLoad() {
 			continue;
 		}
 
-		if ( com_purgeAll.GetBool() ) {
+		// HUMANHEAD: OpenAL samples are always reloaded per level
+		if ( idSoundSystemLocal::useOpenAL || com_purgeAll.GetBool() ) {
 			sample->PurgeSoundSample();
 		}
 
