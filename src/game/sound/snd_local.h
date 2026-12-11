@@ -313,7 +313,7 @@ protected:
 	float				param;
 
 public:
-						SoundFX()										{ channel = 0; buffer = NULL; initialized = false; maxlen = 0; memset( continuitySamples, 0, sizeof( float ) * 4 ); };
+						SoundFX()										{ param = 0.0f; channel = 0; buffer = NULL; initialized = false; maxlen = 0; memset( continuitySamples, 0, sizeof( float ) * 4 ); };	// HUMANHEAD: param cleared
 	virtual				~SoundFX()										{ if ( buffer ) delete buffer; };
 
 	virtual void		Initialize()									{ };
