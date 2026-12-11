@@ -480,6 +480,22 @@ void idSessionLocal::HandleRestartMenuCommands( const char *menuCommand ) {
 			continue;
 		}
 
+		// HUMANHEAD: back to the main menu, skipping its intro
+		if ( !idStr::Icmp( cmd, "mainmenu" ) ) {
+			SetGUI( guiMainMenu, NULL );
+			guiMainMenu->HandleNamedEvent( "noIntro" );
+			continue;
+		}
+
+		// HUMANHEAD: reload the last save, or restart the map without one
+		if ( !idStr::Icmp( cmd, "loadlastsave" ) ) {
+			if ( !LoadGame( loadGameName ) ) {
+				MoveToNewMap( mapSpawnData.serverInfo.GetString("si_map") );
+			}
+			continue;
+		}
+		// HUMANHEAD END
+
 		if ( !idStr::Icmp( cmd, "quit" ) ) {
 			ExitMenu();
 			common->Quit();
@@ -1365,6 +1381,8 @@ void idSessionLocal::DispatchCommand( idUserInterface *gui, const char *menuComm
 		HandleMsgCommands( menuCommand );
 	} else if ( gui == guiTakeNotes ) {
 		HandleNoteCommands( menuCommand );
+	} else if ( gui == guiHelp ) {	// HUMANHEAD
+		HandleHelpMenuCommands( menuCommand );
 	} else if ( gui == guiRestartMenu ) {
 		HandleRestartMenuCommands( menuCommand );
 	} else if ( game && guiActive && guiActive->State().GetBool( "gameDraw" ) ) {
