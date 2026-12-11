@@ -518,3 +518,44 @@ void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srf
 		}
 	}
 }
+
+/*
+=================
+HH_DeformPortal
+
+Pulls the far side of the model in as the viewer approaches.
+=================
+*/
+void HH_DeformPortal( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	idBounds bounds;
+	bounds.Clear();
+	if ( !view ) {
+		return;
+	}
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		bounds.AddPoint( tri->verts[i].xyz );
+	}
+
+	idVec3 worldCenter = ent->origin + bounds.GetCenter() * ent->axis;
+
+	if ( r_debugDeformations.GetBool() && view->renderWorld ) {
+		view->renderWorld->DebugArrow( colorRed, worldCenter - idVec3( 0.0f, 0.0f, 10.0f ), worldCenter, 5, 0 );
+		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
+	}
+
+	idVec3 local = ( view->renderView.vieworg - ent->origin ) * ent->axis.Transpose() - bounds.GetCenter();
+
+	float scale = 1.0f;
+	for ( int j = 0; j < 3; j++ ) {
+		float f = 1.0f - ( fabsf( local[j] ) - ( bounds[1][j] - bounds[0][j] ) * 0.5f ) * 0.0625f;
+		scale = Min( idMath::ClampFloat( 0.1f, 1.0f, f ), scale );
+	}
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		float d = tri->verts[i].xyz.x - bounds[1].x;
+		if ( fabsf( d ) > ( bounds[1].x - bounds[0].x ) * 0.5f ) {
+			tri->verts[i].xyz.x = bounds[1].x + d * scale;
+		}
+	}
+}
