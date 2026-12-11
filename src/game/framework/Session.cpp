@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Session_local.h"
+#include "../renderer/tr_local.h"	// HUMANHEAD: LoadLoadingGui purges the save-game screenshot image
 
 idCVar	idSessionLocal::com_showAngles( "com_showAngles", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
 idCVar	idSessionLocal::com_minTics( "com_minTics", "1", CVAR_SYSTEM, "" );
@@ -353,7 +354,7 @@ idSessionLocal::idSessionLocal
 */
 idSessionLocal::idSessionLocal() {
 	guiInGame = guiMainMenu = guiIntro \
-		= guiRestartMenu = guiLoading = guiGameOver = guiActive \
+		= guiRestartMenu = guiLoading = guiActive \
 		= guiTest = guiMsg = guiMsgRestore = guiTakeNotes = NULL;	
 	
 	menuSoundWorld = NULL;
@@ -1436,15 +1437,51 @@ idSessionLocal::LoadLoadingGui
 ===============
 */
 void idSessionLocal::LoadLoadingGui( const char *mapName ) {
-	// load / program a gui to stay up on the screen while loading
+	// HUMANHEAD: written from the Mac binary
 	idStr stripped = mapName;
 	stripped.StripFileExtension();
 	stripped.StripPath();
 
-	// DECOMP-TODO: the Mac binary's LoadLoadingGui is Human Head's own (language strings,
-	// per-map %s.tga loading image, image purge). Placeholder keeps only the shared gui.
 	guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
 	guiLoading->SetStateFloat( "map_loading", 0.0f );
+	guiLoading->SetStateString( "demo", common->GetLanguageDict()->GetString( "#str_02087" ) );
+
+	idStr loadImage;
+	if ( loadingSaveGame ) {
+		if ( savegameFile ) {
+			idStr saveName = savegameFile->GetName();
+			saveName.StripFileExtension();
+			loadImage = va( "%s.tga", saveName.c_str() );
+			if ( fileSystem->ReadFile( loadImage, NULL, NULL ) >= 0 ) {
+				idImage *image = globalImages->GetImage( loadImage );
+				if ( image ) {
+					image->PurgeImage();
+				}
+			} else {
+				loadImage.Clear();
+			}
+		}
+	}
+
+	if ( loadImage == "" ) {
+		char buf[1024];
+		fileSystem->FindMapScreenshot( stripped, buf, sizeof( buf ), false );
+		loadImage = buf;
+	}
+	declManager->FindMaterial( loadImage, true );
+	guiLoading->SetStateString( "image", loadImage );
+
+	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
+	if ( mapDecl ) {
+		const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
+		const char *friendlyName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name" ) );
+		guiLoading->SetStateString( "friendlyname", friendlyName );
+		const char *recPlayers = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "recplayers" ) );
+		guiLoading->SetStateString( "recplayers", recPlayers );
+	} else {
+		guiLoading->SetStateString( "friendlyname", "" );
+		guiLoading->SetStateString( "recplayers", "" );
+	}
 }
 
 /*
@@ -2612,9 +2649,11 @@ void idSessionLocal::Frame() {
 			if ( cdkey_state == CDKEY_CHECKING ) {
 				cdkey_state = CDKEY_OK;
 			}
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 			if ( xpkey_state == CDKEY_CHECKING ) {
 				xpkey_state = CDKEY_OK;
 			}
+#endif
 			// maintain this empty as it's set by auth denials
 			authMsg.Empty();
 			authEmitTimeout = 0;
@@ -2905,7 +2944,7 @@ void idSessionLocal::Init() {
 	guiMainMenu_MapList->Config( guiMainMenu, "mapList" );
 	idAsyncNetwork::client.serverList.GUIConfig( guiMainMenu, "serverList" );
 	guiRestartMenu = uiManager->FindGui( "guis/restart.gui", true, false, true );
-	guiGameOver = uiManager->FindGui( "guis/gameover.gui", true, false, true );
+	// HUMANHEAD: no guiGameOver in Prey
 	guiMsg = uiManager->FindGui( "guis/msg.gui", true, false, true );
 	guiTakeNotes = uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
 	guiIntro = uiManager->FindGui( "guis/intro.gui", true, false, true );
@@ -3059,12 +3098,14 @@ void idSessionLocal::ClearCDKey( bool valid[ 2 ] ) {
 		// if a key was in checking and not explicitely asked for clearing, put it back to ok
 		cdkey_state = CDKEY_OK;
 	}
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 	if ( !valid[ 1 ] ) {
 		memset( xpkey, 0, CDKEY_BUF_LEN );
 		xpkey_state = CDKEY_UNKNOWN;
 	} else if ( xpkey_state == CDKEY_CHECKING ) {
 		xpkey_state = CDKEY_OK;
 	}
+#endif
 	WriteCDKey( );
 }
 
@@ -3077,9 +3118,11 @@ const char *idSessionLocal::GetCDKey( bool xp ) {
 	if ( !xp ) {
 		return cdkey;
 	}
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 	if ( xpkey_state == CDKEY_OK || xpkey_state == CDKEY_CHECKING ) {
 		return xpkey;
 	}
+#endif
 	return NULL;
 }
 
@@ -3095,7 +3138,13 @@ we toggled some key state to CDKEY_CHECKING. send a standalone auth packet to va
 void idSessionLocal::EmitGameAuth( void ) {
 	// make sure the auth reply is empty, we use it to indicate an auth reply
 	authMsg.Empty();
-	if ( idAsyncNetwork::client.SendAuthCheck( cdkey_state == CDKEY_CHECKING ? cdkey : NULL, xpkey_state == CDKEY_CHECKING ? xpkey : NULL ) ) {		
+	if ( idAsyncNetwork::client.SendAuthCheck( cdkey_state == CDKEY_CHECKING ? cdkey : NULL,
+#ifdef HUMANHEAD_XP
+		xpkey_state == CDKEY_CHECKING ? xpkey : NULL
+#else
+		NULL	// HUMANHEAD: no expansion key in Prey
+#endif
+		) ) {		
 		authEmitTimeout = Sys_Milliseconds() + CDKEY_AUTH_TIMEOUT;
 		common->DPrintf( "authing with the master..\n" );
 	} else {
@@ -3104,9 +3153,11 @@ void idSessionLocal::EmitGameAuth( void ) {
 		if ( cdkey_state == CDKEY_CHECKING ) {
 			cdkey_state = CDKEY_OK;
 		}
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 		if ( xpkey_state == CDKEY_CHECKING ) {
 			xpkey_state = CDKEY_OK;
 		}
+#endif
 	}	
 }
 
@@ -3177,12 +3228,14 @@ bool idSessionLocal::CheckKey( const char *key, bool netConnect, bool offline_va
 	// set the keys, don't send a game auth if we are net connecting
 	idStr::Copynz( cdkey, lkey[0], CDKEY_BUF_LEN );
 	netConnect ? cdkey_state = CDKEY_OK : cdkey_state = CDKEY_CHECKING;
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 	if ( fileSystem->HasD3XP() ) {
 		idStr::Copynz( xpkey, lkey[1], CDKEY_BUF_LEN );
 		netConnect ? xpkey_state = CDKEY_OK : xpkey_state = CDKEY_CHECKING;
 	} else {
 		xpkey_state = CDKEY_NA;
 	}
+#endif
 	if ( !netConnect ) {
 		EmitGameAuth();
 	}
@@ -3219,6 +3272,7 @@ bool idSessionLocal::CDKeysAreValid( bool strict ) {
 			emitAuth = true;
 		}
 	}
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 	if ( xpkey_state == CDKEY_UNKNOWN ) {
 		if ( fileSystem->HasD3XP() ) {
 			if ( strlen( xpkey ) != CDKEY_BUF_LEN -1 ) {
@@ -3238,16 +3292,25 @@ bool idSessionLocal::CDKeysAreValid( bool strict ) {
 			xpkey_state = CDKEY_NA;
 		}
 	}
+#endif
 	if ( emitAuth ) {
 		EmitGameAuth();
 	}
 	// make sure to keep the mainmenu gui up to date in case we made state changes
 	SetCDKeyGuiVars();
+#ifdef HUMANHEAD_XP
 	if ( strict ) {
 		return cdkey_state == CDKEY_OK && ( xpkey_state == CDKEY_OK || xpkey_state == CDKEY_NA );
 	} else {
 		return ( cdkey_state == CDKEY_OK || cdkey_state == CDKEY_CHECKING ) && ( xpkey_state == CDKEY_OK || xpkey_state == CDKEY_CHECKING || xpkey_state == CDKEY_NA );
 	}
+#else	// HUMANHEAD: no expansion key in Prey
+	if ( strict ) {
+		return cdkey_state == CDKEY_OK;
+	} else {
+		return cdkey_state == CDKEY_OK || cdkey_state == CDKEY_CHECKING;
+	}
+#endif
 }
 
 /*
@@ -3277,17 +3340,21 @@ void idSessionLocal::CDKeysAuthReply( bool valid, const char *auth_msg ) {
 		if ( cdkey_state == CDKEY_CHECKING ) {
 			cdkey_state = CDKEY_INVALID;
 		}
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 		if ( xpkey_state == CDKEY_CHECKING ) {
 			xpkey_state = CDKEY_INVALID;
 		}
+#endif
 	} else {
 		common->DPrintf( "client is authed in\n" );
 		if ( cdkey_state == CDKEY_CHECKING ) {
 			cdkey_state = CDKEY_OK;
 		}
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 		if ( xpkey_state == CDKEY_CHECKING ) {
 			xpkey_state = CDKEY_OK;
 		}
+#endif
 	}
 	authEmitTimeout = 0;
 	SetCDKeyGuiVars();

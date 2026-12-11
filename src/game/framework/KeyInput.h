@@ -213,6 +213,7 @@ public:
 	static int			NumBinds( const char *binding );
 	static bool			ExecKeyBinding( int keyNum );
 	static const char *	KeysFromBinding( const char *bind );
+	static const char *	SingleKeyFromBinding( const char *bind, bool localized );	// HUMANHEAD
 	static const char *	BindingFromKey( const char *key );
 	static bool			KeyIsBoundTo( int keyNum, const char *binding );
 	static void			WriteBindings( idFile *f );

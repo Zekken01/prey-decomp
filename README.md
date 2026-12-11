@@ -53,9 +53,9 @@ Scoreboard: `python tools/progress.py config/game build/game/_list.txt` (after a
 | | functions byte-identical | share of all functions |
 |---|---|---|
 | `game.so` | 11,227 / 12,169 | 92.3% |
-| `PREY` (engine) | 4,028 / 7,688 (incl. 302 static initialisers) | 52.4% |
+| `PREY` (engine) | 4,086 / 7,688 (incl. 302 static initialisers) | 53.1% |
 
-Engine: all 184 files in `config/PREY/build_list.txt` compile. 1,551 compiled functions still differ; 1,963 have no source yet (Human Head GUI windows, render-demo code, Mac system layer, third-party libraries).
+Engine: all 184 files in `config/PREY/build_list.txt` compile. 1,494 compiled functions still differ; 1,962 have no source yet (Human Head GUI windows, render-demo code, Mac system layer, third-party libraries).
 
 - **Compiler:** Apple GCC 4.0.1 **build 5363** (Xcode 2.4), not 5367: 5363 matches `ShortSwap`, 5341 does not, 5367 matches 4% fewer `idLib` functions.
 - **Flags** (`tools/flags.txt`): `-O3 -fPIC -fomit-frame-pointer -march=prescott -mfpmath=sse -finline -finline-limit=1000 -fno-common -fpermissive`. The inline and `-fno-common` flags come from Doom 3's Mac `game.xcodeproj`. `-finline-limit=1000` beats 800, 1200 and 2000.
@@ -71,7 +71,7 @@ Engine: all 184 files in `config/PREY/build_list.txt` compile. 1,551 compiled fu
 - No `idSIMD_AltiVec` or `idSIMD_SSE*` functions in the i386 build; only `idSIMD_Generic`.
 - No `idLib::Error`: Prey's idLib predates that Doom 3 change.
 
-- Engine class layouts checked against the binary: `idSoundSystemLocal`, `idSoundEmitterLocal`, `idSoundWorldLocal`, `idRenderWorldLocal`, `idRenderSystemLocal` (4-byte field at `0xf0`, `ambientCubeImage` at `0x108`), `idMD5Mesh`.
+- Engine class layouts checked against the binary: `idSoundSystemLocal`, `idSoundEmitterLocal`, `idSoundWorldLocal`, `idRenderWorldLocal`, `idRenderSystemLocal` (4-byte field at `0xf0`, `ambientCubeImage` at `0x108`), `idMD5Mesh`, `idSessionLocal` (0xe0-byte Human Head block at `0x18`, `guiHelp`, `guiSubtitles`, `guiSave`; no `guiGameOver`, no expansion key; `msgRetIndex` before `msgRunning`).
 - Cvar lists for the sound system and `Common.cpp`, and the material `infoParms` table, are recovered from the binary (`tools/cvars.py`).
 - Prey's engine predates Doom 3 1.3: no xp key, no `renderEntity_t::xrayIndex`, timestamps are `unsigned int`, the Mac build uses `draw_exp_stub.cpp`.
 

@@ -1325,6 +1325,7 @@ const char* idSessionLocal::MessageBox( msgBoxType_t type, const char *message, 
 				guiMsg->SetStateString( "visible_cdchk", "1" );
 			}
 			guiMsg->SetStateString( "str_cdchk", "" );
+#ifdef HUMANHEAD_XP
 			if ( xpkey_state == CDKEY_OK ) {
 				guiMsg->SetStateString( "str_xpkey", xpkey );
 				guiMsg->SetStateString( "visible_xpchk", "0" );
@@ -1332,6 +1333,10 @@ const char* idSessionLocal::MessageBox( msgBoxType_t type, const char *message, 
 				guiMsg->SetStateString( "str_xpkey", "" );
 				guiMsg->SetStateString( "visible_xpchk", "1" );
 			}
+#else	// HUMANHEAD: no expansion key in Prey
+			guiMsg->SetStateString( "str_xpkey", "" );
+			guiMsg->SetStateString( "visible_xpchk", "0" );
+#endif
 			guiMsg->SetStateString( "str_xpchk", "" );
 			guiMsg->HandleNamedEvent( "CDKey" );
 			break;
@@ -1646,5 +1651,9 @@ void idSessionLocal::SetCDKeyGuiVars( void ) {
 		return;
 	}
 	guiMainMenu->SetStateString( "str_d3key_state", common->GetLanguageDict()->GetString( va( "#str_071%d", 86 + cdkey_state ) ) );
+#ifdef HUMANHEAD_XP
 	guiMainMenu->SetStateString( "str_xpkey_state", common->GetLanguageDict()->GetString( va( "#str_071%d", 86 + xpkey_state ) ) );
+#else	// HUMANHEAD: no expansion key in Prey
+	guiMainMenu->SetStateString( "str_xpkey_state", "" );
+#endif
 }

@@ -174,6 +174,20 @@ public:
 
 	static idCVar		gui_configServerRate;
 
+	// HUMANHEAD: fields recovered from the Mac binary (offsets 0x18-0xf7). Names marked
+	// UNVERIFIED are guesses; the binary keeps no field names.
+	struct hhSessionEntry_t {				// UNVERIFIED: 0x2c bytes, only the idStr is constructed
+		int				value[3];
+		idStr			name;
+	};
+	hhSessionEntry_t	unknownEntries[4];		// UNVERIFIED
+	bool				deathwalkMapExists;		// UNVERIFIED name; set by EnsureDeathwalkMapExists
+	const char *		deathwalkMap;			// UNVERIFIED name; set by SetDeathwalkMapForMap
+	bool				loadingMusicPlaying;	// UNVERIFIED name; set by PlayLoadingMusic
+	idListGUI *			unknownListGUI;			// UNVERIFIED; uiManager->AllocListGUI() in Init
+	idStr				loadGameName;			// UNVERIFIED name; assigned in LoadGame
+	// HUMANHEAD END
+
 	int					timeHitch;
 
 	bool				menuActive;
@@ -209,6 +223,7 @@ public:
 	int					savegameVersion;
 
 	idFile *			cmdDemoFile;		// if non-zero, we are reading commands from a file
+	idUserInterface *	guiHelp;			// HUMANHEAD: UNVERIFIED name; used by SetHelp / ToggleHelp
 
 	int					latchedTicNumber;	// set to com_ticNumber each frame
 	int					lastGameTic;		// while latchedTicNumber > lastGameTic, run game frames
@@ -239,17 +254,23 @@ public:
 	idUserInterface *	guiRestartMenu;
 	idUserInterface *	guiLoading;
 	idUserInterface *	guiIntro;
-	idUserInterface *	guiGameOver;
+	// HUMANHEAD: no guiGameOver in Prey
 	idUserInterface *	guiTest;
 	idUserInterface *	guiTakeNotes;
 	
 	idUserInterface *	guiMsg;
 	idUserInterface *	guiMsgRestore;				// store the calling GUI for restore
 	idStr				msgFireBack[ 2 ];
-	bool				msgRunning;
+	// HUMANHEAD: order from the Mac binary (msgRetIndex before msgRunning)
 	int					msgRetIndex;
+	bool				msgRunning;
 	bool				msgIgnoreButtons;
-	
+	bool				unknownStartMenuFlag;	// HUMANHEAD: UNVERIFIED; set in StartMenu, read in Draw
+	idUserInterface *	guiSubtitles;			// HUMANHEAD: guis/subtitles.gui
+	idUserInterface *	guiSave;				// HUMANHEAD: guis/save.gui
+	int					unknownA04;				// HUMANHEAD: UNVERIFIED; zeroed in the constructor
+	// HUMANHEAD END
+
 	bool				waitingOnBind;
 
 	const idMaterial *	whiteMaterial;
@@ -350,8 +371,10 @@ private:
 
 	char				cdkey[ CDKEY_BUF_LEN ];
 	cdKeyState_t		cdkey_state;
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 	char				xpkey[ CDKEY_BUF_LEN ];
 	cdKeyState_t		xpkey_state;
+#endif
 	int					authEmitTimeout;
 	bool				authWaitBox;
 

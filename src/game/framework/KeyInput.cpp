@@ -622,7 +622,29 @@ const char *idKeyInput::KeysFromBinding( const char *bind ) {
 	if ( keyName[0] == '\0' ) {
 		idStr::Copynz( keyName, common->GetLanguageDict()->GetString( "#str_07133" ), sizeof( keyName ) );
 	}
-	idStr::ToLower( keyName );
+	return keyName;
+}
+
+/*
+============
+idKeyInput::SingleKeyFromBinding
+
+HUMANHEAD: name of the first key bound to a command. Written from the Mac binary.
+============
+*/
+const char *idKeyInput::SingleKeyFromBinding( const char *bind, bool localized ) {
+	int i;
+	static char keyName[MAX_STRING_CHARS];
+
+	keyName[0] = '\0';
+	if ( bind && *bind ) {
+		for ( i = 0; i < MAX_KEYS; i++ ) {
+			if ( keys[i].binding.Icmp( bind ) == 0 ) {
+				idStr::Append( keyName, sizeof( keyName ), KeyNumToString( i, localized ) );
+				break;
+			}
+		}
+	}
 	return keyName;
 }
 
