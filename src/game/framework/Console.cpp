@@ -1126,8 +1126,20 @@ void idConsoleLocal::DrawSolidConsole( float frac ) {
 
 	for ( x = 0; x < i; x++ ) {
 		renderSystem->DrawSmallChar( SCREEN_WIDTH - ( i - x ) * SMALLCHAR_WIDTH, 
-			(lines-(SMALLCHAR_HEIGHT+SMALLCHAR_HEIGHT/2)), version[x], localConsole.charSetShader );
+			(lines-(SMALLCHAR_HEIGHT*2+SMALLCHAR_HEIGHT/2)), version[x], localConsole.charSetShader );
 
+	}
+
+	// HUMANHEAD: the build date and time go under the version. The Mac
+	// binary holds the expanded __DATE__ and __TIME__ of its own build.
+	idStr buildDate = "Dec  7 2006";
+	buildDate += " ";
+	buildDate += "15:18:47";
+	i = buildDate.Length();
+
+	for ( x = 0; x < i; x++ ) {
+		renderSystem->DrawSmallChar( SCREEN_WIDTH - ( i - x ) * SMALLCHAR_WIDTH, 
+			(lines-(SMALLCHAR_HEIGHT+SMALLCHAR_HEIGHT/2)), buildDate[x], localConsole.charSetShader );
 	}
 
 
