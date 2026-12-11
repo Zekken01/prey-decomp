@@ -2597,6 +2597,11 @@ void idAsyncServer::RunFrame( void ) {
 		}
 	}
 
+	// HUMANHEAD: a dedicated server still runs the game's draw, with no player view
+	if ( idAsyncNetwork::serverDedicated.GetInteger() ) {
+		game->Draw( -1 );
+	}
+
 	if ( com_showAsyncStats.GetBool() ) {
 
 		UpdateAsyncStatsAvg();
