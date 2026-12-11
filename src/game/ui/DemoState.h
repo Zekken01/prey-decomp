@@ -11,6 +11,7 @@ class idSimpleWindow;
 const int DEMO_VISIBLE		= 0x00000001;
 const int DEMO_BACKGROUND	= 0x00000002;
 const int DEMO_RECT			= 0x00000004;
+const int DEMO_CURSOR		= 0x00000008;	// UNVERIFIED name: idWindow only
 const int DEMO_FLAGS		= 0x00000010;
 const int DEMO_MATSCALE		= 0x00000020;
 const int DEMO_BORDER		= 0x00000040;

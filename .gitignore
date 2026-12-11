@@ -5,8 +5,10 @@ build/
 # Pristine upstream trees are fetched, not committed
 upstream/
 
-# Toolchain builds and the WSL disk image
-toolchain/
+# Toolchain builds and the WSL disk image; the scripts are tracked
+toolchain/*
+!toolchain/*.sh
+!toolchain/README.md
 wsl/
 
 # IDA databases

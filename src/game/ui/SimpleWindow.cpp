@@ -458,6 +458,151 @@ size_t idSimpleWindow::Size() {
 
 /*
 ================
+idSimpleWindow::ReadFromDemoFile
+
+HUMANHEAD: written from the Mac binary. Reads what WriteToDemoFile wrote:
+fields missing from the mask get their defaults.
+================
+*/
+void idSimpleWindow::ReadFromDemoFile( idDemoFile *f, bool rebuild ) {
+	idRectangle r;
+	idStr str;
+	idVec4 v;
+	idVec2 v2;
+	float fl;
+
+	f->Log( "--------------------------------------------\n" );
+	str = "";
+	int bits = 0;
+	f->SetLog( true, "bitmask" );
+	f->ReadInt( bits );
+	if ( bits & DEMO_USE_LAST ) {
+		f->Log( "** USING LAST VALUES **\n" );
+	} else {
+		flags = 0;
+		fontNum = 0;
+		matScalex = 1.0f;
+		matScaley = 1.0f;
+		borderSize = 0.0f;
+		visible = true;
+		textAlign = 0;
+		textAlignx = 0.0f;
+		textAligny = 0.0f;
+		rotate = 0.0f;
+		shear.Zero();
+		textScale = 0.35f;
+		backColor.Zero();
+		foreColor = idVec4( 1.0f, 1.0f, 1.0f, 1.0f );
+		matColor = idVec4( 1.0f, 1.0f, 1.0f, 1.0f );
+		borderColor.Zero();
+		backGroundName = "";
+		textShadow = 0;
+		rect = idRectangle( 0.0f, 0.0f, 640.0f, 480.0f );
+		text = "";
+
+		if ( bits & DEMO_VISIBLE ) {
+			f->Log( "VISIBLE\n" );
+			visible = true;
+		} else {
+			visible = false;
+		}
+		if ( bits & DEMO_BACKGROUND ) {
+			f->SetLog( true, "background" );
+			backGroundName = f->ReadHashString();
+			if ( backGroundName.Length() ) {
+				background = declManager->FindMaterial( backGroundName );
+				background->SetSort( SS_GUI );
+			}
+			sprintf( str, "  background=%s\n", backGroundName.c_str() );
+			f->Log( str );
+		}
+		if ( bits & DEMO_TEXT ) {
+			f->SetLog( true, "text" );
+			text = f->ReadHashString();
+			sprintf( str, "  text=%s\n", text.c_str() );
+			f->Log( str );
+		}
+		if ( bits & DEMO_RECT ) {
+			f->SetLog( true, "rect" );
+			f->ReadFloat( r.x );
+			f->ReadFloat( r.y );
+			f->ReadFloat( r.w );
+			f->ReadFloat( r.h );
+			rect = r;
+		} else {
+			rect = idRectangle( 0.0f, 0.0f, 640.0f, 480.0f );
+		}
+		if ( bits & DEMO_FLAGS ) {
+			f->SetLog( true, "flags" );
+			f->ReadInt( flags );
+		}
+		if ( bits & DEMO_MATSCALE ) {
+			f->SetLog( true, "matscale" );
+			f->ReadFloat( matScalex );
+			f->ReadFloat( matScaley );
+		}
+		if ( bits & DEMO_BORDER ) {
+			f->SetLog( true, "borderstuff" );
+			f->ReadFloat( borderSize );
+			f->ReadVec4( v );
+			borderColor = v;
+		}
+		if ( bits & DEMO_BACKCOLOR ) {
+			f->SetLog( true, "backcolor" );
+			f->ReadVec4( v );
+			backColor = v;
+		}
+		if ( bits & DEMO_MATCOLOR ) {
+			f->SetLog( true, "matcolor" );
+			f->ReadVec4( v );
+			matColor = v;
+		}
+		if ( bits & DEMO_FORECOLOR ) {
+			f->SetLog( true, "forecolor" );
+			f->ReadVec4( v );
+			foreColor = v;
+		}
+		if ( bits & DEMO_ROTATE ) {
+			f->SetLog( true, "rotate" );
+			f->ReadFloat( fl );
+			rotate = fl;
+		}
+		if ( bits & DEMO_SHEAR ) {
+			f->SetLog( true, "shear" );
+			f->ReadVec2( v2 );
+			shear = v2;
+		}
+		if ( bits & DEMO_FONTNUM ) {
+			f->SetLog( true, "fontnum" );
+			f->ReadInt( fontNum );
+		}
+		if ( bits & DEMO_TEXTALIGN ) {
+			f->SetLog( true, "textalign" );
+			f->Read( &textAlign, sizeof( textAlign ) );
+		}
+		if ( bits & DEMO_TEXTALIGNX ) {
+			f->SetLog( true, "textalignx" );
+			f->ReadFloat( textAlignx );
+		}
+		if ( bits & DEMO_TEXTALIGNY ) {
+			f->SetLog( true, "textaligny" );
+			f->ReadFloat( textAligny );
+		}
+		if ( bits & DEMO_TEXTSHADOW ) {
+			f->SetLog( true, "textshadow" );
+			f->Read( &textShadow, sizeof( textShadow ) );
+		}
+		if ( bits & DEMO_TEXTSCALE ) {
+			f->SetLog( true, "textscale" );
+			f->ReadFloat( fl );
+			textScale = fl;
+		}
+	}
+	f->Log( "\n" );
+}
+
+/*
+================
 idSimpleWindow::WriteToDemoFile
 
 HUMANHEAD: written from the Mac binary. Writes a bitmask of the fields

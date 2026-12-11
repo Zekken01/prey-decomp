@@ -3341,83 +3341,198 @@ idWindow::WriteToDemoFile
 ================
 */
 void idWindow::WriteToDemoFile( class idDemoFile *f ) {
-	// should never hit unless we re-enable WRITE_GUIS
-#ifndef WRITE_GUIS
-	assert( false );
-#else
+	// HUMANHEAD: written from the Mac binary. Same delta scheme as
+	// idSimpleWindow::WriteToDemoFile, then the draw windows.
+	visible.Update();
+	backGroundName.Update();
+	text.Update();
+	rect.Update();
+	borderColor.Update();
+	backColor.Update();
+	matColor.Update();
+	foreColor.Update();
+	rotate.Update();
+	shear.Update();
+	textScale.Update();
 
-	f->SetLog(true, "window");
-	f->WriteHashString(backGroundName);
-	f->SetLog(true, backGroundName);
-	f->WriteUnsignedChar( cursor );
-	f->WriteUnsignedInt( flags );
-	f->WriteInt( timeLine );
-	f->WriteInt( lastTimeRun );
-	idRectangle rct = rect;
-	f->WriteFloat( rct.x );
-	f->WriteFloat( rct.y );
-	f->WriteFloat( rct.w );
-	f->WriteFloat( rct.h );
-	f->WriteFloat( drawRect.x );
-	f->WriteFloat( drawRect.y );
-	f->WriteFloat( drawRect.w );
-	f->WriteFloat( drawRect.h );
-	f->WriteFloat( clientRect.x );
-	f->WriteFloat( clientRect.y );
-	f->WriteFloat( clientRect.w );
-	f->WriteFloat( clientRect.h );
-	f->WriteFloat( textRect.x );
-	f->WriteFloat( textRect.y );
-	f->WriteFloat( textRect.w );
-	f->WriteFloat( textRect.h );
-	f->WriteFloat( xOffset );
-	f->WriteFloat( yOffset );
-	idStr work;
-	f->SetLog(true, work);
-
- 	int i, c;
-
-	f->SetLog(true, (work + "-transitions"));
-	c = transitions.Num();
-	f->WriteInt( c );
-	for (i = 0; i < c; i++) {
-		f->WriteInt( 0 );
-		f->WriteInt( transitions[i].offset );
-		
-		f->WriteFloat( transitions[i].interp.GetStartTime() );
-		f->WriteFloat( transitions[i].interp.GetAccelTime() );
-		f->WriteFloat( transitions[i].interp.GetLinearTime() );
-		f->WriteFloat( transitions[i].interp.GetDecelTime() );
-		f->WriteVec4( transitions[i].interp.GetStartValue() );
-		f->WriteVec4( transitions[i].interp.GetEndValue() );
-
-		// write to keep win32 render demo format compatiblity - we don't actually read them back anymore
-		f->WriteInt( transitions[i].interp.GetExtrapolate()->GetExtrapolationType() );
-		f->WriteFloat( transitions[i].interp.GetExtrapolate()->GetStartTime() );
-		f->WriteFloat( transitions[i].interp.GetExtrapolate()->GetDuration() );
-		f->WriteVec4( transitions[i].interp.GetExtrapolate()->GetStartValue() );
-		f->WriteVec4( transitions[i].interp.GetExtrapolate()->GetBaseSpeed() );
-		f->WriteVec4( transitions[i].interp.GetExtrapolate()->GetSpeed() );
-		f->WriteFloat( transitions[i].interp.GetExtrapolate()->GetCurrentTime() );
-		f->WriteVec4( transitions[i].interp.GetExtrapolate()->GetCurrentValue() );
+	if ( !demoState ) {
+		demoState = new hhDemoState;
 	}
+	hhDemoState state;
+	state.InitFromWin( this );
+	bool same = ( state == *demoState );
+	*demoState = state;
 
-	f->SetLog(true, (work + "-regstuff"));
-
-	f->SetLog(true, (work + "-children"));
-	c = children.Num();
-	f->WriteInt( c );
-	for (i = 0; i < c; i++) {
-		for (int j = 0; j < c; j++) {
-			if (children[j]->childID == i) {
-				children[j]->WriteToDemoFile(f);
-				break;
-			} else {
-				continue;
-			}
+	int bits;
+	idVec4 color;
+	if ( same ) {
+		f->Log( "State unchanged - Writing USE_LAST\n" );
+		bits = DEMO_USE_LAST;
+	} else {
+		bits = visible ? DEMO_VISIBLE : 0;
+		if ( backGroundName.Length() ) {
+			bits |= DEMO_BACKGROUND;
+		}
+		if ( text.Length() ) {
+			bits |= DEMO_TEXT;
+		}
+		if ( !( rect == idRectangle( 0.0f, 0.0f, 640.0f, 480.0f ) ) ) {
+			bits |= DEMO_RECT;
+		}
+		if ( cursor ) {
+			bits |= DEMO_CURSOR;
+		}
+		if ( flags ) {
+			bits |= DEMO_FLAGS;
+		}
+		if ( matScalex != 1.0f || matScaley != 1.0f ) {
+			bits |= DEMO_MATSCALE;
+		}
+		color = borderColor;
+		if ( borderSize != 0.0f || color != idVec4( 0.0f, 0.0f, 0.0f, 0.0f ) ) {
+			bits |= DEMO_BORDER;
+		}
+		color = backColor;
+		if ( color != idVec4( 0.0f, 0.0f, 0.0f, 0.0f ) ) {
+			bits |= DEMO_BACKCOLOR;
+		}
+		color = matColor;
+		if ( color != idVec4( 1.0f, 1.0f, 1.0f, 1.0f ) ) {
+			bits |= DEMO_MATCOLOR;
+		}
+		color = foreColor;
+		if ( color != idVec4( 1.0f, 1.0f, 1.0f, 1.0f ) ) {
+			bits |= DEMO_FORECOLOR;
+		}
+		if ( rotate != 0.0f ) {
+			bits |= DEMO_ROTATE;
+		}
+		if ( shear.x() != 0.0f || shear.y() != 0.0f ) {
+			bits |= DEMO_SHEAR;
+		}
+		if ( fontNum ) {
+			bits |= DEMO_FONTNUM;
+		}
+		if ( textAlign ) {
+			bits |= DEMO_TEXTALIGN;
+		}
+		if ( textAlignx != 0.0f ) {
+			bits |= DEMO_TEXTALIGNX;
+		}
+		if ( textAligny != 0.0f ) {
+			bits |= DEMO_TEXTALIGNY;
+		}
+		if ( textShadow ) {
+			bits |= DEMO_TEXTSHADOW;
+		}
+		if ( textScale != 0.35f ) {
+			bits |= DEMO_TEXTSCALE;
+		}
+		if ( !( bits & DEMO_VISIBLE ) ) {
+			bits = 0;
 		}
 	}
-#endif /* WRITE_GUIS */
+
+	f->SetLog( true, "bitmask" );
+	f->WriteInt( bits );
+	if ( bits & DEMO_BACKGROUND ) {
+		f->SetLog( true, "background" );
+		f->WriteHashString( backGroundName );
+	}
+	if ( bits & DEMO_TEXT ) {
+		f->SetLog( true, "text" );
+		f->WriteHashString( text );
+	}
+	if ( bits & DEMO_RECT ) {
+		f->SetLog( true, "rect" );
+		idRectangle r = rect;
+		f->WriteFloat( r.x );
+		f->WriteFloat( r.y );
+		f->WriteFloat( r.w );
+		f->WriteFloat( r.h );
+	}
+	if ( bits & DEMO_CURSOR ) {
+		f->SetLog( true, "cursor" );
+		f->WriteUnsignedChar( cursor );
+	}
+	if ( bits & DEMO_FLAGS ) {
+		f->SetLog( true, "flags" );
+		f->WriteUnsignedInt( flags );
+	}
+	if ( bits & DEMO_MATSCALE ) {
+		f->SetLog( true, "matscale" );
+		f->WriteFloat( matScalex );
+		f->WriteFloat( matScaley );
+	}
+	if ( bits & DEMO_BORDER ) {
+		f->SetLog( true, "borderstuff" );
+		f->WriteFloat( borderSize );
+		color = borderColor;
+		f->WriteVec4( color );
+	}
+	if ( bits & DEMO_BACKCOLOR ) {
+		f->SetLog( true, "backcolor" );
+		color = backColor;
+		f->WriteVec4( color );
+	}
+	if ( bits & DEMO_MATCOLOR ) {
+		f->SetLog( true, "matcolor" );
+		color = matColor;
+		f->WriteVec4( color );
+	}
+	if ( bits & DEMO_FORECOLOR ) {
+		f->SetLog( true, "forecolor" );
+		color = foreColor;
+		f->WriteVec4( color );
+	}
+	if ( bits & DEMO_ROTATE ) {
+		f->SetLog( true, "rotate" );
+		f->WriteFloat( rotate );
+	}
+	if ( bits & DEMO_SHEAR ) {
+		f->SetLog( true, "shear" );
+		idVec2 v = shear;
+		f->WriteVec2( v );
+	}
+	if ( bits & DEMO_FONTNUM ) {
+		f->SetLog( true, "fontnum" );
+		f->WriteUnsignedChar( fontNum );
+	}
+	if ( bits & DEMO_TEXTALIGN ) {
+		f->SetLog( true, "textalign" );
+		f->Write( &textAlign, sizeof( textAlign ) );
+	}
+	if ( bits & DEMO_TEXTALIGNX ) {
+		f->SetLog( true, "textalignx" );
+		f->WriteFloat( textAlignx );
+	}
+	if ( bits & DEMO_TEXTALIGNY ) {
+		f->SetLog( true, "textaligny" );
+		f->WriteFloat( textAligny );
+	}
+	if ( bits & DEMO_TEXTSHADOW ) {
+		f->SetLog( true, "textshadow" );
+		f->Write( &textShadow, sizeof( textShadow ) );
+	}
+	if ( bits & DEMO_TEXTSCALE ) {
+		f->SetLog( true, "textscale" );
+		f->WriteFloat( textScale );
+	}
+
+	f->SetLog( true, "numDrawWindows" );
+	int c = drawWindows.Num();
+	f->WriteInt( c );
+	idStr str;
+	for ( int i = 0; i < c; i++ ) {
+		sprintf( str, "drawwindow %d/%d", i, c );
+		f->SetLog( true, str );
+		f->Write( &drawWindows[i], sizeof( drawWin_t ) );
+		if ( drawWindows[i].win ) {
+			drawWindows[i].win->WriteToDemoFile( f );
+		} else {
+			drawWindows[i].simp->WriteToDemoFile( f );
+		}
+	}
 }
 
 /*
