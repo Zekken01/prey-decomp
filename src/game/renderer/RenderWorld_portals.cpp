@@ -987,12 +987,28 @@ void		idRenderWorldLocal::SetPortalState( qhandle_t portal, int blockTypes ) {
 		return;
 	}
 
+	// HUMANHEAD: game portals only record their blocking bits
+	if ( IsGamePortal( portal ) ) {
+		int index = GamePortalIndexFromHandle( portal );
+		if ( index < numGamePortals ) {
+			gamePortals[index].portal.blockingBits = blockTypes;
+			goto writeDemo;
+		}
+	}
+
+	{
 	if ( portal < 1 || portal > numInterAreaPortals ) {
 		common->Error( "SetPortalState: bad portal number %i", portal );
 	}
 	int	old = doublePortals[portal-1].blockingBits;
 	if ( old == blockTypes ) {
 		return;
+	}
+	// HUMANHEAD: a closing portal keeps its old location blocking bit
+	if ( old & PS_BLOCK_LOCATION ) {
+		blockTypes |= PS_BLOCK_LOCATION;
+	} else if ( blockTypes == PS_BLOCK_ALL ) {
+		blockTypes = PS_BLOCK_ALL & ~PS_BLOCK_LOCATION;
 	}
 	doublePortals[portal-1].blockingBits = blockTypes;
 
@@ -1004,7 +1020,9 @@ void		idRenderWorldLocal::SetPortalState( qhandle_t portal, int blockTypes ) {
 			FloodConnectedAreas( &portalAreas[doublePortals[portal-1].portals[1]->intoArea], i );
 		}
 	}
+	}
 
+writeDemo:
 	if ( session->writeDemo ) {
 		session->writeDemo->WriteInt( DS_RENDER );
 		session->writeDemo->WriteInt( DC_SET_PORTAL_STATE );
@@ -1021,6 +1039,14 @@ GetPortalState
 int		idRenderWorldLocal::GetPortalState( qhandle_t portal ) {
 	if ( portal == 0 ) {
 		return 0;
+	}
+
+	// HUMANHEAD: game portals keep their own blocking bits
+	if ( IsGamePortal( portal ) ) {
+		int index = GamePortalIndexFromHandle( portal );
+		if ( index < numGamePortals ) {
+			return gamePortals[index].portal.blockingBits;
+		}
 	}
 
 	if ( portal < 1 || portal > numInterAreaPortals ) {
