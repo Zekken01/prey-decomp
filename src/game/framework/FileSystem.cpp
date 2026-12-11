@@ -396,7 +396,6 @@ public:
 	virtual findFile_t		FindFile( const char *path, bool scheduleAddons );
 	virtual int				GetNumMaps();
 	virtual const idDict *	GetMapDecl( int i );
-	virtual void			FindMapScreenshot( const char *path, char *buf, int len );
 	virtual bool			FilenameCompare( const char *s1, const char *s2 ) const;
 
 	static void				Dir_f( const idCmdArgs &args );
@@ -3013,36 +3012,30 @@ bool idFileSystemLocal::FileAllowedFromDir( const char *path ) {
 
 	l = strlen( path );
 
-	if ( !strcmp( path + l - 4, ".cfg" )		// for config files
-		|| !strcmp( path + l - 4, ".dat" )		// for journal files
-		|| !strcmp( path + l - 4, ".dll" )		// dynamic modules are handled a different way for pure
-		|| !strcmp( path + l - 3, ".so" )
-		|| ( l > 6 && !strcmp( path + l - 6, ".dylib" ) )
-		|| ( l > 10 && !strcmp( path + l - 10, ".scriptcfg" ) )	// configuration script, such as map cycle
-#if ID_PURE_ALLOWDDS
-		 || !strcmp( path + l - 4, ".dds" )
-#endif
+	// HUMANHEAD: idStr::Cmp throughout, and .binds files are allowed
+	if ( !idStr::Cmp( path + l - 4, ".cfg" )		// for config files
+		|| !idStr::Cmp( path + l - 6, ".binds" )	// for key bindings
+		|| !idStr::Cmp( path + l - 4, ".dat" )		// for journal files
+		|| !idStr::Cmp( path + l - 4, ".dll" )		// dynamic modules are handled a different way for pure
+		|| !idStr::Cmp( path + l - 3, ".so" )
+		|| ( l > 6 && !idStr::Cmp( path + l - 6, ".dylib" ) )
+		|| ( l > 10 && !idStr::Cmp( path + l - 10, ".scriptcfg" ) )	// configuration script, such as map cycle
 		 ) {
 		// note: cd and xp keys, as well as config.spec are opened through an explicit OS path and don't hit this
 		return true;
 	}
 	// savegames
 	if ( strstr( path, "savegames" ) == path &&
-		( !strcmp( path + l - 4, ".tga" ) || !strcmp( path + l -4, ".txt" ) || !strcmp( path + l - 5, ".save" ) ) ) {
+		( !idStr::Cmp( path + l - 4, ".tga" ) || !idStr::Cmp( path + l -4, ".txt" ) || !idStr::Cmp( path + l - 5, ".save" ) ) ) {
 		return true;
 	}
 	// screen shots
-	if ( strstr( path, "screenshots" ) == path && !strcmp( path + l - 4, ".tga" ) ) {
+	if ( strstr( path, "screenshots" ) == path && !idStr::Cmp( path + l - 4, ".tga" ) ) {
 		return true;
 	}
-	// objective tgas
-	if ( strstr( path, "maps/game" ) == path && 
-		!strcmp( path + l - 4, ".tga" ) ) {
-		return true;
-	}
-	// splash screens extracted from addons
-	if ( strstr( path, "guis/assets/splash/addon" ) == path &&
-		 !strcmp( path + l -4, ".tga" ) ) {
+	// HUMANHEAD: loading screens extracted from addons (no objective tgas)
+	if ( strstr( path, "guis/assets/loading/addon" ) == path &&
+		 !idStr::Cmp( path + l -4, ".tga" ) ) {
 		return true;
 	}
 
@@ -4290,33 +4283,3 @@ const idDict * idFileSystemLocal::GetMapDecl( int idecl ) {
 	return NULL;
 }
 
-/*
-===============
-idFileSystemLocal::FindMapScreenshot
-===============
-*/
-void idFileSystemLocal::FindMapScreenshot( const char *path, char *buf, int len ) {
-	idFile	*file;
-	idStr	mapname = path;
-
-	mapname.StripPath();
-	mapname.StripFileExtension();
-	
-	idStr::snPrintf( buf, len, "guis/assets/splash/%s.tga", mapname.c_str() );
-	if ( ReadFile( buf, NULL, NULL ) == -1 ) {
-		// try to extract from an addon
-		file = OpenFileReadFlags( buf, FSFLAG_SEARCH_ADDONS );
-		if ( file ) {
-			// save it out to an addon splash directory
-			int dlen = file->Length();
-			char *data = new char[ dlen ];
-			file->Read( data, dlen );
-			CloseFile( file );
-			idStr::snPrintf( buf, len, "guis/assets/splash/addon/%s.tga", mapname.c_str() );
-			WriteFile( buf, data, dlen );
-			delete[] data;
-		} else {
-			idStr::Copynz( buf, "guis/assets/splash/pdtempa", len );
-		}
-	}
-}
