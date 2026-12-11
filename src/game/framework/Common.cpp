@@ -233,7 +233,6 @@ idCommonLocal::idCommonLocal( void ) {
 	com_refreshOnPrint = false;
 	com_errorEntered = 0;
 	com_shuttingDown = false;
-	com_canUseOpenAL = false;	// HUMANHEAD
 
 	logFile = NULL;
 
@@ -248,6 +247,7 @@ idCommonLocal::idCommonLocal( void ) {
 #ifdef ID_WRITE_VERSION
 	config_compressor = NULL;
 #endif
+	com_canUseOpenAL = false;	// HUMANHEAD
 }
 
 /*
@@ -816,6 +816,7 @@ idCommonLocal::Quit
 ==================
 */
 void idCommonLocal::Quit( void ) {
+	StopiTunesTrack();	// HUMANHEAD
 
 #ifdef ID_ALLOW_TOOLS
 	if ( com_editors & EDITOR_RADIANT ) {
@@ -1475,6 +1476,7 @@ void Com_SetMachineSpec_f( const idCmdArgs &args ) {
 bool	OSX_PlayiTunesTrack( int track, idList<idVec3> &speakers );
 void	OSX_StopiTunesControlThread( void );
 void	OSX_StopiTunesTrack( void );
+extern "C" void PbShutdown( void );	// HUMANHEAD: punkbuster/pbsdk.cpp
 void	OSX_PauseiTunesTrack( void );
 void	OSX_UnPauseiTunesTrack( void );
 float	OSX_GetCurrentAmplitude( void );
@@ -2303,6 +2305,7 @@ void Com_LocalizeMaps_f( const idCmdArgs &args ) {
 		//This is a new file so set the base index
 		strTable.SetBaseID(com_product_lang_ext.GetInteger()*100000);
 	}
+	strTable.SetBaseID( 41000 );	// HUMANHEAD
 
 	common->SetRefreshOnPrint( true );
 	
@@ -3368,6 +3371,8 @@ void idCommonLocal::Shutdown( void ) {
 
 	// game specific shut down
 	ShutdownGame( false );
+
+	PbShutdown();	// HUMANHEAD
 
 	// shut down non-portable system services
 	Sys_Shutdown();
