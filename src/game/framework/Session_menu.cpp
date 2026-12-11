@@ -979,6 +979,40 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			}
 		}
 
+		// HUMANHEAD: the options pages reset their own group of cvars
+		if ( !idStr::Icmp( cmd, "resetgame" ) ) {
+			cvarSystem->MenuResetFlaggedVariables( CVAR_GAME );
+			guiActive->HandleNamedEvent( "cvar read game" );
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "resetvideo" ) ) {
+			cvarSystem->MenuResetFlaggedVariables( CVAR_RENDERER );
+			guiActive->HandleNamedEvent( "cvar read render" );
+			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "setMachineSpec\n" );
+
+			// make sure any r_brightness change takes effect
+			float bright = cvarSystem->GetCVarFloat( "r_brightness" );
+			cvarSystem->SetCVarFloat( "r_brightness", 0.0f );
+			cvarSystem->SetCVarFloat( "r_brightness", bright );
+
+			guiActive->SetStateInt( "com_imageQuality", com_imageQuality.GetInteger() );
+			guiActive->HandleNamedEvent( "videoupdated" );
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "resetaudio" ) ) {
+			cvarSystem->MenuResetFlaggedVariables( CVAR_SOUND );
+			guiActive->HandleNamedEvent( "cvar read sound" );
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "resetbindings" ) ) {
+			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "execnow default.cfg" );
+			guiMainMenu->SetKeyBindingNames();
+			continue;
+		}
+
 		if ( !idStr::Icmp( cmd, "bind" ) ) {
 			if ( args.Argc() - icmd >= 2 ) {
 				int key = atoi( args.Argv( icmd++ ) );
@@ -1006,11 +1040,33 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			continue;
 		}
 
-		if ( !idStr::Icmp( cmd, "music" ) ) {
+		// HUMANHEAD: fixed-channel variants of play, plus a music channel that can be stopped
+		if ( !idStr::Icmp( cmd, "play1" ) ) {
+			if ( args.Argc() - icmd >= 1 ) {
+				idStr snd = args.Argv( icmd++ );
+				menuSoundWorld->PlayShaderDirectly( snd, 1 );
+			}
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "play2" ) ) {
 			if ( args.Argc() - icmd >= 1 ) {
 				idStr snd = args.Argv( icmd++ );
 				menuSoundWorld->PlayShaderDirectly( snd, 2 );
 			}
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "music" ) ) {
+			if ( args.Argc() - icmd >= 1 ) {
+				idStr snd = args.Argv( icmd++ );
+				menuSoundWorld->PlayShaderDirectly( snd, 3 );
+			}
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "stopmusic" ) ) {
+			menuSoundWorld->StopAllSounds();
 			continue;
 		}
 
@@ -1020,29 +1076,30 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			if ( args.Argc() - icmd >= 1 ) {
 				vcmd = args.Argv( icmd++ );
 			}
-			if ( !vcmd.Length() || !vcmd.Icmp( "speakers" ) ) {
-				int old = cvarSystem->GetCVarInteger( "s_numberOfSpeakers" );
+			// HUMANHEAD: every audio change restarts the sound system behind a wait box
+			// and refreshes the audio options page
+			if ( !vcmd.Icmp( "init" ) ) {
+				UpdateSoundOptions();
+			} else if ( !vcmd.Icmp( "system" ) ) {
+				MessageBox( MSG_WAIT, common->GetLanguageDict()->GetString( "#str_09002" ), common->GetLanguageDict()->GetString( "#str_09003" ) );
+				UpdateScreen();
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
-				if ( old != cvarSystem->GetCVarInteger( "s_numberOfSpeakers" ) ) {
-#ifdef _WIN32
-					MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_04142" ), common->GetLanguageDict()->GetString( "#str_04141" ), true );
-#else
-					// a message that doesn't mention the windows control panel
-					MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_07230" ), common->GetLanguageDict()->GetString( "#str_04141" ), true );
-#endif
-				}
-			}
-			if ( !vcmd.Icmp( "eax" ) ) {
+				UpdateSoundOptions();
+				StopBox();
+			} else if ( !vcmd.Icmp( "device" ) ) {
+				MessageBox( MSG_WAIT, common->GetLanguageDict()->GetString( "#str_09002" ), common->GetLanguageDict()->GetString( "#str_09003" ) );
+				UpdateScreen();
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
+				UpdateSoundOptions();
+				StopBox();
+			} else if ( !vcmd.Icmp( "eax" ) ) {
+				MessageBox( MSG_WAIT, common->GetLanguageDict()->GetString( "#str_09002" ), common->GetLanguageDict()->GetString( "#str_09003" ) );
+				UpdateScreen();
 				if ( cvarSystem->GetCVarBool( "s_useEAXReverb" ) ) {
-					int eax = soundSystem->IsEAXAvailable();
-					switch ( eax ) {
+					switch ( soundSystem->IsEAXAvailable() ) {
 					case 2:
 						// OpenAL subsystem load failed
 						MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_07238" ), common->GetLanguageDict()->GetString( "#str_07231" ), true );
-						break;
-					case 1:
-						// when you restart
-						MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_04137" ), common->GetLanguageDict()->GetString( "#str_07231" ), true );
 						break;
 					case -1:
 						cvarSystem->SetCVarBool( "s_useEAXReverb", false );
@@ -1055,15 +1112,17 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 						MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_07232" ), common->GetLanguageDict()->GetString( "#str_07231" ), true );
 						break;
 					}
-				} else {
-					// also turn off OpenAL so we fully go back to legacy mixer
-					cvarSystem->SetCVarBool( "s_useOpenAL", false );
-					// when you restart
-					MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_04137" ), common->GetLanguageDict()->GetString( "#str_07231" ), true );
 				}
-			}
-			if ( !vcmd.Icmp( "drivar" ) ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );				
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
+				UpdateSoundOptions();
+				StopBox();
+			} else if ( !vcmd.Icmp( "speakers" ) ) {
+				int old = cvarSystem->GetCVarInteger( "s_numberOfSpeakers" );
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
+				if ( old != cvarSystem->GetCVarInteger( "s_numberOfSpeakers" ) ) {
+					// a message that doesn't mention the windows control panel
+					MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_07230" ), common->GetLanguageDict()->GetString( "#str_04141" ), true );
+				}
 			}
 			continue;
 		}
