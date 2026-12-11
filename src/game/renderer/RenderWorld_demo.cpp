@@ -1003,6 +1003,7 @@ void	idRenderWorldLocal::WriteRenderLight( qhandle_t handle, const renderLight_t
 	session->writeDemo->WriteInt( light->allowLightInViewID );
 	session->writeDemo->WriteBool( light->noShadows );
 	session->writeDemo->WriteBool( light->noSpecular );
+	session->writeDemo->WriteBool( light->lowSkippable );	// HUMANHEAD
 	session->writeDemo->WriteBool( light->pointLight );
 	session->writeDemo->WriteBool( light->parallel );
 	session->writeDemo->WriteVec3( light->lightRadius );
@@ -1055,6 +1056,7 @@ void	idRenderWorldLocal::ReadRenderLight( ) {
 	session->readDemo->ReadInt( light.allowLightInViewID );
 	session->readDemo->ReadBool( light.noShadows );
 	session->readDemo->ReadBool( light.noSpecular );
+	session->readDemo->ReadBool( light.lowSkippable );	// HUMANHEAD
 	session->readDemo->ReadBool( light.pointLight );
 	session->readDemo->ReadBool( light.parallel );
 	session->readDemo->ReadVec3( light.lightRadius );
