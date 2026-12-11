@@ -1730,6 +1730,11 @@ idWindow::PostParse
 ================
 */
 void idWindow::PostParse() {
+	// HUMANHEAD: replace key-binding tokens in the text, then mark the window parsed
+	char buf[1024];
+	common->FixupKeyTranslations( text.c_str(), buf, sizeof( buf ) );
+	text = idStr( buf );
+	flags |= WIN_PARSED;
 }
 	
 /*
@@ -3182,157 +3187,158 @@ idWindow::ReadFromDemoFile
 ================
 */
 void idWindow::ReadFromDemoFile( class idDemoFile *f, bool rebuild ) {
+	// HUMANHEAD: written from the Mac binary. Reads what WriteToDemoFile
+	// wrote: the same fields as idSimpleWindow::ReadFromDemoFile plus the
+	// cursor, then the draw windows.
+	// DECOMP-TODO: the original calls idList<drawWin_t>::Append out of line here;
+	// we inline both calls. Window.cpp sits at GCC's inline-unit-growth limit
+	// (Append drops out at 42-45%), so the original spent that budget elsewhere.
+	idRectangle r;
+	idStr str;
+	idVec4 v;
+	idVec2 v2;
+	float fl;
 
-	// should never hit unless we re-enable WRITE_GUIS
-#ifndef WRITE_GUIS
-	assert( false );
-#else
-
-	if (rebuild) {
-		CommonInit();
-	}
-	
-	f->SetLog(true, "window1");
-	backGroundName = f->ReadHashString();
-	f->SetLog(true, backGroundName);
-	if ( backGroundName[0] ) {
-		background = declManager->FindMaterial(backGroundName);
+	f->Log( "============================================\n" );
+	str = "";
+	int bits = 0;
+	f->SetLog( true, "bitmask" );
+	f->ReadInt( bits );
+	if ( bits & DEMO_USE_LAST ) {
+		f->Log( "** USING LAST VALUES **\n" );
 	} else {
-		background = NULL;
-	}
-	f->ReadUnsignedChar( cursor );
-	f->ReadUnsignedInt( flags );
-	f->ReadInt( timeLine );
-	f->ReadInt( lastTimeRun );
-	idRectangle rct = rect;
-	f->ReadFloat( rct.x );
-	f->ReadFloat( rct.y );
-	f->ReadFloat( rct.w );
-	f->ReadFloat( rct.h );
-	f->ReadFloat( drawRect.x );
-	f->ReadFloat( drawRect.y );
-	f->ReadFloat( drawRect.w );
-	f->ReadFloat( drawRect.h );
-	f->ReadFloat( clientRect.x );
-	f->ReadFloat( clientRect.y );
-	f->ReadFloat( clientRect.w );
-	f->ReadFloat( clientRect.h );
-	f->ReadFloat( textRect.x );
-	f->ReadFloat( textRect.y );
-	f->ReadFloat( textRect.w );
-	f->ReadFloat( textRect.h );
-	f->ReadFloat( xOffset);
-	f->ReadFloat( yOffset);
-	int i, c;
+		CommonInit();
+		rect = idRectangle( 0.0f, 0.0f, 640.0f, 480.0f );
+		text = "";
 
-	idStr work;
-	if (rebuild) {
-		f->SetLog(true, (work + "-scripts"));
-		for (i = 0; i < SCRIPT_COUNT; i++) {
-			bool b;
-			f->ReadBool( b );
-			if (b) {
-				delete scripts[i];
-				scripts[i] = new idGuiScriptList;
-				scripts[i]->ReadFromDemoFile(f);
-			}
-		}
-
-		f->SetLog(true, (work + "-timelines"));
-		f->ReadInt( c );
-		for (i = 0; i < c; i++) {
-			idTimeLineEvent *tl = new idTimeLineEvent;
-			f->ReadInt( tl->time );
-			f->ReadBool( tl->pending );
-			tl->event->ReadFromDemoFile(f);
-			if (rebuild) {
-				timeLineEvents.Append(tl);
-			} else {
-				assert(i < timeLineEvents.Num());
-				timeLineEvents[i]->time = tl->time;
-				timeLineEvents[i]->pending = tl->pending;
-			}
-		}
-	}
-
-	f->SetLog(true, (work + "-transitions"));
-	f->ReadInt( c );
-	for (i = 0; i < c; i++) {
-		idTransitionData td;
-		td.data = NULL;
-		f->ReadInt ( td.offset );
-
-		float startTime, accelTime, linearTime, decelTime;
-		idVec4 startValue, endValue;	   
-		f->ReadFloat( startTime );
-		f->ReadFloat( accelTime );
-		f->ReadFloat( linearTime );
-		f->ReadFloat( decelTime );
-		f->ReadVec4( startValue );
-		f->ReadVec4( endValue );
-		td.interp.Init( startTime, accelTime, decelTime, accelTime + linearTime + decelTime, startValue, endValue );
-		
-		// read this for correct data padding with the win32 savegames
-		// the extrapolate is correctly initialized through the above Init call
-		int extrapolationType;
-		float duration;
-		idVec4 baseSpeed, speed;
-		float currentTime;
-		idVec4 currentValue;
-		f->ReadInt( extrapolationType );
-		f->ReadFloat( startTime );
-		f->ReadFloat( duration );
-		f->ReadVec4( startValue );
-		f->ReadVec4( baseSpeed );
-		f->ReadVec4( speed );
-		f->ReadFloat( currentTime );
-		f->ReadVec4( currentValue );
-
-		transitions.Append(td);
-	}
-
-	f->SetLog(true, (work + "-regstuff"));
-	if (rebuild) {
-		f->ReadInt( c );
-		for (i = 0; i < c; i++) {
-			wexpOp_t w;
-			f->ReadInt( (int&)w.opType );
-			f->ReadInt( w.a );
-			f->ReadInt( w.b );
-			f->ReadInt( w.c );
-			f->ReadInt( w.d );
-			ops.Append(w);
-		}
-
-		f->ReadInt( c );
-		for (i = 0; i < c; i++) {
-			float ff;
-			f->ReadFloat( ff );
-			expressionRegisters.Append(ff);
-		}
-	
-		regList.ReadFromDemoFile(f);
-
-	}
-	f->SetLog(true, (work + "-children"));
-	f->ReadInt( c );
-	for (i = 0; i < c; i++) {
-		if (rebuild) {
-			idWindow *win = new idWindow(dc, gui);
-			win->ReadFromDemoFile(f);
-			AddChild(win);
+		if ( bits & DEMO_VISIBLE ) {
+			f->Log( "VISIBLE\n" );
+			visible = true;
 		} else {
-			for (int j = 0; j < c; j++) {
-				if (children[j]->childID == i) {
-					children[j]->ReadFromDemoFile(f,rebuild);
-					break;
-				} else {
-					continue;
-				}
+			visible = false;
+		}
+		if ( bits & DEMO_BACKGROUND ) {
+			f->SetLog( true, "background" );
+			backGroundName = f->ReadHashString();
+			SetupBackground();
+			sprintf( str, "  background=%s\n", backGroundName.c_str() );
+			f->Log( str );
+		}
+		if ( bits & DEMO_TEXT ) {
+			f->SetLog( true, "text" );
+			text = f->ReadHashString();
+			sprintf( str, "  text=%s\n", text.c_str() );
+			f->Log( str );
+		}
+		if ( bits & DEMO_RECT ) {
+			f->SetLog( true, "rect" );
+			f->ReadFloat( r.x );
+			f->ReadFloat( r.y );
+			f->ReadFloat( r.w );
+			f->ReadFloat( r.h );
+			rect = r;
+		}
+		if ( bits & DEMO_CURSOR ) {
+			f->SetLog( true, "cursor" );
+			f->ReadUnsignedChar( cursor );
+		}
+		if ( bits & DEMO_FLAGS ) {
+			f->SetLog( true, "flags" );
+			f->ReadUnsignedInt( flags );
+		}
+		if ( bits & DEMO_MATSCALE ) {
+			f->SetLog( true, "matscale" );
+			f->ReadFloat( matScalex );
+			f->ReadFloat( matScaley );
+		}
+		if ( bits & DEMO_BORDER ) {
+			f->SetLog( true, "borderstuff" );
+			f->ReadFloat( borderSize );
+			f->ReadVec4( v );
+			borderColor = v;
+		}
+		if ( bits & DEMO_BACKCOLOR ) {
+			f->SetLog( true, "backcolor" );
+			f->ReadVec4( v );
+			backColor = v;
+		}
+		if ( bits & DEMO_MATCOLOR ) {
+			f->SetLog( true, "matcolor" );
+			f->ReadVec4( v );
+			matColor = v;
+		}
+		if ( bits & DEMO_FORECOLOR ) {
+			f->SetLog( true, "forecolor" );
+			f->ReadVec4( v );
+			foreColor = v;
+		}
+		if ( bits & DEMO_ROTATE ) {
+			f->SetLog( true, "rotate" );
+			f->ReadFloat( fl );
+			rotate = fl;
+		}
+		if ( bits & DEMO_SHEAR ) {
+			f->SetLog( true, "shear" );
+			f->ReadVec2( v2 );
+			shear = v2;
+		}
+		if ( bits & DEMO_FONTNUM ) {
+			f->SetLog( true, "fontnum" );
+			f->ReadUnsignedChar( fontNum );
+		}
+		if ( bits & DEMO_TEXTALIGN ) {
+			f->SetLog( true, "textalign" );
+			f->Read( &textAlign, sizeof( textAlign ) );
+		}
+		if ( bits & DEMO_TEXTALIGNX ) {
+			f->SetLog( true, "textalignx" );
+			f->ReadFloat( textAlignx );
+		}
+		if ( bits & DEMO_TEXTALIGNY ) {
+			f->SetLog( true, "textaligny" );
+			f->ReadFloat( textAligny );
+		}
+		if ( bits & DEMO_TEXTSHADOW ) {
+			f->SetLog( true, "textshadow" );
+			f->Read( &textShadow, sizeof( textShadow ) );
+		}
+		if ( bits & DEMO_TEXTSCALE ) {
+			f->SetLog( true, "textscale" );
+			f->ReadFloat( fl );
+			textScale = fl;
+		}
+	}
+	lastTimeRun = gui->GetTime();
+
+	f->SetLog( true, "numdrawwindows" );
+	int c;
+	f->ReadInt( c );
+	for ( int i = 0; i < c; i++ ) {
+		sprintf( str, "drawwindow %d/%d", i, c );
+		f->SetLog( true, str );
+		drawWin_t dw;
+		f->Read( &dw, sizeof( dw ) );
+		if ( dw.win ) {
+			if ( rebuild ) {
+				dw.win = new idWindow( dc, gui );
+				dw.win->ReadFromDemoFile( f, rebuild );
+				drawWindows.Append( dw );
+			} else {
+				drawWindows[i].win->ReadFromDemoFile( f, rebuild );
+			}
+		} else {
+			if ( rebuild ) {
+				idWindow *win = new idWindow( dc, gui );
+				dw.simp = new idSimpleWindow( win );
+				delete win;
+				dw.simp->ReadFromDemoFile( f, rebuild );
+				drawWindows.Append( dw );
+			} else {
+				drawWindows[i].simp->ReadFromDemoFile( f, rebuild );
 			}
 		}
 	}
-#endif /* WRITE_GUIS */
+	f->Log( "\n" );
 }
 
 /*
