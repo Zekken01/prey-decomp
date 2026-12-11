@@ -1031,6 +1031,7 @@ void R_IdentifySilEdges( srfTriangles_t *tri, bool omitCoplanarEdges ) {
 
 	if ( c_duplicatedEdges || c_tripledEdges ) {
 		common->DWarning( "%i duplicated edge directions, %i tripled edges", c_duplicatedEdges, c_tripledEdges );
+		common->DWarning( "  (use reloadmodels all to see what models)" );	// HUMANHEAD
 	}
 
 	// if we know that the vertexes aren't going
