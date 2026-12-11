@@ -31,6 +31,10 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "AsyncNetwork.h"
 
+// HUMANHEAD: PunkBuster event pumps (punkbuster/pbsv.cpp, pbcl.cpp)
+void PbServerProcessEvents( void );
+void PbClientProcessEvents( void );
+
 idAsyncServer		idAsyncNetwork::server;
 idAsyncClient		idAsyncNetwork::client;
 
@@ -179,6 +183,12 @@ void idAsyncNetwork::RunFrame( void ) {
 	}
 	client.RunFrame();
 	server.RunFrame();
+	// HUMANHEAD: let PunkBuster work; a dedicated server has no PunkBuster client
+	PbServerProcessEvents();
+	if ( !serverDedicated.GetInteger() ) {
+		PbClientProcessEvents();
+	}
+	// HUMANHEAD END
 }
 
 /*
