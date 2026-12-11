@@ -1033,16 +1033,8 @@ void Sys_FPU_SetFTZ( bool enable ) {
  Sys_FPU_SetDAZ
  ================
  */
+// MACOS_X: empty in Prey's Intel build
 void Sys_FPU_SetDAZ( bool enable ) {
-	uint32_t dwData;
-	uint32_t enable_l = (uint32_t) enable;
-	
-	enable_l = enable_l & 1;
-	enable_l = enable_l << 6; 	
-	dwData = _mm_getcsr(); // store MXCSR to dwData
-	dwData = dwData & 0xffbf;
-	dwData = dwData | enable_l;
-	_mm_setcsr(dwData); // load MXCSR with dwData
 }
 
 /*
@@ -1050,17 +1042,8 @@ void Sys_FPU_SetDAZ( bool enable ) {
  Sys_FPU_SetFTZ
  ================
  */
+// MACOS_X: empty in Prey's Intel build
 void Sys_FPU_SetFTZ( bool enable ) {
-	
-	uint32_t dwData;
-	uint32_t enable_l = (uint32_t) enable;
-	
-	enable_l = enable_l & 1;
-	enable_l = enable_l << 15; 	
-	dwData = _mm_getcsr(); // store MXCSR to dwData
-	dwData = dwData & 0x7fff;
-	dwData = dwData | enable_l;
-	_mm_setcsr(dwData); // load MXCSR with dwData
 }
 
 #endif
