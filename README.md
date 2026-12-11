@@ -20,8 +20,11 @@ The SDK's `framework/licensee.h` says `ENGINE_VERSION "Prey 1.2"`, the same vers
 - `config/<binary>/anchors.txt` — static-initializer symbols in address order, one per translation unit.
 - `config/<binary>/triage.txt` — every function with the tree its source can start from.
 - `tools/` — see "Tools" below.
-- `src/game/` — Prey SDK source, ported to compile with Apple GCC (`MACPORT` comments mark every change).
-- `src/engine/` — empty so far.
+- `src/game/` — all source for both binaries, laid out as Prey's own tree had it: Prey SDK game code (`game/`, `Prey/`, `idLib/`), Doom 3 GPL engine code (`framework/`, `renderer/`, `sound/`, `ui/`, `cm/`, `sys/`), and code written from the disassembly (`punkbuster/`, Human Head additions). `MACPORT` comments mark port edits; `HUMANHEAD` marks Prey changes; `DECOMP-TODO` marks unfinished bodies.
+- `src/engine/` — unused.
+- `config/<binary>/build_list.txt` — files each module compiles.
+- `config/<binary>/status.txt` — per-function scoreboard (`address size MATCH|DIFF|TODO name`).
+- `config/PREY/doom3_copied.txt` — engine files taken from Doom 3 GPL.
 
 ## Regenerate
 
@@ -34,7 +37,7 @@ python tools/triage.py config/game upstream/prey-sdk/src upstream/doom3/neo
 
 `triage.py` needs `llvm-cxxfilt` on `PATH`.
 
-## Triage result (by name only; nothing is byte-matched yet)
+## Triage result (by name only, before any matching)
 
 | Origin | `PREY` functions | `PREY` bytes | `game.so` functions | `game.so` bytes |
 |---|---|---|---|---|
@@ -48,14 +51,17 @@ python tools/triage.py config/game upstream/prey-sdk/src upstream/doom3/neo
 
 ## Status
 
-Scoreboard: `python tools/progress.py config/game build/game/_list.txt` (after a build and `check.py --list`).
+Scoreboard from the last full rescore (`config/<binary>/status.txt`). Fixes committed after it are not counted yet.
 
-| | functions byte-identical | share of all functions |
+| | functions byte-identical | by bytes |
 |---|---|---|
-| `game.so` | 11,227 / 12,169 | 92.3% |
-| `PREY` (engine) | 4,086 / 7,688 (incl. 302 static initialisers) | 53.1% |
+| `game.so` | 12,089 / 12,169 (99.3%) | 98.0% |
+| `PREY` (engine) | 6,862 / 7,688 (89.3%) | 78.2% |
 
-Engine: all 184 files in `config/PREY/build_list.txt` compile. 1,494 compiled functions still differ; 1,962 have no source yet (Human Head GUI windows, render-demo code, Mac system layer, third-party libraries).
+Not yet matching:
+- `game.so`: 68 functions differ, 12 have no source.
+- `PREY`: 526 functions differ, 300 have no source. Nearly all of the 300 are libcurl, vorbisfile, Apple `Csu` start code and libc `atexit`. Their source needs downloads that have not been approved yet.
+- Many of the remaining differences are register choice only (see "Peephole scratch registers" below) or stack-slot order.
 
 - **Compiler:** Apple GCC 4.0.1 **build 5363** (Xcode 2.4), not 5367: 5363 matches `ShortSwap`, 5341 does not, 5367 matches 4% fewer `idLib` functions.
 - **Flags** (`tools/flags.txt`): `-O3 -fPIC -fomit-frame-pointer -march=prescott -mfpmath=sse -finline -finline-limit=1000 -fno-common -fpermissive`. The inline and `-fno-common` flags come from Doom 3's Mac `game.xcodeproj`. `-finline-limit=1000` beats 800, 1200 and 2000.
@@ -63,6 +69,7 @@ Engine: all 184 files in `config/PREY/build_list.txt` compile. 1,494 compiled fu
 - **Assembler:** LLVM (`clang --target=i386-apple-darwin8`); `check.py` adds the size suffix old GNU `as` assumed on `fistp`/`fist`/`fild`.
 - **Sources:** `config/game/build_list.txt`, from the SDK's Visual Studio projects (Release), plus `idLib/bv/Frustum_gcc.cpp` as the SDK's SCons build does. All 285 compile.
 - **Source port:** every edit to the SDK is marked `MACPORT` with its reason. Temporaries passed to non-const reference parameters use `MP_TEMP()` (`sys/osx/macport.h`), because the Mac binary keeps the reference signatures.
+- **PunkBuster:** written from the disassembly only (`src/game/punkbuster/`); the PunkBuster SDK is not used.
 - **Engine:** Doom 3 GPL source plus the SDK's engine headers; defines `MACOS_X __DOOM_DLL__ ID_ENABLE_CURL=1 HUMANHEAD NDEBUG`, flags in `tools/flags_engine.txt` (adds `-mdynamic-no-pic`). Human Head functions with no upstream source are written from the disassembly and marked `HUMANHEAD`; unfinished ones are marked `DECOMP-TODO`.
 
 ### What the Mac binary told us so far
@@ -71,6 +78,8 @@ Engine: all 184 files in `config/PREY/build_list.txt` compile. 1,494 compiled fu
 - No `idSIMD_AltiVec` or `idSIMD_SSE*` functions in the i386 build; only `idSIMD_Generic`.
 - No `idLib::Error`: Prey's idLib predates that Doom 3 change.
 
+- Sound shaders take classes by name (`SC_NORMAL`, `SC_VOICEDUCKER`, `SC_VOICE`, `SC_SPIRIT`, `SC_MUSIC`) and add `noportalflow`, `noreverb`, `jawflap`, `omniwhenclose`, `bleep` and `subtitle`/`subtitlecombat` lines.
+- Save game info carries time played as a fourth token; the menu shows it as `saveGameTimePlayed`.
 - Engine class layouts checked against the binary: `idSoundSystemLocal`, `idSoundEmitterLocal`, `idSoundWorldLocal`, `idRenderWorldLocal`, `idRenderSystemLocal` (4-byte field at `0xf0`, `ambientCubeImage` at `0x108`), `idMD5Mesh`, `idSessionLocal` (0xe0-byte Human Head block at `0x18`, `guiHelp`, `guiSubtitles`, `guiSave`; no `guiGameOver`, no expansion key; `msgRetIndex` before `msgRunning`).
 - Cvar lists for the sound system and `Common.cpp`, and the material `infoParms` table, are recovered from the binary (`tools/cvars.py`).
 - Prey's engine predates Doom 3 1.3: no xp key, no `renderEntity_t::xrayIndex`, timestamps are `unsigned int`, the Mac build uses `draw_exp_stub.cpp`.
@@ -95,6 +104,13 @@ Run on Windows:
 - `compare.py <obj> <original> [symbol]` — byte-compare one object (relocated bytes masked).
 - `fdiff.py <obj> <original> <symbol>` — side-by-side disassembly diff of one function.
 - `progress.py <config dir> <check list> [--write]` — scoreboard; `--write` updates `config/<binary>/status.txt`.
+- `one.sh engine|game <file> [symbol...]` (Git Bash) — compile, assemble and compare one file.
+- `build.ps1 game|engine [-Check]` — build a whole module; `-Check` also scores it.
+- `calltrace.py <obj> <original> <symbol>` — diff the order of calls and field reads.
+- `picdis.py <original> <symbol>` — disassemble one original function with callee names.
+- `offsets.py [--engine] <header> <class>` — field offsets as the Mac compiler lays them out.
+- `vtable.py <binary> <class>`, `ptr.py <binary> <addr>...` — vtable slots and pointer slots by name.
+- `flagtest.sh engine|game <file> "<flags>"` — score one file under a flag set.
 - `sweep.ps1 <dir> <original> "<flags>" ...` — compare flag sets (`$env:CCBUILD` picks the compiler build).
 - `srclist.py <vcproj> <config>` — source files a VS2005 project builds.
 
@@ -135,4 +151,4 @@ used in the source text, not by definition order.
 
 ## Licences
 
-Doom 3 code is GPLv3. The Prey SDK is under its own EULA (`upstream/prey-sdk/EULA.Development Kit.rtf`), which is not GPL-compatible. Human Head's engine changes and PunkBuster were never released. Decide how to handle this before publishing anything.
+Doom 3 code is GPLv3. The Prey SDK is under its own EULA (`upstream/prey-sdk/EULA.Development Kit.rtf`), which is not GPL-compatible. Human Head's engine changes and PunkBuster were never released. Keep this repository private.
