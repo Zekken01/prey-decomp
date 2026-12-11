@@ -75,15 +75,11 @@ def classify(args):
 
 def main_list(build, orig, listing):
     jobs = []
-    cur = None
     for line in open(listing, encoding="utf-8", errors="replace"):
-        line = line.rstrip("\n")
-        if line.startswith("== "):
-            cur = os.path.join(build, line[3:].split(":")[0].strip())
-            continue
-        if line.startswith("DIFF") and cur:
-            sym = line.split()[1]
-            jobs.append((cur, orig, sym))
+        f = line.split()
+        if len(f) >= 3 and f[0] == "DIFF":
+            obj = os.path.join(build, f[1].replace("\\", "/")[:-2] + ".o")
+            jobs.append((obj, orig, f[2]))
     counts = collections.Counter()
     per = collections.Counter()
     with ThreadPoolExecutor(16) as ex:

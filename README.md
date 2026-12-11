@@ -107,6 +107,32 @@ python tools/check.py build/game orig/game_i386.so --list > build/game/_list.txt
 python tools/progress.py config/game build/game/_list.txt --write
 ```
 
+### Peephole scratch registers (search_ofs)
+
+About a fifth of the differing functions differ only in the register of a
+`movl MEM, %r; testl %r, %r` pair. GCC's i386 peephole2 "don't compare memory
+with zero" takes `%r` from `peep2_find_free_register` (recog.c), which keeps a
+function-static `search_ofs`. It carries over from one function to the next
+for the whole translation unit. It indexes `reg_alloc_order`, which i386
+fills as: 0 ax, 1 dx, 2 cx, 3 sp, 4-11 REX registers, 12 bx, 13 si, 14 di,
+15 bp, 16-47 SSE/x87/MMX, 48-52 padded with ax.
+
+So such a function can have the right source and still differ, because an
+earlier function in the same file (in compile order, template instances
+included) left a different state. Compile order is the call-graph postorder
+of `cgraph_expand_all_functions`, seeded by the order functions are first
+used in the source text, not by definition order.
+
+- `toolchain/06-trace-build.sh` builds a copy of cc1plus at
+  `/opt/build/gcc-5363t` that logs every pick (`PEEP2_TRACE`) and can force a
+  function's starting state (`PEEP2_FORCE=mangled=ofs,...`). Diagnostic only.
+- `tools/trace.sh <mod> <file> [force] [tag]` compiles with it.
+- `tools/peepscan.py <mod> <file>` tries the 12 distinct starting states on
+  every DIFF function of a file. A function that matches for some state has
+  the right source.
+- `tools/peep2.py` counts DIFF functions that match once these registers are
+  masked, per object.
+
 ## Licences
 
 Doom 3 code is GPLv3. The Prey SDK is under its own EULA (`upstream/prey-sdk/EULA.Development Kit.rtf`), which is not GPL-compatible. Human Head's engine changes and PunkBuster were never released. Decide how to handle this before publishing anything.
