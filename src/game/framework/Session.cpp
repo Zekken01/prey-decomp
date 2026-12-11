@@ -484,7 +484,9 @@ void idSessionLocal::StartWipe( const char *_wipeMaterial, bool hold ) {
 	wipeMaterial = declManager->FindMaterial( _wipeMaterial, false );
 
 	wipeStartTic = com_ticNumber;
-	wipeStopTic = wipeStartTic + 1000.0f / USERCMD_MSEC * com_wipeSeconds.GetFloat();
+	// HUMANHEAD: a zero wipe time still gets a short wipe
+	wipeStopTic = wipeStartTic + 1000.0f / USERCMD_MSEC * ( com_wipeSeconds.GetFloat() == 0.0f ? 0.1f : com_wipeSeconds.GetFloat() );
+	// HUMANHEAD END
 	wipeHold = hold;
 }
 
@@ -518,6 +520,8 @@ void idSessionLocal::ShowLoadingGui() {
 		return;
 	}
 	console->Close();
+
+	guiLoading->SetStateFloat( "map_loading", 0.0f );	// HUMANHEAD
 
 	// introduced in D3XP code. don't think it actually fixes anything, but doesn't hurt either
 #if 1
@@ -1697,8 +1701,23 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 	fullMapName += mapString;
 	fullMapName.StripFileExtension();
 
+	// HUMANHEAD
+	SetDeathwalkMapForMap();
+	EnsureDeathwalkMapExists();
+	AddDeathwalkServerInfo();
+	// HUMANHEAD END
+
 	// shut down the existing game if it is running
 	UnloadMap();
+
+	// HUMANHEAD: clear subtitles and put up the save/load message
+	for ( i = 0; i < 4; i++ ) {
+		subtitles[i].unknown00 = 0;
+		subtitles[i].endTime = 0;
+		subtitles[i].alpha = 0.0f;
+	}
+	SaveGUI( 0 );
+	// HUMANHEAD END
 
 	// don't do the deferred caching if we are reloading the same map
 	if ( fullMapName == currentMapName ) {
@@ -1712,8 +1731,8 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 	if ( !reloadingSameMap ) {
 		declManager->BeginLevelLoad();
 		renderSystem->BeginLevelLoad();
-		soundSystem->BeginLevelLoad( reloadingSameMap );	// DECOMP-TODO: HH may call this outside the if
 	}
+	soundSystem->BeginLevelLoad( reloadingSameMap );	// HUMANHEAD: always called
 
 	uiManager->BeginLevelLoad();
 	uiManager->Reload( true );
@@ -1724,6 +1743,8 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 	// cause prints to force screen updates as a pacifier,
 	// and draw the loading gui instead of game draws
 	insideExecuteMapChange = true;
+
+	PlayLoadingMusic();	// HUMANHEAD
 
 	// if this works out we will probably want all the sizes in a def file although this solution will 
 	// work for new maps etc. after the first load. we can also drop the sizes into the default.cfg
@@ -1798,9 +1819,15 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 	// actually purge/load the media
 	if ( !reloadingSameMap ) {
 		renderSystem->EndLevelLoad();
+		// HUMANHEAD
+		StopLoadingMusic();
+		menuSoundWorld->ClearAllSoundEmitters();
+		// HUMANHEAD END
 		soundSystem->EndLevelLoad( mapString.c_str() );
 		declManager->EndLevelLoad();
 		SetBytesNeededForMapLoad( mapString.c_str(), fileSystem->GetReadCount() );
+	} else {
+		StopLoadingMusic();	// HUMANHEAD
 	}
 	uiManager->EndLevelLoad();
 
@@ -1871,6 +1898,8 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 	// we are valid for game draws now
 	mapSpawned = true;
 	Sys_ClearEvents();
+
+	common->Printf( "*--- Map Loaded Successfully ---*\n" );	// HUMANHEAD
 }
 
 /*
