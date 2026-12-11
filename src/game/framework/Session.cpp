@@ -371,6 +371,7 @@ void idSessionLocal::Clear() {
 	writeDemo = NULL;
 	renderdemoVersion = 0;
 	cmdDemoFile = NULL;
+	loadingMusicPlaying = false;	// HUMANHEAD
 
 	syncNextGameFrame = false;
 	mapSpawned = false;
