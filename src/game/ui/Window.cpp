@@ -492,7 +492,15 @@ void idWindow::Activate( bool activate,	idStr &act ) {
 	//  make sure win vars are updated before activation
 	UpdateWinVars ( );
 
+	// HUMANHEAD: commands the activate script issues go out with act
+	cmd.Clear();
 	RunScript(n);
+	if ( cmd.Length() ) {
+		act += " ; ";
+		act += cmd;
+		cmd.Clear();
+	}
+	// HUMANHEAD END
 	int c = children.Num();
 	for (int i = 0; i < c; i++) {
 		children[i]->Activate( activate, act );
