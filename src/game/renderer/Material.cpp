@@ -738,6 +738,16 @@ void idMaterial::ClearStage( shaderStage_t *ss ) {
 	ss->color.registers[1] =
 	ss->color.registers[2] =
 	ss->color.registers[3] = GetExpressionConstant( 1 );
+	// HUMANHEAD
+	ss->isGlow = false;
+	ss->isScopeView = false;
+	ss->isNotScopeView = false;
+	ss->isShuttleView = false;
+	ss->isSpiritWalk = false;
+	ss->isNotSpiritWalk = false;
+	ss->specular.exponent = 22.0f;
+	ss->specular.brightness = 1.4f;
+	// HUMANHEAD END
 }
 
 /*
