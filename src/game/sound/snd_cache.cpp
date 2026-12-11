@@ -286,8 +286,16 @@ void idSoundCache::PrintMemInfo( MemInfo_t *mi ) {
 		}
 
 		total += sample->objectMemSize;
-		f->Printf( "%s %s\n", idStr::FormatNumber( sample->objectMemSize ).c_str(), sample->name.c_str() );
+
+		// HUMANHEAD: size, channels, rate and length of each sample
+		f->Printf( "%6dkB %2s %dkHz %6dms %s\n", sample->objectMemSize >> 10,
+			sample->objectInfo.nChannels == 2 ? "ST" : " M",
+			sample->objectInfo.nSamplesPerSec / 1000,
+			soundSystemLocal.SamplesToMilliseconds( sample->LengthIn44kHzSamples() ),
+			sample->name.c_str() );
 	}
+
+	delete [] sortIndex;
 
 	mi->soundAssetsTotal = total;
 
