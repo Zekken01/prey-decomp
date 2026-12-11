@@ -33,6 +33,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "Window.h"
 #include "UserInterfaceLocal.h"
 #include "SimpleWindow.h"
+#include "DemoState.h"
 
 
 idSimpleWindow::idSimpleWindow(idWindow *win) {
@@ -428,6 +429,20 @@ void idSimpleWindow::ReadFromSaveGame( idFile *savefile ) {
 
 }
 
+
+/*
+================
+idSimpleWindow::StartWritingDemo
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idSimpleWindow::StartWritingDemo( idDemoFile *demo ) {
+	if ( demoState ) {
+		delete demoState;
+		demoState = NULL;
+	}
+}
 
 /*
 ===============================

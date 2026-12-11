@@ -31,6 +31,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "DeviceContext.h"
 #include "Window.h"
+#include "DemoState.h"
 #include "UserInterfaceLocal.h"
 #include "EditWindow.h"
 #include "ChoiceWindow.h"
@@ -3991,6 +3992,27 @@ void idWindow::SetChildWinVarVal(const char *name, const char *var, const char *
 	}
 }
 
+
+/*
+================
+idWindow::StartWritingDemo
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idWindow::StartWritingDemo( idDemoFile *demo ) {
+	if ( demoState ) {
+		delete demoState;
+		demoState = NULL;
+	}
+	for ( int i = 0; i < drawWindows.Num(); i++ ) {
+		if ( drawWindows[i].win ) {
+			drawWindows[i].win->StartWritingDemo( demo );
+		} else {
+			drawWindows[i].simp->StartWritingDemo( demo );
+		}
+	}
+}
 
 /*
 ================
