@@ -620,6 +620,17 @@ void idRenderWorldLocal::AddAreaEntityRefs( int areaNum, const portalStack_t *ps
 			}
 		}
 
+		// HUMANHEAD: spirit-walk visibility and low world detail
+		if ( entity->parms.onlyVisibleInSpirit && !tr.viewDef->renderView.viewSpiritEntities ) {
+			continue;
+		}
+		if ( entity->parms.onlyInvisibleInSpirit && tr.viewDef->renderView.viewSpiritEntities ) {
+			continue;
+		}
+		if ( entity->parms.lowSkippable && r_lowWorldDetail.GetBool() ) {
+			continue;
+		}
+
 		// cull reference bounds
 		if ( CullEntityByPortals( entity, ps ) ) {
 			// we are culled out through this portal chain, but it might
