@@ -105,6 +105,7 @@ def main(argv):
             orig_funcs[f.addr] = f
 
     funcs = object_functions(o)
+    renamed = {}
     global_i = [n for n, _, _, _ in funcs if n.startswith("__GLOBAL__I_")]
     # A file with no named globals gets __GLOBAL__I_<input path>_<crc>_<random>.
     # The original was built from another path with another random seed, so
@@ -117,9 +118,10 @@ def main(argv):
             continue
         stem = os.path.splitext(os.path.basename(obj))[0]
         tail = stem + ".cpp_" + mm.group(1)
-        hits = {v for n, vs in cands.items() if n.startswith("__GLOBAL__I_") and re.search(r"_" + re.escape(tail) + r"_[0-9A-F]{8}$", n) for v in vs}
-        if len(hits) == 1:
-            cands[gname] = hits
+        names = [n for n in cands if n.startswith("__GLOBAL__I_") and re.search(r"_" + re.escape(tail) + r"_[0-9A-F]{8}$", n)]
+        if len(names) == 1 and len(cands[names[0]]) == 1:
+            cands[gname] = cands[names[0]]
+            renamed[gname] = names[0]
     # anchors: our symbols whose name occurs exactly once in the original
     anchors = {}
     for name, sect, start, end in funcs:
@@ -173,6 +175,7 @@ def main(argv):
             continue
         if len(cands[name]) > 1:
             name = f"{name}@{addr:08x}"
+        name = renamed.get(name, name)
         of = orig_funcs[addr]
         ours = bytearray(o.data[sect.offset + (start - sect.addr):sect.offset + (end - sect.addr)])
         mask = bytearray(len(ours))

@@ -212,6 +212,7 @@ Prey/game_weaponHandState.cpp
 Prey/game_woundmanager.cpp
 Prey/game_wraith.cpp
 Prey/game_zone.cpp
+Prey/particles_particles.cpp
 Prey/physics_delta.cpp
 Prey/physics_preyai.cpp
 Prey/physics_preyparametric.cpp
@@ -281,5 +282,7 @@ Prey/ai_reaction.cpp
 Prey/ai_spawncase.cpp
 Prey/ai_speech.cpp
 Prey/ai_sphereboss.cpp
+Prey/game_events.cpp
 Prey/game_monster_ai.cpp
 Prey/game_monster_ai_events.cpp
+Prey/prey_weapon.cpp
