@@ -124,3 +124,56 @@ void HH_DeformVertexColor( const viewDef_t *view, const renderEntity_t *ent, srf
 		*(dword *)tri->verts[i].color = color;
 	}
 }
+
+/*
+=================
+HH_DeformPod
+
+Radial pulsing around the model's vertical axis.
+=================
+*/
+void HH_DeformPod( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float speed = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float radius = ent->bounds[1].LengthFast();
+	float time = speed * tr.frameShaderTime;
+	float offset = ( ent->origin.x + ent->origin.y + ent->origin.z ) * 0.2f;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 v = tri->verts[i].xyz * scale;
+		float height = v.z;
+		v.z = 0.0f;
+		float len = 0.0f;
+		float sqrLen = v.LengthSqr();
+		if ( sqrLen != 0.0f ) {
+			float invLen = idMath::RSqrt( sqrLen );
+			v.x *= invLen;
+			v.y *= invLen;
+			len = sqrLen * invLen;
+		}
+		float r = idMath::Sin( height * idMath::TWO_PI / radius + time + offset ) * 1.1f + len;
+		tri->verts[i].xyz.x = v.x * r;
+		tri->verts[i].xyz.y = v.y * r;
+		tri->verts[i].xyz.z = height;
+	}
+}
+
+/*
+=================
+HH_DeformVibrate
+
+Applies a random near-identity matrix.
+=================
+*/
+void HH_DeformVibrate( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	idMat3 mat = mat3_identity;
+	for ( int i = 0; i < 3; i++ ) {
+		for ( int j = 0; j < 3; j++ ) {
+			mat[i][j] += deformRandom.CRandomFloat() * amount;
+		}
+	}
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		tri->verts[i].xyz = tri->verts[i].xyz * mat;
+	}
+}
