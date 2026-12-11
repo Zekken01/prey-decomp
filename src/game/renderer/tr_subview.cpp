@@ -310,7 +310,6 @@ static void R_RemoteRender( drawSurf_t *surf, textureStage_t *stage ) {
 	parms->isMirror = false;
 
 	parms->renderView = *surf->space->entityDef->parms.remoteRenderView;
-	parms->renderView.viewID = 0;	// clear to allow player bodies to show up, and suppress view weapons
 	parms->initialViewAreaOrigin = parms->renderView.vieworg;
 
 	tr.CropRenderSize( stage->width, stage->height, true );
@@ -356,6 +355,17 @@ void R_MirrorRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect sciss
 		return;
 	}
 
+	// HUMANHEAD: entities can switch their mirrors off with a black or transparent tint
+	if ( surf && surf->space && surf->space->entityDef ) {
+		if ( surf->space->entityDef->parms.shaderParms[0] == 0.0f && surf->space->entityDef->parms.shaderParms[1] == 0.0f && surf->space->entityDef->parms.shaderParms[2] == 0.0f ) {
+			return;
+		}
+		if ( surf->space->entityDef->parms.shaderParms[3] == 0.0f ) {
+			return;
+		}
+	}
+	// HUMANHEAD END
+
 	// issue a new view command
 	parms = R_MirrorViewBySurface( surf );
 	if ( !parms ) {
@@ -398,7 +408,7 @@ void R_MirrorRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect sciss
 R_XrayRender
 =================
 */
-void R_XrayRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor ) {
+static void R_XrayRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor ) {
 	viewDef_t		*parms;
 
 	// remote views can be reused in a single frame
@@ -444,6 +454,161 @@ void R_XrayRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor
 }
 
 /*
+=================
+R_PortalViewBySurface
+
+HUMANHEAD: the view through a portal entity, seen from its remote
+camera. Written from the Mac binary.
+=================
+*/
+static viewDef_t *R_PortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
+	viewDef_t		*parms;
+	orientation_t	surface, camera;
+	idPlane			plane;
+
+	if ( !ent || !ent->remoteRenderView ) {
+		return NULL;
+	}
+
+	// optional distance cull from the material
+	int distance = (int)drawSurf->shaderRegisters[ drawSurf->material->GetDirectPortalDistance() ];
+	if ( distance > 0 ) {
+		if ( ( tr.viewDef->renderView.vieworg - ent->origin ).LengthSqr() > distance * distance ) {
+			return NULL;
+		}
+	} else if ( distance < 0 ) {
+		return NULL;
+	}
+
+	// the view must be in front of the portal
+	if ( tr.viewDef->isSubview ) {
+		plane.SetNormal( ent->axis[0] );
+		plane.FitThroughPoint( ent->origin + ent->axis[0] * 4.0f );
+		if ( plane.Side( tr.viewDef->renderView.vieworg ) != PLANESIDE_FRONT ) {
+			return NULL;
+		}
+	}
+	plane.SetNormal( ent->axis[0] );
+	plane.FitThroughPoint( ent->origin - ent->axis[0] * 16.0f );
+	if ( plane.Side( tr.viewDef->renderView.vieworg ) != PLANESIDE_FRONT ) {
+		return NULL;
+	}
+
+	parms = (viewDef_t *)R_FrameAlloc( sizeof( *parms ) );
+	*parms = *tr.viewDef;
+	parms->renderView.viewID = 0;	// clear to allow player bodies to show up, and suppress view weapons
+	parms->isSubview = true;
+	parms->isMirror = false;
+
+	surface.origin = ent->origin;
+	surface.axis = ent->axis;
+
+	const renderView_t *remote = ent->remoteRenderView;
+	camera.axis[0] = -remote->viewaxis[0];
+	camera.axis[1] = -remote->viewaxis[1];
+	camera.axis[2] = remote->viewaxis[2];
+	camera.origin = remote->vieworg;
+
+	R_MirrorPoint( tr.viewDef->renderView.vieworg, &surface, &camera, parms->renderView.vieworg );
+	R_MirrorVector( tr.viewDef->renderView.viewaxis[0], &surface, &camera, parms->renderView.viewaxis[0] );
+	R_MirrorVector( tr.viewDef->renderView.viewaxis[1], &surface, &camera, parms->renderView.viewaxis[1] );
+	R_MirrorVector( tr.viewDef->renderView.viewaxis[2], &surface, &camera, parms->renderView.viewaxis[2] );
+
+	parms->initialViewAreaOrigin = camera.origin;
+
+	// clip everything behind the remote camera
+	parms->numClipPlanes = 1;
+	parms->clipPlanes[0] = vec3_origin - camera.axis[0];
+	parms->clipPlanes[0][3] = -( camera.origin * parms->clipPlanes[0].Normal() );
+
+	return parms;
+}
+
+/*
+=================
+R_SkyboxPortalViewBySurface
+
+HUMANHEAD: the current view moved by the skybox entity's offset.
+Written from the Mac binary.
+=================
+*/
+static viewDef_t *R_SkyboxPortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
+	viewDef_t		*parms;
+	orientation_t	surface, camera;
+
+	if ( !ent || !ent->remoteRenderView ) {
+		return NULL;
+	}
+
+	parms = (viewDef_t *)R_FrameAlloc( sizeof( *parms ) );
+	*parms = *tr.viewDef;
+	parms->renderView.viewID = 0;	// clear to allow player bodies to show up, and suppress view weapons
+	parms->isSubview = true;
+	parms->isMirror = false;
+
+	surface.origin = tr.viewDef->renderView.vieworg + ent->origin;
+	surface.axis = ent->remoteRenderView->viewaxis;
+	camera.axis = ent->remoteRenderView->viewaxis;
+	camera.origin = tr.viewDef->renderView.vieworg + ent->origin;
+
+	R_MirrorPoint( tr.viewDef->renderView.vieworg, &surface, &camera, parms->renderView.vieworg );
+	R_MirrorVector( tr.viewDef->renderView.viewaxis[0], &surface, &camera, parms->renderView.viewaxis[0] );
+	R_MirrorVector( tr.viewDef->renderView.viewaxis[1], &surface, &camera, parms->renderView.viewaxis[1] );
+	R_MirrorVector( tr.viewDef->renderView.viewaxis[2], &surface, &camera, parms->renderView.viewaxis[2] );
+
+	parms->initialViewAreaOrigin = ent->remoteRenderView->vieworg;
+
+	return parms;
+}
+
+/*
+=================
+R_PortalRender
+
+HUMANHEAD: renders a portal or skybox stage. Written from the Mac binary.
+=================
+*/
+static void R_PortalRender( drawSurf_t *surf, textureStage_t *stage, bool skybox ) {
+	viewDef_t		*parms;
+
+	// remote views can be reused in a single frame
+	if ( stage->dynamicFrameCount == tr.frameCount ) {
+		return;
+	}
+
+	if ( skybox ) {
+		parms = R_SkyboxPortalViewBySurface( surf, &surf->space->entityDef->parms );
+	} else {
+		parms = R_PortalViewBySurface( surf, &surf->space->entityDef->parms );
+	}
+	if ( !parms ) {
+		return;
+	}
+
+	tr.CropRenderSize( stage->width, stage->height, true, false );
+
+	parms->renderView.x = 0;
+	parms->renderView.y = 0;
+	parms->renderView.width = SCREEN_WIDTH;
+	parms->renderView.height = SCREEN_HEIGHT;
+
+	tr.RenderViewToViewport( &parms->renderView, &parms->viewport );
+
+	parms->scissor.x1 = 0;
+	parms->scissor.y1 = 0;
+	parms->scissor.x2 = parms->viewport.x2 - parms->viewport.x1;
+	parms->scissor.y2 = parms->viewport.y2 - parms->viewport.y1;
+
+	parms->superView = tr.viewDef;
+	parms->subviewSurface = surf;
+
+	// generate render commands for it
+	R_RenderView( parms );
+
+	stage->dynamicFrameCount = tr.frameCount;
+}
+
+/*
 ==================
 R_GenerateSurfaceSubview
 ==================
@@ -454,7 +619,7 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 	const idMaterial		*shader;
 
 	// for testing the performance hit
-	if ( r_skipSubviews.GetBool() ) {
+	if ( r_skipSubviews.GetBool() || r_showShadowCount.GetInteger() ) {
 		return false;
 	}
 
@@ -491,7 +656,7 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 
 	scissor.Intersect( tr.viewDef->scissor );
 
-	if ( scissor.IsEmpty() ) {
+	if ( scissor.IsEmpty() && shader->GetSubviewClass() != SC_PORTAL_SKYBOX ) {
 		// cropped out
 		return false;
 	}
@@ -500,6 +665,9 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 	if ( shader->GetSort() != SS_SUBVIEW ) {
 		for ( int i = 0 ; i < shader->GetNumStages() ; i++ ) {
 			const shaderStage_t	*stage = shader->GetStage( i );
+			if ( !drawSurf->shaderRegisters[ stage->conditionRegister ] ) {
+				continue;
+			}
 			switch ( stage->texture.dynamic ) {
 			case DI_REMOTE_RENDER:
 				R_RemoteRender( drawSurf, const_cast<textureStage_t *>(&stage->texture) );
@@ -510,23 +678,36 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 			case DI_XRAY_RENDER:
 				R_XrayRender( drawSurf, const_cast<textureStage_t *>(&stage->texture), scissor );
 				break;
+			case DI_PORTAL_RENDER:
+				R_PortalRender( drawSurf, const_cast<textureStage_t *>(&stage->texture), false );
+				break;
+			case DI_SKYBOX_RENDER:
+				R_PortalRender( drawSurf, const_cast<textureStage_t *>(&stage->texture), true );
+				break;
 			}
 		}
 		return true;
 	}
 
 	// issue a new view command
-	parms = R_MirrorViewBySurface( drawSurf );
+	if ( shader->GetSubviewClass() == SC_PORTAL ) {
+		parms = R_PortalViewBySurface( drawSurf, &drawSurf->space->entityDef->parms );
+	} else if ( shader->GetSubviewClass() == SC_PORTAL_SKYBOX ) {
+		parms = R_SkyboxPortalViewBySurface( drawSurf, &drawSurf->space->entityDef->parms );
+		scissor = tr.viewDef->scissor;
+	} else {
+		parms = R_MirrorViewBySurface( drawSurf );
+	}
 	if ( !parms ) {
 		return false;
 	}
 
+	// triangle culling order changes with mirroring
+	parms->isMirror = ( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
+
 	parms->scissor = scissor;
 	parms->superView = tr.viewDef;
 	parms->subviewSurface = drawSurf;
-
-	// triangle culling order changes with mirroring
-	parms->isMirror = ( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
 
 	// generate render commands for it
 	R_RenderView( parms );
@@ -553,19 +734,18 @@ bool R_GenerateSubViews( void ) {
 	const idMaterial		*shader;
 
 	// for testing the performance hit
-	if ( r_skipSubviews.GetBool() ) {
+	if ( r_skipSubviews.GetBool() || r_showShadowCount.GetInteger() ) {
 		return false;
 	}
 
 	subviews = false;
 
-	// scan the surfaces until we either find a subview, or determine
-	// there are no more subview surfaces.
+	// HUMANHEAD: render-to-texture stages first
 	for ( i = 0 ; i < tr.viewDef->numDrawSurfs ; i++ ) {
 		drawSurf = tr.viewDef->drawSurfs[i];
 		shader = drawSurf->material;
 
-		if ( !shader || !shader->HasSubview() ) {
+		if ( !shader || !shader->HasSubview() || shader->GetSort() == SS_SUBVIEW ) {
 			continue;
 		}
 
@@ -573,6 +753,33 @@ bool R_GenerateSubViews( void ) {
 			subviews = true;
 		}
 	}
+
+	// then the first skybox portal that is visible
+	for ( i = 0 ; i < tr.viewDef->numDrawSurfs ; i++ ) {
+		drawSurf = tr.viewDef->drawSurfs[i];
+		shader = drawSurf->material;
+
+		if ( !shader || !shader->HasSubview() || shader->GetSort() != SS_SUBVIEW || shader->GetSubviewClass() != SC_PORTAL_SKYBOX ) {
+			continue;
+		}
+
+		if ( R_GenerateSurfaceSubview( drawSurf ) ) {
+			break;
+		}
+	}
+
+	// then mirrors and portals
+	for ( i = 0 ; i < tr.viewDef->numDrawSurfs ; i++ ) {
+		drawSurf = tr.viewDef->drawSurfs[i];
+		shader = drawSurf->material;
+
+		if ( !shader || !shader->HasSubview() || shader->GetSort() != SS_SUBVIEW || shader->GetSubviewClass() == SC_PORTAL_SKYBOX ) {
+			continue;
+		}
+
+		R_GenerateSurfaceSubview( drawSurf );
+	}
+	// HUMANHEAD END
 
 	return subviews;
 }
