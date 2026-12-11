@@ -257,7 +257,6 @@ void idAsyncServer::ExecuteMapChange( void ) {
 	idStr		mapName;
 	findFile_t	ff;
 	bool		addonReload = false;
-	idStr		bestGameType;	// HUMANHEAD: the SDK's GetBestGameType returns an idStr
 
 	assert( active );
 
@@ -265,8 +264,8 @@ void idAsyncServer::ExecuteMapChange( void ) {
 	fileSystem->ClearPureChecksums();
 
 	// make sure the map/gametype combo is good
-	bestGameType = game->GetBestGameType( cvarSystem->GetCVarString("si_map"), cvarSystem->GetCVarString("si_gametype") );
-	cvarSystem->SetCVarString("si_gametype", bestGameType );
+	// HUMANHEAD: the SDK's GetBestGameType returns an idStr
+	cvarSystem->SetCVarString( "si_gametype", game->GetBestGameType( cvarSystem->GetCVarString( "si_map" ), cvarSystem->GetCVarString( "si_gametype" ) ) );
 
 	// initialize map settings
 	cmdSystem->BufferCommandText( CMD_EXEC_NOW, "rescanSI" );
@@ -329,6 +328,11 @@ void idAsyncServer::ExecuteMapChange( void ) {
 
 	if ( idAsyncNetwork::serverDedicated.GetInteger() == 0 ) {
 		InitLocalClient( 0 );
+		// HUMANHEAD: the local client keeps its guid, and is authorized for PunkBuster
+		strncpy( clients[ 0 ].guid, cvarSystem->GetCVarString( "com_guid" ), 12 );
+		clients[ 0 ].guid[11] = 0;
+		session->EmitClientAuth();
+		// HUMANHEAD END
 	} else {
 		localClientNum = -1;
 	}

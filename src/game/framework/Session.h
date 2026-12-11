@@ -156,6 +156,10 @@ public:
 
 	virtual int		GetSaveGameVersion( void ) = 0;
 
+	// HUMANHEAD: asks the master server to authorize the local client
+	// (vtable slot 0x88 in the Mac engine)
+	virtual void	EmitClientAuth( void ) = 0;
+
 	// The render world and sound world used for this session.
 	idRenderWorld *	rw;
 	idSoundWorld *	sw;
