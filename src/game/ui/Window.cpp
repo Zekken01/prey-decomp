@@ -4105,7 +4105,8 @@ idWindow::Interactive
 ================
 */
 bool idWindow::Interactive() {
-	if ( scripts[ ON_ACTION ] ) {
+	// HUMANHEAD: hover and release scripts make a window interactive too
+	if ( scripts[ ON_MOUSEENTER ] || scripts[ ON_MOUSEEXIT ] || scripts[ ON_ACTIONRELEASE ] || scripts[ ON_ACTION ] ) {
 		return true;
 	}
 	int c = children.Num();
