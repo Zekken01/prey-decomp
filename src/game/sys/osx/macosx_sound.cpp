@@ -31,6 +31,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include <Carbon/Carbon.h>
 #include <CoreAudio/CoreAudio.h>
+#include <QuickTime/Movies.h>	// HUMANHEAD: iTunes jukebox playback
 #include <vector>
 #include <string>
 
@@ -439,9 +440,87 @@ int	idAudioHardwareOSX::GetNumberOfSpeakers() {
  Sys_LoadOpenAL
  ===============
  */
-// HUMANHEAD: the iTunes jukebox play list, filled when OpenAL is loaded
+// HUMANHEAD: the iTunes jukebox. Tracks from the "Prey" iTunes play list
+// play through QuickTime; a control thread sets the movie volume from the
+// player's distance to the jukebox speakers and samples its amplitude.
+// Written from the Mac binary.
 void OSX_GetiTunesMusic( std::vector<std::string> &list );
+
+typedef struct {
+	Movie *				movie;
+	idList<idVec3>		speakers;
+} iTunesThreadData_t;
+
+static bool						iTunesThreadIsRunning = false;
+static float					iTunesJukeboxVolume = 1.0f;
+static bool						iTunesHasRun = false;
+static Movie					mMovie = NULL;
+
+static iTunesThreadData_t		iTunesThreadData;
+static float					iTunesCurrentAmplitude;
+static bool						iTunesReleaseMovie;
+static bool						iTunesIsPaused;
+static xthreadInfo				iTunesThread;
 static std::vector<std::string> iTunesMusicStringList;
+
+/*
+===============
+OSX_StopiTunesControlThread
+===============
+*/
+void OSX_StopiTunesControlThread( void ) {
+	if ( iTunesHasRun && iTunesThreadIsRunning && iTunesThread.threadHandle ) {
+		Sys_EnterCriticalSection();
+		iTunesReleaseMovie = true;
+		Sys_LeaveCriticalSection();
+		Sys_WaitForEvent( TRIGGER_EVENT_THREE );
+		iTunesThread.name = NULL;
+		iTunesThread.threadHandle = 0;
+		iTunesThread.threadId = 0;
+	}
+}
+
+/*
+===============
+OSX_PauseiTunesTrack
+===============
+*/
+void OSX_PauseiTunesTrack( void ) {
+	if ( mMovie && !iTunesIsPaused ) {
+		StopMovie( mMovie );
+	}
+	iTunesIsPaused = true;
+}
+
+/*
+===============
+OSX_UnPauseiTunesTrack
+===============
+*/
+void OSX_UnPauseiTunesTrack( void ) {
+	if ( mMovie && iTunesIsPaused ) {
+		StartMovie( mMovie );
+	}
+	iTunesIsPaused = false;
+}
+
+/*
+===============
+OSX_GetCurrentAmplitude
+===============
+*/
+float OSX_GetCurrentAmplitude( void ) {
+	return iTunesCurrentAmplitude;
+}
+
+/*
+===============
+OSX_SetiTunesJukeboxVolume
+===============
+*/
+void OSX_SetiTunesJukeboxVolume( float volume ) {
+	iTunesJukeboxVolume = volume;
+}
 
 bool Sys_LoadOpenAL( void ) {
 	OSX_GetiTunesMusic( iTunesMusicStringList );
@@ -451,4 +530,267 @@ bool Sys_LoadOpenAL( void ) {
 	long gestaltOSVersion;
 	Gestalt( gestaltSystemVersion, &gestaltOSVersion );
 	return gestaltOSVersion > 0x1039;	// HUMANHEAD: OpenAL works from 10.3.9 on
+}
+
+/*
+===============
+OSX_GetNumiTunesTracks
+===============
+*/
+int OSX_GetNumiTunesTracks( void ) {
+	return iTunesMusicStringList.size();
+}
+
+/*
+===============
+iTunesAmplitudeExtractor
+
+Reads the samples QuickTime is playing, to drive the jukebox visuals.
+Without QuickTime 7, or when the track can't be read, it makes up a
+random amplitude instead.
+===============
+*/
+class iTunesAmplitudeExtractor {
+public:
+	iTunesAmplitudeExtractor( Movie *movie ) : err( noErr ), session( NULL ), movie( movie ), useRandom( false ), layout( NULL ), layoutSize( 0 ) {
+		long version;
+		if ( Gestalt( gestaltQuickTime, &version ) != noErr || version > 0x07000000 ) {
+		err = MovieAudioExtractionBegin( *movie, 0, &session );
+		if ( err == noErr ) {
+			err = MovieAudioExtractionGetPropertyInfo( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioChannelLayout, NULL, &layoutSize, NULL );
+			if ( err == noErr ) {
+				layout = ( AudioChannelLayout * )calloc( 1, layoutSize );
+				if ( layout ) {
+					err = MovieAudioExtractionGetProperty( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioChannelLayout, layoutSize, layout, NULL );
+					if ( err == noErr ) {
+						err = MovieAudioExtractionGetProperty( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioStreamBasicDescription, sizeof( asbd ), &asbd, NULL );
+						if ( err == noErr ) {
+							// 16 bit signed integer samples
+							asbd.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
+							asbd.mBitsPerChannel = 16;
+							asbd.mBytesPerFrame = asbd.mBytesPerPacket = asbd.mChannelsPerFrame * 2;
+							err = MovieAudioExtractionSetProperty( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioStreamBasicDescription, sizeof( asbd ), &asbd );
+							if ( err == noErr ) {
+								bufferList = ( AudioBufferList * )calloc( 1, sizeof( AudioBufferList ) );
+								bufferList->mNumberBuffers = 1;
+								bufferList->mBuffers[0].mNumberChannels = asbd.mChannelsPerFrame;
+								bufferList->mBuffers[0].mDataByteSize = asbd.mChannelsPerFrame * 2000;
+								bufferList->mBuffers[0].mData = calloc( 1, bufferList->mBuffers[0].mDataByteSize );
+								if ( bufferList == NULL ) {
+									useRandom = true;
+								}
+								return;
+							}
+						}
+					}
+				}
+			}
+		} else {
+			common->Printf( "Cannot begin extracting audio samples from the movie, probably DRM protected.\n" );
+		}
+		useRandom = true;
+		} else {
+			common->Printf( "Need Quicktime 7 or above to extract audio samples.\n" );
+			useRandom = true;
+		}
+	}
+
+	~iTunesAmplitudeExtractor() {
+		if ( bufferList ) {
+			free( bufferList->mBuffers[0].mData );
+			free( bufferList );
+		}
+		if ( layout ) {
+			free( layout );
+		}
+		MovieAudioExtractionEnd( session );
+	}
+
+	float GetAmplitude( void ) {
+		float amplitude;
+		if ( useRandom ) {
+			amplitude = getRandomAmplitude();
+		} else {
+			GetMovieTime( *movie, &timeRecord );
+			err = MovieAudioExtractionSetProperty( session, kQTPropertyClass_MovieAudioExtraction_Movie, kQTMovieAudioExtractionMoviePropertyID_CurrentTime, sizeof( timeRecord ), &timeRecord );
+			if ( err != noErr ) {
+				amplitude = 0.0f;
+			} else {
+				UInt32 numFrames = 1000;
+				UInt32 flags = 0;
+				err = MovieAudioExtractionFillBuffer( session, &numFrames, bufferList, &flags );
+				if ( err == noErr ) {
+					if ( flags & kQTMovieAudioExtractionComplete ) {
+						useRandom = true;
+						amplitude = 0.0f;
+					} else {
+						short *samples = ( short * )bufferList->mBuffers[0].mData;
+						float sum = 0.0f;
+						for ( UInt32 i = 0; i < numFrames; i++ ) {
+							sum += ( short )abs( samples[i] );
+						}
+						amplitude = sum / numFrames * ( 4.0f / 32768.0f );
+					}
+				}
+			}
+		}
+		return amplitude;
+	}
+
+	float getRandomAmplitude( void ) {
+		static idRandom rnd;
+		static int lastSample = 0;
+		static float fakeSamples[10];
+
+		fakeSamples[lastSample++] = rnd.RandomFloat();
+		if ( lastSample >= 10 ) {
+			lastSample = 0;
+		}
+		float sum = 0.0f;
+		for ( int i = 0; i < 10; i++ ) {
+			sum += fakeSamples[i];
+		}
+		return sum * 0.1;
+	}
+
+private:
+	OSStatus					err;
+	MovieAudioExtractionRef		session;
+	AudioBufferList *			bufferList;
+	Movie *						movie;
+	bool						useRandom;
+	AudioStreamBasicDescription	asbd;
+	AudioChannelLayout *		layout;
+	UInt32						layoutSize;
+	TimeRecord					timeRecord;
+};
+
+/*
+===============
+OSX_iTunesControlThread
+===============
+*/
+unsigned int OSX_iTunesControlThread( void *data ) {
+	iTunesThreadData_t *threadData = ( iTunesThreadData_t * )data;
+
+	Sys_EnterCriticalSection();
+	iTunesThreadIsRunning = true;
+	Sys_LeaveCriticalSection();
+	iTunesReleaseMovie = false;
+
+	iTunesAmplitudeExtractor extractor( threadData->movie );
+
+	int numSpeakers = iTunesThreadData.speakers.Num();
+	float speakerVolume = soundSystemLocal.dB2Scale( -10.0f );
+
+	while ( threadData->movie && !IsMovieDone( *threadData->movie ) ) {
+		idVec3 playerOrigin;
+		Sys_EnterCriticalSection();
+		gameEdit->PlayerGetOrigin( playerOrigin );
+		Sys_LeaveCriticalSection();
+
+		float movieVolume = 0.0f;
+		if ( !idSoundSystemLocal::s_noSound.GetBool() ) {
+			float volume = 0.0f;
+			for ( int i = 0; i < numSpeakers; i++ ) {
+				float dist = ( playerOrigin - threadData->speakers[i] ).LengthFast() * DOOM_TO_METERS;
+				if ( dist >= 20.0f ) {
+					volume += 0.0f;
+				} else if ( dist > 4.0f ) {
+					float scale = idMath::ClampFloat( 0.0f, 1.0f, ( dist - 4.0f ) * -0.0625f + 1.0f );
+					if ( idSoundSystemLocal::s_quadraticFalloff.GetBool() ) {
+						scale *= scale;
+					}
+					volume += scale * speakerVolume;
+				} else {
+					volume += speakerVolume;
+				}
+			}
+			volume = idMath::ClampFloat( 0.0f, 1.0f, volume * iTunesJukeboxVolume );
+			movieVolume = soundSystemLocal.dB2Scale( idSoundSystemLocal::s_volume.GetFloat() ) * volume * 255.0f;
+		}
+		SetMovieVolume( *threadData->movie, ( short )movieVolume );
+		MoviesTask( *threadData->movie, 0 );
+
+		Sys_EnterCriticalSection();
+		iTunesCurrentAmplitude = extractor.GetAmplitude();
+		bool release = iTunesReleaseMovie;
+		Sys_LeaveCriticalSection();
+		if ( release ) {
+			Sys_TriggerEvent( TRIGGER_EVENT_THREE );
+			break;
+		}
+		sleep( 0 );
+	}
+
+	Sys_EnterCriticalSection();
+	g_thread_count--;
+	iTunesThreadIsRunning = false;
+	Sys_LeaveCriticalSection();
+}
+
+/*
+===============
+OSX_StopiTunesTrack
+===============
+*/
+void OSX_StopiTunesTrack( void ) {
+	if ( mMovie ) {
+		OSX_StopiTunesControlThread();
+		StopMovie( mMovie );
+		DisposeMovie( mMovie );
+		mMovie = NULL;
+	}
+}
+
+/*
+===============
+OSX_PlayiTunesTrack
+===============
+*/
+bool OSX_PlayiTunesTrack( int track, idList<idVec3> &speakers ) {
+	static OSStatus sErr;
+
+	if ( track > 13 ) {
+		return false;
+	}
+	if ( session->IsMultiplayer() ) {
+		return false;
+	}
+
+	Handle dataRef = NULL;
+	OSType dataRefType;
+	int numTracks = iTunesMusicStringList.size();
+
+	if ( iTunesHasRun ) {
+		OSX_StopiTunesTrack();
+	} else {
+		iTunesHasRun = true;
+		memset( &iTunesThread, 0, sizeof( iTunesThread ) );
+	}
+
+	if ( numTracks == 0 || track > numTracks ) {
+		return false;
+	}
+
+	const char *path = iTunesMusicStringList[track - 1].c_str();
+	CFURLRef url = CFURLCreateFromFileSystemRepresentation( CFAllocatorGetDefault(), ( const UInt8 * )path, strlen( path ), false );
+	if ( !url ) {
+		return false;
+	}
+	sErr = QTNewDataReferenceFromCFURL( url, 0, &dataRef, &dataRefType );
+	sErr = NewMovieFromDataRef( &mMovie, newMovieDontInteractWithUser | newMovieDontAskUnresolvedDataRefs, NULL, dataRef, dataRefType );
+	DisposeHandle( dataRef );
+	if ( sErr != noErr ) {
+		common->Printf( "Cannot play iTunes track %d, probably AAC protected.\n", track );
+		return false;
+	}
+
+	iTunesIsPaused = false;
+	StartMovie( mMovie );
+
+	iTunesThreadData.movie = &mMovie;
+	iTunesThreadData.speakers = speakers;
+	Sys_CreateThread( OSX_iTunesControlThread, &iTunesThreadData, THREAD_NORMAL, iTunesThread, "iTunesController", g_threads, &g_thread_count );
+	return true;
 }
