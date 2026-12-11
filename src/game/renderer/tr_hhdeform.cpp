@@ -1,0 +1,126 @@
+/*
+===========================================================================
+
+HUMANHEAD: CPU model deformations driven by renderEntity shader parms
+(SHADERPARM_ANY_DEFORM and its two parameters).
+
+Not part of the Doom 3 GPL release. Written from the Mac binary of Prey 1.2;
+the file name and local names are UNVERIFIED.
+
+===========================================================================
+*/
+
+#include "../idlib/precompiled.h"
+#pragma hdrstop
+
+#include "tr_local.h"
+#include "Model_local.h"
+
+static idCVar r_skipDeformations( "r_skipDeformations", "0", CVAR_RENDERER | CVAR_BOOL, "skips dynamic model deformations" );
+static idCVar r_debugDeformations( "r_debugDeformations", "0", CVAR_RENDERER | CVAR_BOOL, "generic var for deformation debugging" );
+
+static idRandom deformRandom;
+
+/*
+=================
+HH_DeformSquish
+
+Flattens everything above a height, optionally with random jitter.
+=================
+*/
+void HH_DeformSquish( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float jitter = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float height = ent->bounds[0].z + ( ent->bounds[1].z - ent->bounds[0].z ) * ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+
+	if ( jitter != 0.0f ) {
+		for ( int i = 0; i < tri->numVerts; i++ ) {
+			if ( tri->verts[i].xyz.z > height ) {
+				tri->verts[i].xyz.z = height + deformRandom.RandomFloat() * jitter;
+			}
+		}
+	} else {
+		for ( int i = 0; i < tri->numVerts; i++ ) {
+			if ( tri->verts[i].xyz.z > height ) {
+				tri->verts[i].xyz.z = height;
+			}
+		}
+	}
+}
+
+/*
+=================
+HH_DeformMelt
+=================
+*/
+void HH_DeformMelt( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float wave = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float minZ = ent->bounds[0].z;
+	float time = 5.0f * tr.frameShaderTime;
+	float height = minZ + amount * ( ent->bounds[1].z - minZ );
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idDrawVert *v = &tri->verts[i];
+		float z = v->xyz.z;
+		float newZ = ( (float)( ( sin( ( time + v->xyz.x ) * 0.2f ) + cos( ( time + v->xyz.y ) * 0.2f ) ) * wave ) * ( 1.0f - amount ) + height ) * amount;
+		if ( newZ < 0.0f ) {
+			newZ = 0.0f;
+		}
+		if ( z > newZ ) {
+			v->xyz.z = newZ;
+		}
+	}
+}
+
+/*
+=================
+HH_EntityWantsDynamicModel
+=================
+*/
+bool HH_EntityWantsDynamicModel( const renderEntity_t *ent ) {
+	return !r_skipDeformations.GetBool() && ent->shaderParms[SHADERPARM_ANY_DEFORM] != 0.0f;
+}
+
+/*
+=================
+HH_DeformFatten
+
+Pushes every vertex out along its normal.
+=================
+*/
+void HH_DeformFatten( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		tri->verts[i].xyz += tri->verts[i].normal * amount;
+	}
+}
+
+/*
+=================
+HH_DeformScale
+=================
+*/
+void HH_DeformScale( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	if ( scale > 0.0f && scale != 1.0f ) {
+		for ( int i = 0; i < tri->numVerts; i++ ) {
+			tri->verts[i].xyz *= scale;
+		}
+	}
+}
+
+/*
+=================
+HH_DeformVertexColor
+
+Sets every vertex to an opaque grey level.
+=================
+*/
+void HH_DeformVertexColor( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float f = idMath::ClampFloat( 0.0f, 1.0f, ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] ) * 255.0f;
+	byte c = (byte)f;
+	dword color = ( 255 << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		*(dword *)tri->verts[i].color = color;
+	}
+}
