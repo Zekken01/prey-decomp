@@ -309,9 +309,8 @@ void idSoundWorldLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
 		// we need to protect this from the async thread
 		// other instances of calling idSoundWorldLocal::ReadFromSaveGame do this while the sound code is muted
 		// setting muted and going right in may not be good enough here, as we async thread may already be in an async tick (in which case we could still race to it)
-		Sys_EnterCriticalSection();
+		// HUMANHEAD: ReadFromSaveGame takes the lock itself
 		ReadFromSaveGame( readDemo );
-		Sys_LeaveCriticalSection();
 		UnPause();
 		break;
 	case SCMD_PLACE_LISTENER:
@@ -334,6 +333,7 @@ void idSoundWorldLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
 		if ( index < 1 || index > emitters.Num() ) {
 			common->Error( "idSoundWorldLocal::ProcessDemoCommand: bad emitter number" );
 		}
+		Sys_EnterCriticalSection();	// HUMANHEAD
 		if ( index == emitters.Num() ) {
 			// append a brand new one
 			def = new idSoundEmitterLocal;
@@ -344,6 +344,7 @@ void idSoundWorldLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
 		def->index = index;
 		def->removeStatus = REMOVE_STATUS_ALIVE;
 		def->soundWorld = this;
+		Sys_LeaveCriticalSection();	// HUMANHEAD
 		break;
 	case SCMD_FREE:
 		{
