@@ -743,6 +743,9 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 		soundWorld->writeDemo->WriteInt( soundShaderFlags );
 	}
 
+	// HUMANHEAD: the whole start runs inside the critical section
+	Sys_EnterCriticalSection();
+
 	// build the channel parameters by taking the shader parms and optionally overriding
 	soundShaderParms_t	chanParms;
 
@@ -771,6 +774,7 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 		if ( idSoundSystemLocal::s_showStartSound.GetInteger() ) {
 			common->Printf( "no samples in sound shader\n" );
 		}
+		Sys_LeaveCriticalSection();
 		return 0;				// no sounds
 	}
 	int choice;
@@ -806,6 +810,7 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 				if ( idSoundSystemLocal::s_showStartSound.GetInteger() ) {
 					common->Printf( "PLAY_ONCE not restarting\n" );
 				}
+				Sys_LeaveCriticalSection();
 				return 0;
 			}
 		}
@@ -819,11 +824,10 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 			if ( idSoundSystemLocal::s_showStartSound.GetInteger() ) {
 				common->Printf( "already started this frame\n" );
 			}
+			Sys_LeaveCriticalSection();
 			return 0;
 		}
 	}
-
-	Sys_EnterCriticalSection();
 
 	// kill any sound that is currently playing on this channel
 	if ( channel != SCHANNEL_ANY ) {
@@ -928,9 +932,25 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 											// starting in fractional samples
 		chan->triggerGame44kHzTime -= diversity * length;
 		chan->triggerGame44kHzTime &= ~7;
+		// HUMANHEAD: OpenAL streaming starts at the same point
+		chan->openalStreamingOffset = diversity * length;
+		chan->openalStreamingOffset &= ~7;
 	}
-	
+
+	// HUMANHEAD pdm: voices lower the other sound classes while they play
+	if ( idSoundSystemLocal::s_voiceDucking.GetBool() && chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER ) {
+		soundWorld->SetVoiceDucker( true );
+	}
+
+	// HUMANHEAD pdm: bleep the profanity in this sample unless profanity is allowed
+	if ( !com_profanity.GetBool() && chan->parms.profanityDuration != 0.0f && choice == chan->parms.profanityIndex ) {
+		FadeSoundFrom( channel, chan->parms.profanityDelay, -60.0f, chan->parms.profanityDuration );
+	}
+
 	length *= 1000 / (float)PRIMARYFREQ;
+
+	// HUMANHEAD: start the subtitles for this sound
+	UpdateSubtitle( i );
 
 	Sys_LeaveCriticalSection();
 
