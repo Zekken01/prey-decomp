@@ -287,6 +287,39 @@ void idRenderModelStatic::InitFromFile( const char *fileName ) {
 
 	name.ExtractFileExtension( extension );
 
+	// HUMANHEAD: .ase and .lwo models can be read from a precomputed model
+	// file, which is written from the source model when it is missing
+	if ( !fastLoad && ( extension.Icmp( "ase" ) == 0 || extension.Icmp( "lwo" ) == 0 ) &&
+		( model_usePrebuiltModels.GetBool() || com_makingBuild.GetBool() ) ) {
+		if ( LoadPPM( name ) ) {
+			reloadable = true;
+			purged = false;
+			FinishSurfaces();
+			return;
+		}
+		if ( model_writePrebuiltModels.GetBool() || com_makingBuild.GetBool() ) {
+			bool converted;
+			if ( extension.Icmp( "ase" ) == 0 ) {
+				converted = LoadASE( name );
+			} else {
+				converted = LoadLWO( name );
+			}
+			if ( converted ) {
+				bool written = WritePPM( name );
+				PurgeModel();
+				if ( written && LoadPPM( name ) ) {
+					reloadable = true;
+					purged = false;
+					FinishSurfaces();
+					return;
+				}
+			}
+		}
+		// fall back to the source model
+		PurgeModel();
+	}
+	// HUMANHEAD END
+
 	if ( extension.Icmp( "ase" ) == 0 ) {
 		loaded		= LoadASE( name );
 		reloadable	= true;
