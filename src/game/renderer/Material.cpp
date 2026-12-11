@@ -2655,6 +2655,7 @@ void idMaterial::EvaluateRegisters( float *registers, const float shaderParms[MA
 	registers[EXP_REG_GLOBAL5] = view->renderView.shaderParms[5];
 	registers[EXP_REG_GLOBAL6] = view->renderView.shaderParms[6];
 	registers[EXP_REG_GLOBAL7] = view->renderView.shaderParms[7];
+	registers[EXP_REG_DISTANCE] = shaderParms[12];	// HUMANHEAD CJR
 
 	op = ops;
 	for ( i = 0 ; i < numOps ; i++, op++ ) {
@@ -2669,7 +2670,12 @@ void idMaterial::EvaluateRegisters( float *registers, const float shaderParms[MA
 			registers[op->c] = registers[op->a] * registers[op->b];
 			break;
 		case OP_TYPE_DIVIDE:
-			registers[op->c] = registers[op->a] / registers[op->b];
+			// HUMANHEAD: guard against divide by zero
+			if ( registers[op->b] == 0.0f ) {
+				registers[op->c] = 0.0f;
+			} else {
+				registers[op->c] = registers[op->a] / registers[op->b];
+			}
 			break;
 		case OP_TYPE_MOD:
 			b = (int)registers[op->b];
@@ -2689,6 +2695,11 @@ void idMaterial::EvaluateRegisters( float *registers, const float shaderParms[MA
 				registers[op->c] = 0;
 			}
 			break;
+		// HUMANHEAD CJR
+		case OP_TYPE_FRAGMENTPROGRAMS:
+			registers[op->c] = renderSystem->SupportsFragmentPrograms();
+			break;
+		// HUMANHEAD END
 		case OP_TYPE_GT:
 			registers[op->c] = registers[ op->a ] > registers[op->b];
 			break;
