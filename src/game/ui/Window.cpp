@@ -2172,6 +2172,7 @@ void idWindow::SetInitialState(const char *_name) {
 	noTime = false;
 	visible = true;
 	flags = 0;
+	noninteractive = false;	// HUMANHEAD
 }
 
 /*
