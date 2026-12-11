@@ -3716,7 +3716,6 @@ void idWindow::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &textAlignx, sizeof( textAlignx ) );
 	savefile->Write( &textAligny, sizeof( textAligny ) );
 	savefile->Write( &textShadow, sizeof( textShadow ) );
-	savefile->Write( &shear, sizeof( shear ) );
 
 	WriteSaveGameString( name, savefile );
 	WriteSaveGameString( comment, savefile );
@@ -3736,6 +3735,10 @@ void idWindow::WriteToSaveGame( idFile *savefile ) {
 	text.WriteToSaveGame( savefile );
 	backGroundName.WriteToSaveGame( savefile );
 	hideCursor.WriteToSaveGame(savefile);
+	// HUMANHEAD
+	noninteractive.WriteToSaveGame( savefile );
+	shear.WriteToSaveGame( savefile );
+	// HUMANHEAD END
 
 	// Defined Vars
 	for ( i = 0; i < definedVars.Num(); i++ ) {
@@ -3861,7 +3864,6 @@ void idWindow::ReadFromSaveGame( idFile *savefile ) {
 	savefile->Read( &textAlignx, sizeof( textAlignx ) );
 	savefile->Read( &textAligny, sizeof( textAligny ) );
 	savefile->Read( &textShadow, sizeof( textShadow ) );
-	savefile->Read( &shear, sizeof( shear ) );
 
 	ReadSaveGameString( name, savefile );
 	ReadSaveGameString( comment, savefile );
@@ -3881,11 +3883,12 @@ void idWindow::ReadFromSaveGame( idFile *savefile ) {
 	text.ReadFromSaveGame( savefile );
 	backGroundName.ReadFromSaveGame( savefile );
 
-	if ( session->GetSaveGameVersion() >= 17 ) {
-		hideCursor.ReadFromSaveGame(savefile);
-	} else {
-		hideCursor = false;
-	}
+	hideCursor.ReadFromSaveGame(savefile);
+	// HUMANHEAD
+	noninteractive.ReadFromSaveGame( savefile );
+	shear.ReadFromSaveGame( savefile );
+	demoState = NULL;
+	// HUMANHEAD END
 
 	// Defined Vars
 	for ( i = 0; i < definedVars.Num(); i++ ) {
