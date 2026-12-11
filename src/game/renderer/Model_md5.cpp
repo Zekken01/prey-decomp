@@ -553,6 +553,30 @@ void idRenderModelMD5::ParseJoint( idLexer &parser, idMD5Joint *joint, idJointQu
 	defaultPose->q.w = defaultPose->q.CalcW();
 }
 
+#if NEW_MESH_TRANSFORM
+/*
+====================
+idRenderModelMD5::idRenderModelMD5
+
+HUMANHEAD bjk: NEW_MESH_TRANSFORM. Written from the Mac binary.
+====================
+*/
+idRenderModelMD5::idRenderModelMD5( void ) {
+	skinSpaceToLocalMats = NULL;
+}
+
+/*
+====================
+idRenderModelMD5::~idRenderModelMD5
+====================
+*/
+idRenderModelMD5::~idRenderModelMD5( void ) {
+	if ( skinSpaceToLocalMats ) {
+		Mem_Free16( skinSpaceToLocalMats );
+	}
+}
+#endif
+
 /*
 ====================
 idRenderModelMD5::InitFromFile
