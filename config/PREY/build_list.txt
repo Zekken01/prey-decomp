@@ -307,6 +307,8 @@ sound/OggVorbis/vorbissrc/synthesis.c
 sound/OggVorbis/vorbissrc/vorbisfile.c
 sound/OggVorbis/vorbissrc/windowvb.c
 sys/osx/DOOMController.mm
+sys/osx/macosx_callstack.cpp
+sys/osx/macosx_cdcheck.cpp
 sys/osx/macosx_event.mm
 sys/osx/macosx_glimp.mm
 sys/osx/macosx_misc.mm

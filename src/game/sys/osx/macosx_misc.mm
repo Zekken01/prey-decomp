@@ -32,303 +32,12 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../idlib/precompiled.h"
 #include "../sys_local.h"
 
-// HUMANHEAD: the Mac build's CD check and call-stack stubs, written from the Mac binary
+// HUMANHEAD: Carbon and the C++ library for the iTunes music library reader below
 #include <Carbon/Carbon.h>
-#include <IOKit/IOKitLib.h>
-#include <IOKit/IOBSD.h>
-#include <IOKit/storage/IOMedia.h>
-#include <IOKit/storage/IOCDMedia.h>
-#include <IOKit/storage/IODVDMedia.h>
+#include <iostream>
+#include <string>
+#include <vector>
 
-void Sys_ShutdownSymbols( void ) {
-}
-
-void Sys_GetCallStack( address_t *callStack, const int callStackSize ) {
-	int i;
-	for ( i = 0; i < callStackSize; i++ ) {
-		callStack[i] = 0;
-	}
-}
-
-const char *Sys_GetCallStackStr( const address_t *callStack, const int callStackSize ) {
-	return "";
-}
-
-const char *Sys_GetCallStackCurStr( int depth ) {
-	return "";
-}
-
-const char *Sys_GetCallStackCurAddressStr( int depth ) {
-	return "";
-}
-
-void EditorPrintConsole( const char *text ) {
-}
-
-// state shared by the "Insert CD" window and its handlers
-typedef struct {
-	unsigned char *	volumeName;
-	short			vRefNum;
-	WindowRef		window;
-	bool			found;
-} insertCD_t;
-
-static mach_port_t	cdMasterPort;
-
-/*
-==================
-BringApplicationToFront
-==================
-*/
-void BringApplicationToFront( void ) {
-	ProcessSerialNumber	currentProcess;
-	ProcessSerialNumber	frontProcess;
-	EventRecord			event;
-	Boolean				same;
-
-	GetFrontProcess( &frontProcess );
-	GetCurrentProcess( &currentProcess );
-	for ( ;; ) {
-		SameProcess( &currentProcess, &frontProcess, &same );
-		if ( same ) {
-			break;
-		}
-		SetFrontProcess( &currentProcess );
-		WaitNextEvent( 0, &event, 0, NULL );
-		GetFrontProcess( &frontProcess );
-	}
-}
-
-/*
-==================
-InsertCDHandler
-
-The window's "not now" button gives up waiting.
-==================
-*/
-OSStatus InsertCDHandler( EventHandlerCallRef handler, EventRef event, void *userData ) {
-	HICommand command;
-
-	GetEventParameter( event, kEventParamDirectObject, typeHICommand, NULL, sizeof( command ), NULL, &command );
-	if ( command.commandID != 'not!' ) {
-		return eventNotHandledErr;
-	}
-	insertCD_t *insert = (insertCD_t *)userData;
-	insert->found = false;
-	QuitAppModalLoopForWindow( insert->window );
-	return noErr;
-}
-
-/*
-==================
-LookForDisk
-
-Finds a mounted volume by name.
-==================
-*/
-bool LookForDisk( unsigned char *volumeName, short *vRefNum ) {
-	Str32			name;
-	HParamBlockRec	pb;
-	OSErr			err;
-
-	pb.volumeParam.ioCompletion = NULL;
-	pb.volumeParam.ioVolIndex = 1;
-	pb.volumeParam.ioVRefNum = 0;
-	pb.volumeParam.ioNamePtr = name;
-	do {
-		err = PBHGetVInfoSync( &pb );
-		if ( err == noErr && IdenticalString( name, volumeName, NULL ) == 0 ) {
-			*vRefNum = pb.volumeParam.ioVRefNum;
-			return true;
-		}
-		pb.volumeParam.ioVolIndex++;
-	} while ( err != nsvErr );
-	return false;
-}
-
-/*
-==================
-IsWholeOpticalMedia
-==================
-*/
-static Boolean IsWholeOpticalMedia( io_object_t media ) {
-	if ( !IOObjectConformsTo( media, kIOMediaClass ) ) {
-		return false;
-	}
-	CFTypeRef whole = IORegistryEntryCreateCFProperty( media, CFSTR( kIOMediaWholeKey ), kCFAllocatorDefault, 0 );
-	if ( !whole ) {
-		return false;
-	}
-	Boolean isWhole = CFBooleanGetValue( (CFBooleanRef)whole );
-	CFRelease( whole );
-	if ( !isWhole ) {
-		return false;
-	}
-	io_string_t path;
-	IORegistryEntryGetPath( media, kIOServicePlane, path );
-	if ( strstr( path, "disk image" ) ) {
-		return false;
-	}
-	if ( IOObjectConformsTo( media, kIOCDMediaClass ) || IOObjectConformsTo( media, kIODVDMediaClass ) ) {
-		return true;
-	}
-	io_name_t className;
-	IOObjectGetClass( media, className );
-	return false;
-}
-
-/*
-==================
-DeviceIsOpticalDisc
-
-Walks up the IOKit tree from a BSD device looking for CD or DVD media.
-==================
-*/
-static Boolean DeviceIsOpticalDisc( const char *bsdName ) {
-	CFMutableDictionaryRef matching = IOBSDNameMatching( cdMasterPort, 0, bsdName );
-	if ( !matching ) {
-		return false;
-	}
-	io_iterator_t services;
-	if ( IOServiceGetMatchingServices( cdMasterPort, matching, &services ) != KERN_SUCCESS || !services ) {
-		return false;
-	}
-	io_object_t service = IOIteratorNext( services );
-	IOObjectRelease( services );
-	if ( !service ) {
-		return false;
-	}
-
-	Boolean found = false;
-	io_iterator_t parents;
-	if ( IORegistryEntryCreateIterator( service, kIOServicePlane, kIORegistryIterateRecursively | kIORegistryIterateParents, &parents ) == KERN_SUCCESS && parents ) {
-		IOObjectRetain( service );
-		io_object_t media = service;
-		do {
-			found = IsWholeOpticalMedia( media );
-			IOObjectRelease( media );
-		} while ( ( media = IOIteratorNext( parents ) ) && !found );
-		IOObjectRelease( parents );
-	}
-	IOObjectRelease( service );
-	return found;
-}
-
-/*
-==================
-VerifyVolumeIsCD
-
-True if the named volume is on a CD or DVD, not a disk image.
-==================
-*/
-bool VerifyVolumeIsCD( unsigned char *volumeName ) {
-	CFStringRef target = CFStringCreateWithPascalString( kCFAllocatorDefault, volumeName, kCFStringEncodingUTF8 );
-
-	if ( IOMasterPort( MACH_PORT_NULL, &cdMasterPort ) != KERN_SUCCESS ) {
-		return false;
-	}
-
-	FSVolumeInfo	info;
-	HFSUniStr255	uniName;
-	FSVolumeRefNum	volume;
-	char			name[256];
-	OSErr			err;
-	ItemCount		volumeIndex = 1;
-
-	do {
-		memset( &info, 0, sizeof( info ) );
-		err = FSGetVolumeInfo( kFSInvalidVolumeRefNum, volumeIndex, &volume, kFSVolInfoFSInfo, &info, &uniName, NULL );
-		CFStringRef volName = CFStringCreateWithCharacters( kCFAllocatorDefault, uniName.unicode, uniName.length );
-		if ( !CFStringGetCString( volName, name, sizeof( name ), kCFStringEncodingUTF8 ) ) {
-			name[0] = 0;
-		}
-		if ( err == noErr && CFStringCompare( target, volName, 0 ) == kCFCompareEqualTo ) {
-			HParamBlockRec			pb;
-			GetVolParmsInfoBuffer	parms;
-
-			pb.ioParam.ioNamePtr = NULL;
-			pb.ioParam.ioVRefNum = volume;
-			pb.ioParam.ioBuffer = (Ptr)&parms;
-			pb.ioParam.ioReqCount = sizeof( parms );
-			err = PBHGetVolParmsSync( &pb );
-			if ( err == noErr ) {
-				return DeviceIsOpticalDisc( (const char *)parms.vMDeviceID );
-			}
-		}
-		volumeIndex++;
-	} while ( err != nsvErr );
-
-	return false;
-}
-
-/*
-==================
-InsertCDEventTimer
-
-Polls for the disc while the "Insert CD" window is up.
-==================
-*/
-void InsertCDEventTimer( EventLoopTimerRef timer, void *userData ) {
-	insertCD_t *insert = (insertCD_t *)userData;
-
-	if ( insert->found ) {
-		insert->found = true;
-	} else if ( LookForDisk( insert->volumeName, &insert->vRefNum ) ) {
-		insert->found = true;
-		QuitAppModalLoopForWindow( insert->window );
-	}
-}
-
-/*
-==================
-AskForDisk
-
-Shows the "Insert CD" window until the named volume appears or the
-player gives up.
-==================
-*/
-bool AskForDisk( unsigned char *volumeName, short *vRefNum ) {
-	insertCD_t		insert = { volumeName, 0, NULL, false };
-	IBNibRef		nib;
-	EventLoopTimerRef timer;
-	EventTypeSpec	commandEvent;
-
-	CreateNibReferenceWithCFBundle( CFBundleGetMainBundle(), CFSTR( "ASLCore" ), &nib );
-	if ( CreateWindowFromNib( nib, CFSTR( "Insert CD" ), &insert.window ) != noErr ) {
-		return false;
-	}
-
-	commandEvent.eventClass = kEventClassCommand;
-	commandEvent.eventKind = kEventCommandProcess;
-	EventHandlerUPP handler = NewEventHandlerUPP( InsertCDHandler );
-	InstallEventHandler( GetWindowEventTarget( insert.window ), handler, 1, &commandEvent, &insert, NULL );
-	EventLoopTimerUPP timerProc = NewEventLoopTimerUPP( InsertCDEventTimer );
-	InstallEventLoopTimer( GetCurrentEventLoop(), 0, 0.25, timerProc, &insert, &timer );
-
-	RepositionWindow( insert.window, NULL, kWindowAlertPositionOnMainScreen );
-	ShowWindow( insert.window );
-	RunAppModalLoopForWindow( insert.window );
-
-	DisposeWindow( insert.window );
-	DisposeEventHandlerUPP( handler );
-	RemoveEventLoopTimer( timer );
-	DisposeEventLoopTimerUPP( timerProc );
-
-	if ( insert.found ) {
-		BringApplicationToFront();
-	}
-	if ( insert.found ) {
-		*vRefNum = insert.vRefNum;
-	}
-	return insert.found;
-}
-// HUMANHEAD END
-
-/*
-==================
-idSysLocal::OpenURL
-==================
-*/
 void idSysLocal::OpenURL( const char *url, bool doexit ) {
 	// HUMANHEAD: the Mac build only hands the URL to the workspace
 	[[ NSWorkspace sharedWorkspace] openURL: [ NSURL URLWithString: 
@@ -424,4 +133,367 @@ void Sys_DLL_Unload( int handle ) {
 		CFBundleUnloadExecutable( (CFBundleRef)handle );
 		CFRelease( (CFBundleRef)handle );
 	}
+}
+
+/*
+===============================================================================
+
+	HUMANHEAD: iTunes music library
+
+	Written from the Mac binary. The jukebox plays the tracks of the user's
+	iTunes playlist named "Prey", read from the iTunes library XML file.
+
+===============================================================================
+*/
+
+// QuickTime's Movies.h is not in the SDK tree here
+extern "C" OSErr EnterMovies( void );
+
+static const OSType kMusicLibraryFolders[] = { kMusicDocumentsFolderType, kDocumentsFolderType };
+
+/*
+==================
+GetMusicLibraryFile
+==================
+*/
+OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
+	if ( !libraryRef ) {
+		return paramErr;
+	}
+
+	for ( int i = 0; i < 2; i++ ) {
+		FSRef folderRef;
+		OSStatus err = FSFindFolder( kUserDomain, kMusicLibraryFolders[i], kDontCreateFolder, &folderRef );
+		if ( err != noErr ) {
+			continue;
+		}
+		CFURLRef folderURL = CFURLCreateFromFSRef( NULL, &folderRef );
+		if ( !folderURL ) {
+			continue;
+		}
+		bool found;
+		CFURLRef fileURL = CFURLCreateCopyAppendingPathComponent( NULL, folderURL, CFSTR( "iTunes/iTunes Music Library.xml" ), false );
+		if ( fileURL ) {
+			if ( CFURLGetFSRef( fileURL, libraryRef ) ) {
+				Boolean isFolder = false;
+				Boolean wasAliased = false;
+				err = FSResolveAliasFile( libraryRef, true, &isFolder, &wasAliased );
+				found = ( err == noErr );
+			} else {
+				found = false;
+			}
+			CFRelease( fileURL );
+		} else {
+			found = false;
+		}
+		CFRelease( folderURL );
+		if ( found ) {
+			return err;
+		}
+	}
+	return '!XML';
+}
+
+/*
+==================
+CopyPlaylists
+==================
+*/
+OSStatus CopyPlaylists( CFDictionaryRef library, CFArrayRef *playlists ) {
+	if ( !library || !playlists ) {
+		return paramErr;
+	}
+	*playlists = (CFArrayRef)CFDictionaryGetValue( library, CFSTR( "Playlists" ) );
+	if ( !*playlists ) {
+		return coreFoundationUnknownErr;
+	}
+	CFRetain( *playlists );
+	return noErr;
+}
+
+/*
+==================
+CopyTracks
+==================
+*/
+OSStatus CopyTracks( CFDictionaryRef library, CFDictionaryRef *tracks ) {
+	if ( !library || !tracks ) {
+		return paramErr;
+	}
+	*tracks = (CFDictionaryRef)CFDictionaryGetValue( library, CFSTR( "Tracks" ) );
+	if ( !*tracks ) {
+		return coreFoundationUnknownErr;
+	}
+	CFRetain( *tracks );
+	return noErr;
+}
+
+/*
+==================
+CopyPlaylistWithName
+==================
+*/
+OSStatus CopyPlaylistWithName( CFArrayRef playlists, CFStringRef name, CFDictionaryRef *playlist ) {
+	if ( !playlists || !name || !playlist ) {
+		return paramErr;
+	}
+	*playlist = NULL;
+
+	CFIndex count = CFArrayGetCount( playlists );
+	for ( CFIndex i = 0; i < count; i++ ) {
+		CFDictionaryRef list = (CFDictionaryRef)CFArrayGetValueAtIndex( playlists, i );
+		if ( !list ) {
+			continue;
+		}
+		CFStringRef listName = (CFStringRef)CFDictionaryGetValue( list, CFSTR( "Name" ) );
+		if ( !listName ) {
+			continue;
+		}
+		if ( CFStringCompare( name, listName, 0 ) == kCFCompareEqualTo ) {
+			*playlist = list;
+			CFRetain( list );
+			return noErr;
+		}
+	}
+	return '!PyL';
+}
+
+/*
+==================
+CopyTrackURLsOfPlaylist
+==================
+*/
+OSStatus CopyTrackURLsOfPlaylist( CFDictionaryRef playlist, CFDictionaryRef tracks, CFArrayRef *trackURLs ) {
+	if ( !playlist || !tracks || !trackURLs ) {
+		return paramErr;
+	}
+	*trackURLs = NULL;
+
+	CFArrayRef items = (CFArrayRef)CFDictionaryGetValue( playlist, CFSTR( "Playlist Items" ) );
+	if ( !items ) {
+		return noErr;
+	}
+
+	CFIndex count = CFArrayGetCount( items );
+	CFMutableArrayRef urls = CFArrayCreateMutable( NULL, count, &kCFTypeArrayCallBacks );
+	if ( !urls ) {
+		return coreFoundationUnknownErr;
+	}
+
+	for ( CFIndex i = 0; i < count; i++ ) {
+		CFDictionaryRef item = (CFDictionaryRef)CFArrayGetValueAtIndex( items, i );
+		if ( !item ) {
+			continue;
+		}
+		CFNumberRef trackIDNumber = (CFNumberRef)CFDictionaryGetValue( item, CFSTR( "Track ID" ) );
+		if ( !trackIDNumber ) {
+			continue;
+		}
+		long trackID;
+		if ( !CFNumberGetValue( trackIDNumber, kCFNumberLongType, &trackID ) ) {
+			continue;
+		}
+		CFStringRef key = CFStringCreateWithFormat( NULL, NULL, CFSTR( "%d" ), trackID );
+		if ( !key ) {
+			continue;
+		}
+		CFDictionaryRef track = (CFDictionaryRef)CFDictionaryGetValue( tracks, key );
+		CFRelease( key );
+		if ( !track ) {
+			continue;
+		}
+		CFStringRef location = (CFStringRef)CFDictionaryGetValue( track, CFSTR( "Location" ) );
+		if ( !location ) {
+			continue;
+		}
+		CFURLRef url = CFURLCreateWithString( NULL, location, NULL );
+		if ( !url ) {
+			continue;
+		}
+		CFArrayAppendValue( urls, url );
+		CFRelease( url );
+	}
+
+	*trackURLs = CFArrayCreateCopy( NULL, urls );
+	OSStatus err = *trackURLs ? noErr : coreFoundationUnknownErr;
+	CFRelease( urls );
+	return err;
+}
+
+/*
+==================
+CopyFileForkContents
+==================
+*/
+OSStatus CopyFileForkContents( SInt16 forkRef, CFDataRef *contents ) {
+	if ( !contents ) {
+		return paramErr;
+	}
+	*contents = NULL;
+
+	SInt64 size;
+	OSStatus err = FSGetForkSize( forkRef, &size );
+	if ( err != noErr ) {
+		return err;
+	}
+	if ( size > 0x7FFFFFFF ) {
+		return fileBoundsErr;
+	}
+
+	CFMutableDataRef data = CFDataCreateMutable( NULL, (CFIndex)size );
+	if ( !data ) {
+		return coreFoundationUnknownErr;
+	}
+	CFDataSetLength( data, (CFIndex)size );
+
+	ByteCount actualCount;
+	err = FSReadFork( forkRef, fsFromStart, 0, (ByteCount)size, CFDataGetMutableBytePtr( data ), &actualCount );
+	if ( err == noErr ) {
+		*contents = data;
+	} else {
+		CFRelease( data );
+	}
+	return err;
+}
+
+/*
+==================
+CopyDataForkContents
+==================
+*/
+OSStatus CopyDataForkContents( const FSRef *fileRef, CFDataRef *contents ) {
+	if ( !fileRef || !contents ) {
+		return paramErr;
+	}
+	*contents = NULL;
+
+	HFSUniStr255 forkName;
+	OSStatus err = FSGetDataForkName( &forkName );
+	if ( err != noErr ) {
+		return err;
+	}
+
+	SInt16 forkRef;
+	err = FSOpenFork( fileRef, forkName.length, forkName.unicode, fsRdPerm, &forkRef );
+	if ( err != noErr ) {
+		return err;
+	}
+	err = CopyFileForkContents( forkRef, contents );
+	FSCloseFork( forkRef );
+	return err;
+}
+
+/*
+==================
+CopyMusicLibrary
+==================
+*/
+OSStatus CopyMusicLibrary( CFDictionaryRef *library ) {
+	if ( !library ) {
+		return paramErr;
+	}
+	*library = NULL;
+
+	FSRef libraryRef;
+	OSStatus err = GetMusicLibraryFile( &libraryRef );
+	if ( err == noErr ) {
+		CFDataRef data = NULL;
+		err = CopyDataForkContents( &libraryRef, &data );
+		if ( err == noErr ) {
+			*library = (CFDictionaryRef)CFPropertyListCreateFromXMLData( NULL, data, kCFPropertyListImmutable, NULL );
+		}
+		if ( data ) {
+			CFRelease( data );
+		}
+	}
+	return err;
+}
+
+/*
+==================
+CopyTrackURLsOfNamedPlaylist
+==================
+*/
+OSStatus CopyTrackURLsOfNamedPlaylist( CFStringRef name, CFArrayRef *trackURLs ) {
+	if ( !name || !trackURLs ) {
+		return paramErr;
+	}
+	*trackURLs = NULL;
+
+	CFDictionaryRef library = NULL;
+	CFArrayRef playlists = NULL;
+	CFDictionaryRef tracks = NULL;
+	CFDictionaryRef playlist = NULL;
+
+	OSStatus err = CopyMusicLibrary( &library );
+	if ( err == noErr ) {
+		err = CopyPlaylists( library, &playlists );
+	}
+	if ( err == noErr ) {
+		err = CopyTracks( library, &tracks );
+	}
+	if ( err == noErr ) {
+		err = CopyPlaylistWithName( playlists, name, &playlist );
+	}
+	if ( err == noErr ) {
+		err = CopyTrackURLsOfPlaylist( playlist, tracks, trackURLs );
+	}
+
+	if ( playlist ) {
+		CFRelease( playlist );
+	}
+	if ( tracks ) {
+		CFRelease( tracks );
+	}
+	if ( playlists ) {
+		CFRelease( playlists );
+	}
+	if ( library ) {
+		CFRelease( library );
+	}
+	return err;
+}
+
+/*
+==================
+OSX_GetiTunesMusic
+
+The file system paths of the tracks in the "Prey" playlist, read once.
+==================
+*/
+OSStatus OSX_GetiTunesMusic( std::vector<std::string> &music ) {
+	static std::vector<std::string> sMusicString;
+	static bool sRunOnce = false;
+	static OSStatus sErr;
+
+	if ( !sRunOnce ) {
+		EnterMovies();
+		sRunOnce = true;
+
+		CFArrayRef urls = NULL;
+		sErr = CopyTrackURLsOfNamedPlaylist( CFSTR( "Prey" ), &urls );
+		if ( urls ) {
+			if ( sErr == noErr ) {
+				CFIndex count = CFArrayGetCount( urls );
+				sMusicString.reserve( count );
+				for ( CFIndex i = 0; i < count; i++ ) {
+					CFURLRef url = (CFURLRef)CFArrayGetValueAtIndex( urls, i );
+					if ( !url ) {
+						continue;
+					}
+					char path[1024];
+					if ( !CFURLGetFileSystemRepresentation( url, true, (UInt8 *)path, sizeof( path ) ) ) {
+						continue;
+					}
+					sMusicString.push_back( std::string( path ) );
+				}
+			}
+			CFRelease( urls );
+		}
+	}
+
+	if ( sErr == noErr ) {
+		music = sMusicString;
+	}
+	return sErr;
 }
