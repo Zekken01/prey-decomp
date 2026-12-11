@@ -2310,10 +2310,12 @@ float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound, const int lo
 				// when the amplitudeData is present use that fill a dummy sourceBuffer
 				// this is to allow for amplitude based effect on hardware audio solutions
 				if ( looping ) offset %= size;
-				if ( offset < size ) {
-					for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
-						sourceBuffer[j] = j & 1 ? amplitudeData[ ( offset / 512 ) * 2 ] : amplitudeData[ ( offset / 512 ) * 2 + 1 ];
-					}
+				// HUMANHEAD: no amplitude outside the sample
+				if ( offset < 0 || offset >= size ) {
+					return 0.0f;
+				}
+				for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
+					sourceBuffer[j] = j & 1 ? amplitudeData[ ( offset / 512 ) * 2 ] : amplitudeData[ ( offset / 512 ) * 2 + 1 ];
 				}
 			} else {
 				// get actual sample data
@@ -2353,7 +2355,7 @@ float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound, const int lo
 	}
 
 	float sout;
-	sout = atan( (high - low) / 32767.0f) / DEG2RAD(45);
+	sout = atanf( (high - low) / 32767.0f) / DEG2RAD(45);	// HUMANHEAD: float atan
 
 	return sout;
 }
