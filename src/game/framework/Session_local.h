@@ -299,7 +299,7 @@ public:
 	bool				unknownStartMenuFlag;	// HUMANHEAD: UNVERIFIED; set in StartMenu, read in Draw
 	idUserInterface *	guiSubtitles;			// HUMANHEAD: guis/subtitles.gui
 	idUserInterface *	guiSave;				// HUMANHEAD: guis/save.gui
-	int					unknownA04;				// HUMANHEAD: UNVERIFIED; zeroed in the constructor
+	int					quickLoadKeyTime;		// HUMANHEAD: name UNVERIFIED; LoadGame_f quick-load confirm window
 	// HUMANHEAD END
 
 	bool				waitingOnBind;

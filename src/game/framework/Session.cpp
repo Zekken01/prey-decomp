@@ -1869,13 +1869,37 @@ LoadGame_f
 ===============
 */
 void LoadGame_f( const idCmdArgs &args ) {
-	console->Close();
+	// HUMANHEAD: written from the Mac binary
+	if ( console->Active() ) {
+		console->Close();
+	}
+	if ( sessLocal.mapSpawned ) {
+		if ( sessLocal.quickLoadKeyTime < com_frameTime ) {
+			// first press: show the key prompt; a second press within the window loads
+			char keyMaterial[256];
+			char key[256];
+			bool isBound;
+			common->MaterialKeyForBinding( "loadgame quick", keyMaterial, key, isBound );
+			float duration = 5.0f;
+			if ( keyMaterial[0] ) {
+				sessLocal.LoadGUI( key, keyMaterial, isBound, SEC2MS( duration ) );
+			}
+			sessLocal.quickLoadKeyTime = com_frameTime + SEC2MS( duration );
+			return;
+		}
+		sessLocal.ClearSaveGui();
+	}
 	if ( args.Argc() < 2 || idStr::Icmp(args.Argv(1), "quick" ) == 0 ) {
-		idStr saveName = common->GetLanguageDict()->GetString( "#str_07178" );
-		sessLocal.LoadGame( saveName );
+		idStr saveName = sessLocal.GetLastQuickSave();
+		if ( idStr::Cmp( saveName, "" ) ) {
+			sessLocal.LoadGame( saveName );
+		} else {
+			common->Warning( "Quick save file was not found." );
+		}
 	} else {
 		sessLocal.LoadGame( args.Argv(1) );
 	}
+	// HUMANHEAD END
 }
 
 /*
@@ -1885,10 +1909,14 @@ SaveGame_f
 */
 void SaveGame_f( const idCmdArgs &args ) {
 	if ( args.Argc() < 2 || idStr::Icmp( args.Argv(1), "quick" ) == 0 ) {
-		idStr saveName = common->GetLanguageDict()->GetString( "#str_07178" );
-		if ( sessLocal.SaveGame( saveName ) ) {
+		// HUMANHEAD: rotating quick save slots
+		idStr saveName = sessLocal.GetCurrentQuickSave();
+		if ( !idStr::Cmp( saveName, "" ) ) {
+			common->Warning( "SaveGame_f was given an empty quicksave filename" );
+		} else if ( sessLocal.SaveGame( saveName ) ) {
 			common->Printf( "%s\n", saveName.c_str() );
 		}
+		// HUMANHEAD END
 	} else {
 		if ( sessLocal.SaveGame( args.Argv(1) ) ) {
 			common->Printf( "Saved %s\n", args.Argv(1) );
