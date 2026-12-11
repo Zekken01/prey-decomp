@@ -795,6 +795,59 @@ void RB_SetProgramEnvironmentSpace( void ) {
 
 /*
 ==================
+RB_DrawGlowOverlay
+
+HUMANHEAD: adds the blurred glow image over the whole screen.
+Written from the Mac binary.
+==================
+*/
+void RB_DrawGlowOverlay( void ) {
+	if ( !backEnd.viewDef->viewEntitys || backEnd.viewDef->unknown184 || backEnd.viewDef->isSubview ) {
+		return;
+	}
+	if ( r_skipGlowOverlay.GetBool() || !globalImages->glowCompositeImage ) {
+		return;
+	}
+
+	RB_LogComment( "---------- RB_DrawGlowOverlay ----------\n" );
+
+	GL_State( GLS_DEPTHFUNC_ALWAYS );
+
+	backEnd.currentScissor = backEnd.viewDef->scissor;
+	qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1, 
+		backEnd.viewDef->viewport.y1 + backEnd.currentScissor.y1,
+		backEnd.currentScissor.x2 + 1 - backEnd.currentScissor.x1,
+		backEnd.currentScissor.y2 + 1 - backEnd.currentScissor.y1 );
+
+	qglLoadIdentity();
+	qglMatrixMode( GL_PROJECTION );
+
+	GL_State( GLS_DEPTHFUNC_ALWAYS | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE );
+	qglColor3f( r_glowStrength.GetFloat(), r_glowStrength.GetFloat(), r_glowStrength.GetFloat() );
+
+	qglPushMatrix();
+	qglLoadIdentity();
+	qglOrtho( 0, 1, 0, 1, -1, 1 );
+
+	globalImages->glowCompositeImage->Bind();
+
+	qglBegin( GL_QUADS );
+	qglTexCoord2f( 0, 0 );
+	qglVertex2f( 0, 0 );
+	qglTexCoord2f( 0, 1 );
+	qglVertex2f( 0, 1 );
+	qglTexCoord2f( 1, 1 );
+	qglVertex2f( 1, 1 );
+	qglTexCoord2f( 1, 0 );
+	qglVertex2f( 1, 0 );
+	qglEnd();
+
+	qglPopMatrix();
+	qglMatrixMode( GL_MODELVIEW );
+}
+
+/*
+==================
 RB_STD_T_RenderShaderPasses
 
 This is also called for the generated 2D rendering
@@ -1829,6 +1882,7 @@ void	RB_STD_DrawView( void ) {
 
 	RB_RenderDebugTools( drawSurfs, numDrawSurfs );
 
+	RB_DrawGlowOverlay();	// HUMANHEAD
 }
 
 /*
