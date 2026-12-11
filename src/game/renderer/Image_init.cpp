@@ -2150,7 +2150,7 @@ void idImageManager::FinishBuild( bool removeDups ) {
 			}
 		}
 	}
-	batchFile = fileSystem->OpenFileWrite( ( removeDups ) ? "makedds2.bat" : "makedds.bat" );
+	batchFile = fileSystem->OpenFileWrite( ( removeDups ) ? "makedds2.bat" : "makedds.bat", "fs_savepath" );	// HUMANHEAD: save path
 	if ( batchFile ) {
 		int i;
 		int ddsNum = ddsList.Num();
@@ -2163,6 +2163,21 @@ void idImageManager::FinishBuild( bool removeDups ) {
 	}
 	ddsList.Clear();
 	ddsHash.Free();
+
+	// HUMANHEAD: batch file that deletes the TGAs now covered by DDS files
+	batchFile = fileSystem->OpenFileWrite( "removeTGAs.bat", "fs_savepath" );
+	if ( batchFile ) {
+		int num = removeTGAList.Num();
+		for ( int i = 0; i < num; i++ ) {
+			batchFile->WriteFloatString( "del \"%s\"\n", removeTGAList[ i ].c_str() );
+		}
+		fileSystem->CloseFile( batchFile );
+	}
+	unknownDDSList.Clear();
+	unknownDDSHash.Free();
+	removeTGAList.Clear();
+	removeTGAHash.Free();
+	// HUMANHEAD END
 }
 
 /*
