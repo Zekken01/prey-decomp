@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "tr_local.h"
+#include "../framework/Session.h"	// HUMANHEAD: R_CoronaDeform traces through session->rw
 
 
 /*
@@ -935,6 +936,123 @@ static void R_JitterDeform( drawSurf_t *surf ) {
 
 /*
 =====================
+R_CoronaDeform
+
+HUMANHEAD: autosprite variant for light coronas. Hidden when the world blocks
+the line from the view to the model's center, and each sprite is pulled
+toward the viewer so it draws in front of nearby geometry.
+=====================
+*/
+static void R_CoronaDeform( drawSurf_t *surf ) {
+	int		i;
+	const idDrawVert	*v;
+	idVec3	mid, delta;
+	float	radius;
+	idVec3	left, up;
+	idVec3	leftDir, upDir;
+	idVec3	localViewer;
+	const srfTriangles_t	*tri;
+	srfTriangles_t	*newTri;
+
+	tri = surf->geo;
+
+	if ( tri->numVerts & 3 ) {
+		common->Warning( "R_CoronaDeform: corona had odd vertex count" );
+		return;
+	}
+	if ( tri->numIndexes != ( tri->numVerts >> 2 ) * 6 ) {
+		common->Warning( "R_CoronaDeform: corona had odd index count" );
+		return;
+	}
+
+	R_GlobalVectorToLocal( surf->space->modelMatrix, tr.viewDef->renderView.viewaxis[1], leftDir );
+	R_GlobalVectorToLocal( surf->space->modelMatrix, tr.viewDef->renderView.viewaxis[2], upDir );
+	R_GlobalPointToLocal( surf->space->modelMatrix, tr.viewDef->renderView.vieworg, localViewer );
+
+	if ( tr.viewDef->isMirror ) {
+		leftDir = vec3_origin - leftDir;
+	}
+
+	// hide the corona when the world blocks the view of its center
+	idVec3 center( 0.0f, 0.0f, 0.0f );
+	idVec3 worldCenter;
+	modelTrace_t trace;
+
+	for ( i = 0 ; i < tri->numVerts ; i++ ) {
+		center += tri->verts[i].xyz;
+	}
+	center /= tri->numVerts;
+	R_LocalPointToGlobal( surf->space->modelMatrix, center, worldCenter );
+	session->rw->Trace( trace, tr.viewDef->renderView.vieworg, worldCenter, 1.0f, true, false );
+	if ( trace.fraction < 1.0f ) {
+		return;
+	}
+
+	// this srfTriangles_t and all its indexes and caches are in frame
+	// memory, and will be automatically disposed of
+	newTri = (srfTriangles_t *)R_FrameAlloc( sizeof( *newTri ) );
+	memset( newTri, 0, sizeof( *newTri ) );
+	newTri->numVerts = tri->numVerts;
+	newTri->numIndexes = tri->numIndexes;
+	newTri->indexes = (glIndex_t *)R_FrameAlloc( newTri->numIndexes * sizeof( newTri->indexes[0] ) );
+
+	idDrawVert	*ac = (idDrawVert *)_alloca( newTri->numVerts * sizeof( idDrawVert ) );
+
+	for ( i = 0 ; i < tri->numVerts ; i+=4 ) {
+		// find the midpoint
+		v = &tri->verts[i];
+
+		mid[0] = 0.25f * (v->xyz[0] + (v+1)->xyz[0] + (v+2)->xyz[0] + (v+3)->xyz[0]);
+		mid[1] = 0.25f * (v->xyz[1] + (v+1)->xyz[1] + (v+2)->xyz[1] + (v+3)->xyz[1]);
+		mid[2] = 0.25f * (v->xyz[2] + (v+1)->xyz[2] + (v+2)->xyz[2] + (v+3)->xyz[2]);
+
+		// pull the sprite toward the viewer
+		delta = mid - localViewer;
+		float sqrLength = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+		if ( sqrLength ) {
+			float invLength = idMath::InvSqrt( sqrLength );
+			delta.x *= invLength;
+			delta.y *= invLength;
+			delta.z *= invLength;
+		}
+		mid = localViewer + delta * 10.0f;
+
+		radius = surf->shaderRegisters[ surf->material->GetDeformRegister(0) ] * 2.0f;
+
+		left = leftDir * radius;
+		up = upDir * radius;
+
+		ac[i+0].xyz = mid + left + up;
+		ac[i+0].st[0] = 0;
+		ac[i+0].st[1] = 0;
+		ac[i+1].xyz = mid - left + up;
+		ac[i+1].st[0] = 1;
+		ac[i+1].st[1] = 0;
+		ac[i+2].xyz = mid - left - up;
+		ac[i+2].st[0] = 1;
+		ac[i+2].st[1] = 1;
+		ac[i+3].xyz = mid + left - up;
+		ac[i+3].st[0] = 0;
+		ac[i+3].st[1] = 1;
+
+		newTri->indexes[6*(i>>2)+0] = i;
+		newTri->indexes[6*(i>>2)+1] = i+1;
+		newTri->indexes[6*(i>>2)+2] = i+2;
+
+		newTri->indexes[6*(i>>2)+3] = i;
+		newTri->indexes[6*(i>>2)+4] = i+2;
+		newTri->indexes[6*(i>>2)+5] = i+3;
+	}
+
+	for ( i = 0 ; i < tri->numVerts ; i++ ) {
+		ac[i].color[0] = ac[i].color[1] = ac[i].color[2] = ac[i].color[3] = 255;
+	}
+
+	R_FinishDeform( surf, newTri, ac );
+}
+
+/*
+=====================
 R_BeamNormalize
 
 HUMANHEAD: normalize that leaves a zero vector alone
@@ -1406,6 +1524,9 @@ void R_DeformDrawSurf( drawSurf_t *drawSurf ) {
 		break;
 	case DFRM_BEAM:		// HUMANHEAD
 		R_BeamDeform( drawSurf );
+		break;
+	case DFRM_CORONA:	// HUMANHEAD
+		R_CoronaDeform( drawSurf );
 		break;
 	case DFRM_PARTICLE:
 		R_ParticleDeform( drawSurf, true );
