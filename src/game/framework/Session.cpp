@@ -923,6 +923,7 @@ void idSessionLocal::StartRecordingRenderDemo( const char *demoName ) {
 	// if we are in a map already, dump the current state
 	sw->StartWritingDemo( writeDemo );
 	rw->StartWritingDemo( writeDemo );
+	uiManager->StartWritingDemo( writeDemo );	// HUMANHEAD
 }
 
 /*
@@ -3170,7 +3171,7 @@ void idSessionLocal::Frame() {
 	}
 	
 	if ( readDemo ) {
-		if ( !timeDemo && numDemoFrames != 1 ) {
+		if ( !timeDemo ) {	// HUMANHEAD: demoshots are not special
 			minTic = lastDemoTic + USERCMD_PER_DEMO_FRAME;
 		} else {
 			// timedemos and demoshots will run as fast as they can, other demos
@@ -3278,7 +3279,10 @@ void idSessionLocal::Frame() {
 	int	numCmdsToRun = latchedTicNumber - lastGameTic;
 
 	// don't let a long onDemand sound load unsync everything
-	if ( timeHitch ) {
+	// HUMANHEAD: hitches are ignored while recording a demo
+	if ( writeDemo ) {
+		timeHitch = 0;
+	} else if ( timeHitch ) {
 		int	skip = timeHitch / USERCMD_MSEC;
 		lastGameTic += skip;
 		numCmdsToRun -= skip;
