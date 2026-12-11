@@ -519,23 +519,30 @@ void idUserInterfaceLocal::Trigger(int _time) {
 }
 
 void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
+	// HUMANHEAD: no state dict; logs each gui and reads the active flag
 	idStr work;
-	f->ReadDict( state );
-	source = state.GetString("name");
+	f->Log( "*******************************************************************\n" );
 
-	if (desktop == NULL) {
-		f->Log("creating new gui\n");
+	if ( desktop == NULL ) {
+		sprintf( work, "%s (created)\n", source.c_str() );
+		f->Log( work );
 		desktop = new idWindow(this);
 	   	desktop->SetFlag( WIN_DESKTOP );
 	   	desktop->SetDC( &uiManagerLocal.dc );
 		desktop->ReadFromDemoFile(f);
 	} else {
-		f->Log("re-using gui\n");
+		sprintf( work, "%s (re-used)\n", source.c_str() );
+		f->Log( work );
 		desktop->ReadFromDemoFile(f, false);
 	}
 
+	f->SetLog( true, "cursorx" );
 	f->ReadFloat( cursorX );
+	f->SetLog( true, "cursory" );
 	f->ReadFloat( cursorY );
+	f->SetLog( true, "active" );
+	f->Read( &active, sizeof( active ) );
+	time = 0;
 
 	bool add = true;
 	int c = uiManagerLocal.demoGuis.Num();
@@ -549,17 +556,18 @@ void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
 	if (add) {
 		uiManagerLocal.demoGuis.Append(this);
 	}
+	f->SetLog( false, "" );
 }
 
 void idUserInterfaceLocal::WriteToDemoFile( class idDemoFile *f ) {
-	idStr work;
-	f->WriteDict( state );
+	// HUMANHEAD: no state dict; the active flag is written last
 	if (desktop) {
 		desktop->WriteToDemoFile(f);
 	}
 
 	f->WriteFloat( cursorX );
 	f->WriteFloat( cursorY );
+	f->Write( &active, sizeof( active ) );
 }
 
 bool idUserInterfaceLocal::WriteToSaveGame( idFile *savefile ) const {
