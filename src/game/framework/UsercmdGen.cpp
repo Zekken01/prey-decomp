@@ -677,11 +677,7 @@ idUsercmdGenLocal::JoystickMove
 void idUsercmdGenLocal::JoystickMove( void ) {
 	float	anglespeed;
 
-	if ( toggled_run.on ^ ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ) {
-		anglespeed = idMath::M_MS2SEC * USERCMD_MSEC * in_angleSpeedKey.GetFloat();
-	} else {
-		anglespeed = idMath::M_MS2SEC * USERCMD_MSEC;
-	}
+	anglespeed = idMath::M_MS2SEC * USERCMD_MSEC;	// HUMANHEAD: no run speedup
 
 	if ( !ButtonState( UB_STRAFE ) ) {
 		viewangles[YAW] += anglespeed * in_yawSpeed.GetFloat() * joystickAxis[AXIS_SIDE];
