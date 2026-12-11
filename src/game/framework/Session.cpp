@@ -2540,7 +2540,7 @@ void idSessionLocal::FadeDemoIn( void ) {
 		if ( e3_rdFadeScreen < 0.0f ) {
 			e3_rdFadeScreen = 0.0f;
 		}
-	} else {
+	} else if ( preTime ) {
 		preTime = 0;
 	}
 }
@@ -2550,7 +2550,19 @@ void idSessionLocal::FadeDemoIn( void ) {
 idSessionLocal::AdvanceRenderDemo
 ===============
 */
+// HUMANHEAD: render-demo smoke particles (renderer)
+void RenderDemoSmokeFreeSmokes( void );
+void RenderDemoSmokeCallback( void );
+void RenderDemoSmokeShutdown( void );
+// HUMANHEAD END
+
 void idSessionLocal::AdvanceRenderDemo( bool singleFrameOnly ) {
+	// HUMANHEAD
+	if ( com_demoPaused.GetBool() ) {
+		return;
+	}
+	// HUMANHEAD END
+
 	if ( lastDemoTic == -1 ) {
 		lastDemoTic = latchedTicNumber - 1;
 	}
@@ -2574,19 +2586,49 @@ void idSessionLocal::AdvanceRenderDemo( bool singleFrameOnly ) {
 
 		readDemo->ReadInt( ds );
 		if ( ds == DS_FINISHED ) {
-			if ( numDemoFrames != 1 ) {
-				// if the demo has a single frame (a demoShot), continuously replay
-				// the renderView that has already been read
-				Stop();
-				StartMenu();
+			// HUMANHEAD: E3 demo loop
+			if ( numDemoFrames != 1 || cvarSystem->GetCVarBool( "e3_demoshotrelease" ) ) {
+				RenderDemoSmokeShutdown();
+				if ( cvarSystem->GetCVarBool( "e3_demomode" ) ) {
+					if ( e3_rdFadeScreen >= 1.0f ) {
+						cvarSystem->SetCVarBool( "e3_demoshotrelease", false );
+						soundSystem->ClearBuffer();
+						Stop();
+						int numDemos = cvarSystem->GetCVarInteger( "e3_numdemos" );
+						int index = ( e3_demoIndex.GetInteger() + 1 ) % numDemos;
+						e3_demoIndex.SetInteger( index );
+						idStr cmd;
+						sprintf( cmd, "playdemo $e3_demo%d", index );
+						cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+					} else if ( !CheckDemoFade() ) {
+						e3_rdFadeScreen = 1.0f;
+					}
+				} else {
+					// if the demo has a single frame (a demoShot), continuously replay
+					// the renderView that has already been read
+					Stop();
+					StartMenu();
+				}
+			} else if ( !CheckDemoFade() ) {
+				FadeDemoIn();
 			}
+			// HUMANHEAD END
 			break;
 		}
 		if ( ds == DS_RENDER ) {
 			if ( rw->ProcessDemoCommand( readDemo, &currentDemoRenderView, &demoTimeOffset ) ) {
+				// HUMANHEAD
+				RenderDemoSmokeFreeSmokes();
+				RenderDemoSmokeCallback();
+				// HUMANHEAD END
 				// a view is ready to render
 				skipFrames--;
 				numDemoFrames++;
+				// HUMANHEAD
+				if ( cvarSystem->GetCVarBool( "e3_demomode" ) && !CheckDemoFade() ) {
+					FadeDemoIn();
+				}
+				// HUMANHEAD END
 			}
 			continue;
 		}
