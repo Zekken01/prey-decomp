@@ -809,8 +809,8 @@ public:
 	// GetSubtitleIndex use them.
 	bool					efxSlotActive[4];		// 0x1ac01
 	int						efxSlotEnvironment[4];	// 0x1ac08, compared with the listener's area effect
-	ALuint					efxSlotObjects[4][4];	// 0x1ac18, 16 bytes per slot, handed to OpenAL
-	int						efxCurrentSlot;			// 0x1ac58
+	GUID					efxSlotObjects[4];		// 0x1ac18, EAX FX slot property ids
+	int						efxCurrentSlot;			// 0x1ac58, 5 selects the EAX 4.0 context, 6 the EAX 5.0 context
 	idHashIndex				subtitleHash;			// 0x1ac5c
 	idList<soundSubtitleList_t>	subtitleList;		// 0x1ac78 (list pointer at 0x1ac84)
 							// latches
