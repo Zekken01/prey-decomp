@@ -155,8 +155,7 @@ public:
 	virtual int					GetNumiTunesTracks( void );
 	virtual void				SetiTunesJukeboxVolume( float volume );
 
-	virtual const char *		KeysFromBinding( const char *bind );
-	virtual const char *		BindingFromKey( const char *key );
+	// MACOS_X: Prey's idCommonLocal has no KeysFromBinding / BindingFromKey wrappers
 
 	// HUMANHEAD: declared in the SDK's Common.h; bodies written from the Mac binary
 	virtual void				APrintf( const char *fmt, ... ) id_attribute((format(printf,2,3)));
@@ -1170,25 +1169,6 @@ void idCommonLocal::WriteConfiguration( void ) {
 	com_developer.SetBool( developer );
 }
 
-/*
-===============
-KeysFromBinding()
-Returns the key bound to the command
-===============
-*/
-const char* idCommonLocal::KeysFromBinding( const char *bind ) {
-	return idKeyInput::KeysFromBinding( bind );
-}
-
-/*
-===============
-BindingFromKey()
-Returns the binding bound to key
-===============
-*/
-const char* idCommonLocal::BindingFromKey( const char *key ) {
-	return idKeyInput::BindingFromKey( key );
-}
 
 
 //============================================================================
@@ -3226,6 +3206,8 @@ idCommonLocal::SetMachineSpec
 =================
 */
 void idCommonLocal::SetMachineSpec( void ) {
+	// MACOS_X: the Mac build classifies the video card by renderSystem->VideoCardNumber()
+	// and sets the image, detail and shader cvars itself. Written from the Mac binary.
 	cpuid_t	cpu = Sys_GetProcessorId();
 	double ghz = Sys_ClockTicksPerSecond() * 0.000000001f;
 	int vidRam = Sys_GetVideoRam();
@@ -3233,24 +3215,141 @@ void idCommonLocal::SetMachineSpec( void ) {
 	bool oldCard = false;
 	bool nv10or20 = false;
 
+	com_videoRam.SetInteger( vidRam );
 	renderSystem->GetCardCaps( oldCard, nv10or20 );
 
-	Printf( "Detected\n \t%.2f GHz CPU\n\t%i MB of System memory\n\t%i MB of Video memory on %s\n\n", ghz, sysRam, vidRam, ( oldCard ) ? "a less than optimal video architecture" : "an optimal video architecture" );
-
-	if ( ghz >= 2.75f && vidRam >= 512 && sysRam >= 1024 && !oldCard ) {
-		Printf( "This system qualifies for Ultra quality!\n" );
-		com_imageQuality.SetInteger( 3 );
-	} else if ( ghz >= ( ( cpu & CPUID_AMD ) ? 1.9f : 2.19f ) && vidRam >= 256 && sysRam >= 512 && !oldCard ) {
-		Printf( "This system qualifies for High quality!\n" );
-		com_imageQuality.SetInteger( 2 );
-	} else if ( ghz >= ( ( cpu & CPUID_AMD ) ? 1.1f : 1.25f ) && vidRam >= 128 && sysRam >= 384 ) {
-		Printf( "This system qualifies for Medium quality.\n" );
-		com_imageQuality.SetInteger( 1 );
-	} else {
-		Printf( "This system qualifies for Low quality.\n" );
-		com_imageQuality.SetInteger( 0 );
+	int card = renderSystem->VideoCardNumber();
+	if ( card == -999 ) {
+		return;
 	}
-	com_videoRam.SetInteger( vidRam );
+	if ( oldCard && card == 10000 ) {
+		card = 0;
+	}
+
+	cvarSystem->SetCVarString( "image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
+	cvarSystem->SetCVarInteger( "r_multiSamples", 0, CVAR_ARCHIVE );
+	cvarSystem->SetCVarInteger( "image_lodbias", 0, CVAR_ARCHIVE );
+	cvarSystem->SetCVarInteger( "image_preload", 1, CVAR_ARCHIVE );
+	cvarSystem->SetCVarInteger( "image_useAllFormats", 1, CVAR_ARCHIVE );
+	cvarSystem->SetCVarInteger( "image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
+	cvarSystem->SetCVarInteger( "image_useCompression", 1, CVAR_ARCHIVE );
+	cvarSystem->SetCVarInteger( "image_roundDown", 1, CVAR_ARCHIVE );
+	cvarSystem->SetCVarInteger( "image_useNormalCompression", 2, CVAR_ARCHIVE );
+
+	Printf( "Detected\n \t%.2f GHz CPU\n\t%i MB of System memory\n\t%i MB of Video memory\n", ghz, sysRam, vidRam );
+
+	int level;
+	int mode;
+	if ( card == 10000 ) {
+		Printf( "\tUnrecognized video card\n" );
+		cvarSystem->SetCVarInteger( "r_skipNewAmbient", 0, CVAR_ARCHIVE );
+		level = 2;
+		mode = 5;
+	} else if ( ( card >= 6600 && card <= 8999 ) || ( card > 10700 && card != 11300 ) ) {
+		Printf( "\tHigh end video card\n" );
+		cvarSystem->SetCVarInteger( "r_skipNewAmbient", 0, CVAR_ARCHIVE );
+		level = 2;
+		mode = 5;
+	} else if ( ( card >= 5900 && card <= 8999 ) || card > 9699 ) {
+		Printf( "\tMid range video card\n" );
+		cvarSystem->SetCVarInteger( "r_skipNewAmbient", 0, CVAR_ARCHIVE );
+		level = 1;
+		mode = 4;
+	} else {
+		Printf( "\tLow end video card\n" );
+		cvarSystem->SetCVarInteger( "r_skipNewAmbient", 1, CVAR_ARCHIVE );
+		level = 0;
+		mode = 3;
+	}
+
+	bool lowEnd = false;
+	if ( ghz < ( ( cpu & CPUID_AMD ) ? 1.8f : 2.19f ) || sysRam < 512 ) {
+		Printf( "\tConsidered low end system\n" );
+		lowEnd = true;
+	}
+
+	cvarSystem->SetCVarInteger( "r_mode", mode, CVAR_ARCHIVE );
+
+	if ( level == 0 || lowEnd ) {
+		cvarSystem->SetCVarInteger( "r_lowWorldDetail", 1, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger( "r_lowParticleDetail", 1, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger( "r_useFastSkinning", 1, CVAR_ARCHIVE );
+	} else {
+		cvarSystem->SetCVarInteger( "r_lowWorldDetail", 0, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger( "r_lowParticleDetail", 0, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger( "r_useFastSkinning", 0, CVAR_ARCHIVE );
+	}
+
+	if ( vidRam >= 256 ) {
+		cvarSystem->SetCVarInteger( "com_imageQuality", 2, CVAR_ARCHIVE );
+	} else if ( vidRam >= 128 ) {
+		cvarSystem->SetCVarInteger( "com_imageQuality", 1, CVAR_ARCHIVE );
+	} else {
+		cvarSystem->SetCVarInteger( "com_imageQuality", 0, CVAR_ARCHIVE );
+	}
+	if ( card == 10300 || card == 6200 || card == 6500 || card == 7300 ) {
+		cvarSystem->SetCVarInteger( "com_imageQuality", 0, CVAR_ARCHIVE );
+	}
+
+	if ( sysRam < 512 ) {
+		cvarSystem->SetCVarBool( "com_purgeAll", true, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "r_forceLoadImages", true, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger( "s_maxSoundsPerShader", 1, CVAR_ARCHIVE );
+	} else {
+		cvarSystem->SetCVarBool( "com_purgeAll", false, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "r_forceLoadImages", false, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger( "s_maxSoundsPerShader", 0, CVAR_ARCHIVE );
+	}
+
+	if ( card < 0 ) {
+		cvarSystem->SetCVarBool( "r_shadows", false, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "r_skipGlowOverlay", true, CVAR_ARCHIVE );
+	}
+
+	if ( oldCard ) {
+		cvarSystem->SetCVarBool( "g_decals", false, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "g_projectileLights", false, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "g_doubleVision", false, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "g_muzzleFlash", false, CVAR_ARCHIVE );
+	} else {
+		cvarSystem->SetCVarBool( "g_decals", true, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "g_projectileLights", true, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "g_doubleVision", true, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "g_muzzleFlash", true, CVAR_ARCHIVE );
+	}
+	if ( nv10or20 ) {
+		cvarSystem->SetCVarInteger( "image_useNormalCompression", 1, CVAR_ARCHIVE );
+	}
+
+	if ( ( card >= 5800 && card <= 8999 ) || card > 9799 ) {
+		cvarSystem->SetCVarBool( "r_normalizebumpmap", true, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "r_correctspecular", true, CVAR_ARCHIVE );
+	} else {
+		cvarSystem->SetCVarBool( "r_normalizebumpmap", false, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool( "r_correctspecular", false, CVAR_ARCHIVE );
+	}
+
+	if ( card >= 5000 && card <= 5999 ) {
+		cvarSystem->SetCVarBool( "r_cubemapnormalize", true, CVAR_ARCHIVE );
+	} else {
+		cvarSystem->SetCVarBool( "r_cubemapnormalize", false, CVAR_ARCHIVE );
+	}
+
+	if ( ( card >= 6600 && card <= 8999 ) || card > 10699 ) {
+		cvarSystem->SetCVarInteger( "r_shaderlevel", 3, CVAR_ARCHIVE );
+	} else if ( card > 9799 ) {
+		cvarSystem->SetCVarInteger( "r_shaderlevel", 2, CVAR_ARCHIVE );
+	} else if ( card > 5899 ) {
+		cvarSystem->SetCVarInteger( "r_shaderlevel", 1, CVAR_ARCHIVE );
+	} else {
+		cvarSystem->SetCVarInteger( "r_shaderlevel", 0, CVAR_ARCHIVE );
+	}
+
+	if ( card == 6800 || card == 7800 || card == 10000 || card == 10800 || card == 10850 || card > 11699 ) {
+		cvarSystem->SetCVarInteger( "image_anisotropy", 8, CVAR_ARCHIVE );
+	} else {
+		cvarSystem->SetCVarInteger( "image_anisotropy", 0, CVAR_ARCHIVE );
+	}
 }
 
 /*
