@@ -33,6 +33,13 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "../Session_local.h"
 
+// HUMANHEAD: PunkBuster client entry point
+extern "C" {
+void	PbClAddEvent( int event, int datalen, char *data );
+}
+#define PB_EV_PACKET		13			// UNVERIFIED name
+// HUMANHEAD END
+
 const int SETUP_CONNECTION_RESEND_TIME	= 1000;
 const int EMPTY_RESEND_TIME				= 500;
 const int PREDICTION_FAST_ADJUST		= 4;
@@ -1367,6 +1374,15 @@ void idAsyncClient::ProcessAuthKeyMessage( const netadr_t from, const idBitMsg &
 	} else {
 		msg.ReadString( read_string, MAX_STRING_CHARS );
 		cvarSystem->SetCVarString( "com_guid", read_string );
+		// HUMANHEAD: a listen server keeps its own client's guid for PunkBuster
+		if ( idAsyncNetwork::server.IsActive() ) {
+			serverClient_t *client = idAsyncNetwork::server.GetClientInfo( 0 );
+			if ( client ) {
+				strncpy( client->guid, cvarSystem->GetCVarString( "com_guid" ), sizeof( client->guid ) );
+				client->guid[ sizeof( client->guid ) - 1 ] = '\0';
+			}
+		}
+		// HUMANHEAD END
 		common->Printf( "guid set to %s\n", read_string );
 		session->CDKeysAuthReply( true, NULL );
 	}
@@ -1550,6 +1566,23 @@ void idAsyncClient::ConnectionlessMessage( const netadr_t from, const idBitMsg &
 	char string[MAX_STRING_CHARS*2];  // M. Quinn - Even Balance - PB packets can go beyond 1024
 
 	msg.ReadString( string, sizeof( string ) );
+
+	// HUMANHEAD: PunkBuster packets start with 0xffffffff and read as an
+	// empty string; hand the raw packet to PunkBuster
+	if ( idStr::Icmp( string, "" ) == 0 ) {
+		if ( msg.GetSize() > (int)sizeof( string ) ) {
+			return;
+		}
+		memcpy( string, msg.GetData(), msg.GetSize() );
+		if ( idStr::Icmpn( string, "\xff\xff\xff\xffpb_", 7 ) == 0 ) {
+			char type = string[7];
+			if ( type != 'S' && type != '2' && type != 'G' && type != 'I' && type != 'Y' && type != 'B' && type != 'L' ) {
+				PbClAddEvent( PB_EV_PACKET, msg.GetSize() - 4, string + 4 );
+			}
+		}
+		return;
+	}
+	// HUMANHEAD END
 
 	// info response from a server, are accepted from any source
 	if ( idStr::Icmp( string, "infoResponse" ) == 0 ) {
