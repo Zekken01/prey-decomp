@@ -512,12 +512,21 @@ FLOOD ENTITIES
 
 int		c_floodedleafs;
 
+// HUMANHEAD: globals from the Mac binary's data section. Only
+// c_portalErrorNode is still written, by PlaceOccupant.
+int		c_floodPortalsStackStopPoint = 0;
+int		g_anyPortalRecursionErrors = 0;
+node_t	*c_portalErrorNode = NULL;
+
 /*
 =============
 FloodPortals_r
 =============
 */
 void FloodPortals_r (node_t *node, int dist) {
+	// HUMANHEAD: the Mac binary's FloodPortals_r is an empty function, so
+	// PlaceOccupant no longer floods from the occupant's leaf
+#if 0
 	uPortal_t	*p;
 	int			s;
 
@@ -536,6 +545,7 @@ void FloodPortals_r (node_t *node, int dist) {
 		s = (p->nodes[1] == node);
 		FloodPortals_r (p->nodes[!s], dist+1);
 	}
+#endif
 }
 
 /*
@@ -565,6 +575,7 @@ bool PlaceOccupant( node_t *headnode, idVec3 origin, uEntity_t *occupant ) {
 	}
 	node->occupant = occupant;
 
+	c_portalErrorNode = NULL;
 	FloodPortals_r (node, 1);
 
 	return true;
@@ -606,7 +617,8 @@ bool FloodEntities( tree_t *tree ) {
 
 		mapEnt->epairs.GetString( "classname", "", &cl );
 
-		if ( !strcmp( cl, "light" ) ) {
+		const char lightClass[] = "light";
+		if ( !idStr::Icmpn( cl, lightClass, strlen( lightClass ) ) ) {
 			const char	*v;
 
 			// don't place lights that have a light_start field, because they can still
