@@ -417,6 +417,7 @@ void			Sys_SetFatalError( const char *error );
 
 // display perference dialog
 void			Sys_DoPreferences( void );
+void			Sys_UpdateConsole( void );	// MACOS_X: called by InitGame after the startup variables
 
 
 #if GAMEPAD_SUPPORT	// VENOM BEGIN

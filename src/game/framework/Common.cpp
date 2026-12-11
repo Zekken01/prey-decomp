@@ -2626,6 +2626,7 @@ void idCommonLocal::PrintLoadingMessage( const char *msg ) {
 	// MACOS_X: the Mac build draws only the splash screen; msg is not shown
 	renderSystem->BeginFrame( renderSystem->GetScreenWidth(), renderSystem->GetScreenHeight() );
 	renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, 1, 1, declManager->FindMaterial( "splashScreen" ) );
+	idVec4 color( 0.0f, 0.81f, 0.94f, 1.0f );	// MACOS_X: unused; the Mac build no longer draws msg
 	renderSystem->EndFrame( NULL, NULL );
 }
 
@@ -3438,6 +3439,7 @@ void idCommonLocal::InitGame( void ) {
 	// exec the startup scripts
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec editor.cfg\n" );
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec default.cfg\n" );
+	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "bind f12 screenshot\n" );	// MACOS_X
 
 	// skip the config file if "safe" is on the command line
 	if ( !SafeMode() ) {
@@ -3453,6 +3455,7 @@ void idCommonLocal::InitGame( void ) {
 
 	// re-override anything from the config files with command line args
 	StartupVariable( NULL, false );
+	Sys_UpdateConsole();	// MACOS_X
 
 	// if any archived cvars are modified after this, we will trigger a writing of the config file
 	cvarSystem->ClearModifiedFlags( CVAR_ARCHIVE );
@@ -3511,6 +3514,7 @@ void idCommonLocal::InitGame( void ) {
 	if ( sysDetect ) {
 		SetMachineSpec();
 		Com_ExecImageQuality_f( args );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart partial\n" );	// MACOS_X
 		cvarSystem->SetCVarInteger( "s_numberOfSpeakers", 6 );
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
 		cmdSystem->ExecuteCommandBuffer();
