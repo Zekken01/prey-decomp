@@ -3058,12 +3058,7 @@ void hhPlayer::PlayPainSound() {
 		return;
 	}
 	
-	//HUMANHEAD PCF rww 09/15/06 - female mp sounds
-	if (IsFemale()) {
-		StartSound( "snd_pain_small_female", SND_CHANNEL_VOICE );
-		return;
-	}
-	//HUMANHEAD END
+	// MACOS_X: the Mac build predates the PCF rww 09/15/06 female mp pain sound
 	idPlayer::PlayPainSound();
 }
 
