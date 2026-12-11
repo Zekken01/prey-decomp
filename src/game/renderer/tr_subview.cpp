@@ -501,7 +501,9 @@ static viewDef_t *R_PortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *e
 	parms->isMirror = false;
 
 	surface.origin = ent->origin;
-	surface.axis = ent->axis;
+	surface.axis[0] = ent->axis[0];
+	surface.axis[1] = ent->axis[1];
+	surface.axis[2] = ent->axis[2];
 
 	const renderView_t *remote = ent->remoteRenderView;
 	camera.axis[0] = -remote->viewaxis[0];
