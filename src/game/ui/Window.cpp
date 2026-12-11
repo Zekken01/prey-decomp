@@ -2255,6 +2255,8 @@ bool idWindow::Parse( idParser *src, bool rebuild) {
 		CleanUp();
 	}
 
+	PreParse();	// HUMANHEAD
+
 	drawWin_t dwt;
 
 	timeLineEvents.Clear();
@@ -2492,6 +2494,11 @@ bool idWindow::Parse( idParser *src, bool rebuild) {
 			dwt.simp = NULL;
 			dwt.win = win;
 			drawWindows.Append(dwt);
+			// a tab registers with the tab container it sits in
+			hhTabControlWindow *tabControl = dynamic_cast<hhTabControlWindow *>( this );
+			if ( tabControl ) {
+				tabControl->RegisterTab( win );
+			}
 		}
 		// HUMANHEAD END
 		else if ( token == "gameSSDDef" ) {
