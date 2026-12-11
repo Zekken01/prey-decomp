@@ -296,9 +296,7 @@ bool idMaterial::CheckSurfaceParm( idToken *token ) {
 			}
 			surfaceFlags |= infoParms[i].surfaceFlags;
 			contentFlags |= infoParms[i].contents;
-			if ( infoParms[i].clearSolid ) {
-				contentFlags &= ~CONTENTS_SOLID;
-			}
+			contentFlags &= ~infoParms[i].clearSolid;	// HUMANHEAD: clearSolid is the CONTENTS_SOLID mask
 			return true;
 		}
 	}
