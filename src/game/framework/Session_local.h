@@ -132,6 +132,8 @@ public:
 	void				HandleHelpMenuCommands( const char *menuCommand );
 	bool				CheckDemoFade( void );
 	void				FadeDemoIn( void );
+	void				DrawDisclaimer( void );
+	void				DrawSubtitles( void );
 
 	virtual void		ReadCDKey( void );
 	virtual void		WriteCDKey( void );
@@ -199,11 +201,13 @@ public:
 
 	// HUMANHEAD: fields recovered from the Mac binary (offsets 0x18-0xf7). Names marked
 	// UNVERIFIED are guesses; the binary keeps no field names.
-	struct hhSessionEntry_t {				// UNVERIFIED: 0x2c bytes, only the idStr is constructed
-		int				value[3];
-		idStr			name;
+	struct hhSubtitle_t {					// 0x2c bytes; drawn by DrawSubtitles
+		int				unknown00;		// UNVERIFIED
+		int				endTime;		// shown while > com_frameTime
+		float			alpha;
+		idStr			text;			// language dict key
 	};
-	hhSessionEntry_t	unknownEntries[4];		// UNVERIFIED
+	hhSubtitle_t		subtitles[4];
 	bool				deathwalkMapExists;		// UNVERIFIED name; set by EnsureDeathwalkMapExists
 	const char *		deathwalkMap;			// UNVERIFIED name; set by SetDeathwalkMapForMap
 	bool				loadingMusicPlaying;	// UNVERIFIED name; set by PlayLoadingMusic

@@ -2524,6 +2524,40 @@ void idSessionLocal::DrawCmdGraph() {
 
 /*
 ===============
+idSessionLocal::DrawSubtitles
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::DrawSubtitles( void ) {
+	int i;
+
+	if ( !g_subtitles.GetBool() || !guiSubtitles ) {
+		return;
+	}
+	for ( i = 0; i < 4; i++ ) {
+		if ( subtitles[i].endTime > com_frameTime ) {
+			break;
+		}
+	}
+	if ( i == 4 ) {
+		return;
+	}
+	for ( i = 0; i < 4; i++ ) {
+		if ( subtitles[i].endTime > com_frameTime ) {
+			char text[1024];
+			const char *str = common->GetLanguageDict()->GetString( subtitles[i].text );
+			common->FixupKeyTranslations( str, text, sizeof( text ) );
+			guiSubtitles->SetStateString( va( "subtitleText%i", i + 1 ), text );
+			guiSubtitles->SetStateFloat( va( "subtitleAlpha%i", i + 1 ), subtitles[i].alpha );
+		} else {
+			guiSubtitles->SetStateString( va( "subtitleText%i", i + 1 ), "" );
+		}
+	}
+	guiSubtitles->Redraw( com_frameTime );
+}
+
+/*
+===============
 idSessionLocal::PacifierUpdate
 ===============
 */
@@ -2571,6 +2605,38 @@ void idSessionLocal::DrawSaveGUI( void ) {
 	if ( guiSave && saveGuiEndTime > com_frameTime ) {
 		guiSave->Redraw( com_frameTime );
 	}
+}
+
+/*
+===============
+DrawDisclaimerString
+HUMANHEAD: inlined into DrawDisclaimer in the Mac binary
+===============
+*/
+static void DrawDisclaimerString( float y, const char *text, fontInfo_t &font ) {
+	float x = 10.0f;
+	const float scale = 0.5f;
+	for ( const char *s = text; *s; s++ ) {
+		glyphInfo_t &glyph = font.glyphs[ *s ];
+		renderSystem->DrawStretchPic( x, y - glyph.top * scale, glyph.imageWidth * scale, glyph.imageHeight * scale, glyph.s, glyph.t, glyph.s2, glyph.t2, glyph.glyph );
+		x += glyph.xSkip * scale;
+	}
+}
+
+/*
+===============
+idSessionLocal::DrawDisclaimer
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::DrawDisclaimer( void ) {
+	fontInfoEx_t font;
+
+	renderSystem->SetColor4( 1.0f, 1.0f, 1.0f, 0.6f );
+	renderSystem->RegisterFont( "fonts/english", font );
+	DrawDisclaimerString( 15.0f, "Confidential Image", font.fontInfoMedium );
+	DrawDisclaimerString( 30.0f, "Copyright 2006 Human Head Studios, Inc.", font.fontInfoMedium );
+	DrawDisclaimerString( 45.0f, "Not for public display", font.fontInfoMedium );
 }
 
 /*
