@@ -167,6 +167,7 @@ public:
 
 	// localization
 	void						InitLanguageDict( void );
+	int							LocalizeSub( const char *fileName, idLangDict &langDict, bool write );	// HUMANHEAD
 	int							LocalizeGui( const char *fileName, idLangDict &langDict, bool write );	// HUMANHEAD: returns new string count
 	void						LocalizeMapData( const char *fileName, idLangDict &langDict );
 	void						LocalizeSpecificMapData( const char *fileName, idLangDict &langDict, const idLangDict &replaceArgs );
@@ -1788,6 +1789,112 @@ void idCommonLocal::LocalizeMapData( const char *fileName, idLangDict &langDict 
 	}
 
 	common->SetRefreshOnPrint( false );
+}
+
+/*
+===============
+idCommonLocal::LocalizeSub
+
+HUMANHEAD: moves the text of every subtitle in a file into the string table.
+===============
+*/
+int idCommonLocal::LocalizeSub( const char *fileName, idLangDict &langDict, bool write ) {
+	idStr out, ws, work, orig;
+	const char *buffer = NULL;
+	out.Empty();
+	int k;
+	char ch;
+	char slash = '\\';
+	char tab = 't';
+	char nl = 'n';
+	int count;
+	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+	if ( fileSystem->ReadFile( fileName, (void**)&buffer ) > 0 ) {
+		src.LoadMemory( buffer, strlen(buffer), fileName );
+		count = 0;
+		if ( src.IsLoaded() ) {
+			idFile *outFile = NULL;
+			if ( write ) {
+				outFile = fileSystem->OpenFileWrite( fileName, "fs_savepath" );
+				if ( !outFile ) {
+					common->Warning( "Cannot open %s for writing\n", fileName );
+				}
+			}
+			common->Printf( "Processing %s\n", fileName );
+			idToken token;
+			while( src.ReadToken( &token ) ) {
+				src.GetLastWhiteSpace( ws );
+				out += ws;
+				if ( token.type == TT_STRING ) {
+					out += va( "\"%s\"", token.c_str() );
+				} else {
+					out += token;
+				}
+				if ( out.Length() > 200000 ) {
+					if ( outFile ) {
+						outFile->Write( out.c_str(), out.Length() );
+					}
+					out = "";
+				}
+				if ( idStr::Icmpn( token, "subtitle", 8 ) == 0 ) {
+					if ( src.ReadToken( &token ) ) {
+						src.GetLastWhiteSpace( ws );
+						out += ws;
+						out += token.c_str();
+						if ( token[0] == 'c' ) {
+							src.ReadToken( &token );
+							src.GetLastWhiteSpace( ws );
+							out += ws;
+							out += token.c_str();
+						}
+						if ( src.ReadToken( &token ) ) {
+							src.GetLastWhiteSpace( ws );
+							out += ws;
+							for ( int j = 0; token[j]; j++ ) {
+								if ( token[j] < 0 ) {
+									common->Warning( "The line '%s' has one or more illegal ascii characters! (starting at %s)", token.c_str(), &token[j] );
+									break;
+								}
+							}
+							orig = token;
+							token = langDict.AddString( token );
+							work = token.Left( 4 );
+							if ( token.Icmp( orig ) && !work.Icmp( "#str" ) ) {
+								common->Printf( " %s\n", orig.c_str() );
+								count++;
+							}
+							out += "\"";
+							for ( k = 0; k < token.Length(); k++ ) {
+								ch = token[k];
+								if ( ch == '\t' ) {
+									out += slash;
+									out += tab;
+								} else if ( ch == '\n' || ch == '\r' ) {
+									out += slash;
+									out += nl;
+								} else {
+									out += ch;
+								}
+							}
+							out += "\"";
+						}
+					}
+				}
+			}
+			if ( outFile ) {
+				outFile->Write( out.c_str(), out.Length() );
+				fileSystem->CloseFile( outFile );
+			}
+		}
+		fileSystem->FreeFile( (void*)buffer );
+		if ( count > 0 ) {
+			common->Printf( " strings: %d\n", count );
+		}
+	} else {
+		common->Warning( "Couldn't load: %s\n", fileName );
+		count = 0;
+	}
+	return count;
 }
 
 /*
