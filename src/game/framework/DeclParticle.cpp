@@ -673,6 +673,9 @@ void idDeclParticle::WriteStage( idFile *f, idParticleStage *stage ) {
 		f->WriteFloatString( "world " );
 	}
 	f->WriteFloatString( "%.3f\n", stage->gravity );
+	if ( stage->lowSkippable ) {	// HUMANHEAD bjk
+		f->WriteFloatString( "\t\tlowSkippable\t\t1\n" );
+	}
 	f->WriteFloatString( "\t}\n" );
 }
 
