@@ -1362,6 +1362,8 @@ void RB_STD_DrawView( void );
 void RB_STD_DrawGlowView( void );	// HUMANHEAD
 void RB_DrawGlowOverlay( void );	// HUMANHEAD
 void RB_RenderGlowImage( const void *data );	// HUMANHEAD
+void RB_RenderGlow( const void *data );	// HUMANHEAD
+void R_AddRenderGlowCmd( viewDef_t *parms );	// HUMANHEAD
 void RB_STD_FogAllLights( void );
 void RB_BakeTextureMatrixIntoTexgen( idPlane lightProject[3], const float textureMatrix[16] );
 

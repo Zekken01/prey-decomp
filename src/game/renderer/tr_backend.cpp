@@ -589,6 +589,28 @@ const void	RB_CopyRender( const void *data ) {
 }
 
 /*
+=============
+RB_RenderGlow
+
+HUMANHEAD: draws a glow view with scissoring off
+=============
+*/
+void RB_RenderGlow( const void *data ) {
+	if ( r_skipGlowOverlay.GetBool() ) {
+		return;
+	}
+
+	RB_LogComment( "***************** RB_RenderGlow *****************\n" );
+
+	bool useScissor = r_useScissor.GetBool();
+	r_useScissor.SetBool( false );
+	drawSurfsCommand_t drawCmd;
+	drawCmd.viewDef = ((const glowViewCommand_t *)data)->viewDef;
+	RB_DrawView( &drawCmd );
+	r_useScissor.SetBool( useScissor );
+}
+
+/*
 ====================
 RB_ExecuteBackEndCommands
 
@@ -615,15 +637,7 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 	for ( glowCmds = cmds ; glowCmds ; glowCmds = (const emptyCommand_t *)glowCmds->next ) {
 		switch ( glowCmds->commandId ) {
 		case RC_DRAW_GLOW_VIEW:
-			if ( !r_skipGlowOverlay.GetBool() ) {
-				RB_LogComment( "***************** RB_RenderGlow *****************\n" );
-				bool useScissor = r_useScissor.GetBool();
-				r_useScissor.SetBool( false );
-				drawSurfsCommand_t drawCmd;
-				drawCmd.viewDef = ((const glowViewCommand_t *)glowCmds)->viewDef;
-				RB_DrawView( &drawCmd );
-				r_useScissor.SetBool( useScissor );
-			}
+			RB_RenderGlow( glowCmds );
 			break;
 		case RC_RENDER_GLOW_IMAGE:
 			RB_RenderGlowImage( glowCmds );
