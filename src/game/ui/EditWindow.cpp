@@ -104,6 +104,7 @@ void idEditWindow::CommonInit() {
 	cvarMax = 0;
 	wrap = false;
 	sourceFile = "";
+	invalidKeys = "";	// HUMANHEAD
 	scroller = NULL;
 	sizeBias = 0;
 	lastTextLength = 0;
