@@ -142,11 +142,13 @@ private:
 // idWindow::DrawAlienTranslation sets the first 0x18 bytes; names UNVERIFIED
 	friend class idWindow;
 	friend class idSimpleWindow;
+	friend class hhSplineWindow;
 	idVec3				alienOffset;
 	int					alienPasses;
 	float				alienSpread;
 	float				alienJitter;
-	int					unknown18[2];
+	float				splineOffset;		// HUMANHEAD: set by hhSplineWindow::Draw; name UNVERIFIED
+	int					splinePoints;		// HUMANHEAD: set by hhSplineWindow::Draw; name UNVERIFIED
 // HUMANHEAD END
 	const idMaterial	*cursorImages[CURSOR_COUNT];
 	const idMaterial	*scrollBarImages[SCROLLBAR_COUNT];
