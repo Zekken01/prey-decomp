@@ -742,7 +742,7 @@ This is a debugging tool that will draw only the shadow volumes
 and count up the total fill usage
 =================
 */
-static void RB_ShowShadowCount( void ) {
+void RB_ShowShadowCount( void ) {
 	int		i;
 	const drawSurf_t	*surf;
 	const viewLight_t	*vLight;

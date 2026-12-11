@@ -408,7 +408,7 @@ void R_MirrorRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect sciss
 R_XrayRender
 =================
 */
-static void R_XrayRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor ) {
+void R_XrayRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor ) {
 	viewDef_t		*parms;
 
 	// remote views can be reused in a single frame
@@ -461,7 +461,7 @@ HUMANHEAD: the view through a portal entity, seen from its remote
 camera. Written from the Mac binary.
 =================
 */
-static viewDef_t *R_PortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
+viewDef_t *R_PortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
 	viewDef_t		*parms;
 	orientation_t	surface, camera;
 	idPlane			plane;
@@ -532,7 +532,7 @@ HUMANHEAD: the current view moved by the skybox entity's offset.
 Written from the Mac binary.
 =================
 */
-static viewDef_t *R_SkyboxPortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
+viewDef_t *R_SkyboxPortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
 	viewDef_t		*parms;
 	orientation_t	surface, camera;
 
