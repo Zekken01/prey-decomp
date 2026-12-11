@@ -659,6 +659,13 @@ void idGuiScript::FixupParms(idWindow *win) {
 		}		
 		// 
 
+	} else if (handler == &Script_LocalSound) {
+		// HUMANHEAD: precache the sound
+		idWinStr *str = dynamic_cast<idWinStr*>(parms[0].var);
+		if (str) {
+			declManager->FindSound( (const char *)*str );
+		}
+		// HUMANHEAD END
 	} else {
 		int c = parms.Num();
 		for (int i = 0; i < c; i++) {

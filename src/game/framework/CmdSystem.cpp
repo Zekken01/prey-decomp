@@ -29,6 +29,15 @@ If you have questions concerning this license or the applicable additional terms
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
+// HUMANHEAD: PunkBuster entry points used by ExecuteTokenizedString
+extern "C" {
+void	PbClAddEvent( int event, int datalen, char *data );
+void	PbSvAddEvent( int event, int clientIndex, int datalen, char *data );
+}
+#define PB_EV_CMD			14			// UNVERIFIED name
+#define PB_MAX_CMDLINE		0x10000		// UNVERIFIED name
+// HUMANHEAD END
+
 /*
 ===============================================================================
 
@@ -105,6 +114,7 @@ private:
 	static void				GameList_f( const idCmdArgs &args );
 	static void				ToolList_f( const idCmdArgs &args );
 	static void				Exec_f( const idCmdArgs &args );
+	static void				ExecNow_f( const idCmdArgs &args );		// HUMANHEAD
 	static void				Vstr_f( const idCmdArgs &args );
 	static void				Echo_f( const idCmdArgs &args );
 	static void				Parse_f( const idCmdArgs &args );
@@ -247,6 +257,37 @@ void idCmdSystemLocal::Exec_f( const idCmdArgs &args ) {
 
 /*
 ===============
+idCmdSystemLocal::ExecNow_f
+
+HUMANHEAD: written from the Mac binary; runs the file now instead of buffering it
+===============
+*/
+void idCmdSystemLocal::ExecNow_f( const idCmdArgs &args ) {
+	char *	f;
+	int		len;
+	idStr	filename;
+
+	if ( args.Argc () != 2 ) {
+		common->Printf( "execnow <filename> : execute a script file immediately\n" );
+		return;
+	}
+
+	filename = args.Argv(1);
+	filename.DefaultFileExtension( ".cfg" );
+	len = fileSystem->ReadFile( filename, reinterpret_cast<void **>(&f), NULL );
+	if ( !f ) {
+		common->Printf( "couldn't exec %s\n", args.Argv(1) );
+		return;
+	}
+	common->Printf( "execing %s\n", args.Argv(1) );
+
+	cmdSystemLocal.ExecuteCommandText( f );
+
+	fileSystem->FreeFile( f );
+}
+
+/*
+===============
 idCmdSystemLocal::Vstr_f
 
 Inserts the current value of a cvar as command text
@@ -325,6 +366,7 @@ void idCmdSystemLocal::Init( void ) {
 	AddCommand( "listGameCmds", GameList_f, CMD_FL_SYSTEM, "lists game commands" );
 	AddCommand( "listToolCmds", ToolList_f, CMD_FL_SYSTEM, "lists tool commands" );
 	AddCommand( "exec", Exec_f, CMD_FL_SYSTEM, "executes a config file", ArgCompletion_ConfigName );
+	AddCommand( "execnow", ExecNow_f, CMD_FL_SYSTEM, "executes a config file immediately", ArgCompletion_ConfigName );	// HUMANHEAD
 	AddCommand( "vstr", Vstr_f, CMD_FL_SYSTEM, "inserts the current value of a cvar as command text" );
 	AddCommand( "echo", Echo_f, CMD_FL_SYSTEM, "prints text" );
 	AddCommand( "parse", Parse_f, CMD_FL_SYSTEM, "prints tokenized string" );
@@ -471,6 +513,20 @@ void idCmdSystemLocal::ExecuteTokenizedString( const idCmdArgs &args ) {
 	if ( !args.Argc() ) {
 		return;		// no tokens
 	}
+
+	// HUMANHEAD: PunkBuster commands go to PunkBuster
+	char cmdLine[PB_MAX_CMDLINE + 1];
+	idStr::snPrintf( cmdLine, PB_MAX_CMDLINE, "%s", args.Args( 0, -1, false ) );
+	cmdLine[PB_MAX_CMDLINE] = '\0';
+	if ( !idStr::Icmpn( cmdLine, "pb_", 3 ) ) {
+		if ( !idStr::Icmpn( cmdLine + 3, "sv_", 3 ) ) {
+			PbSvAddEvent( PB_EV_CMD, -1, strlen( cmdLine ), cmdLine );
+		} else {
+			PbClAddEvent( PB_EV_CMD, strlen( cmdLine ), cmdLine );
+		}
+		return;
+	}
+	// HUMANHEAD END
 
 	// check registered command functions	
 	for ( prev = &commands; *prev; prev = &cmd->next ) {
