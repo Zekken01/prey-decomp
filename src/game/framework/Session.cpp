@@ -3349,12 +3349,16 @@ idSessionLocal::RunGameTic
 ================
 */
 void idSessionLocal::RunGameTic() {
-	logCmd_t	logCmd;
+	static logCmd_t	logCmd;	// HUMANHEAD: static in the Mac binary
 	usercmd_t	cmd;
 
 	// if we are doing a command demo, read or write from the file
 	if ( cmdDemoFile ) {
-		if ( !cmdDemoFile->Read( &logCmd, sizeof( logCmd ) ) ) {
+		if ( cmdDemoFile->Read( &logCmd, sizeof( logCmd ) ) ) {
+			cmd = logCmd.cmd;
+			cmd.ByteSwap();
+			logCmd.consistencyHash = LittleLong( logCmd.consistencyHash );
+		} else {
 			common->Printf( "Command demo completed at logIndex %i\n", logIndex );
 			fileSystem->CloseFile( cmdDemoFile );
 			cmdDemoFile = NULL;
@@ -3365,10 +3369,7 @@ void idSessionLocal::RunGameTic() {
 			// we fall out of the demo to normal commands
 			// the impulse and chat character toggles may not be correct, and the view
 			// angle will definitely be wrong
-		} else {
-			cmd = logCmd.cmd;
-			cmd.ByteSwap();
-			logCmd.consistencyHash = LittleLong( logCmd.consistencyHash );
+			usercmdGen->SetFromUsercmd( &logCmd.cmd );	// HUMANHEAD
 		}
 	}
 	
