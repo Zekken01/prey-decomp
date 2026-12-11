@@ -245,9 +245,18 @@ idWindow::CleanUp
 */
 void idWindow::CleanUp() {
 	int i, c = drawWindows.Num();
+	// HUMANHEAD: child windows are freed through drawWindows
 	for (i = 0; i < c; i++) {
-		delete drawWindows[i].simp;
+		if ( drawWindows[i].simp ) {
+			delete drawWindows[i].simp;
+			drawWindows[i].simp = NULL;
+		}
+		if ( drawWindows[i].win ) {
+			delete drawWindows[i].win;
+			drawWindows[i].win = NULL;
+		}
 	}
+	// HUMANHEAD END
 
 	// ensure the register list gets cleaned up
 	regList.Reset ( );
@@ -256,7 +265,6 @@ void idWindow::CleanUp() {
 	namedEvents.DeleteContents(true);
 
 	drawWindows.Clear();
-	children.DeleteContents(true);
 	definedVars.DeleteContents(true);
 	timeLineEvents.DeleteContents(true);
 	for (i = 0; i < SCRIPT_COUNT; i++) {
