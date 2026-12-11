@@ -123,10 +123,13 @@ public:
 	// HUMANHEAD: written from the Mac binary
 	void				StopLoadingMusic( void );
 	void				SaveGUI( int time );
+	void				LoadGUI( const char *saveKey, const char *keyMaterial, bool keyWide, int time );
+	void				PlayLoadingMusic( void );
 	void				ClearSaveGui( void );
 	void				DrawSaveGUI( void );
 	void				SetHelp( bool help );
 	void				ToggleHelp( void );
+	void				HandleHelpMenuCommands( const char *menuCommand );
 
 	virtual void		ReadCDKey( void );
 	virtual void		WriteCDKey( void );

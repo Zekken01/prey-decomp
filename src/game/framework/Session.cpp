@@ -54,6 +54,8 @@ idCVar	e3_demoIndex( "e3_demoIndex", "0", CVAR_INTEGER, "" );
 
 idSessionLocal		sessLocal;
 idSession			*session = &sessLocal;
+float				e3_rdFadeScreen = 0.0f;		// HUMANHEAD: E3 render-demo fade (Mac binary)
+float				e3_rdFadeSoundLast = -999.0f;	// HUMANHEAD
 
 // these must be kept up to date with window Levelshot in guis/mainmenu.gui
 const int PREVIEW_X = 211;
@@ -686,6 +688,43 @@ Session_AVIDemo_f
 */
 static void Session_AVIDemo_f( const idCmdArgs &args ) {
 	sessLocal.AVIRenderDemo( va( "demos/%s", args.Argv(1) ) );
+}
+
+/*
+================
+ResetE3Demos_f
+HUMANHEAD: written from the Mac binary
+================
+*/
+static void ResetE3Demos_f( const idCmdArgs &args ) {
+	e3_demoIndex.SetInteger( 0 );
+	e3_rdFadeScreen = 0.0f;
+}
+
+/*
+================
+DisplayE3Loading_f
+HUMANHEAD: written from the Mac binary
+================
+*/
+static void DisplayE3Loading_f( const idCmdArgs &args ) {
+	console->Close();
+	sessLocal.guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
+	sessLocal.guiLoading->SetStateString( "demo", "Loading Demo" );
+	sessLocal.SetGUI( sessLocal.guiLoading, NULL );
+	sessLocal.insideExecuteMapChange = true;
+	sessLocal.UpdateScreen();
+	sessLocal.insideExecuteMapChange = false;
+}
+
+/*
+================
+ToggleHelp_f
+HUMANHEAD: written from the Mac binary
+================
+*/
+static void ToggleHelp_f( const idCmdArgs &args ) {
+	sessLocal.ToggleHelp();
 }
 
 /*
@@ -1346,6 +1385,23 @@ HUMANHEAD: written from the Mac binary. Shows guis/save.gui for 'time' msec.
 void idSessionLocal::SaveGUI( int time ) {
 	if ( guiSave ) {
 		guiSave->SetStateInt( "messagetype", 1 );
+		guiSave->Redraw( com_frameTime );
+		saveGuiEndTime = time + com_frameTime;
+	}
+}
+
+/*
+===============
+idSessionLocal::LoadGUI
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::LoadGUI( const char *saveKey, const char *keyMaterial, bool keyWide, int time ) {
+	if ( guiSave ) {
+		guiSave->SetStateInt( "messagetype", 2 );
+		guiSave->SetStateString( "saveKey", saveKey ? saveKey : "" );
+		guiSave->SetStateString( "keyMaterial", keyMaterial ? keyMaterial : "" );
+		guiSave->SetStateBool( "keywide", keyWide );
 		guiSave->Redraw( com_frameTime );
 		saveGuiEndTime = time + com_frameTime;
 	}
@@ -2571,6 +2627,17 @@ void idSessionLocal::UpdateScreen( bool outOfSequence ) {
 	// draw everything
 	Draw();
 
+	// HUMANHEAD: E3 render-demo fade (Mac binary)
+	if ( e3_rdFadeScreen != 0.0f ) {
+		renderSystem->SetColor4( 0.0f, 0.0f, 0.0f, e3_rdFadeScreen );
+		renderSystem->DrawStretchPic( 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 0.0f, 1.0f, 1.0f, whiteMaterial );
+	}
+	if ( e3_rdFadeSoundLast != -999.0f && !session->readDemo ) {
+		cvarSystem->SetCVarFloat( "s_volume_dB", e3_rdFadeSoundLast );
+		e3_rdFadeSoundLast = -999.0f;
+	}
+	// HUMANHEAD END
+
 	if ( com_speeds.GetBool() ) {
 		renderSystem->EndFrame( &time_frontend, &time_backend );
 	} else {
@@ -2953,6 +3020,12 @@ void idSessionLocal::Init() {
 	cmdSystem->AddCommand( "endOfDemo", Session_EndOfDemo_f, CMD_FL_SYSTEM, "ends the demo version of the game" );
 #endif
 
+	// HUMANHEAD
+	cmdSystem->AddCommand( "resetE3Demos", ResetE3Demos_f, CMD_FL_SYSTEM, "reset e3 demo sequence" );
+	cmdSystem->AddCommand( "displayE3Loading", DisplayE3Loading_f, CMD_FL_SYSTEM, "display demo loading banner" );
+	cmdSystem->AddCommand( "togglehelp", ToggleHelp_f, CMD_FL_SYSTEM, "display in-game help" );
+	// HUMANHEAD END
+
 	cmdSystem->AddCommand( "demoShot", Session_DemoShot_f, CMD_FL_SYSTEM, "writes a screenshot for a demo" );
 	cmdSystem->AddCommand( "testGUI", Session_TestGUI_f, CMD_FL_SYSTEM, "tests a gui" );
 
@@ -3119,6 +3192,38 @@ void idSessionLocal::SetDeathwalkMapForMap( void ) {
 
 /*
 ===============
+idSessionLocal::PlayLoadingMusic
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::PlayLoadingMusic( void ) {
+	if ( !g_levelLoadMusic.GetBool() ) {
+		return;
+	}
+	const char *mapName = mapSpawnData.serverInfo.GetString( "si_map" );
+	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, mapName, false ) );
+	if ( !mapDef ) {
+		mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, "defaultMap", false ) );
+	}
+	idStr music = mapDef->dict.GetString( "snd_loadmusic" );
+	if ( soundSystem && music.Length() ) {
+		loadingMusicPlaying = true;
+		SetPlayingSoundWorld( false );
+		soundSystem->SetMute( false );
+		if ( menuSoundWorld ) {
+			if ( menuSoundWorld->IsPaused() ) {
+				menuSoundWorld->UnPause();
+			}
+			int readCount = fileSystem->GetReadCount();
+			menuSoundWorld->PlayShaderDirectly( music, -1 );
+			fileSystem->SetReadCount( readCount );
+		}
+	}
+	common->Printf( "Map: %s plays music: %s\n", mapName, music.c_str() );
+}
+
+/*
+===============
 idSessionLocal::EnsureDeathwalkMapExists
 
 HUMANHEAD: the deathwalk map is appended only if its .map and .proc exist
@@ -3262,6 +3367,100 @@ void idSessionLocal::ToggleHelp( void ) {
 		}
 	}
 }
+
+/*
+===============
+idSessionLocal::SetHelp
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::SetHelp( bool help ) {
+	if ( help ) {
+		SetGUI( guiHelp, NULL );
+		guiHelp->SetKeyBindingNames();
+
+		idStr lang = cvarSystem->GetCVarString( "sys_lang" );
+		const char *languages[] = { "english", "spanish", "italian", "german", "french", "russian", "polish", "korean", "japanese", "chinese", NULL };
+		int language = -1;
+		for ( int i = 0; languages[i]; i++ ) {
+			if ( !idStr::Icmp( lang, languages[i] ) ) {
+				language = i;
+			}
+		}
+		guiHelp->SetStateInt( "language", language );
+
+		if ( sw && !sw->IsPaused() ) {
+			sw->Pause();
+		}
+	} else {
+		SetGUI( NULL, NULL );
+		if ( sw && sw->IsPaused() ) {
+			sw->UnPause();
+		}
+	}
+}
+
+/*
+===============
+idSessionLocal::HandleHelpMenuCommands
+HUMANHEAD: written from the Mac binary; same command forms as HandleMainMenuCommands
+===============
+*/
+void idSessionLocal::HandleHelpMenuCommands( const char *menuCommand ) {
+	idCmdArgs args;
+
+	args.TokenizeString( menuCommand, false );
+
+	for( int icmd = 0; icmd < args.Argc(); ) {
+		const char *cmd = args.Argv( icmd++ );
+
+		if ( !idStr::Icmp( cmd, "bind" ) ) {
+			if ( args.Argc() - icmd >= 2 ) {
+				int key = atoi( args.Argv( icmd++ ) );
+				idStr bind = args.Argv( icmd++ );
+				if ( idKeyInput::NumBinds( bind ) >= 2 && !idKeyInput::KeyIsBoundTo( key, bind ) ) {
+					idKeyInput::UnbindBinding( bind );
+				}
+				idKeyInput::SetBinding( key, bind );
+				guiHelp->SetKeyBindingNames();
+			}
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "clearBind" ) ) {
+			if ( args.Argc() - icmd >= 1 ) {
+				idKeyInput::UnbindBinding( args.Argv( icmd++ ) );
+				guiHelp->SetKeyBindingNames();
+			}
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "play" ) ) {
+			if ( args.Argc() - icmd >= 1 ) {
+				idStr snd = args.Argv( icmd++ );
+				int channel = 1;
+				if ( snd.Length() == 1 ) {
+					channel = atoi( snd );
+					snd = args.Argv( icmd++ );
+				}
+				menuSoundWorld->PlayShaderDirectly( snd, channel );
+			}
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "close" ) ) {
+			if ( guiActive ) {
+				sysEvent_t  ev;
+				ev.evType = SE_NONE;
+				guiActive->HandleEvent( &ev, com_frameTime );
+				guiActive->Activate( false, com_frameTime );
+				SetHelp( false );
+			}
+			continue;
+		}
+	}
+}
+
 
 /*
 ===============
