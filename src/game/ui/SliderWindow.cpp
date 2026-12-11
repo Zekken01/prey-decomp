@@ -53,6 +53,7 @@ void idSliderWindow::CommonInit() {
 
 	vertical = false;
 	scrollbar = false;
+	volumeSlider = false;	// HUMANHEAD
 
 	verticalFlip = false;
 }
@@ -95,6 +96,10 @@ bool idSliderWindow::ParseInternalVar(const char *_name, idParser *src) {
 	}
 	if (idStr::Icmp(_name, "scrollbar") == 0) {
 		scrollbar = src->ParseBool();
+		return true;
+	}
+	if (idStr::Icmp(_name, "volumeslider") == 0) {	// HUMANHEAD
+		volumeSlider = src->ParseBool();
 		return true;
 	}
 	if (idStr::Icmp(_name, "thumbshader") == 0) {
@@ -379,13 +384,26 @@ void idSliderWindow::UpdateCvar( bool read, bool force ) {
 		return;
 	}
 	if ( force || liveUpdate ) {
-		value = cvar->GetFloat();
-		if ( value != gui->State().GetFloat( cvarStr ) ) {
-			if ( read ) {
-				gui->SetStateFloat( cvarStr, value );
-			} else {
-				value = gui->State().GetFloat( cvarStr );
-				cvar->SetFloat( value );
+		// HUMANHEAD: a volume slider shows the dB cvar on a linear scale
+		if ( volumeSlider ) {
+			value = hhMath::dB2Scale( cvar->GetFloat() );
+			if ( value != gui->State().GetFloat( cvarStr ) ) {
+				if ( read ) {
+					gui->SetStateFloat( cvarStr, value );
+				} else {
+					value = gui->State().GetFloat( cvarStr );
+					cvar->SetFloat( hhMath::Scale2dB( value ) );
+				}
+			}
+		} else {
+			value = cvar->GetFloat();
+			if ( value != gui->State().GetFloat( cvarStr ) ) {
+				if ( read ) {
+					gui->SetStateFloat( cvarStr, value );
+				} else {
+					value = gui->State().GetFloat( cvarStr );
+					cvar->SetFloat( value );
+				}
 			}
 		}
 	}

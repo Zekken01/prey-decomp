@@ -79,6 +79,7 @@ private:
 	bool				vertical;
 	bool				verticalFlip;
 	bool				scrollbar;
+	bool				volumeSlider;		// HUMANHEAD: the cvar is in dB, the slider shows a linear scale
 	idWindow *			buddyWin;
 	idStr				thumbShader;
 	
