@@ -186,6 +186,7 @@ userCmdString_t	userCmdStrings[] = {
 	{ "_zoom",			UB_ZOOM },
 	{ "_showScores",	UB_SHOWSCORES },
 	{ "_mlook",			UB_MLOOK },
+	{ "_attackalt",		UB_BUTTON3 },	// HUMANHEAD: alternate fire
 
 	{ "_button0",		UB_BUTTON0 },
 	{ "_button1",		UB_BUTTON1 },
