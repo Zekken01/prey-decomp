@@ -111,6 +111,8 @@ void idMaterial::CommonInit() {
 	suppressInSubview = false;
 	refCount = 0;
 	portalSky = false;
+	directPortalDistance = 0;	// HUMANHEAD
+	subviewClass = SC_MIRROR;	// HUMANHEAD
 
 	decalInfo.stayTime = 10000;
 	decalInfo.fadeTime = 4000;
@@ -352,6 +354,8 @@ void idMaterial::ParseSort( idLexer &src ) {
 		sort = SS_POST_PROCESS;
 	} else if ( !token.Icmp( "portalSky" ) ) {
 		sort = SS_PORTAL_SKY;
+	} else if ( !token.Icmp( "gui" ) ) {	// HUMANHEAD
+		sort = SS_GUI;
 	} else {
 		sort = atof( token );
 	}
