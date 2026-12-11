@@ -270,6 +270,14 @@ void idDeviceContext::AdjustCoords(float *x, float *y, float *w, float *h) {
 	}
 }
 
+// HUMANHEAD: spline point lookup, clamped to the ends of the list
+static ID_INLINE const idVec3 &SplinePoint( const idList<idVec3> &points, int last, int index ) {
+	if ( index < 0 ) {
+		return points[0];
+	}
+	return points[ index > last ? last : index ];
+}
+
 void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial *shader) {
 	idDrawVert verts[4];
 	glIndex_t indexes[6];
@@ -350,6 +358,71 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 		verts[3].xyz -= origin;
 		verts[3].xyz *= mat;
 		verts[3].xyz += origin;
+	}
+
+	// HUMANHEAD: hhSplineWindow moves the quad along a random spline. The
+	// points are seeded from the quad, so each glyph follows its own path.
+	if ( splineOffset != 0.0f ) {
+		static idRandom random;
+		random.SetSeed( ( int )( s1 * t1 * x * 666666.0f ) );
+
+		idList<idVec3> points;
+		for ( int i = 0; i < splinePoints; i++ ) {
+			float range = ( i == splinePoints - 1 ) ? 2000.0f : 400.0f;
+			idVec3 dir;
+			dir.x = random.CRandomFloat();
+			dir.y = random.CRandomFloat();
+			dir.z = 0.0f;
+			dir.NormalizeFast();
+			points.Append( dir * ( random.RandomFloat() * i * range / splinePoints ) );
+		}
+
+		int last = points.Num() - 1;
+		float pos = last * idMath::ClampFloat( 0.0f, 1.0f, splineOffset );
+		int index = ( int )pos;
+		float frac = pos - index;
+
+		idVec3 p0 = SplinePoint( points, last, index );
+		idVec3 p1 = SplinePoint( points, last, index + 1 );
+		idVec3 t0 = ( SplinePoint( points, last, index + 1 ) - SplinePoint( points, last, index ) ) * 0.5f + ( SplinePoint( points, last, index ) - SplinePoint( points, last, index - 1 ) ) * 0.5f;
+		idVec3 t1 = ( SplinePoint( points, last, index + 2 ) - SplinePoint( points, last, index + 1 ) ) * 0.5f + ( SplinePoint( points, last, index + 1 ) - SplinePoint( points, last, index ) ) * 0.5f;
+
+		float frac2 = frac * frac;
+		float frac3 = frac * frac2;
+		idVec3 offset = p0 * ( 2.0f * frac3 - 3.0f * frac2 + 1.0f ) + p1 * ( -2.0f * frac3 + 3.0f * frac2 ) + t0 * ( frac3 - 2.0f * frac2 + frac ) + t1 * ( frac3 - frac2 );
+
+		verts[0].xyz += offset;
+		verts[1].xyz += offset;
+		verts[2].xyz += offset;
+		verts[3].xyz += offset;
+	}
+
+	// HUMANHEAD: alien text draws the quad once per pass, each copy pushed
+	// further along alienOffset
+	if ( alienPasses ) {
+		idDrawVert *alienVerts = (idDrawVert *)_alloca16( alienPasses * 4 * sizeof( idDrawVert ) );
+		glIndex_t *alienIndexes = (glIndex_t *)_alloca16( alienPasses * 6 * sizeof( glIndex_t ) );
+		float scale = alienSpread;
+		for ( int pass = 0; pass < alienPasses; pass++ ) {
+			idVec3 offset = alienOffset * scale;
+			alienIndexes[ pass * 6 + 0 ] = indexes[0] + pass * 4;
+			alienIndexes[ pass * 6 + 1 ] = indexes[1] + pass * 4;
+			alienIndexes[ pass * 6 + 2 ] = indexes[2] + pass * 4;
+			alienIndexes[ pass * 6 + 3 ] = indexes[3] + pass * 4;
+			alienIndexes[ pass * 6 + 4 ] = indexes[4] + pass * 4;
+			alienIndexes[ pass * 6 + 5 ] = indexes[5] + pass * 4;
+			alienVerts[ pass * 4 + 0 ] = verts[0];
+			alienVerts[ pass * 4 + 1 ] = verts[1];
+			alienVerts[ pass * 4 + 2 ] = verts[2];
+			alienVerts[ pass * 4 + 3 ] = verts[3];
+			alienVerts[ pass * 4 + 0 ].xyz += offset;
+			alienVerts[ pass * 4 + 1 ].xyz += offset;
+			alienVerts[ pass * 4 + 2 ].xyz += offset;
+			alienVerts[ pass * 4 + 3 ].xyz += offset;
+			scale += alienJitter;
+		}
+		renderSystem->DrawStretchPic( alienVerts, alienIndexes, alienPasses * 4, alienPasses * 6, shader, ident );
+		return;
 	}
 
 	renderSystem->DrawStretchPic( &verts[0], &indexes[0], 4, 6, shader, ident );
