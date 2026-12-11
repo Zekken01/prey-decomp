@@ -413,11 +413,13 @@ void RB_T_FillDepthBuffer( const drawSurf_t *surf ) {
 
 	// subviews will just down-modulate the color buffer by overbright
 	if ( shader->GetSort() == SS_SUBVIEW ) {
-		GL_State( GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO | GLS_DEPTHFUNC_LESS );
-		color[0] =
-		color[1] = 
-		color[2] = ( 1.0 / backEnd.overBright );
+		// HUMANHEAD: subviews only write depth here
+		GL_State( GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO | GLS_REDMASK | GLS_GREENMASK | GLS_BLUEMASK | GLS_DEPTHFUNC_LESS );
+		color[0] = 1;
+		color[1] = 1;
+		color[2] = 1;
 		color[3] = 1;
+		// HUMANHEAD END
 	} else {
 		// others just draw black
 		color[0] = 0;
@@ -441,6 +443,9 @@ void RB_T_FillDepthBuffer( const drawSurf_t *surf ) {
 		// if the only alpha tested stages are condition register omitted,
 		// draw a normal opaque surface
 		bool	didDraw = false;
+		// HUMANHEAD: with multisampling, alpha tests near 0.5 use alpha to coverage instead
+		bool	useAlphaToCoverage = r_multiSamples.GetInteger() > 0 && r_alphaToCoverage.GetBool();
+		bool	alphaTest = true;
 
 		qglEnable( GL_ALPHA_TEST );
 		// perforated surfaces may have multiple alpha tested stages
@@ -469,7 +474,21 @@ void RB_T_FillDepthBuffer( const drawSurf_t *surf ) {
 			}
 			qglColor4fv( color );
 
-			qglAlphaFunc( GL_GREATER, regs[ pStage->alphaTestRegister ] );
+			float alphaRef = regs[ pStage->alphaTestRegister ];
+			if ( useAlphaToCoverage && alphaRef > 0.4f && alphaRef < 0.6f ) {
+				if ( alphaTest ) {
+					qglEnable( GL_SAMPLE_ALPHA_TO_COVERAGE );
+					qglDisable( GL_ALPHA_TEST );
+					alphaTest = false;
+				}
+			} else {
+				if ( !alphaTest ) {
+					qglDisable( GL_SAMPLE_ALPHA_TO_COVERAGE );
+					qglEnable( GL_ALPHA_TEST );
+					alphaTest = true;
+				}
+				qglAlphaFunc( GL_GREATER, regs[ pStage->alphaTestRegister ] );
+			}
 
 			// bind the texture
 			pStage->texture.image->Bind();
@@ -482,10 +501,12 @@ void RB_T_FillDepthBuffer( const drawSurf_t *surf ) {
 
 			RB_FinishStageTexturing( pStage, surf, ac );
 		}
+		qglDisable( GL_SAMPLE_ALPHA_TO_COVERAGE );
 		qglDisable( GL_ALPHA_TEST );
 		if ( !didDraw ) {
 			drawSolid = true;
 		}
+		// HUMANHEAD END
 	}
 
 	// draw the entire surface solid
@@ -493,8 +514,15 @@ void RB_T_FillDepthBuffer( const drawSurf_t *surf ) {
 		qglColor4fv( color );
 		globalImages->whiteImage->Bind();
 
+		// HUMANHEAD: drawn with an alpha test
+		qglEnable( GL_ALPHA_TEST );
+		qglAlphaFunc( GL_GREATER, 0.5f );
+
 		// draw it
 		RB_DrawElementsWithCounters( tri );
+
+		qglDisable( GL_ALPHA_TEST );
+		// HUMANHEAD END
 	}
 
 
