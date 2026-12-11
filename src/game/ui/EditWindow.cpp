@@ -188,6 +188,21 @@ void idEditWindow::Draw( int time, float x, float y ) {
 		color = hoverColor;
 	}
 
+	// HUMANHEAD: text shadow, as idWindow draws it
+	if ( textShadow ) {
+		idStr shadowText = buffer;
+		idRectangle shadowRect = rect;
+
+		shadowText.RemoveColors();
+		shadowRect.x += textShadow;
+		shadowRect.y += textShadow;
+
+		idVec4 shadowColor = colorBlack;
+		shadowColor.w = color.w;
+		dc->DrawText( shadowText, textScale, 0, shadowColor, shadowRect, wrap, (flags & WIN_FOCUS) ? cursorPos : -1 );
+	}
+	// HUMANHEAD END
+
 	dc->DrawText( buffer, scale, 0, color, rect, wrap, (flags & WIN_FOCUS) ? cursorPos : -1);
 }
 
