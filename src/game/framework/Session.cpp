@@ -875,8 +875,8 @@ void idSessionLocal::StopRecordingRenderDemo() {
 	sw->StopWritingDemo();
 	rw->StopWritingDemo();
 
-	writeDemo->Close();
 	common->Printf( "stopped recording %s.\n", writeDemo->GetName() );
+	writeDemo->Close();	// HUMANHEAD: after the print
 	delete writeDemo;
 	writeDemo = NULL;
 }
@@ -903,6 +903,14 @@ void idSessionLocal::StopPlayingRenderDemo() {
 
 	sw->StopAllSounds();
 	soundSystem->SetPlayingSoundWorld( menuSoundWorld );
+	// HUMANHEAD
+	if ( sw ) {
+		sw->ClearAllSoundEmitters();
+	}
+	if ( rw ) {
+		rw->LevelShutdownSoundAreas();
+	}
+	// HUMANHEAD END
 
 	common->Printf( "stopped playing %s.\n", readDemo->GetName() );
 	delete readDemo;
@@ -1516,6 +1524,8 @@ Exits with mapSpawned = false
 ===============
 */
 void idSessionLocal::UnloadMap() {
+	common->StopiTunesTrack();	// HUMANHEAD
+
 	StopPlayingRenderDemo();
 
 	// end the current map in the game
