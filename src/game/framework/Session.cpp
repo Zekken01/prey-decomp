@@ -2352,6 +2352,86 @@ void	idSessionLocal::DrawWipeModel() {
 }
 
 /*
+================
+idSessionLocal::CheckDemoFade
+HUMANHEAD: written from the Mac binary. Fades the E3 render demo out near its end.
+================
+*/
+bool idSessionLocal::CheckDemoFade( void ) {
+	static bool timeToFade = false;
+	static int preTime = 0;
+
+	bool wasFading = timeToFade;
+	if ( !readDemo ) {
+		return false;
+	}
+	float rate = cvarSystem->GetCVarFloat( "e3_demofadeoutrate" );
+	if ( readDemo && numDemoFrames == 1 ) {
+		timeToFade = cvarSystem->GetCVarBool( "e3_demoshotrelease" ) != 0;
+	} else {
+		int fadeFrames = (int)( 0.45f / rate );
+		if ( fadeFrames <= 0 ) {
+			fadeFrames = 1;
+		}
+		timeToFade = fadeFrames > readDemo->FramesRemaining();
+	}
+	if ( timeToFade ) {
+		if ( !wasFading ) {
+			e3_rdFadeSoundLast = cvarSystem->GetCVarFloat( "s_volume_dB" );
+			e3_rdFadeScreen = 0.0f;
+		}
+		rate = Max( 0.0001f, rate );
+		float volume = cvarSystem->GetCVarFloat( "s_volume_dB" );
+		if ( e3_rdFadeScreen < 1.0f ) {
+			if ( !preTime ) {
+				preTime = eventLoop->Milliseconds();
+			}
+			float frac = Min( 10.0f, ( eventLoop->Milliseconds() - preTime ) * 0.0625f );
+			preTime = eventLoop->Milliseconds();
+			e3_rdFadeScreen += rate * frac;
+			if ( e3_rdFadeScreen > 1.0f ) {
+				e3_rdFadeScreen = 1.0f;
+			}
+			float fadeVolume = rate * 24.0f * frac;
+			cvarSystem->SetCVarFloat( "s_volume_dB", volume - fadeVolume );
+		}
+	} else {
+		preTime = 0;
+	}
+	return timeToFade;
+}
+
+/*
+================
+idSessionLocal::FadeDemoIn
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idSessionLocal::FadeDemoIn( void ) {
+	static int preTime = 0;
+
+	if ( e3_rdFadeScreen > 0.0f ) {
+		if ( e3_rdFadeSoundLast != -999.0f ) {
+			cvarSystem->SetCVarFloat( "s_volume_dB", e3_rdFadeSoundLast );
+			e3_rdFadeSoundLast = -999.0f;
+		}
+		float rate = cvarSystem->GetCVarFloat( "e3_demofadeinrate" );
+		rate = Max( 0.0001f, rate );
+		if ( !preTime ) {
+			preTime = eventLoop->Milliseconds();
+		}
+		float frac = Min( 10.0f, ( eventLoop->Milliseconds() - preTime ) * 0.0625f );
+		preTime = eventLoop->Milliseconds();
+		e3_rdFadeScreen -= frac * rate;
+		if ( e3_rdFadeScreen < 0.0f ) {
+			e3_rdFadeScreen = 0.0f;
+		}
+	} else {
+		preTime = 0;
+	}
+}
+
+/*
 ===============
 idSessionLocal::AdvanceRenderDemo
 ===============

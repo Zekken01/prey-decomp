@@ -67,6 +67,9 @@ public:
 	int				Read( void *buffer, int len );
 	int				Write( const void *buffer, int len );
 
+	// HUMANHEAD: frames left to play; read inline by idSessionLocal::CheckDemoFade (name UNVERIFIED)
+	int				FramesRemaining( void ) const { return headerValue - unknown08; }
+
 private:
 	static idCompressor *AllocCompressor( int type );
 

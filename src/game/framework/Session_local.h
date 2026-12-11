@@ -130,6 +130,8 @@ public:
 	void				SetHelp( bool help );
 	void				ToggleHelp( void );
 	void				HandleHelpMenuCommands( const char *menuCommand );
+	bool				CheckDemoFade( void );
+	void				FadeDemoIn( void );
 
 	virtual void		ReadCDKey( void );
 	virtual void		WriteCDKey( void );
