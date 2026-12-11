@@ -1146,6 +1146,7 @@ idSoundWorldLocal::OffsetSoundTime
 void idSoundWorldLocal::OffsetSoundTime( int offset44kHz ) {
 	int i, j;
 
+	Sys_EnterCriticalSection();	// HUMANHEAD
 	for ( i = 0; i < emitters.Num(); i++ ) {
 		if ( emitters[i] == NULL ) {
 			continue;
@@ -1160,6 +1161,7 @@ void idSoundWorldLocal::OffsetSoundTime( int offset44kHz ) {
 			chan->trigger44kHzTime += offset44kHz;
 		}
 	}
+	Sys_LeaveCriticalSection();	// HUMANHEAD
 }
 
 /*
@@ -1482,10 +1484,12 @@ idSoundWorldLocal::StopAllSounds
 */
 void idSoundWorldLocal::StopAllSounds() {
 
+	Sys_EnterCriticalSection();	// HUMANHEAD
 	for ( int i = 0; i < emitters.Num(); i++ ) {
 		idSoundEmitterLocal * def = emitters[i];
 		def->StopSound( SCHANNEL_ANY );
 	}
+	Sys_LeaveCriticalSection();	// HUMANHEAD
 }
 
 /*
@@ -1500,6 +1504,25 @@ void idSoundWorldLocal::Pause( void ) {
 	}
 
 	pause44kHz = soundSystemLocal.GetCurrent44kHzTime();
+
+	// HUMANHEAD: pause the OpenAL sources too
+	if ( idSoundSystemLocal::useOpenAL ) {
+		Sys_EnterCriticalSection();
+		for ( int i = 1; i < emitters.Num(); i++ ) {
+			idSoundEmitterLocal *def = emitters[i];
+			if ( !def || !def->playing ) {
+				continue;
+			}
+			for ( int j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
+				idSoundChannel *chan = &def->channels[j];
+				if ( !chan->triggerState ) {
+					continue;
+				}
+				alSourcePause( chan->openalSource );
+			}
+		}
+		Sys_LeaveCriticalSection();
+	}
 }
 
 /*
@@ -1519,6 +1542,25 @@ void idSoundWorldLocal::UnPause( void ) {
 	OffsetSoundTime( offset44kHz );
 
 	pause44kHz = -1;
+
+	// HUMANHEAD: resume the OpenAL sources
+	if ( idSoundSystemLocal::useOpenAL ) {
+		Sys_EnterCriticalSection();
+		for ( int i = 1; i < emitters.Num(); i++ ) {
+			idSoundEmitterLocal *def = emitters[i];
+			if ( !def || !def->playing ) {
+				continue;
+			}
+			for ( int j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
+				idSoundChannel *chan = &def->channels[j];
+				if ( !chan->triggerState ) {
+					continue;
+				}
+				alSourcePlay( chan->openalSource );
+			}
+		}
+		Sys_LeaveCriticalSection();
+	}
 }
 
 /*
