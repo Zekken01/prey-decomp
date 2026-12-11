@@ -279,6 +279,10 @@ void idRenderWorldLocal::ParseInterAreaPortals( idLexer *src ) {
 		src->Error( "R_ParseInterAreaPortals: bad numPortalAreas" );
 		return;
 	}
+	// HUMANHEAD: the appended deathwalk map gets its own area at the end
+	if ( session->ShouldAppendLevel() ) {
+		numPortalAreas++;
+	}
 	portalAreas = (portalArea_t *)R_ClearedStaticAlloc( numPortalAreas * sizeof( portalAreas[0] ) );
 	areaScreenRect = (idScreenRect *) R_ClearedStaticAlloc( numPortalAreas * sizeof( idScreenRect ) );
 
@@ -354,9 +358,25 @@ void idRenderWorldLocal::ParseNodes( idLexer *src ) {
 	if ( numAreaNodes < 0 ) {
 		src->Error( "R_ParseNodes: bad numAreaNodes" );
 	}
+
+	// HUMANHEAD: when the deathwalk map is appended, a new root node splits it off
+	// below z = -100000 into the last area, and the map's own tree hangs off node 1
+	bool append = session->ShouldAppendLevel();
+	if ( append ) {
+		numAreaNodes++;
+	}
 	areaNodes = (areaNode_t *)R_ClearedStaticAlloc( numAreaNodes * sizeof( areaNodes[0] ) );
 
-	for ( i = 0 ; i < numAreaNodes ; i++ ) {
+	int start = 0;
+	if ( append ) {
+		areaNodes[0].plane.SetNormal( idVec3( 0.0f, 0.0f, 1.0f ) );
+		areaNodes[0].plane.SetDist( -100000.0f );
+		areaNodes[0].children[0] = -numPortalAreas;
+		areaNodes[0].children[1] = 1;
+		start = 1;
+	}
+
+	for ( i = start ; i < numAreaNodes ; i++ ) {
 		areaNode_t	*node;
 
 		node = &areaNodes[i];
@@ -364,6 +384,15 @@ void idRenderWorldLocal::ParseNodes( idLexer *src ) {
 		src->Parse1DMatrix( 4, node->plane.ToFloatPtr() );
 		node->children[0] = src->ParseInt();
 		node->children[1] = src->ParseInt();
+		if ( append ) {
+			// node numbers move up by one
+			if ( node->children[0] > 0 ) {
+				node->children[0]++;
+			}
+			if ( node->children[1] > 0 ) {
+				node->children[1]++;
+			}
+		}
 	}
 
 	src->ExpectTokenString( "}" );
@@ -678,6 +707,11 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 	}
 
 	delete src;
+
+	// HUMANHEAD: append the deathwalk map's models
+	if ( session->ShouldAppendLevel() ) {
+		InitDeathwalkMap( session->GetDeathwalkMapName() );
+	}
 
 	// if it was a trivial map without any areas, create a single area
 	if ( !numPortalAreas ) {
