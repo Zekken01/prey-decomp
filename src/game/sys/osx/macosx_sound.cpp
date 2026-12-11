@@ -61,6 +61,17 @@ private:
 	AudioDeviceID		selectedDevice;
 	bool				activeIOProc;
 
+	// HUMANHEAD: devices whose largest frame size is under MIXBUFFER_SAMPLES
+	// get a whole mix rendered here and handed out a piece per callback
+	// (names UNVERIFIED; offsets 0xc, 0x800c, 0x8010 from the Mac binary)
+	typedef struct {
+		float			samples[ MIXBUFFER_SAMPLES * 2 ];
+		UInt32			framesLeft;
+	} bufferedMix_t;
+
+	bufferedMix_t		bufferedMix;
+	bool				useBufferedIO;
+
 	void				Reset( void );
 	void				InitFailed( void );
 	const char*			ExtractStatus( OSStatus status );
@@ -81,6 +92,15 @@ private:
 									  AudioBufferList*			outOutputData, 
 									  const AudioTimeStamp*		inOutputTime,
 									  void*						inClientData );
+
+	// HUMANHEAD: AudioDeviceIOProc for small device buffers
+	static OSStatus		DeviceBufferedIOProc( AudioDeviceID				inDevice,
+											  const AudioTimeStamp*		inNow,
+											  const AudioBufferList*	inInputData,
+											  const AudioTimeStamp*		inInputTime,
+											  AudioBufferList*			outOutputData, 
+											  const AudioTimeStamp*		inOutputTime,
+											  void*						inClientData );
 };
 
 /*
@@ -125,16 +145,25 @@ void idAudioHardwareOSX::Reset() {
 	OSStatus status;
 
 	if ( activeIOProc ) {
-		status = AudioDeviceStop( selectedDevice, DeviceIOProc );
+		if ( !useBufferedIO ) {
+			status = AudioDeviceStop( selectedDevice, DeviceIOProc );
+		} else {
+			status = AudioDeviceStop( selectedDevice, DeviceBufferedIOProc );
+		}
 		if ( status != kAudioHardwareNoError ) {
 			common->Warning( "idAudioHardwareOSX::Reset: AudioDeviceStop failed. status: %s", ExtractStatus( status ) );
 		}
-		status = AudioDeviceRemoveIOProc( selectedDevice, DeviceIOProc );
+		if ( !useBufferedIO ) {
+			status = AudioDeviceRemoveIOProc( selectedDevice, DeviceIOProc );
+		} else {
+			status = AudioDeviceRemoveIOProc( selectedDevice, DeviceBufferedIOProc );
+		}
 		if ( status != kAudioHardwareNoError ) {
 			common->Warning( "idAudioHardwareOSX::Reset: AudioDeviceRemoveIOProc failed. status %s\n", ExtractStatus( status ) );
 		}
 		activeIOProc = false;
 	}
+	bufferedMix.framesLeft = 0;
 	selectedDevice = kAudioDeviceUnknown;
 	AudioHardwareUnload();
 }
@@ -185,6 +214,75 @@ OSStatus idAudioHardwareOSX::DeviceIOProc( AudioDeviceID			inDevice,
 
 	// doom mixes sound to -32768.0f 32768.0f range, scale down to -1.0f 1.0f
 	SIMDProcessor->Mul( (Float32*)outOutputData->mBuffers[ 0 ].mData, 1.0f / 32768.0f, (Float32*)outOutputData->mBuffers[ 0 ].mData, MIXBUFFER_SAMPLES * 2 );
+
+	// HUMANHEAD: s_reverse swaps the left and right channels
+	if ( idSoundSystemLocal::s_reverse.GetInteger() ) {
+		float *frame = (float*)outOutputData->mBuffers[ 0 ].mData;
+		UInt32 numFrames = outOutputData->mBuffers[ 0 ].mDataByteSize / ( 2 * sizeof( float ) );
+		for ( UInt32 i = 0; i < numFrames; i++ ) {
+			float left = frame[ i * 2 ];
+			frame[ i * 2 ] = frame[ i * 2 + 1 ];
+			frame[ i * 2 + 1 ] = left;
+		}
+	}
+
+	return kAudioHardwareNoError;
+}
+
+/*
+==========
+idAudioHardwareOSX::DeviceBufferedIOProc
+
+HUMANHEAD: mixes a whole MIXBUFFER_SAMPLES block into the hardware object's
+own buffer and copies it out across as many callbacks as it takes
+==========
+*/
+OSStatus idAudioHardwareOSX::DeviceBufferedIOProc( AudioDeviceID			inDevice,
+												   const AudioTimeStamp*	inNow,
+												   const AudioBufferList*	inInputData,
+												   const AudioTimeStamp*	inInputTime,
+												   AudioBufferList*			outOutputData, 
+												   const AudioTimeStamp*	inOutputTime,
+												   void*					inClientData ) {
+	bufferedMix_t *mix = (bufferedMix_t*)inClientData;
+	if ( !mix ) {
+		return kAudioHardwareBadObjectError;
+	}
+
+	UInt32 framesLeft = mix->framesLeft;
+	UInt32 framesWanted = outOutputData->mBuffers[ 0 ].mDataByteSize / ( 2 * sizeof( float ) );
+
+	if ( framesLeft >= framesWanted ) {
+		memcpy( outOutputData->mBuffers[ 0 ].mData, &mix->samples[ ( MIXBUFFER_SAMPLES - framesLeft ) * 2 ], framesWanted * 2 * sizeof( float ) );
+		mix->framesLeft = framesLeft - framesWanted;
+	} else {
+		if ( framesLeft ) {
+			memcpy( outOutputData->mBuffers[ 0 ].mData, &mix->samples[ ( MIXBUFFER_SAMPLES - framesLeft ) * 2 ], framesLeft * 2 * sizeof( float ) );
+			framesWanted -= framesLeft;
+		}
+
+		// setup similar to async thread
+		Sys_EnterCriticalSection();
+		soundSystem->AsyncMix( (int)inOutputTime->mSampleTime, mix->samples );
+		Sys_LeaveCriticalSection();
+
+		// doom mixes sound to -32768.0f 32768.0f range, scale down to -1.0f 1.0f
+		SIMDProcessor->Mul( mix->samples, 1.0f / 32768.0f, mix->samples, MIXBUFFER_SAMPLES * 2 );
+
+		memcpy( (float*)outOutputData->mBuffers[ 0 ].mData + framesLeft * 2, mix->samples, framesWanted * 2 * sizeof( float ) );
+		mix->framesLeft = MIXBUFFER_SAMPLES - framesWanted;
+	}
+
+	// s_reverse swaps the left and right channels
+	if ( idSoundSystemLocal::s_reverse.GetInteger() ) {
+		float *frame = (float*)outOutputData->mBuffers[ 0 ].mData;
+		UInt32 numFrames = outOutputData->mBuffers[ 0 ].mDataByteSize / ( 2 * sizeof( float ) );
+		for ( UInt32 i = 0; i < numFrames; i++ ) {
+			float left = frame[ i * 2 ];
+			frame[ i * 2 ] = frame[ i * 2 + 1 ];
+			frame[ i * 2 + 1 ] = left;
+		}
+	}
 
 	return kAudioHardwareNoError;
 }
@@ -333,21 +431,43 @@ bool idAudioHardwareOSX::Initialize( ) {
 	}
 	common->Printf( "frame size allowed range: %g %g\n", frameSizeRange.mMinimum, frameSizeRange.mMaximum );
 
+	// HUMANHEAD: devices that can't take a whole mix per callback get the
+	// largest power of two frame size they allow, fed from bufferedMix
 	if ( frameSizeRange.mMaximum < MIXBUFFER_SAMPLES ) {
-		common->Warning( "can't obtain the required frame size of %d bits", MIXBUFFER_SAMPLES );
-		InitFailed();
-		return false;
+		useBufferedIO = true;
+		bufferedMix.framesLeft = 0;
+	} else {
+		useBufferedIO = false;
 	}
 
-	if ( frameSize != (unsigned int)MIXBUFFER_SAMPLES ) {
-		frameSize = MIXBUFFER_SAMPLES;
-		common->Printf( "setting frame size to: %d\n", frameSize );
-		size = sizeof( frameSize );
-		status = AudioDeviceSetProperty( selectedDevice, NULL, 0, false, kAudioDevicePropertyBufferFrameSize, size, &frameSize );
-		if ( status != kAudioHardwareNoError ) {
-			common->Warning( "AudioDeviceSetProperty %d kAudioDevicePropertyBufferFrameSize failed. status: %s", selectedDevice, ExtractStatus( status ) );
-			InitFailed();
-			return false;
+	if ( !useBufferedIO ) {
+		if ( frameSize != (unsigned int)MIXBUFFER_SAMPLES ) {
+			frameSize = MIXBUFFER_SAMPLES;
+			common->Printf( "setting frame size to: %d\n", frameSize );
+			size = sizeof( frameSize );
+			status = AudioDeviceSetProperty( selectedDevice, NULL, 0, false, kAudioDevicePropertyBufferFrameSize, size, &frameSize );
+			if ( status != kAudioHardwareNoError ) {
+				common->Warning( "AudioDeviceSetProperty %d kAudioDevicePropertyBufferFrameSize failed. status: %s", selectedDevice, ExtractStatus( status ) );
+				InitFailed();
+				return false;
+			}
+		}
+	} else {
+		UInt32 maxFrameSize = (UInt32)frameSizeRange.mMaximum;
+		UInt32 bufferedFrameSize = 0x80000000;
+		while ( bufferedFrameSize > maxFrameSize ) {
+			bufferedFrameSize >>= 1;
+		}
+		if ( frameSize != bufferedFrameSize ) {
+			frameSize = bufferedFrameSize;
+			common->Printf( "setting frame size to: %d\n", frameSize );
+			size = sizeof( frameSize );
+			status = AudioDeviceSetProperty( selectedDevice, NULL, 0, false, kAudioDevicePropertyBufferFrameSize, size, &frameSize );
+			if ( status != kAudioHardwareNoError ) {
+				common->Warning( "AudioDeviceSetProperty %d kAudioDevicePropertyBufferFrameSize failed. status: %s", selectedDevice, ExtractStatus( status ) );
+				InitFailed();
+				return false;
+			}
 		}
 	}
 
@@ -365,7 +485,11 @@ bool idAudioHardwareOSX::Initialize( ) {
 	}
 	common->Printf( "using stereo channel IDs %d %d\n", channels[ 0 ], channels[ 1 ] );
 
-	status = AudioDeviceAddIOProc( selectedDevice, DeviceIOProc, NULL );
+	if ( !useBufferedIO ) {
+		status = AudioDeviceAddIOProc( selectedDevice, DeviceIOProc, NULL );
+	} else {
+		status = AudioDeviceAddIOProc( selectedDevice, DeviceBufferedIOProc, &bufferedMix );
+	}
 	if ( status != kAudioHardwareNoError ) {
 		common->Warning( "AudioDeviceAddIOProc failed. status: %s", ExtractStatus( status ) );
 		InitFailed();
@@ -373,7 +497,11 @@ bool idAudioHardwareOSX::Initialize( ) {
 	}
 	activeIOProc = true;
 
-	status = AudioDeviceStart( selectedDevice, DeviceIOProc );
+	if ( !useBufferedIO ) {
+		status = AudioDeviceStart( selectedDevice, DeviceIOProc );
+	} else {
+		status = AudioDeviceStart( selectedDevice, DeviceBufferedIOProc );
+	}
 	if ( status != kAudioHardwareNoError ) {
 		common->Warning( "AudioDeviceStart failed. status: %s", ExtractStatus( status ) );
 		InitFailed();
