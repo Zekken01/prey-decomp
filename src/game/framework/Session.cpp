@@ -701,7 +701,7 @@ Session_PlayDemo_f
 */
 static void Session_PlayDemo_f( const idCmdArgs &args ) {
 	if ( args.Argc() >= 2 ) {
-		sessLocal.StartPlayingRenderDemo( va( "demos/%s", args.Argv(1) ) );
+		sessLocal.StartPlayingRenderDemoWithSound( va( "demos/%s", args.Argv(1) ) );	// HUMANHEAD
 	}
 }
 
