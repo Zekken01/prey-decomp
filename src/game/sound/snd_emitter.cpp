@@ -270,8 +270,9 @@ out of the range of the unlooped samples.  Handles looping between multiple diff
 samples and leadins
 ===================
 */
-void idSoundChannel::GatherChannelSamples( int sampleOffset44k, int sampleCount44k, float *dest ) const {
+int idSoundChannel::GatherChannelSamples( int sampleOffset44k, int sampleCount44k, float *dest ) const {
 	float	*dest_p = dest;
+	int		decoded = 0;	// HUMANHEAD
 	int		len;
 
 //Sys_DebugPrintf( "msec:%i sample:%i : %i : %i\n", Sys_Milliseconds(), soundSystemLocal.GetCurrent44kHzTime(), sampleOffset44k, sampleCount44k );	//!@#
@@ -292,7 +293,7 @@ void idSoundChannel::GatherChannelSamples( int sampleOffset44k, int sampleCount4
 	idSoundSample *leadin = leadinSample;
 	if ( !leadin || sampleOffset44k < 0 || sampleCount44k <= 0 ) {
 		memset( dest_p, 0, sampleCount44k * sizeof( dest_p[0] ) );
-		return;
+		return 0;
 	}
 
 	if ( sampleOffset44k < leadin->LengthIn44kHzSamples() ) {
@@ -307,12 +308,13 @@ void idSoundChannel::GatherChannelSamples( int sampleOffset44k, int sampleCount4
 		dest_p += len;
 		sampleCount44k -= len;
 		sampleOffset44k += len;
+		decoded = len;
 	}
 
 	// if not looping, zero fill any remaining spots
 	if ( !soundShader || !( parms.soundShaderFlags & SSF_LOOPING ) ) {
 		memset( dest_p, 0, sampleCount44k * sizeof( dest_p[0] ) );
-		return;
+		return decoded;
 	}
 
 	// fill the remainder with looped samples
@@ -320,15 +322,15 @@ void idSoundChannel::GatherChannelSamples( int sampleOffset44k, int sampleCount4
 
 	if ( !loop ) {
 		memset( dest_p, 0, sampleCount44k * sizeof( dest_p[0] ) );
-		return;
+		return decoded;
 	}
 
-	sampleOffset44k -= leadin->LengthIn44kHzSamples();
+	int pos = sampleOffset44k - leadin->LengthIn44kHzSamples();
 
 	while( sampleCount44k > 0 ) {
 		int totalLen = loop->LengthIn44kHzSamples();
 
-		sampleOffset44k %= totalLen;
+		sampleOffset44k = pos % totalLen;
 
 		len = totalLen - sampleOffset44k;
 		if ( len > sampleCount44k ) {
@@ -340,8 +342,10 @@ void idSoundChannel::GatherChannelSamples( int sampleOffset44k, int sampleCount4
 
 		dest_p += len;
 		sampleCount44k -= len;
-		sampleOffset44k += len;
+		decoded += len;
+		pos = sampleOffset44k + len;
 	}
+	return decoded;
 }
 
 

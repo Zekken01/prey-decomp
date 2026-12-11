@@ -407,7 +407,7 @@ public:
 	void				Clear( void );
 	void				Start( void );
 	void				Stop( void );
-	void				GatherChannelSamples( int sampleOffset44k, int sampleCount44k, float *dest ) const;
+	int					GatherChannelSamples( int sampleOffset44k, int sampleCount44k, float *dest ) const;	// HUMANHEAD: returns samples decoded
 	void				ALStop( void );			// free OpenAL resources if any
 
 	bool				triggerState;
