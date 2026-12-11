@@ -95,9 +95,10 @@ public:
 	void						RecurseSetKeyBindingNames( idWindow *window );
 	idStr						&GetPendingCmd() { return pendingCmd; };
 	idStr						&GetReturnCmd() { return returnCmd; };
+	float						GetTranslation() const { return translation; }	// HUMANHEAD
 
 private:
-	int							unknown04;		// HUMANHEAD: 4 bytes at 0x4 in the Mac binary, zeroed by the constructor; name and type UNVERIFIED
+	float						translation;	// HUMANHEAD: alien-text translation amount at 0x4 (read by idWindow::Draw); name UNVERIFIED
 	bool						active;
 	bool						loading;
 	bool						interactive;

@@ -297,7 +297,7 @@ idUserInterfaceLocal::idUserInterfaceLocal() {
 	//so the reg eval in gui parsing doesn't get bogus values
 	time = 0;
 	refs = 1;
-	unknown04 = 0;	// HUMANHEAD
+	translation = 0.0f;	// HUMANHEAD
 }
 
 idUserInterfaceLocal::~idUserInterfaceLocal() {
