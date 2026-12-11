@@ -1084,6 +1084,58 @@ static void R_SortDrawSurfs( void ) {
 
 /*
 ================
+R_RenderSceneGlow
+
+HUMANHEAD: queues a 256x256 copy of the view that draws only glow
+stages; the back end blurs it into the glow overlay.
+Written from the Mac binary.
+================
+*/
+void R_RenderSceneGlow( viewDef_t *parms ) {
+	if ( r_skipGlowOverlay.GetBool() || parms->unknown184 ) {
+		return;
+	}
+
+	viewDef_t *glowView = (viewDef_t *)R_FrameAlloc( sizeof( *glowView ) );
+	*glowView = *parms;
+	glowView->isSubview = true;
+	glowView->isMirror = false;
+	glowView->isEditor = true;		// the glow view flag
+	glowView->renderView = parms->renderView;
+	glowView->initialViewAreaOrigin = parms->initialViewAreaOrigin;
+
+	tr.CropRenderSize( 256, 256, true, false );
+	renderCrop_t *crop = &tr.renderCrops[tr.currentRenderCrop];
+	crop->width = 256;
+	crop->height = 256;
+
+	glowView->renderView.x = 0;
+	glowView->renderView.y = 0;
+	glowView->renderView.width = SCREEN_WIDTH;
+	glowView->renderView.height = SCREEN_HEIGHT;
+	glowView->renderView.forceUpdate = true;
+
+	tr.RenderViewToViewport( &glowView->renderView, &glowView->viewport );
+
+	glowView->scissor.x1 = 0;
+	glowView->scissor.y1 = 0;
+	glowView->scissor.x2 = glowView->viewport.x2 - glowView->viewport.x1;
+	glowView->scissor.y2 = glowView->viewport.y2 - glowView->viewport.y1;
+
+	glowView->superView = NULL;
+	glowView->subviewSurface = NULL;
+
+	glowViewCommand_t *cmd = (glowViewCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	cmd->commandId = RC_DRAW_GLOW_VIEW;
+	cmd->width = crop->width;
+	cmd->height = crop->height;
+	cmd->viewDef = glowView;
+
+	tr.UnCrop();
+}
+
+/*
+================
 R_RenderView
 
 A view may be either the actual camera view,
@@ -1150,6 +1202,8 @@ void R_RenderView( viewDef_t *parms ) {
 		}
 	}
 
+	R_RenderSceneGlow( parms );	// HUMANHEAD
+
 	// write everything needed to the demo file
 	if ( session->writeDemo ) {
 		static_cast<idRenderWorldLocal *>(parms->renderWorld)->WriteVisibleDefs( tr.viewDef );
@@ -1160,4 +1214,13 @@ void R_RenderView( viewDef_t *parms ) {
 
 	// restore view in case we are a subview
 	tr.viewDef = oldView;
+
+	// HUMANHEAD: the main view also queues the glow image pass
+	if ( !parms->isSubview && !parms->isEditor && !r_skipGlowOverlay.GetBool() ) {
+		glowViewCommand_t *cmd = (glowViewCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+		cmd->commandId = RC_RENDER_GLOW_IMAGE;
+		cmd->width = 256;
+		cmd->height = 256;
+	}
+	// HUMANHEAD END
 }

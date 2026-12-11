@@ -1651,6 +1651,7 @@ void R_ShutdownFrameData( void );
 int R_CountFrameData( void );
 void R_ToggleSmpFrame( void );
 void *R_FrameAlloc( int bytes );
+void R_RenderSceneGlow( viewDef_t *parms );	// HUMANHEAD
 void *R_ClearedFrameAlloc( int bytes );
 void R_FrameFree( void *data );
 
