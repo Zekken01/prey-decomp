@@ -4049,6 +4049,10 @@ idWindow::FixupTransitions
 void idWindow::FixupTransitions() {
 	int i, c = transitions.Num();
 	for ( i = 0; i < c; i++ ) {
+		// HUMANHEAD: a defined-var transition (offset 0) was resolved when it was read
+		if ( !transitions[i].offset ) {
+			continue;
+		}
 		drawWin_t *dw = gui->GetDesktop()->FindChildByName( ( ( idWinStr* )transitions[i].data )->c_str() );
 		delete transitions[i].data;
 		transitions[i].data = NULL;
