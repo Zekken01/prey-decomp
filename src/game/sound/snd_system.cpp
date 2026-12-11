@@ -1336,7 +1336,7 @@ ALuint idSoundSystemLocal::AllocOpenALSource( idSoundChannel *chan, bool looping
 	int iOldestSingle = -1;
 	int iUnused = -1;
 	int index = -1;
-	ALsizei i;
+	ALuint i;	// HUMANHEAD: unsigned in the Mac binary
 
 	// Grab current msec time
 	int time = Sys_Milliseconds();
