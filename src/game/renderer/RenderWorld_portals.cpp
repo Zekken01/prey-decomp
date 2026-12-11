@@ -1286,7 +1286,202 @@ RegisterGamePortals 0x2824 bytes, DrawGamePortals 0x4e8, PrecalculateValidSoundA
 0x5e6, DrawValidSoundAreas 0x2aa, DemoSmokeEvent. None of these match.
 ===================
 */
+// HUMANHEAD: a portal entity found while scanning the map
+typedef struct {
+	const idDict *		entity;
+	idVec3				origin;
+	idMat3				axis;
+	idVec3				dstOrigin;
+	idMat3				dstAxis;
+	bool				offset;
+} portalInfo_t;
+
+/*
+===================
+R_GetGamePortalArgs
+
+HUMANHEAD: an entity's spawn args over its entityDef's defaults
+===================
+*/
+static ID_INLINE void R_GetGamePortalArgs( idDict &args, const idDict *epairs ) {
+	args.Clear();
+	if ( epairs ) {
+		const char *classname = epairs->GetString( "classname", NULL );
+		if ( classname ) {
+			const idDeclEntityDef *def = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_ENTITYDEF, classname, false ) );
+			if ( def ) {
+				args.SetDefaults( &def->dict );
+			}
+			args.Copy( *epairs );
+		}
+	}
+}
+
+/*
+===================
+R_GetGamePortalAxis
+
+HUMANHEAD: as idGameLocal's spawn arg parsing, angle -1 and -2 point up and down
+===================
+*/
+static ID_INLINE idMat3 R_GetGamePortalAxis( const idDict &args ) {
+	idMat3 axis = mat3_identity;
+	if ( !args.GetMatrix( "rotation", "1 0 0 0 1 0 0 0 1", axis ) ) {
+		idAngles angles( ang_zero );
+		float angle = args.GetFloat( "angle" );
+		if ( angle == -1 ) {
+			angles[ 0 ] = -90.0f;
+		} else if ( angle == -2 ) {
+			angles[ 0 ] = 90.0f;
+		} else {
+			angles[ 0 ] = args.GetFloat( "pitch" );
+			angles[ 1 ] = angle;
+			angles[ 2 ] = args.GetFloat( "roll" );
+		}
+		axis = angles.ToMat3();
+	}
+	return axis;
+}
+
+/*
+===================
+idRenderWorldLocal::RegisterGamePortals
+
+HUMANHEAD: written from the Mac binary. Every map entity with a spawnclass and a
+portal target becomes a game portal: a 64 unit square at the entity, joined to
+the area of its target. A portal_buddy pair with no portal_noTeleport also gets
+the reverse portal.
+===================
+*/
 void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
+	idVec3 origin, dstOrigin;
+	idMat3 axis, dstAxis;
+	idDict args;
+	idDict targetArgs;
+
+	if ( !mapFile ) {
+		return;
+	}
+
+	idList<portalInfo_t> portals;
+	for ( int i = 0; i < mapFile->GetNumEntities(); i++ ) {
+		idMapEntity *mapEnt = mapFile->GetEntity( i );
+		R_GetGamePortalArgs( args, &mapEnt->epairs );
+
+		if ( args.GetInt( "noportal" ) ) {
+			continue;
+		}
+		if ( !args.GetString( "spawnclass", NULL ) ) {
+			continue;
+		}
+
+		const char *target = args.GetString( "cameratarget", NULL );
+		const char *buddy = args.GetString( "portal_buddy", NULL );
+		if ( args.GetInt( "portal" ) ) {
+			if ( buddy ) {
+				target = buddy;
+			}
+		}
+		target = args.GetString( "portalTarget", target );
+		if ( !target || !mapFile->FindEntity( target ) ) {
+			continue;
+		}
+
+		origin = args.GetVector( "origin" );
+		axis = R_GetGamePortalAxis( args );
+
+		const char *targetName = args.GetString( "cameraTarget", NULL );
+		targetName = args.GetString( "portal_buddy", targetName );
+		targetName = args.GetString( "portalTarget", targetName );
+		idMapEntity *targetEnt = mapFile->FindEntity( targetName );
+		R_GetGamePortalArgs( targetArgs, &targetEnt->epairs );
+
+		dstOrigin = targetArgs.GetVector( "origin" );
+		dstAxis = R_GetGamePortalAxis( targetArgs );
+
+		bool offset = false;
+		bool twoWay = true;
+		buddy = args.GetString( "portal_buddy", NULL );
+		if ( buddy && buddy[0] && !idStr::Icmp( buddy, targetName ) ) {
+			twoWay = !args.GetBool( "portal_noTeleport" );
+			origin += axis[2] * args.GetFloat( "offset_portal" );
+			offset = true;
+		}
+
+		if ( PointInArea( origin ) < 0 ) {
+			common->Warning( "Entity '%s' has bad portal source origin at (%f, %f, %f).\n", mapEnt->epairs.GetString( "name" ), origin.x, origin.y, origin.z );
+			continue;
+		}
+		if ( PointInArea( dstOrigin ) < 0 ) {
+			common->Warning( "Entity '%s' has bad portal target origin at (%f, %f, %f).\n", targetEnt->epairs.GetString( "name" ), dstOrigin.x, dstOrigin.y, dstOrigin.z );
+			continue;
+		}
+
+		portalInfo_t info;
+		info.entity = &mapEnt->epairs;
+		info.origin = origin;
+		info.axis = axis;
+		info.dstOrigin = dstOrigin;
+		info.dstAxis = dstAxis;
+		info.offset = offset;
+		portals.Append( info );
+
+		if ( offset && twoWay ) {
+			info.entity = &targetEnt->epairs;
+			info.origin = dstOrigin;
+			info.axis = dstAxis;
+			info.dstOrigin = origin;
+			info.dstAxis = axis;
+			info.offset = true;
+			portals.Append( info );
+		}
+	}
+
+	numGamePortals = portals.Num();
+	if ( gamePortals ) {
+		delete[] gamePortals;
+		gamePortals = NULL;
+	}
+	if ( numGamePortals ) {
+		gamePortals = new gamePortal_t[numGamePortals];
+	}
+
+	common->Printf( "%d total game portals ++++++++++++++++++++++\n", numGamePortals );
+
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		portalInfo_t &info = portals[i];
+		R_GetGamePortalArgs( args, info.entity );
+
+		dstOrigin = info.dstOrigin;
+		dstAxis = info.dstAxis;
+		origin = info.origin;
+		axis = info.axis;
+
+		const float size = 32.0f;
+
+		gamePortals[i].dstWinding.SetNumPoints( 4 );
+		gamePortals[i].dstWinding[0] = dstOrigin + dstAxis[1] * size + dstAxis[2] * size;
+		gamePortals[i].dstWinding[1] = dstOrigin + dstAxis[1] * size - dstAxis[2] * size;
+		gamePortals[i].dstWinding[2] = dstOrigin - dstAxis[1] * size - dstAxis[2] * size;
+		gamePortals[i].dstWinding[3] = dstOrigin - dstAxis[1] * size + dstAxis[2] * size;
+
+		gamePortals[i].winding.SetNumPoints( 4 );
+		gamePortals[i].winding[0] = origin + axis[1] * size + axis[2] * size;
+		gamePortals[i].winding[1] = origin + axis[1] * size - axis[2] * size;
+		gamePortals[i].winding[2] = origin - axis[1] * size - axis[2] * size;
+		gamePortals[i].winding[3] = origin - axis[1] * size + axis[2] * size;
+
+		gamePortals[i].srcPosition = origin;
+		gamePortals[i].dstPosition = dstOrigin;
+		gamePortals[i].portal.areas[0] = PointInArea( origin );
+		gamePortals[i].portal.areas[1] = PointInArea( dstOrigin );
+		gamePortals[i].portal.blockingBits = info.offset ? PS_BLOCK_ALL : PS_BLOCK_NONE;
+		gamePortals[i].portal.w = &gamePortals[i].winding;
+		gamePortals[i].portal.portalHandle = GamePortalIndexToHandle( i );
+		gamePortals[i].name = args.GetString( "name" );
+
+		common->Printf( " GamePortal: area %d -> %d (%s)\n", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1], gamePortals[i].name.c_str() );
+	}
 }
 
 void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {

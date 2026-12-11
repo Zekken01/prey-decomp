@@ -61,6 +61,32 @@ def object_functions(o):
     return out
 
 
+def forgive_local_calls(bad, ours, theirs, n, ostart, tstart, ours_at, orig_at):
+    """A call to a function in the same section has no relocation, so its
+    rel32 depends on how long the functions between are. Accept it when both
+    sides call a function of the same name."""
+    import struct
+    left = set(bad)
+    for i in sorted(bad):
+        if i not in left:
+            continue
+        for p in range(max(0, i - 4), i):
+            if p + 5 > n or ours[p] != 0xE8 or theirs[p] != 0xE8:
+                continue
+            if any(q in left for q in range(p, p + 1)):
+                continue
+            do = struct.unpack("<i", bytes(ours[p + 1:p + 5]))[0]
+            dt = struct.unpack("<i", bytes(theirs[p + 1:p + 5]))[0]
+            to = ostart + p + 5 + do
+            tt = tstart + p + 5 + dt
+            no, nt = ours_at.get(to), orig_at.get(tt)
+            if no and no == nt:
+                for q in range(p + 1, p + 5):
+                    left.discard(q)
+                break
+    return sorted(left)
+
+
 def main(argv):
     verbose = "-v" in argv
     args = [a for a in argv if a != "-v"]
@@ -101,6 +127,16 @@ def main(argv):
         guess = a_orig + (start - a_ours)
         return min(c, key=lambda v: abs(v - guess))
 
+    # function start -> name, both sides, for calls without relocations
+    ours_at = {}
+    for name, sect, fstart, fend in funcs:
+        ours_at[(sect.index, fstart)] = name
+    ours_at = {k[1]: v for k, v in ours_at.items()}
+    orig_at = {}
+    for s_ in b.symbols:
+        if s_.defined and s_.value in orig_funcs:
+            orig_at.setdefault(s_.value, s_.name)
+
     results = []
     for name, sect, start, end in funcs:
         if wanted and name not in wanted:
@@ -129,6 +165,8 @@ def main(argv):
             results.append((name, "DIFF", f"length ours {n:#x} original {tn:#x}"))
             continue
         bad = [i for i in range(n) if not mask[i] and ours[i] != theirs[i]]
+        if bad:
+            bad = forgive_local_calls(bad, ours, theirs, n, start, of.addr, ours_at, orig_at)
         if bad:
             results.append((name, "DIFF", f"first byte diff at +{bad[0]:#x} ({len(bad)} bytes)"))
         else:

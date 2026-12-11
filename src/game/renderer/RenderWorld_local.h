@@ -75,11 +75,11 @@ typedef struct {
 } areaNode_t;
 
 // HUMANHEAD: a game portal. Size (0x6c) and the offsets of portal, name and the
-// two positions are from the Mac binary; unknown24 and the field names are UNVERIFIED.
+// two positions are from the Mac binary; the field names are UNVERIFIED.
 typedef struct gamePortal_s {
 	exitPortal_t		portal;				// areas[1] is the area the portal sits in
-	idWinding			winding;			// DrawGamePortals passes &portal+0x14 to DebugWinding
-	byte				unknown24[0x10];
+	idWinding			winding;			// portal.w points here
+	idWinding			dstWinding;
 	idStr				name;
 	idVec3				srcPosition;
 	idVec3				dstPosition;
