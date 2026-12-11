@@ -1034,6 +1034,22 @@ void idSessionLocal::TimeRenderDemo( const char *demoName, bool twice ) {
 	timeDemo = TD_YES;
 }
 
+/*
+================
+idSessionLocal::StartPlayingRenderDemoWithSound
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idSessionLocal::StartPlayingRenderDemoWithSound( idStr demoName ) {
+	soundSystem->SetMute( true );
+	StartPlayingRenderDemo( demoName );
+	soundSystem->SetPlayingSoundWorld( sw );
+	if ( sw->IsPaused() ) {
+		sw->UnPause();
+	}
+	soundSystem->SetMute( false );
+}
+
 
 /*
 ================
@@ -2148,6 +2164,104 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 
 	return true;
 #endif
+}
+
+/*
+===============
+idSessionLocal::GetCurrentQuickSave
+HUMANHEAD: written from the Mac binary. Returns the quick save slot to write next:
+the first missing one, else the oldest.
+===============
+*/
+idStr idSessionLocal::GetCurrentQuickSave( void ) {
+	idStr name;
+	idStr path;
+	idStr oldest;
+	ID_TIME_T oldestTime = 0xffffffff;
+
+	for ( int i = 41045; i < 41050; i++ ) {
+		name = common->GetLanguageDict()->GetString( va( "#str_%d", i ) );
+		path = name;
+		ScrubSaveGameFileName( path );
+		path.SetFileExtension( "save" );
+		path = "savegames/" + path;
+
+		ID_TIME_T timeStamp;
+		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) == -1 ) {
+			return name;
+		}
+		ID_TIME_T t = timeStamp;
+		if ( t < oldestTime ) {
+			oldest = name;
+			oldestTime = t;
+		}
+	}
+	return oldest;
+}
+
+/*
+===============
+idSessionLocal::GetLastQuickSave
+HUMANHEAD: written from the Mac binary. Returns the newest quick save.
+===============
+*/
+idStr idSessionLocal::GetLastQuickSave( void ) {
+	idStr name;
+	idStr path;
+	idStr newest;
+	ID_TIME_T newestTime = 0;
+
+	for ( int i = 41045; i < 41050; i++ ) {
+		name = common->GetLanguageDict()->GetString( va( "#str_%d", i ) );
+		path = name;
+		ScrubSaveGameFileName( path );
+		path.SetFileExtension( "save" );
+		path = "savegames/" + path;
+
+		ID_TIME_T timeStamp;
+		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) != -1 ) {
+			ID_TIME_T t = timeStamp;
+			if ( t > newestTime ) {
+				newest = name;
+				newestTime = t;
+			}
+		}
+	}
+	return newest;
+}
+
+/*
+===============
+idSessionLocal::GetLastSave
+HUMANHEAD: written from the Mac binary. Returns the newest save game.
+===============
+*/
+idStr idSessionLocal::GetLastSave( void ) {
+	idStr name;
+	idStr path;
+	idStr newest;
+
+	ID_TIME_T newestTime = 0;
+	idFileList *files = fileSystem->ListFiles( "savegames", ".save", false, false, NULL );
+	if ( !files || !files->GetNumFiles() ) {
+		return "";
+	}
+	for ( int i = 0; i < files->GetNumFiles(); i++ ) {
+		name = files->GetFile( i );
+		path = "savegames/" + name;
+
+		ID_TIME_T timeStamp;
+		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) == -1 ) {
+			common->Warning( "GetLastSave was a given a savefile that doesn't exist:  %s\n", path.c_str() );
+			continue;
+		}
+		ID_TIME_T t = timeStamp;
+		if ( t > newestTime ) {
+			newest = name;
+			newestTime = t;
+		}
+	}
+	return newest;
 }
 
 /*

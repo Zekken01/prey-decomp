@@ -134,6 +134,10 @@ public:
 	void				FadeDemoIn( void );
 	void				DrawDisclaimer( void );
 	void				DrawSubtitles( void );
+	idStr				GetCurrentQuickSave( void );
+	idStr				GetLastQuickSave( void );
+	idStr				GetLastSave( void );
+	void				StartPlayingRenderDemoWithSound( idStr demoName );
 
 	virtual void		ReadCDKey( void );
 	virtual void		WriteCDKey( void );
