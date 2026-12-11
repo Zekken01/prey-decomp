@@ -33,6 +33,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "DeviceContext.h"
 #include "Window.h"
 #include "UserInterfaceLocal.h"
+#include "KeyWindow_hh.h"
 
 extern idCVar r_skipGuiShaders;		// 1 = don't render any gui elements on surfaces
 
@@ -665,6 +666,81 @@ size_t idUserInterfaceLocal::Size() {
 	return sz;
 }
 
+/*
+==============
+idUserInterfaceLocal::RecurseSetKeyColors
+
+HUMANHEAD: colours each key of the help screen's keyboard by the group of
+the command it is bound to, and links it to that command's bind and title
+windows. Written from the Mac binary.
+==============
+*/
+void idUserInterfaceLocal::RecurseSetKeyColors( idWindow *window ) {
+	idWinVar *key = window->GetWinVarByName( "key" );
+	if ( key ) {
+		hhKeyWindow *keyWindow = static_cast<hhKeyWindow *>( window );
+		keyWindow->SetMatColor( idVec4( 0.8f, 0.8f, 0.8f, 1.0f ) );
+
+		int keyNum = idKeyInput::StringToKeyNum( key->GetName() );
+		if ( keyNum >= 0 ) {
+			const char *binding = idKeyInput::GetBinding( keyNum );
+			if ( desktop ) {
+				idWindow *bindWindow = desktop->RecurseForWindowWithBinding( binding );
+				if ( bindWindow ) {
+					idWinVec4 *groupColor = dynamic_cast<idWinVec4 *>( bindWindow->GetWinVarByName( "groupColor" ) );
+					if ( groupColor ) {
+						keyWindow->SetMatColor( *groupColor );
+					}
+					idWinVar *bind = bindWindow->GetWinVarByName( "bind" );
+					if ( bind ) {
+						keyWindow->SetBinding( bind->GetName() );
+					}
+					keyWindow->SetBindWindow( bindWindow );
+
+					idStr title = bindWindow->GetName();
+					title.StripLeading( "Binding_" );
+					title.StripTrailing( "Binding_" );
+					drawWin_t *titleWin = desktop->FindChildByName( va( "Title_%s", title.c_str() ) );
+					if ( titleWin && titleWin->win ) {
+						keyWindow->SetTitleWindow( titleWin->win );
+					}
+				}
+			}
+		} else {
+			keyWindow->SetMatColor( colorWhite );
+		}
+	}
+
+	for ( int i = 0; i < window->GetChildCount(); i++ ) {
+		idWindow *child = window->GetChild( i );
+		if ( child ) {
+			RecurseSetKeyColors( child );
+		}
+	}
+}
+
+/*
+==============
+idUserInterfaceLocal::RecurseClearBindWindows
+
+HUMANHEAD: unlinks every key window from its bind and title windows.
+==============
+*/
+void idUserInterfaceLocal::RecurseClearBindWindows( idWindow *window ) {
+	hhKeyWindow *keyWindow = dynamic_cast<hhKeyWindow *>( window );
+	if ( keyWindow ) {
+		keyWindow->SetBindWindow( NULL );
+		keyWindow->SetTitleWindow( NULL );
+	}
+
+	for ( int i = 0; i < window->GetChildCount(); i++ ) {
+		idWindow *child = window->GetChild( i );
+		if ( child ) {
+			RecurseClearBindWindows( child );
+		}
+	}
+}
+
 void idUserInterfaceLocal::RecurseSetKeyBindingNames( idWindow *window ) {
 	int i;
 	idWinVar *v = window->GetWinVarByName( "bind" );
@@ -692,6 +768,9 @@ void idUserInterfaceLocal::SetKeyBindingNames( void ) {
 	}
 	// walk the windows
 	RecurseSetKeyBindingNames( desktop );
+	// HUMANHEAD: relink the help screen's keyboard
+	RecurseClearBindWindows( desktop );
+	RecurseSetKeyColors( desktop );
 }
 
 /*

@@ -93,6 +93,8 @@ public:
 	int							GetRefs() { return refs; }
 
 	void						RecurseSetKeyBindingNames( idWindow *window );
+	void						RecurseSetKeyColors( idWindow *window );		// HUMANHEAD
+	void						RecurseClearBindWindows( idWindow *window );	// HUMANHEAD
 	idStr						&GetPendingCmd() { return pendingCmd; };
 	idStr						&GetReturnCmd() { return returnCmd; };
 	float						GetTranslation() const { return translation; }	// HUMANHEAD
