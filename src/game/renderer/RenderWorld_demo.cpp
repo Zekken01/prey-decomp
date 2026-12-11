@@ -930,6 +930,10 @@ void	idRenderWorldLocal::WriteRenderView( const renderView_t *renderView ) {
 	for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ )
 		session->writeDemo->WriteFloat( renderView->shaderParms[i] );
 	session->writeDemo->WriteInt( (int&)renderView->globalMaterial );
+	// HUMANHEAD: scope and shuttle view state
+	session->writeDemo->WriteBool( renderSystem->IsScopeView() );
+	session->writeDemo->WriteBool( renderSystem->IsShuttleView() );
+	// HUMANHEAD END
 	
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "write DC_RENDERVIEW: %i\n", renderView->time );
