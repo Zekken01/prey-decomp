@@ -152,9 +152,7 @@ void HH_DeformPod( const viewDef_t *view, const renderEntity_t *ent, srfTriangle
 			len = sqrLen * invLen;
 		}
 		float r = idMath::Sin( height * idMath::TWO_PI / radius + time + offset ) * 1.1f + len;
-		tri->verts[i].xyz.x = v.x * r;
-		tri->verts[i].xyz.y = v.y * r;
-		tri->verts[i].xyz.z = height;
+		tri->verts[i].xyz = idVec3( v.x * r, v.y * r, height );
 	}
 }
 
@@ -287,5 +285,35 @@ void HH_DeformSphere( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 			len = sqrLen * invLen;
 		}
 		tri->verts[i].xyz += dir * ( ( radius - len ) * amount );
+	}
+}
+
+/*
+=================
+HH_DeformRipple
+
+Radial ripple travelling up the model's vertical axis.
+=================
+*/
+void HH_DeformRipple( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float speed = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float radius = ent->bounds[1].LengthFast();
+	float time = speed * tr.frameShaderTime;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 v = tri->verts[i].xyz;
+		float height = v.z;
+		v.z = 0.0f;
+		float len = 0.0f;
+		float sqrLen = v.LengthSqr();
+		if ( sqrLen != 0.0f ) {
+			float invLen = idMath::RSqrt( sqrLen );
+			v.x *= invLen;
+			v.y *= invLen;
+			len = sqrLen * invLen;
+		}
+		float r = idMath::Sin( height * idMath::TWO_PI / radius + time ) * amplitude + len;
+		tri->verts[i].xyz = idVec3( v.x * r, v.y * r, height );
 	}
 }
