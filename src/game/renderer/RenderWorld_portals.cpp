@@ -737,6 +737,11 @@ void idRenderWorldLocal::AddAreaLightRefs( int areaNum, const portalStack_t *ps 
 	idRenderLightLocal			*light;
 	viewLight_t			*vLight;
 
+	// HUMANHEAD: no light refs at all under r_skipLights
+	if ( r_skipLights.GetBool() ) {
+		return;
+	}
+
 	area = &portalAreas[ areaNum ];
 
 	for ( lref = area->lightRefs.areaNext ; lref != &area->lightRefs ; lref = lref->areaNext ) {
@@ -756,7 +761,8 @@ void idRenderWorldLocal::AddAreaLightRefs( int areaNum, const portalStack_t *ps 
 		}
 
 		// cull frustum
-		if ( CullLightByPortals( light, ps ) ) {
+		// HUMANHEAD: r_showLightCount keeps culled lights, to count them
+		if ( CullLightByPortals( light, ps ) && !r_showLightCount.GetBool() ) {
 			// we are culled out through this portal chain, but it might
 			// still be visible through others
 			continue;
