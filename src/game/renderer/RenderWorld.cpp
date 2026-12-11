@@ -559,6 +559,30 @@ void idRenderWorldLocal::ProjectDecalOntoWorld( const idFixedWinding &winding, c
 	idRenderEntityLocal *def;
 	decalProjectionInfo_t info, localInfo;
 
+	// HUMANHEAD: record the decal in the render demo, entity handle -1 for the world
+	if ( session->writeDemo ) {
+		int timeOffset = startTime - tr.primaryRenderView.time;
+		int numPoints = winding.GetNumPoints();
+		session->writeDemo->WriteInt( DS_RENDER );
+		session->writeDemo->WriteInt( DC_PROJECT_DECAL );
+		session->writeDemo->WriteInt( -1 );
+		session->writeDemo->WriteInt( numPoints );
+		for ( int j = 0; j < numPoints; j++ ) {
+			session->writeDemo->WriteVec5( winding[j] );
+		}
+		session->writeDemo->WriteVec3( projectionOrigin );
+		session->writeDemo->WriteBool( parallel );
+		session->writeDemo->WriteFloat( fadeDepth );
+		session->writeDemo->WriteInt( timeOffset );
+		if ( material ) {
+			session->writeDemo->WriteBool( true );
+			session->writeDemo->WriteHashString( material->GetName() );
+		} else {
+			session->writeDemo->WriteBool( false );
+		}
+	}
+	// HUMANHEAD END
+
 	if ( !idRenderModelDecal::CreateProjectionInfo( info, winding, projectionOrigin, parallel, fadeDepth, material, startTime ) ) {
 		return;
 	}
