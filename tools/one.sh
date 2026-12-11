@@ -9,6 +9,12 @@ if [ "$mod" = game ]; then
 else
     defs="-DMACOS_X -D__DOOM_DLL__ -DID_ENABLE_CURL=1 -DHUMANHEAD -DNDEBUG"; flags="$ROOT/tools/flags_engine.txt"; orig="$ROOT/orig/PREY_i386"
 fi
+if [ "$mod" = engine ] && [ -f "$ROOT/config/PREY/flags_dirs.txt" ]; then
+    while read -r pre ff; do
+        case "$pre" in "#"*|"") continue ;; esac
+        case "$rel" in "$pre"*) flags="$ROOT/$ff" ;; esac
+    done < <(tr -d '\r' < "$ROOT/config/PREY/flags_dirs.txt")
+fi
 out="$ROOT/build/$mod/${rel%.*}"
 mkdir -p "$(dirname "$out")"
 WSLENV="DEFS" DEFS="$defs" wsl -d prey-decomp -u root -- bash -c \

@@ -1,0 +1,2 @@
+# Per-directory compiler flag files for PREY: <path prefix> <flags file>
+curl/ tools/flags_curl.txt

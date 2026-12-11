@@ -13,7 +13,8 @@ if ($Module -eq "game") {
     $env:DEFS = "-DMACOS_X -D__DOOM_DLL__ -DID_ENABLE_CURL=1 -DHUMANHEAD -DNDEBUG"
 }
 $out = Join-Path $root "build\$Module"
-$env:WSLENV = "OUTDIR/p:DEFS:CCBUILD"
+$env:WSLENV = "OUTDIR/p:DEFS:CCBUILD:FLAGDIRS/p"
+$env:FLAGDIRS = if ($Module -eq "engine") { Join-Path $root "config\PREY\flags_dirs.txt" } else { "" }
 $env:OUTDIR = $out
 $a = @("-d", "prey-decomp", "-u", "root", "--", "bash", "/mnt/f/fuck around/prey-decomp/tools/compile_all.sh", $list) + ((Get-Content $flags) -split ' ')
 & wsl @a 2>&1 | Select-Object -First 1

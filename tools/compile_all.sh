@@ -11,15 +11,24 @@ OUT="${OUTDIR:-$ROOT/build/pilot}"
 mkdir -p "$OUT"
 export ROOT SRC OUT
 export FLAGS="$*"
+# Optional per-directory flag files (see config/PREY/flags_dirs.txt).
+export FLAGDIRS="${FLAGDIRS:-}"
 cd "$SRC"
 one() {
     rel="$1"
     o="$OUT/${rel%.*}"
     mkdir -p "$(dirname "$o")"
     # shellcheck disable=SC2086
+    f="$FLAGS"
+    if [ -n "${FLAGDIRS:-}" ] && [ -f "$FLAGDIRS" ]; then
+        while read -r pre ff; do
+            case "$pre" in "#"*|"") continue ;; esac
+            case "$rel" in "$pre"*) f="$(cat "$ROOT/$ff")" ;; esac
+        done < <(tr -d '\r' < "$FLAGDIRS")
+    fi
     "$ROOT/toolchain/cc.sh" -b "${CCBUILD:-5363}" "$rel" "$o.s" ${DEFS:--DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG} \
         -I"$SRC/game" -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers \
-        $FLAGS 2> "$o.err"
+        $f 2> "$o.err"
     rc=$?
     echo "$rc $(grep -c 'error' "$o.err") $rel"
 }
