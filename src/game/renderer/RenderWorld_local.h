@@ -222,6 +222,7 @@ public:
 	int						CommonChildrenArea_r( areaNode_t *node );
 	void					FreeWorld();
 	void					ClearWorld();
+	void					ClearWorld_TwoAreas();	// HUMANHEAD
 	void					FreeDefs();
 	void					TouchWorldModels( void );
 	void					AddWorldModelEntities();

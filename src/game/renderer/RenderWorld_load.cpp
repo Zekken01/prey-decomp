@@ -430,6 +430,28 @@ void idRenderWorldLocal::ClearWorld() {
 
 /*
 =================
+idRenderWorldLocal::ClearWorld_TwoAreas
+
+HUMANHEAD: like ClearWorld, but with two areas split by a horizontal plane
+far below the world. Written from the Mac binary.
+=================
+*/
+void idRenderWorldLocal::ClearWorld_TwoAreas() {
+	numPortalAreas = 2;
+	portalAreas = (portalArea_t *)R_ClearedStaticAlloc( sizeof( portalAreas[0] ) * 2 );
+	areaScreenRect = (idScreenRect *) R_ClearedStaticAlloc( numPortalAreas * sizeof( idScreenRect ) );
+
+	SetupAreaRefs();
+
+	numAreaNodes = 1;
+	areaNodes = (areaNode_t *)R_ClearedStaticAlloc( sizeof( areaNodes[0] ) );
+	areaNodes[0].plane = idPlane( 0.0f, 0.0f, 1.0f, -100000.0f );
+	areaNodes[0].children[0] = -2;
+	areaNodes[0].children[1] = -1;
+}
+
+/*
+=================
 idRenderWorldLocal::FreeDefs
 
 dump all the interactions
