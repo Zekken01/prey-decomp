@@ -24,6 +24,7 @@ if ($errs) {
     $errs | Group-Object | Sort-Object Count -Descending | Select-Object -First 30 Count, Name | Format-Table -AutoSize | Out-String -Width 250
 }
 if ($Check) {
+    python tools/clean_stale.py $out $list
     python tools/check.py $out $orig --list 2>$null > "$out\_list.txt"
     Get-Content "$out\_list.txt" | Select-String "^== unique"
     python tools/progress.py $cfg "$out\_list.txt"
