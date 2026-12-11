@@ -375,6 +375,24 @@ const char *idKeyInput::KeyNumToString( int keynum, bool localized ) {
 					case K_ALT:			
 					case K_INS:
 					case K_PRINT_SCR:
+					// HUMANHEAD: more keys take their Mac names
+					case K_LWIN:
+					case K_RWIN:
+					case K_RIGHT_ALT:
+					case K_KP_HOME:
+					case K_KP_UPARROW:
+					case K_KP_PGUP:
+					case K_KP_LEFTARROW:
+					case K_KP_5:
+					case K_KP_RIGHTARROW:
+					case K_KP_END:
+					case K_KP_DOWNARROW:
+					case K_KP_PGDN:
+					case K_KP_ENTER:
+					case K_KP_INS:
+					case K_KP_DEL:
+					case K_KP_NUMLOCK:
+					// HUMANHEAD END
 						return OSX_GetLocalizedString( kn->name );
 						break;
 					default :
