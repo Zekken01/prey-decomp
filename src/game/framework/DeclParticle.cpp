@@ -494,6 +494,8 @@ bool idDeclParticle::Parse( const char *text, const int textLength ) {
 	src.SkipUntilString( "{" );
 
 	depthHack = 0.0f;
+	bounds.Clear();				// HUMANHEAD
+	bool boundsParsed = false;	// HUMANHEAD
 
 	while (1) {
 		if ( !src.ReadToken( &token ) ) {
@@ -520,16 +522,32 @@ bool idDeclParticle::Parse( const char *text, const int textLength ) {
 			continue;
 		}
 
+		// HUMANHEAD: precalculated bounds, written by RebuildTextSource
+		if ( !token.Icmp( "bounds" ) ) {
+			bounds[0][0] = src.ParseFloat();
+			bounds[0][1] = src.ParseFloat();
+			bounds[0][2] = src.ParseFloat();
+			bounds[1][0] = src.ParseFloat();
+			bounds[1][1] = src.ParseFloat();
+			bounds[1][2] = src.ParseFloat();
+			boundsParsed = true;
+			continue;
+		}
+		// HUMANHEAD END
+
 		src.Warning( "bad token %s", token.c_str() );
 		MakeDefault();
 		return false;
 	}
 
-	//
-	// calculate the bounds
-	//
-	bounds.Clear();
-	CalcBounds();	// HUMANHEAD bjk
+	// HUMANHEAD: calculate the bounds only when the decl has none stored,
+	// then store them in the source file
+	if ( !boundsParsed || cvarSystem->GetCVarBool( "r_recalcParticleBounds" ) ) {
+		CalcBounds();
+		RebuildTextSource();
+		ReplaceSourceFileText();
+	}
+	// HUMANHEAD END
 
 	return true;
 }
@@ -697,6 +715,11 @@ bool idDeclParticle::RebuildTextSource( void ) {
 	if ( depthHack ) {
 		f.WriteFloatString( "\tdepthHack\t%f\n", depthHack );
 	}
+
+	// HUMANHEAD
+	CalcBounds();
+	f.WriteFloatString( "\tbounds\t%.3f %.3f %.3f %.3f %.3f %.3f\n", bounds[0][0], bounds[0][1], bounds[0][2], bounds[1][0], bounds[1][1], bounds[1][2] );
+	// HUMANHEAD END
 
 	for ( int i = 0; i < stages.Num(); i++ ) {
 		WriteStage( &f, stages[i] );
