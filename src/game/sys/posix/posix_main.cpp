@@ -379,6 +379,7 @@ void Posix_Shutdown( void ) {
 	}
 }
 
+#ifndef MACOS_X	// HUMANHEAD: the Mac versions are in macosx_misc.mm
 /*
 =================
 Sys_DLL_Load
@@ -415,6 +416,7 @@ Sys_DLL_Unload
 void Sys_DLL_Unload( int handle ) {
 	dlclose( (void *)handle );
 }
+#endif
 
 /*
 ================

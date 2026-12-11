@@ -77,3 +77,73 @@ const char* OSX_GetLocalizedString( const char* key )
 													 value:@"No translation" table:nil];
 	return [string cString];
 }
+
+/*
+=================
+Sys_DLL_Load
+
+HUMANHEAD: the Mac loads the game as a CFBundle. Written from the Mac binary.
+=================
+*/
+int Sys_DLL_Load( const char *path ) {
+	char		bundlePath[256];
+	CFBundleRef	bundle = NULL;
+
+	strcpy( bundlePath, path );
+	// load the bundle, not the executable inside it
+	char *ext = strnstr( bundlePath, ".bundle/", sizeof( bundlePath ) );
+	if ( ext ) {
+		ext[7] = '\0';
+	}
+	CFStringRef bundleString = CFStringCreateWithCString( NULL, bundlePath, kCFStringEncodingUTF8 );
+	if ( bundleString ) {
+		CFURLRef bundleURL = CFURLCreateWithFileSystemPath( NULL, bundleString, kCFURLPOSIXPathStyle, true );
+		if ( bundleURL ) {
+			bundle = CFBundleCreate( kCFAllocatorDefault, bundleURL );
+			CFRelease( bundleURL );
+			CFRelease( bundleString );
+			if ( bundle ) {
+				if ( CFBundleLoadExecutable( bundle ) ) {
+					return (int)bundle;
+				}
+				CFRelease( bundle );
+				bundle = NULL;
+			}
+		}
+	}
+	Sys_Printf( "CFBundleCreate '%s' failed\n", path );
+	return (int)bundle;
+}
+
+/*
+=================
+Sys_DLL_GetProcAddress
+=================
+*/
+void* Sys_DLL_GetProcAddress( int handle, const char *sym ) {
+	CFStringRef symString = CFStringCreateWithCString( NULL, sym, kCFStringEncodingMacRoman );
+	void *ret = CFBundleGetFunctionPointerForName( (CFBundleRef)handle, symString );
+	if ( !ret ) {
+		Sys_Printf( "CFBundleGetFunctionPointerForName '%s' failed\n", sym );
+	}
+	if ( symString ) {
+		CFRelease( symString );
+	}
+	return ret;
+}
+
+/*
+=================
+Sys_DLL_Unload
+
+Unloading a bundle is only safe from Mac OS X 10.4 on.
+=================
+*/
+void Sys_DLL_Unload( int handle ) {
+	long version;
+	OSErr err = Gestalt( gestaltSystemVersion, &version );
+	if ( handle && err == noErr && version >= 0x1040 ) {
+		CFBundleUnloadExecutable( (CFBundleRef)handle );
+		CFRelease( (CFBundleRef)handle );
+	}
+}
