@@ -531,19 +531,16 @@ Moves the local angle positions
 void idUsercmdGenLocal::AdjustAngles( void ) {
 	float	speed;
 	
-	if ( toggled_run.on ^ ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ) {
-		speed = idMath::M_MS2SEC * USERCMD_MSEC * in_angleSpeedKey.GetFloat();
-	} else {
-		speed = idMath::M_MS2SEC * USERCMD_MSEC;
-	}
+	// HUMANHEAD: no run speedup; the game can scale turning
+	speed = idMath::M_MS2SEC * USERCMD_MSEC;
 
 	if ( !ButtonState( UB_STRAFE ) ) {
-		viewangles[YAW] -= speed * in_yawSpeed.GetFloat() * ButtonState( UB_RIGHT );
-		viewangles[YAW] += speed * in_yawSpeed.GetFloat() * ButtonState( UB_LEFT );
+		viewangles[YAW] -= speed * gameSensitivityFactor * in_yawSpeed.GetFloat() * ButtonState( UB_RIGHT );
+		viewangles[YAW] += speed * gameSensitivityFactor * in_yawSpeed.GetFloat() * ButtonState( UB_LEFT );
 	}
 
-	viewangles[PITCH] -= speed * in_pitchSpeed.GetFloat() * ButtonState( UB_LOOKUP );
-	viewangles[PITCH] += speed * in_pitchSpeed.GetFloat() * ButtonState( UB_LOOKDOWN );
+	viewangles[PITCH] -= speed * gameSensitivityFactor * in_pitchSpeed.GetFloat() * ButtonState( UB_LOOKUP );
+	viewangles[PITCH] += speed * gameSensitivityFactor * in_pitchSpeed.GetFloat() * ButtonState( UB_LOOKDOWN );
 }
 
 /*
