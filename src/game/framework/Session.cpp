@@ -1355,8 +1355,8 @@ idStr idSessionLocal::GetAutoSaveName( const char *mapName ) const {
 	if ( mapDef ) {
 		mapName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name", mapName ) );
 	}
-	// Fixme: Localization
-	return va( "^3AutoSave:^0 %s", mapName );
+	// HUMANHEAD: localized format
+	return va( common->GetLanguageDict()->GetString( "#str_00838" ), mapName );
 }
 
 /*
@@ -1369,12 +1369,12 @@ Leaves the existing userinfo and serverinfo
 void idSessionLocal::MoveToNewMap( const char *mapName ) {
 	mapSpawnData.serverInfo.Set( "si_map", mapName );
 
+	loadingSaveGame = false;	// HUMANHEAD
+
 	ExecuteMapChange();
 
-	if ( !mapSpawnData.serverInfo.GetBool("devmap") ) {
-		// Autosave at the beginning of the level
-		SaveGame( GetAutoSaveName( mapName ), true );
-	}
+	// HUMANHEAD: always autosave at the beginning of the level
+	SaveGame( GetAutoSaveName( mapName ), true );
 
 	SetGUI( NULL, NULL );
 }
