@@ -628,7 +628,7 @@ int idSoundSystemLocal::AsyncMix( int soundTime, float *mixBuffer ) {
 	numSpeakers = snd_audio_hw->GetNumberOfSpeakers();
 	
 	// let the active sound world mix all the channels in unless muted or avi demo recording
-	if ( !muted && currentSoundWorld && !currentSoundWorld->fpa[0] ) {
+	if ( !muted && currentSoundWorld && !currentSoundWorld->fpa[0] && !currentSoundWorld->IsPaused() ) {	// HUMANHEAD: not when paused
 		currentSoundWorld->MixLoop( soundTime, numSpeakers, mixBuffer );
 	}
 
@@ -727,7 +727,7 @@ int idSoundSystemLocal::AsyncUpdate( int inTime ) {
 	}
 
 	// let the active sound world mix all the channels in unless muted or avi demo recording
-	if ( !muted && currentSoundWorld && !currentSoundWorld->fpa[0] ) {
+	if ( !muted && currentSoundWorld && !currentSoundWorld->fpa[0] && !currentSoundWorld->IsPaused() ) {	// HUMANHEAD: not when paused
 		currentSoundWorld->MixLoop( newSoundTime, numSpeakers, finalMixBuffer );
 	}
 
@@ -801,7 +801,7 @@ int idSoundSystemLocal::AsyncUpdateWrite( int inTime ) {
 	}
 
 	// let the active sound world mix all the channels in unless muted or avi demo recording
-	if ( !muted && currentSoundWorld && !currentSoundWorld->fpa[0] ) {
+	if ( !muted && currentSoundWorld && !currentSoundWorld->fpa[0] && !currentSoundWorld->IsPaused() ) {	// HUMANHEAD: not when paused
 		currentSoundWorld->MixLoop( sampleTime, numSpeakers, finalMixBuffer );
 	}
 
