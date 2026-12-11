@@ -512,6 +512,13 @@ int idMaterial::ParseTerm( idLexer &src ) {
 		return a;
 	}
 
+	// HUMANHEAD CJR: distance from the view
+	if ( !token.Icmp( "distance" ) ) {
+		pd->registersAreConstant = false;
+		SetMaterialFlag( MF_USESDISTANCE );
+		return EXP_REG_DISTANCE;
+	}
+	// HUMANHEAD END
 	if ( !token.Icmp( "time" ) ) {
 		pd->registersAreConstant = false;
 		return EXP_REG_TIME;
@@ -597,7 +604,9 @@ int idMaterial::ParseTerm( idLexer &src ) {
 		return EXP_REG_GLOBAL7;
 	}
 	if ( !token.Icmp( "fragmentPrograms" ) ) {
-		return GetExpressionConstant( (float) glConfig.ARBFragmentProgramAvailable );
+		// HUMANHEAD CJR: evaluated each frame so fragment programs can be toggled
+		pd->registersAreConstant = false;
+		return EmitOp( 0, 0, OP_TYPE_FRAGMENTPROGRAMS );
 	}
 
 	if ( !token.Icmp( "sound" ) ) {
