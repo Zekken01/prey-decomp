@@ -167,7 +167,7 @@ public:
 
 	// localization
 	void						InitLanguageDict( void );
-	void						LocalizeGui( const char *fileName, idLangDict &langDict );
+	int							LocalizeGui( const char *fileName, idLangDict &langDict, bool write );	// HUMANHEAD: returns new string count
 	void						LocalizeMapData( const char *fileName, idLangDict &langDict );
 	void						LocalizeSpecificMapData( const char *fileName, idLangDict &langDict, const idLangDict &replaceArgs );
 
@@ -1795,8 +1795,8 @@ void idCommonLocal::LocalizeMapData( const char *fileName, idLangDict &langDict 
 idCommonLocal::LocalizeGui
 ===============
 */
-void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
-	idStr out, ws, work;
+int idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict, bool write ) {
+	idStr out, ws, work, orig;
 	const char *buffer = NULL;
 	out.Empty();
 	int k;
@@ -1804,13 +1804,21 @@ void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 	char slash = '\\';
 	char tab = 't';
 	char nl = 'n';
+	int count;
 	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 	if ( fileSystem->ReadFile( fileName, (void**)&buffer ) > 0 ) {
 		src.LoadMemory( buffer, strlen(buffer), fileName );
+		count = 0;
 		if ( src.IsLoaded() ) {
-			idFile *outFile = fileSystem->OpenFileWrite( fileName ); 
+			// HUMANHEAD: only write the localized gui when asked, and into the save path
+			idFile *outFile = NULL;
+			if ( write ) {
+				outFile = fileSystem->OpenFileWrite( fileName, "fs_savepath" );
+				if ( !outFile ) {
+					common->Warning( "Cannot open %s for writing\n", fileName );
+				}
+			}
 			common->Printf( "Processing %s\n", fileName );
-			session->UpdateScreen();
 			idToken token;
 			while( src.ReadToken( &token ) ) {
 				src.GetLastWhiteSpace( ws );
@@ -1821,7 +1829,9 @@ void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 					out += token;
 				}
 				if ( out.Length() > 200000 ) {
-					outFile->Write( out.c_str(), out.Length() );
+					if ( outFile ) {
+						outFile->Write( out.c_str(), out.Length() );
+					}
 					out = "";
 				}
 				work = token.Right( 6 );
@@ -1831,7 +1841,13 @@ void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 						// otherwise add this to the list and save the id to this position in this file
 						src.GetLastWhiteSpace( ws );
 						out += ws;
+						orig = token;
 						token = langDict.AddString( token );
+						work = token.Left( 4 );
+						if ( token.Icmp( orig ) && !work.Icmp( "#str" ) ) {
+							common->Printf( " %s\n", orig.c_str() );
+							count++;
+						}
 						out += "\"";
 						for ( k = 0; k < token.Length(); k++ ) {
 							ch = token[k];
@@ -1850,8 +1866,6 @@ void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 				} else if ( token.Icmp( "comment" ) == 0 ) {
 					if ( src.ReadToken( &token ) ) {
 						// need to write these out by hand to preserve any \n's
-						// see if already exists, if so save that id to this position in this file
-						// otherwise add this to the list and save the id to this position in this file
 						src.GetLastWhiteSpace( ws );
 						out += ws;
 						out += "\"";
@@ -1871,11 +1885,20 @@ void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 					}
 				}
 			}
-			outFile->Write( out.c_str(), out.Length() );
-			fileSystem->CloseFile( outFile );
+			if ( outFile ) {
+				outFile->Write( out.c_str(), out.Length() );
+				fileSystem->CloseFile( outFile );
+			}
 		}
 		fileSystem->FreeFile( (void*)buffer );
+		if ( count > 0 ) {
+			common->Printf( " strings: %d\n", count );
+		}
+	} else {
+		common->Warning( "Couldn't load: %s\n", fileName );
+		count = 0;
 	}
+	return count;
 }
 
 /*
@@ -2184,7 +2207,7 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 			files = fileSystem->ListFilesTree( "guis", "*.gui", true );
 		}
 		for ( int i = 0; i < files->GetNumFiles(); i++ ) {
-			commonLocal.LocalizeGui( files->GetFile( i ), strTable );
+			commonLocal.LocalizeGui( files->GetFile( i ), strTable, true );
 		}
 		fileSystem->FreeFileList( files );
 
@@ -2195,12 +2218,12 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 		}
 		
 		for ( int i = 0; i < files->GetNumFiles(); i++ ) {
-			commonLocal.LocalizeGui( files->GetFile( i ), strTable );
+			commonLocal.LocalizeGui( files->GetFile( i ), strTable, true );
 		}
 		fileSystem->FreeFileList( files );
 
 	} else {
-		commonLocal.LocalizeGui( args.Argv(1), strTable );
+		commonLocal.LocalizeGui( args.Argv(1), strTable, true );
 	}
 	strTable.Save( filename );
 }
