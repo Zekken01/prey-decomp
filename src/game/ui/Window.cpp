@@ -268,6 +268,12 @@ idWindow::~idWindow
 ================
 */
 idWindow::~idWindow() {
+	// HUMANHEAD
+	if ( demoState ) {
+		delete demoState;
+		demoState = NULL;
+	}
+	// HUMANHEAD END
 	CleanUp();
 }
 
