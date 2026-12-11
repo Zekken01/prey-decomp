@@ -306,6 +306,44 @@ void MangleText( idStr &text, float t ) {
 
 /*
 ===============
+idWindow::ClearDuplicateTransitions
+===============
+*/
+void idWindow::ClearDuplicateTransitions( idWinVar *var ) {
+	int c = transitions.Num();
+	for ( int i = 0; i < c; i++ ) {
+		if ( transitions[i].data == var ) {
+			transitions.RemoveIndex( i );
+			i--;
+			c--;
+		}
+	}
+	for ( int i = 0; i < children.Num(); i++ ) {
+		children[i]->ClearDuplicateTransitions( var );
+	}
+}
+
+/*
+===============
+idWindow::RecurseForWindowWithBinding
+===============
+*/
+idWindow *idWindow::RecurseForWindowWithBinding( const char *bind ) {
+	idWinVar *wv = GetWinVarByName( "bind" );
+	if ( wv && !idStr::Icmp( bind, wv->GetName() ) ) {
+		return this;
+	}
+	for ( int i = 0; i < children.Num(); i++ ) {
+		idWindow *win = children[i]->RecurseForWindowWithBinding( bind );
+		if ( win ) {
+			return win;
+		}
+	}
+	return NULL;
+}
+
+/*
+===============
 idWindow::TranslateText
 ===============
 */

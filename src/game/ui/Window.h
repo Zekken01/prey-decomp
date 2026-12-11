@@ -244,6 +244,8 @@ public:
 	void ResetCapture( void );
 	bool IsParsed( void );
 	bool IsReallyVisible( void );
+	idWindow *RecurseForWindowWithBinding( const char *bind );
+	void ClearDuplicateTransitions( idWinVar *var );
 	void StartWritingDemo( idDemoFile *demo );
 
 	virtual size_t Allocated();
