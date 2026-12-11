@@ -21,6 +21,8 @@ static idCVar r_debugDeformations( "r_debugDeformations", "0", CVAR_RENDERER | C
 
 static idRandom deformRandom;
 
+static const char *HH_InstanceName = "Instance";
+
 /*
 =================
 HH_DeformSquish
@@ -699,4 +701,57 @@ void idRenderModelStatic::HH_UpdateSurface( const viewDef_t *view, const renderE
 	} else {
 		R_DeriveTangents( tri, true );
 	}
+}
+
+/*
+=================
+idRenderModelStatic::HH_InstantiateDynamicModel
+
+Builds a deformed copy of a static model for an entity that asks for
+SHADERPARM_ANY_DEFORM.
+=================
+*/
+idRenderModel *idRenderModelStatic::HH_InstantiateDynamicModel( const struct renderEntity_s *ent, const struct viewDef_s *view, idRenderModel *cachedModel ) {
+	int i;
+	idRenderModelStatic *staticModel;
+
+	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
+		delete cachedModel;
+		cachedModel = NULL;
+	}
+
+	if ( purged ) {
+		common->DWarning( "model %s instantiated while purged\n", Name() );
+		LoadModel();
+	}
+
+	if ( cachedModel ) {
+		staticModel = static_cast<idRenderModelStatic *>( cachedModel );
+	} else {
+		staticModel = new idRenderModelStatic;
+		staticModel->InitEmpty( HH_InstanceName );
+	}
+
+	staticModel->bounds.Clear();
+
+	for ( i = 0; i < surfaces.Num(); i++ ) {
+		modelSurface_t *surf;
+		int surfIndex;
+
+		if ( staticModel->FindSurfaceWithId( i, surfIndex ) ) {
+			surf = &staticModel->surfaces[surfIndex];
+		} else {
+			surf = &staticModel->surfaces.Alloc();
+			surf->geometry = NULL;
+			surf->shader = NULL;
+			surf->id = i;
+		}
+
+		HH_UpdateSurface( view, ent, surf, i );
+
+		staticModel->bounds.AddPoint( surf->geometry->bounds[0] );
+		staticModel->bounds.AddPoint( surf->geometry->bounds[1] );
+	}
+
+	return staticModel;
 }
