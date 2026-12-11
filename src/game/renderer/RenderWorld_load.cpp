@@ -729,7 +729,12 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 
 	// if it was a trivial map without any areas, create a single area
 	if ( !numPortalAreas ) {
-		ClearWorld();
+		// HUMANHEAD: or two, when the deathwalk map is appended
+		if ( session->ShouldAppendLevel() ) {
+			ClearWorld_TwoAreas();
+		} else {
+			ClearWorld();
+		}
 	}
 
 	// find the points where we can early-our of reference pushing into the BSP tree
