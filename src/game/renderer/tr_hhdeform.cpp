@@ -422,7 +422,7 @@ void HH_DeformFlatten( const viewDef_t *view, const renderEntity_t *ent, srfTria
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		idVec3 v = tri->verts[i].xyz;
 		float len = v.LengthFast();
-		v.z *= amount;
+		v.z = amount * v.z;
 		float sqrLen = v.LengthSqr();
 		if ( sqrLen != 0.0f ) {
 			float invLen = idMath::RSqrt( sqrLen );
@@ -557,5 +557,80 @@ void HH_DeformPortal( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 		if ( fabsf( d ) > ( bounds[1].x - bounds[0].x ) * 0.5f ) {
 			tri->verts[i].xyz.x = bounds[1].x + d * scale;
 		}
+	}
+}
+
+/*
+=================
+HH_HandleDeformations
+
+Applies the deformation selected by SHADERPARM_ANY_DEFORM to a copy of a
+model surface.
+=================
+*/
+void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri, modelSurface_t *surf ) {
+	switch( (int)ent->shaderParms[SHADERPARM_ANY_DEFORM] ) {
+		case DEFORMTYPE_SCALE:
+			HH_DeformScale( view, ent, tri );
+			break;
+		case DEFORMTYPE_VERTEXCOLOR:
+			HH_DeformVertexColor( view, ent, tri );
+			break;
+		case DEFORMTYPE_SPHERE:
+			HH_DeformSphere( view, ent, tri );
+			break;
+		case DEFORMTYPE_RIPPLE:
+			HH_DeformRipple( view, ent, tri );
+			break;
+		case DEFORMTYPE_PLANTSWAYX:
+			HH_DeformPlantSway( view, ent, tri, true );
+			break;
+		case DEFORMTYPE_PLANTSWAYY:
+			HH_DeformPlantSway( view, ent, tri, false );
+			break;
+		case DEFORMTYPE_FLATTEN:
+			HH_DeformFlatten( view, ent, tri );
+			break;
+		case DEFORMTYPE_VIBRATE:
+			HH_DeformVibrate( view, ent, tri );
+			break;
+		case DEFORMTYPE_SQUISH:
+			HH_DeformSquish( view, ent, tri );
+			break;
+		case DEFORMTYPE_TURBULENT:
+			HH_DeformTurbulent( view, ent, tri );
+			break;
+		case DEFORMTYPE_RAYS:
+			HH_DeformRays( view, ent, tri );
+			break;
+		case DEFORMTYPE_ALPHAGLOW:
+			HH_DeformAlphaGlow( view, ent, tri );
+			break;
+		case DEFORMTYPE_FATTEN:
+			HH_DeformFatten( view, ent, tri );
+			break;
+		case DEFORMTYPE_RIPPLECENTER:
+			HH_DeformRippleCenter( view, ent, tri );
+			break;
+		case DEFORMTYPE_MELT:
+			HH_DeformMelt( view, ent, tri );
+			break;
+		case DEFORMTYPE_POD:
+			HH_DeformPod( view, ent, tri );
+			break;
+		case DEFORMTYPE_DEATHEFFECT:
+			HH_DeformDeathEffect( view, ent, tri );
+			break;
+		case DEFORMTYPE_WINDBLAST:
+			HH_DeformWindBlast( view, ent, tri );
+			break;
+		case DEFORMTYPE_PINCHPOINT:
+			HH_DeformPinchPoint( view, ent, tri );
+			break;
+		case DEFORMTYPE_PORTAL:
+			if ( surf->shader && surf->shader->GetSubviewClass() == SC_PORTAL ) {
+				HH_DeformPortal( view, ent, tri );
+			}
+			break;
 	}
 }
