@@ -2245,7 +2245,7 @@ R_GlobalShaderOverride
 */
 bool R_GlobalShaderOverride( const idMaterial **shader ) {
 
-	if ( !(*shader)->IsDrawn() ) {
+	if ( !*shader || !(*shader)->IsDrawn() ) {	// HUMANHEAD: null check
 		return false;
 	}
 
