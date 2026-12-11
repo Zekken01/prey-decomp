@@ -423,6 +423,7 @@ bool idSessionLocal::HandleSaveGameMenuCommand( idCmdArgs &args, int &icmd ) {
 			fileSystem->RemoveFile( va("savegames/%s.txt", loadGameList[choice].c_str()) );
 			SetSaveGameGuiVars( );
 			guiActive->StateChanged( com_frameTime );
+			guiActive->HandleNamedEvent( "SaveGameDeleted" );	// HUMANHEAD
 		}
 		return true;
 	}
@@ -433,6 +434,7 @@ bool idSessionLocal::HandleSaveGameMenuCommand( idCmdArgs &args, int &icmd ) {
 			const idMaterial *material;
 
 			idStr saveName, description, screenshot;
+			int playTime;	// HUMANHEAD
 			idLexer src(LEXFL_NOERRORS|LEXFL_NOSTRINGCONCAT);
 			if ( src.LoadFile( va("savegames/%s.txt", loadGameList[choice].c_str()) ) ) {
 				idToken tok;
@@ -446,10 +448,15 @@ bool idSessionLocal::HandleSaveGameMenuCommand( idCmdArgs &args, int &icmd ) {
 				src.ReadToken( &tok );
 				screenshot = tok;
 
+				// HUMANHEAD: time played, in milliseconds
+				src.ReadToken( &tok );
+				playTime = atoi( tok );
+
 			} else {
 				saveName = loadGameList[choice];
 				description = loadGameList[choice];
 				screenshot = "";
+				playTime = 0;	// HUMANHEAD
 			}
 			if ( screenshot.Length() == 0 ) {
 				screenshot = va("savegames/%s.tga", loadGameList[choice].c_str());
@@ -466,11 +473,24 @@ bool idSessionLocal::HandleSaveGameMenuCommand( idCmdArgs &args, int &icmd ) {
 
 			ID_TIME_T timeStamp;
 			fileSystem->ReadFile( va("savegames/%s.save", loadGameList[choice].c_str()), NULL, &timeStamp );
-			idStr date = Sys_TimeStampToStr(timeStamp);
-			int tab = date.Find( '\t' );
-			idStr time = date.Right( date.Length() - tab - 1);
-			guiActive->SetStateString( "saveGameDate", date.Left( tab ) );
-			guiActive->SetStateString( "saveGameTime", time );
+			idStr date;
+			// HUMANHEAD: only when the save file has a time stamp
+			if ( timeStamp != FILE_NOT_FOUND_TIMESTAMP ) {
+				date = Sys_TimeStampToStr(timeStamp);
+				int tab = date.Find( '\t' );
+				idStr time = date.Right( date.Length() - tab - 1);
+				guiActive->SetStateString( "saveGameDate", date.Left( tab ) );
+				guiActive->SetStateString( "saveGameTime", time );
+			} else {
+				date = "";
+			}
+
+			// HUMANHEAD: time played as h:mm:ss
+			int seconds = playTime / 1000;
+			int minutes = seconds / 60;
+			int hours = minutes / 60;
+			guiActive->SetStateString( "saveGameTimePlayed", va( "%i:%02i:%02i", hours, minutes - hours * 60, seconds - minutes * 60 ) );
+			// HUMANHEAD END
 		}
 		return true;
 	}
