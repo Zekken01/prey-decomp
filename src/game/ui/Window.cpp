@@ -4427,6 +4427,7 @@ void idWindow::SetDefaults ( void ) {
 	matColor = idVec4(1, 1, 1, 1);
 	borderColor.Zero();
 	text = "";	
+	noninteractive = false;	// HUMANHEAD
 
 	background = NULL;
 	backGroundName = "";
