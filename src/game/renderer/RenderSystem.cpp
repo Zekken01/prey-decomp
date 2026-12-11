@@ -631,6 +631,14 @@ void idRenderSystemLocal::BeginFrame( int windowWidth, int windowHeight ) {
 		return;
 	}
 
+	// HUMANHEAD: render this frame into the offscreen buffer, at the current size
+	if ( r_pbufferRender.GetInteger() ) {
+		GLW_PBufferBegin();
+		windowWidth = glConfig.vidWidth;
+		windowHeight = glConfig.vidHeight;
+	}
+	// HUMANHEAD END
+
 	// determine which back end we will use
 	SetBackEndRenderer();
 
