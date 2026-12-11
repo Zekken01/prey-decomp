@@ -574,11 +574,24 @@ void idRenderWorldLocal::CreateLightDefInteractions( idRenderLightLocal *ldef ) 
 						continue;
 					}
 				}
+				// HUMANHEAD: spirit-only entities don't cast shadows out of their view
+				if ( edef->parms.onlyVisibleInSpirit && !tr.viewDef->renderView.viewSpiritEntities ) {
+					continue;
+				}
+				if ( edef->parms.onlyInvisibleInSpirit && tr.viewDef->renderView.viewSpiritEntities ) {
+					continue;
+				}
+				// HUMANHEAD END
 			}
 
 			// some big outdoor meshes are flagged to not create any dynamic interactions
 			// when the level designer knows that nearby moving lights shouldn't actually hit them
-			if ( edef->parms.noDynamicInteractions && edef->world->generateAllInteractionsCalled ) {
+			// HUMANHEAD: while playing a demo, any existing interaction is enough
+			if ( session->readDemo ) {
+				if ( edef->parms.noDynamicInteractions && edef->firstInteraction ) {
+					continue;
+				}
+			} else if ( edef->parms.noDynamicInteractions && edef->world->generateAllInteractionsCalled ) {
 				continue;
 			}
 
@@ -620,6 +633,24 @@ void idRenderWorldLocal::CreateLightDefInteractions( idRenderLightLocal *ldef ) 
 				}
 			}
 
+			float	modelMatrix[16];
+			float	*m;
+
+			// HUMANHEAD: in demo playback cull before creating the interaction
+			if ( session->readDemo && r_demoInteractionHack.GetBool() ) {
+				if ( edef->viewCount == tr.viewCount ) {
+					m = edef->viewEntity->modelMatrix;
+				} else {
+					R_AxisToModelMatrix( edef->parms.axis, edef->parms.origin, modelMatrix );
+					m = modelMatrix;
+				}
+				if ( R_CullLocalBox( edef->referenceBounds, m, 6, ldef->frustum ) ) {
+					continue;
+				}
+				idInteraction::AllocAndLink( edef, ldef );
+			} else {
+			// HUMANHEAD END
+
 			//
 			// create a new interaction, but don't do any work other than bbox to frustum culling
 			//
@@ -627,9 +658,6 @@ void idRenderWorldLocal::CreateLightDefInteractions( idRenderLightLocal *ldef ) 
 
 			// do a check of the entity reference bounds against the light frustum,
 			// trying to avoid creating a viewEntity if it hasn't been already
-			float	modelMatrix[16];
-			float	*m;
-
 			if ( edef->viewCount == tr.viewCount ) {
 				m = edef->viewEntity->modelMatrix;
 			} else {
@@ -641,6 +669,7 @@ void idRenderWorldLocal::CreateLightDefInteractions( idRenderLightLocal *ldef ) 
 				inter->MakeEmpty();
 				continue;
 			}
+			}	// HUMANHEAD
 
 			// we will do a more precise per-surface check when we are checking the entity
 
