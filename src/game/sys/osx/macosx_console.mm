@@ -12,16 +12,7 @@ Prey's Mac build shows the console in its own panel, loaded from the
 #define GL_GLEXT_LEGACY // AppKit.h include pulls in gl.h already
 #import <AppKit/AppKit.h>
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <typeinfo>
-#include <math.h>
-#include "../../framework/BuildDefines.h"
-#include "../../framework/Licensee.h"
-#include "../sys_public.h"
-#include "../../idlib/Lib.h"
-#include "../../framework/CmdSystem.h"
+#include "../../idlib/precompiled.h"
 #include "../posix/posix_public.h"
 
 void IN_DeactivateMouse( void );
@@ -50,7 +41,7 @@ void IN_DeactivateMouse( void );
 - (void)windowWillClose:(NSNotification *)notification;
 @end
 
-static ConsoleController *sController = nil;
+ConsoleController *sController = nil;
 
 @implementation ConsoleController
 
