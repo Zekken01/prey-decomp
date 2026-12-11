@@ -1722,8 +1722,8 @@ void idRenderWorldLocal::PushVolumeIntoTree_r( idRenderEntityLocal *def, idRende
 
 	// if we know that all possible children nodes only touch an area
 	// we have already marked, we can early out
-	if ( r_useNodeCommonChildren.GetBool() &&
-		node->commonChildrenArea != CHILDREN_HAVE_MULTIPLE_AREAS ) {
+	// HUMANHEAD: no r_useNodeCommonChildren check
+	if ( node->commonChildrenArea != CHILDREN_HAVE_MULTIPLE_AREAS ) {
 		// note that we do NOT try to set a reference in this area
 		// yet, because the test volume may yet wind up being in the
 		// solid part, which would cause bounds slightly poked into
