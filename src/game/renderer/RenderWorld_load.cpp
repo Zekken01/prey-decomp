@@ -128,7 +128,16 @@ idRenderModel *idRenderWorldLocal::ParseModel( idLexer *src ) {
 	src->ExpectAnyToken( &token );
 
 	model = renderModelManager->AllocModel();
-	model->InitEmpty( token );
+	// HUMANHEAD: the deathwalk map's area 0 becomes the world's last area
+	if ( loadingDeathwalkMap && token.Icmp( "_area0" ) == 0 ) {
+		if ( numPortalAreas ) {
+			model->InitEmpty( va( "_area%i", numPortalAreas - 1 ) );
+		} else {
+			model->InitEmpty( "_area1" );
+		}
+	} else {
+		model->InitEmpty( token );
+	}
 
 	int numSurfaces = src->ParseInt();
 	if ( numSurfaces < 0 ) {
@@ -164,6 +173,11 @@ idRenderModel *idRenderWorldLocal::ParseModel( idLexer *src ) {
 			tri->verts[j].normal[0] = vec[5];
 			tri->verts[j].normal[1] = vec[6];
 			tri->verts[j].normal[2] = vec[7];
+			// HUMANHEAD: clear the vertex color
+			tri->verts[j].color[0] = 0;
+			tri->verts[j].color[1] = 0;
+			tri->verts[j].color[2] = 0;
+			tri->verts[j].color[3] = 0;
 		}
 
 		R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
