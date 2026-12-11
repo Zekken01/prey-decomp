@@ -237,7 +237,7 @@ idSoundChannel::ALStop
 void idSoundChannel::ALStop( void ) {
 	if ( idSoundSystemLocal::useOpenAL ) {
 
-		if ( alIsSource( openalSource ) ) {
+		if ( openalSource != (ALuint)-1 && alIsSource( openalSource ) ) {	// HUMANHEAD
 			alSourceStop( openalSource );
 			alSourcei( openalSource, AL_BUFFER, 0 );
 			soundSystemLocal.FreeOpenALSource( openalSource );
