@@ -41,6 +41,16 @@ If you have questions concerning this license or the applicable additional terms
 #include "RenderWindow.h"
 #include "MarkerWindow.h"
 #include "FieldWindow.h"
+// HUMANHEAD
+#include "SplineWindow_hh.h"
+#include "CreditWindow_hh.h"
+#include "ButtonWindow_hh.h"
+#include "KeyBindWindow_hh.h"
+#include "KeyWindow_hh.h"
+#include "SuperWindow_hh.h"
+#include "TabControlWindow_hh.h"
+#include "TabWindow_hh.h"
+// HUMANHEAD END
 
 #include "GameSSDWindow.h"
 #include "GameBearShootWindow.h"
@@ -2394,6 +2404,96 @@ bool idWindow::Parse( idParser *src, bool rebuild) {
 			dwt.win = win;
 			drawWindows.Append(dwt);
 		}
+		// HUMANHEAD
+		else if ( token == "splineDef" ) {
+			hhSplineWindow *win = new hhSplineWindow(dc, gui);
+			SaveExpressionParseState();
+			win->Parse(src, rebuild);	
+			RestoreExpressionParseState();
+			AddChild(win);
+			win->SetParent(this);
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append(dwt);
+		}
+		else if ( token == "creditDef" ) {
+			hhCreditWindow *win = new hhCreditWindow(dc, gui);
+			SaveExpressionParseState();
+			win->Parse(src, rebuild);	
+			RestoreExpressionParseState();
+			AddChild(win);
+			win->SetParent(this);
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append(dwt);
+		}
+		else if ( token == "buttonDef" ) {
+			hhButtonWindow *win = new hhButtonWindow(dc, gui);
+			SaveExpressionParseState();
+			win->Parse(src, rebuild);	
+			RestoreExpressionParseState();
+			AddChild(win);
+			win->SetParent(this);
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append(dwt);
+		}
+		else if ( token == "bindKeyDef" ) {
+			hhKeyBindWindow *win = new hhKeyBindWindow(dc, gui);
+			SaveExpressionParseState();
+			win->Parse(src, rebuild);	
+			RestoreExpressionParseState();
+			AddChild(win);
+			win->SetParent(this);
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append(dwt);
+		}
+		else if ( token == "keyDef" ) {
+			hhKeyWindow *win = new hhKeyWindow(dc, gui);
+			SaveExpressionParseState();
+			win->Parse(src, rebuild);	
+			RestoreExpressionParseState();
+			AddChild(win);
+			win->SetParent(this);
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append(dwt);
+		}
+		else if ( token == "superWindowDef" ) {
+			hhSuperWindow *win = new hhSuperWindow(dc, gui);
+			SaveExpressionParseState();
+			win->Parse(src, rebuild);	
+			RestoreExpressionParseState();
+			AddChild(win);
+			win->SetParent(this);
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append(dwt);
+		}
+		else if ( token == "tabContainerDef" ) {
+			hhTabControlWindow *win = new hhTabControlWindow(dc, gui);
+			SaveExpressionParseState();
+			win->Parse(src, rebuild);	
+			RestoreExpressionParseState();
+			AddChild(win);
+			win->SetParent(this);
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append(dwt);
+		}
+		else if ( token == "tabDef" ) {
+			hhTabWindow *win = new hhTabWindow(dc, gui);
+			SaveExpressionParseState();
+			win->Parse(src, rebuild);	
+			RestoreExpressionParseState();
+			AddChild(win);
+			win->SetParent(this);
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append(dwt);
+		}
+		// HUMANHEAD END
 		else if ( token == "gameSSDDef" ) {
 			idGameSSDWindow *win = new idGameSSDWindow(dc, gui);
 			SaveExpressionParseState();
