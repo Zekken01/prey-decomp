@@ -136,7 +136,7 @@ void hhConsole::Save(idSaveGame *savefile) const {
 	savefile->WriteFloat( translationAlpha.GetStartValue() );
 	savefile->WriteFloat( translationAlpha.GetEndValue() );
 
-	savefile->Write( &transState, sizeof(transState) );
+	savefile->WriteInt( transState );	// MACOS_X: endian-safe
 	savefile->WriteBool( bTimeEventsAlways );
 	savefile->WriteBool( bUsesRand );
 	savefile->WriteObject( perchSpot );
@@ -167,7 +167,7 @@ void hhConsole::Restore( idRestoreGame *savefile ) {
 	savefile->ReadFloat( set );
 	translationAlpha.SetEndValue( set );
 
-	savefile->Read( &transState, sizeof(transState) );
+	savefile->ReadInt( reinterpret_cast<int &>( transState ) );	// MACOS_X: endian-safe
 	savefile->ReadBool( bTimeEventsAlways );
 	savefile->ReadBool( bUsesRand );
 	savefile->ReadObject( reinterpret_cast<idClass *&>(perchSpot) );
