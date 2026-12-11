@@ -634,3 +634,69 @@ void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, sr
 			break;
 	}
 }
+
+/*
+=================
+idRenderModelStatic::HH_UpdateSurface
+
+Copies a surface of the static model and runs the entity's deformation on
+the copy.
+=================
+*/
+void idRenderModelStatic::HH_UpdateSurface( const viewDef_t *view, const renderEntity_t *ent, modelSurface_t *surf, const int surfaceIndex ) {
+	srfTriangles_t *srcTri = surfaces[surfaceIndex].geometry;
+	srfTriangles_t *tri;
+
+	tr.pc.c_deformedSurfaces++;
+	tr.pc.c_deformedVerts += srcTri->numVerts;
+	tr.pc.c_deformedIndexes += srcTri->numIndexes;
+
+	surf->shader = surfaces[surfaceIndex].shader;
+	surf->id = surfaceIndex;
+
+	if ( surf->geometry ) {
+		if ( surf->geometry->numVerts == srcTri->numVerts && surf->geometry->numIndexes == srcTri->numIndexes ) {
+			R_FreeStaticTriSurfVertexCaches( surf->geometry );
+		} else {
+			R_FreeStaticTriSurf( surf->geometry );
+			surf->geometry = R_AllocStaticTriSurf();
+		}
+	} else {
+		surf->geometry = R_AllocStaticTriSurf();
+	}
+	tri = surf->geometry;
+
+	tri->deformedSurface = true;
+	tri->tangentsCalculated = false;
+	tri->facePlanesCalculated = false;
+
+	tri->numIndexes = srcTri->numIndexes;
+	tri->indexes = srcTri->indexes;
+	tri->silIndexes = srcTri->silIndexes;
+	tri->numMirroredVerts = srcTri->numMirroredVerts;
+	tri->mirroredVerts = srcTri->mirroredVerts;
+	tri->numDupVerts = srcTri->numDupVerts;
+	tri->dupVerts = srcTri->dupVerts;
+	tri->numSilEdges = srcTri->numSilEdges;
+	tri->silEdges = srcTri->silEdges;
+	tri->dominantTris = srcTri->dominantTris;
+
+	tri->numVerts = srcTri->numVerts;
+	if ( !tri->verts ) {
+		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
+	}
+	memcpy( tri->verts, srcTri->verts, tri->numVerts * sizeof( tri->verts[0] ) );
+
+	if ( ent->shaderParms[SHADERPARM_ANY_DEFORM] != 0.0f ) {
+		HH_HandleDeformations( view, ent, tri, surf );
+	}
+
+	R_BoundTriSurf( tri );
+
+	if ( !tri->generateNormals ) {
+		R_DeriveFacePlanes( tri );
+		R_DeriveTangentsWithoutNormals( tri );
+	} else {
+		R_DeriveTangents( tri, true );
+	}
+}
