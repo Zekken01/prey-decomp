@@ -54,8 +54,7 @@
 	#define CPU_EASYARGS				1
 #endif
 
-//#define ALIGN16( x )					( (x) __attribute__ ((aligned (16))) )
-#define ALIGN16( x )					x
+#define ALIGN16( x )					x __attribute__ ((aligned (16)))	// as Doom 3 GPL; the Intel Mac build aligns
 #ifdef __MWERKS__
 #define PACKED
 #include <alloca.h>

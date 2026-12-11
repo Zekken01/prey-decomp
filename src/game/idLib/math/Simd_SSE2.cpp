@@ -1590,7 +1590,7 @@ idSIMD_SSE2::ShadowVolume_CountFacing
 */
 int VPCALL idSIMD_SSE2::ShadowVolume_CountFacing( const byte *facing, const int numFaces ) {
 #if 1
-	ALIGN16( int n[4]; )
+	ALIGN16( int n[4] );
 
 	__asm {
 
@@ -1725,7 +1725,7 @@ idSIMD_SSE2::ShadowVolume_CountFacingCull
 int VPCALL idSIMD_SSE2::ShadowVolume_CountFacingCull( byte *facing, const int numFaces, const int *indexes, const byte *cull ) {
 #if 1
 
-	ALIGN16( int n[4]; )
+	ALIGN16( int n[4] );
 
 	__asm {
 		push		ebx

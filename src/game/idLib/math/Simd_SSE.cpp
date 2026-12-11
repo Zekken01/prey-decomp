@@ -10704,20 +10704,20 @@ void VPCALL idSIMD_SSE::BlendJoints( idJointQuat *joints, const idJointQuat *ble
 	}
 
 	for ( i = 0; i <= numJoints - 4; i += 4 ) {
-		ALIGN16( float jointVert0[4]; )
-		ALIGN16( float jointVert1[4]; )
-		ALIGN16( float jointVert2[4]; )
-		ALIGN16( float blendVert0[4]; )
-		ALIGN16( float blendVert1[4]; )
-		ALIGN16( float blendVert2[4]; )
-		ALIGN16( float jointQuat0[4]; )
-		ALIGN16( float jointQuat1[4]; )
-		ALIGN16( float jointQuat2[4]; )
-		ALIGN16( float jointQuat3[4]; )
-		ALIGN16( float blendQuat0[4]; )
-		ALIGN16( float blendQuat1[4]; )
-		ALIGN16( float blendQuat2[4]; )
-		ALIGN16( float blendQuat3[4]; )
+		ALIGN16( float jointVert0[4] );
+		ALIGN16( float jointVert1[4] );
+		ALIGN16( float jointVert2[4] );
+		ALIGN16( float blendVert0[4] );
+		ALIGN16( float blendVert1[4] );
+		ALIGN16( float blendVert2[4] );
+		ALIGN16( float jointQuat0[4] );
+		ALIGN16( float jointQuat1[4] );
+		ALIGN16( float jointQuat2[4] );
+		ALIGN16( float jointQuat3[4] );
+		ALIGN16( float blendQuat0[4] );
+		ALIGN16( float blendQuat1[4] );
+		ALIGN16( float blendQuat2[4] );
+		ALIGN16( float blendQuat3[4] );
 
 		for ( int j = 0; j < 4; j++ ) {
 			int n = index[i+j];
@@ -10930,13 +10930,13 @@ void VPCALL idSIMD_SSE::BlendJoints( idJointQuat *joints, const idJointQuat *ble
 		jointVert2[2] += lerp * ( blendVert2[2] - jointVert2[2] );
 		jointVert2[3] += lerp * ( blendVert2[3] - jointVert2[3] );
 
-		ALIGN16( float cosom[4]; )
-		ALIGN16( float sinom[4]; )
-		ALIGN16( float omega0[4]; )
-		ALIGN16( float omega1[4]; )
-		ALIGN16( float scale0[4]; )
-		ALIGN16( float scale1[4]; )
-		ALIGN16( unsigned long signBit[4]; )
+		ALIGN16( float cosom[4] );
+		ALIGN16( float sinom[4] );
+		ALIGN16( float omega0[4] );
+		ALIGN16( float omega1[4] );
+		ALIGN16( float scale0[4] );
+		ALIGN16( float scale1[4] );
+		ALIGN16( unsigned long signBit[4] );
 
 		cosom[0] = jointQuat0[0] * blendQuat0[0];
 		cosom[1] = jointQuat0[1] * blendQuat0[1];
@@ -11169,7 +11169,7 @@ void VPCALL idSIMD_SSE::ConvertJointMatsToJointQuats( idJointQuat *jointQuats, c
 
 #if 1
 
-	ALIGN16( byte shuffle[16]; )
+	ALIGN16( byte shuffle[16] );
 
 	__asm {
 		mov			eax, numJoints
@@ -12751,14 +12751,14 @@ idSIMD_SSE::DecalPointCull
 void VPCALL idSIMD_SSE::DecalPointCull( byte *cullBits, const idPlane *planes, const idDrawVert *verts, const int numVerts ) {
 #if 1
 
-	ALIGN16( float p0[4]; )
-	ALIGN16( float p1[4]; )
-	ALIGN16( float p2[4]; )
-	ALIGN16( float p3[4]; )
-	ALIGN16( float p4[4]; )
-	ALIGN16( float p5[4]; )
-	ALIGN16( float p6[4]; )
-	ALIGN16( float p7[4]; )
+	ALIGN16( float p0[4] );
+	ALIGN16( float p1[4] );
+	ALIGN16( float p2[4] );
+	ALIGN16( float p3[4] );
+	ALIGN16( float p4[4] );
+	ALIGN16( float p5[4] );
+	ALIGN16( float p6[4] );
+	ALIGN16( float p7[4] );
 
 	assert( sizeof( idDrawVert ) == DRAWVERT_SIZE );
 	assert( (int)&((idDrawVert *)0)->xyz == DRAWVERT_XYZ_OFFSET );
@@ -13524,15 +13524,15 @@ void VPCALL idSIMD_SSE::DeriveTriPlanes( idPlane *planes, const idDrawVert *vert
 	int i, j;
 
 	for ( i = 0; i <= numIndexes - 12; i += 12 ) {
-		ALIGN16( float d0[4]; )
-		ALIGN16( float d1[4]; )
-		ALIGN16( float d2[4]; )
-		ALIGN16( float d3[4]; )
-		ALIGN16( float d4[4]; )
-		ALIGN16( float d5[4]; )
-		ALIGN16( float n0[4]; )
-		ALIGN16( float n1[4]; )
-		ALIGN16( float n2[4]; )
+		ALIGN16( float d0[4] );
+		ALIGN16( float d1[4] );
+		ALIGN16( float d2[4] );
+		ALIGN16( float d3[4] );
+		ALIGN16( float d4[4] );
+		ALIGN16( float d5[4] );
+		ALIGN16( float n0[4] );
+		ALIGN16( float n1[4] );
+		ALIGN16( float n2[4] );
 
 		for ( j = 0; j < 4; j++ ) {
 			const idDrawVert *a, *b, *c;
@@ -13550,7 +13550,7 @@ void VPCALL idSIMD_SSE::DeriveTriPlanes( idPlane *planes, const idDrawVert *vert
 			d5[j] = c->xyz[2] - a->xyz[2];
 		}
 
-		ALIGN16( float tmp[4]; )
+		ALIGN16( float tmp[4] );
 
 		n0[0] = d4[0] * d2[0];
 		n0[1] = d4[1] * d2[1];
@@ -13702,26 +13702,26 @@ void VPCALL idSIMD_SSE::DeriveTangents( idPlane *planes, idDrawVert *verts, cons
 
 	for ( i = 0; i <= numIndexes - 12; i += 12 ) {
 		idDrawVert *a, *b, *c;
-		ALIGN16( unsigned long signBit[4]; )
-		ALIGN16( float d0[4]; )
-		ALIGN16( float d1[4]; )
-		ALIGN16( float d2[4]; )
-		ALIGN16( float d3[4]; )
-		ALIGN16( float d4[4]; )
-		ALIGN16( float d5[4]; )
-		ALIGN16( float d6[4]; )
-		ALIGN16( float d7[4]; )
-		ALIGN16( float d8[4]; )
-		ALIGN16( float d9[4]; )
-		ALIGN16( float n0[4]; )
-		ALIGN16( float n1[4]; )
-		ALIGN16( float n2[4]; )
-		ALIGN16( float t0[4]; )
-		ALIGN16( float t1[4]; )
-		ALIGN16( float t2[4]; )
-		ALIGN16( float t3[4]; )
-		ALIGN16( float t4[4]; )
-		ALIGN16( float t5[4]; )
+		ALIGN16( unsigned long signBit[4] );
+		ALIGN16( float d0[4] );
+		ALIGN16( float d1[4] );
+		ALIGN16( float d2[4] );
+		ALIGN16( float d3[4] );
+		ALIGN16( float d4[4] );
+		ALIGN16( float d5[4] );
+		ALIGN16( float d6[4] );
+		ALIGN16( float d7[4] );
+		ALIGN16( float d8[4] );
+		ALIGN16( float d9[4] );
+		ALIGN16( float n0[4] );
+		ALIGN16( float n1[4] );
+		ALIGN16( float n2[4] );
+		ALIGN16( float t0[4] );
+		ALIGN16( float t1[4] );
+		ALIGN16( float t2[4] );
+		ALIGN16( float t3[4] );
+		ALIGN16( float t4[4] );
+		ALIGN16( float t5[4] );
 
 		for ( int j = 0; j < 4; j++ ) {
 
@@ -13926,7 +13926,7 @@ void VPCALL idSIMD_SSE::DeriveTangents( idPlane *planes, idDrawVert *verts, cons
 
 #else
 
-		ALIGN16( float tmp[4]; )
+		ALIGN16( float tmp[4] );
 
 		// normal
 		n0[0] = d6[0] * d2[0];
@@ -14258,7 +14258,7 @@ void VPCALL idSIMD_SSE::DeriveTangents( idPlane *planes, idDrawVert *verts, cons
 
 	for ( ; i < numIndexes; i += 3 ) {
 		idDrawVert *a, *b, *c;
-		ALIGN16( unsigned long signBit[4]; )
+		ALIGN16( unsigned long signBit[4] );
 		float d0, d1, d2, d3, d4;
 		float d5, d6, d7, d8, d9;
 		float n0, n1, n2;
@@ -14615,28 +14615,28 @@ void VPCALL idSIMD_SSE::DeriveUnsmoothedTangents( idDrawVert *verts, const domin
 	int i, j;
 
 	for ( i = 0; i <= numVerts - 4; i += 4 ) {
-		ALIGN16( float s0[4]; )
-		ALIGN16( float s1[4]; )
-		ALIGN16( float s2[4]; )
-		ALIGN16( float d0[4]; )
-		ALIGN16( float d1[4]; )
-		ALIGN16( float d2[4]; )
-		ALIGN16( float d3[4]; )
-		ALIGN16( float d4[4]; )
-		ALIGN16( float d5[4]; )
-		ALIGN16( float d6[4]; )
-		ALIGN16( float d7[4]; )
-		ALIGN16( float d8[4]; )
-		ALIGN16( float d9[4]; )
-		ALIGN16( float n0[4]; )
-		ALIGN16( float n1[4]; )
-		ALIGN16( float n2[4]; )
-		ALIGN16( float t0[4]; )
-		ALIGN16( float t1[4]; )
-		ALIGN16( float t2[4]; )
-		ALIGN16( float t3[4]; )
-		ALIGN16( float t4[4]; )
-		ALIGN16( float t5[4]; )
+		ALIGN16( float s0[4] );
+		ALIGN16( float s1[4] );
+		ALIGN16( float s2[4] );
+		ALIGN16( float d0[4] );
+		ALIGN16( float d1[4] );
+		ALIGN16( float d2[4] );
+		ALIGN16( float d3[4] );
+		ALIGN16( float d4[4] );
+		ALIGN16( float d5[4] );
+		ALIGN16( float d6[4] );
+		ALIGN16( float d7[4] );
+		ALIGN16( float d8[4] );
+		ALIGN16( float d9[4] );
+		ALIGN16( float n0[4] );
+		ALIGN16( float n1[4] );
+		ALIGN16( float n2[4] );
+		ALIGN16( float t0[4] );
+		ALIGN16( float t1[4] );
+		ALIGN16( float t2[4] );
+		ALIGN16( float t3[4] );
+		ALIGN16( float t4[4] );
+		ALIGN16( float t5[4] );
 
 		for ( j = 0; j < 4; j++ ) {
 			const idDrawVert *a, *b, *c;
@@ -15691,19 +15691,19 @@ void VPCALL idSIMD_SSE::CreateTextureSpaceLightVectors( idVec3 *lightVectors, co
 
 #elif 1
 
-	ALIGN16( int usedVertNums[4]; )
-	ALIGN16( float lightDir0[4]; )
-	ALIGN16( float lightDir1[4]; )
-	ALIGN16( float lightDir2[4]; )
-	ALIGN16( float normal0[4]; )
-	ALIGN16( float normal1[4]; )
-	ALIGN16( float normal2[4]; )
-	ALIGN16( float tangent0[4]; )
-	ALIGN16( float tangent1[4]; )
-	ALIGN16( float tangent2[4]; )
-	ALIGN16( float tangent3[4]; )
-	ALIGN16( float tangent4[4]; )
-	ALIGN16( float tangent5[4]; )
+	ALIGN16( int usedVertNums[4] );
+	ALIGN16( float lightDir0[4] );
+	ALIGN16( float lightDir1[4] );
+	ALIGN16( float lightDir2[4] );
+	ALIGN16( float normal0[4] );
+	ALIGN16( float normal1[4] );
+	ALIGN16( float normal2[4] );
+	ALIGN16( float tangent0[4] );
+	ALIGN16( float tangent1[4] );
+	ALIGN16( float tangent2[4] );
+	ALIGN16( float tangent3[4] );
+	ALIGN16( float tangent4[4] );
+	ALIGN16( float tangent5[4] );
 	idVec3 localLightOrigin = lightOrigin;
 
 	__asm {
@@ -15901,9 +15901,9 @@ void VPCALL idSIMD_SSE::CreateTextureSpaceLightVectors( idVec3 *lightVectors, co
 
 #else
 
-	ALIGN16( float lightVectors0[4]; )
-	ALIGN16( float lightVectors1[4]; )
-	ALIGN16( float lightVectors2[4]; )
+	ALIGN16( float lightVectors0[4] );
+	ALIGN16( float lightVectors1[4] );
+	ALIGN16( float lightVectors2[4] );
 	int numUsedVerts = 0;
 
 	for ( int i = 0; i < numVerts; i++ ) {
@@ -16162,22 +16162,22 @@ void VPCALL idSIMD_SSE::CreateSpecularTextureCoords( idVec4 *texCoords, const id
 
 #elif 1
 
-	ALIGN16( int usedVertNums[4]; )
-	ALIGN16( float lightDir0[4]; )
-	ALIGN16( float lightDir1[4]; )
-	ALIGN16( float lightDir2[4]; )
-	ALIGN16( float viewDir0[4]; )
-	ALIGN16( float viewDir1[4]; )
-	ALIGN16( float viewDir2[4]; )
-	ALIGN16( float normal0[4]; )
-	ALIGN16( float normal1[4]; )
-	ALIGN16( float normal2[4]; )
-	ALIGN16( float tangent0[4]; )
-	ALIGN16( float tangent1[4]; )
-	ALIGN16( float tangent2[4]; )
-	ALIGN16( float tangent3[4]; )
-	ALIGN16( float tangent4[4]; )
-	ALIGN16( float tangent5[4]; )
+	ALIGN16( int usedVertNums[4] );
+	ALIGN16( float lightDir0[4] );
+	ALIGN16( float lightDir1[4] );
+	ALIGN16( float lightDir2[4] );
+	ALIGN16( float viewDir0[4] );
+	ALIGN16( float viewDir1[4] );
+	ALIGN16( float viewDir2[4] );
+	ALIGN16( float normal0[4] );
+	ALIGN16( float normal1[4] );
+	ALIGN16( float normal2[4] );
+	ALIGN16( float tangent0[4] );
+	ALIGN16( float tangent1[4] );
+	ALIGN16( float tangent2[4] );
+	ALIGN16( float tangent3[4] );
+	ALIGN16( float tangent4[4] );
+	ALIGN16( float tangent5[4] );
 	idVec3 localLightOrigin = lightOrigin;
 	idVec3 localViewOrigin = viewOrigin;
 
@@ -16456,25 +16456,25 @@ void VPCALL idSIMD_SSE::CreateSpecularTextureCoords( idVec4 *texCoords, const id
 
 #else
 
-	ALIGN16( int usedVertNums[4]; )
-	ALIGN16( float lightDir0[4]; )
-	ALIGN16( float lightDir1[4]; )
-	ALIGN16( float lightDir2[4]; )
-	ALIGN16( float viewDir0[4]; )
-	ALIGN16( float viewDir1[4]; )
-	ALIGN16( float viewDir2[4]; )
-	ALIGN16( float normal0[4]; )
-	ALIGN16( float normal1[4]; )
-	ALIGN16( float normal2[4]; )
-	ALIGN16( float tangent0[4]; )
-	ALIGN16( float tangent1[4]; )
-	ALIGN16( float tangent2[4]; )
-	ALIGN16( float tangent3[4]; )
-	ALIGN16( float tangent4[4]; )
-	ALIGN16( float tangent5[4]; )
-	ALIGN16( float texCoords0[4]; )
-	ALIGN16( float texCoords1[4]; )
-	ALIGN16( float texCoords2[4]; )
+	ALIGN16( int usedVertNums[4] );
+	ALIGN16( float lightDir0[4] );
+	ALIGN16( float lightDir1[4] );
+	ALIGN16( float lightDir2[4] );
+	ALIGN16( float viewDir0[4] );
+	ALIGN16( float viewDir1[4] );
+	ALIGN16( float viewDir2[4] );
+	ALIGN16( float normal0[4] );
+	ALIGN16( float normal1[4] );
+	ALIGN16( float normal2[4] );
+	ALIGN16( float tangent0[4] );
+	ALIGN16( float tangent1[4] );
+	ALIGN16( float tangent2[4] );
+	ALIGN16( float tangent3[4] );
+	ALIGN16( float tangent4[4] );
+	ALIGN16( float tangent5[4] );
+	ALIGN16( float texCoords0[4] );
+	ALIGN16( float texCoords1[4] );
+	ALIGN16( float texCoords2[4] );
 	idVec3 localLightOrigin = lightOrigin;
 	idVec3 localViewOrigin = viewOrigin;
 	int numUsedVerts = 0;
@@ -16511,7 +16511,7 @@ void VPCALL idSIMD_SSE::CreateSpecularTextureCoords( idVec4 *texCoords, const id
 			continue;
 		}
 
-		ALIGN16( float temp[4]; )
+		ALIGN16( float temp[4] );
 
 		temp[0] = lightDir0[0] * lightDir0[0];
 		temp[1] = lightDir0[1] * lightDir0[1];
@@ -17524,7 +17524,7 @@ idSIMD_SSE::MixSoundTwoSpeakerMono
 void VPCALL idSIMD_SSE::MixSoundTwoSpeakerMono( float *mixBuffer, const float *samples, const int numSamples, const float lastV[2], const float currentV[2] ) {
 #if 1
 
-	ALIGN16( float incs[2]; )
+	ALIGN16( float incs[2] );
 
 	assert( numSamples == MIXBUFFER_SAMPLES );
 
@@ -17627,7 +17627,7 @@ idSIMD_SSE::MixSoundTwoSpeakerStereo
 void VPCALL idSIMD_SSE::MixSoundTwoSpeakerStereo( float *mixBuffer, const float *samples, const int numSamples, const float lastV[2], const float currentV[2] ) {
 #if 1
 
-	ALIGN16( float incs[2]; )
+	ALIGN16( float incs[2] );
 
 	assert( numSamples == MIXBUFFER_SAMPLES );
 
@@ -17726,7 +17726,7 @@ idSIMD_SSE::MixSoundSixSpeakerMono
 void VPCALL idSIMD_SSE::MixSoundSixSpeakerMono( float *mixBuffer, const float *samples, const int numSamples, const float lastV[6], const float currentV[6] ) {
 #if 1
 
-	ALIGN16( float incs[6]; )
+	ALIGN16( float incs[6] );
 
 	assert( numSamples == MIXBUFFER_SAMPLES );
 
@@ -17896,7 +17896,7 @@ idSIMD_SSE::MixSoundSixSpeakerStereo
 void VPCALL idSIMD_SSE::MixSoundSixSpeakerStereo( float *mixBuffer, const float *samples, const int numSamples, const float lastV[6], const float currentV[6] ) {
 #if 1
 
-	ALIGN16( float incs[6]; )
+	ALIGN16( float incs[6] );
 
 	assert( numSamples == MIXBUFFER_SAMPLES );
 	assert( SPEAKER_RIGHT == 1 );
