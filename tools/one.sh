@@ -15,6 +15,9 @@ if [ "$mod" = engine ] && [ -f "$ROOT/config/PREY/flags_dirs.txt" ]; then
         case "$rel" in "$pre"*) flags="$ROOT/$ff" ;; esac
     done < <(tr -d '\r' < "$ROOT/config/PREY/flags_dirs.txt")
 fi
+# game.so's idLib was built without GAME_DLL: its static inits hold only sound.h constants
+case "$rel" in idLib/*) defs="${defs//-DGAME_DLL/}" ;; esac
+defs="${DEFS_OVERRIDE:-$defs}"
 out="$ROOT/build/$mod/${rel%.*}"
 mkdir -p "$(dirname "$out")"
 WSLENV="DEFS" DEFS="$defs" wsl -d prey-decomp -u root -- bash -c \

@@ -26,7 +26,10 @@ one() {
             case "$rel" in "$pre"*) f="$(cat "$ROOT/$ff")" ;; esac
         done < <(tr -d '\r' < "$FLAGDIRS")
     fi
-    "$ROOT/toolchain/cc.sh" -b "${CCBUILD:-5363}" "$rel" "$o.s" ${DEFS:--DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG} \
+    d="${DEFS:--DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG}"
+    # game.so's idLib was built without GAME_DLL: its static inits hold only sound.h constants
+    case "$rel" in idLib/*) d="${d//-DGAME_DLL/}" ;; esac
+    "$ROOT/toolchain/cc.sh" -b "${CCBUILD:-5363}" "$rel" "$o.s" $d \
         -I"$SRC/game" -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers \
         $f 2> "$o.err"
     rc=$?
