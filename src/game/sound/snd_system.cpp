@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "snd_local.h"
+#include "../framework/Session_local.h"	// HUMANHEAD: sessLocal
 
 // HUMANHEAD/MACPORT: cvar list recovered from the Mac binary's static initialiser, in its order
 idCVar idSoundSystemLocal::s_noSound( "s_noSound", "0", CVAR_BOOL | CVAR_SOUND | CVAR_NOCHEAT, "" );
@@ -518,10 +519,19 @@ bool idSoundSystemLocal::InitHW() {
 		}
 		// put the real number in there
 		s_numberOfSpeakers.SetInteger( snd_audio_hw->GetNumberOfSpeakers() );
+	} else {
+		soundCache->ReloadSounds( true );	// HUMANHEAD
 	}
 
 	isInitialized = true;
 	shutdown = false;
+
+	// HUMANHEAD: restart the menu music
+	Sys_Sleep( 100 );
+	if ( sessLocal.menuSoundWorld && sessLocal.menuSoundWorld == currentSoundWorld ) {
+		sessLocal.menuSoundWorld->PlayShaderDirectly( "guisounds_menu_music", 3 );
+	}
+	// HUMANHEAD END
 
 	return true;
 }
@@ -535,6 +545,13 @@ bool idSoundSystemLocal::ShutdownHW() {
 	if ( !isInitialized ) {
 		return false;
 	}
+
+	// HUMANHEAD: stop the menu sounds first
+	if ( sessLocal.menuSoundWorld ) {
+		sessLocal.menuSoundWorld->StopAllSounds();
+	}
+	Sys_Sleep( 100 );
+	// HUMANHEAD END
 
 	shutdown = true;		// don't do anything at AsyncUpdate() time
 	Sys_Sleep( 100 );		// sleep long enough to make sure any async sound talking to hardware has returned
