@@ -65,6 +65,9 @@ bool R_CreateAmbientCache( srfTriangles_t *tri, bool needsLighting ) {
 	return true;
 }
 
+// HUMANHEAD: from the Mac binary; read by CreateLightDefInteractions and R_AddLightSurfaces
+idCVar r_demoInteractionHack( "r_demoInteractionHack", "1", CVAR_RENDERER | CVAR_BOOL, "interaction hack" );
+
 /*
 ==================
 R_CreateLightingCache
