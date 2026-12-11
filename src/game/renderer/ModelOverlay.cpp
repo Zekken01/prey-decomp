@@ -376,7 +376,41 @@ idRenderModelOverlay::ReadFromDemoFile
 ====================
 */
 void idRenderModelOverlay::ReadFromDemoFile( idDemoFile *f ) {
-	// FIXME: implement
+	// HUMANHEAD: written from the Mac binary, the mirror of WriteToDemoFile
+	int numMaterials;
+	f->ReadInt( numMaterials );
+	for ( int i = 0; i < numMaterials; i++ ) {
+		overlayMaterial_t *mtr = new overlayMaterial_t;
+		memset( mtr, 0, sizeof( *mtr ) );
+
+		bool hasMaterial;
+		f->ReadBool( hasMaterial );
+		if ( hasMaterial ) {
+			mtr->material = declManager->FindMaterial( f->ReadHashString() );
+		}
+
+		int numSurfaces;
+		f->ReadInt( numSurfaces );
+		for ( int j = 0; j < numSurfaces; j++ ) {
+			overlaySurface_t *surf = (overlaySurface_t *)Mem_Alloc( sizeof( overlaySurface_t ) );
+			f->ReadInt( surf->surfaceNum );
+			f->ReadInt( surf->surfaceId );
+			f->ReadInt( surf->numIndexes );
+			f->ReadInt( surf->numVerts );
+			surf->verts = (overlayVertex_t *)Mem_Alloc( surf->numVerts * sizeof( surf->verts[0] ) );
+			surf->indexes = (glIndex_t *)Mem_Alloc( surf->numIndexes * sizeof( surf->indexes[0] ) );
+			for ( int k = 0; k < surf->numVerts; k++ ) {
+				f->ReadInt( surf->verts[k].vertexNum );
+				f->ReadFloat( surf->verts[k].st[0] );
+				f->ReadFloat( surf->verts[k].st[1] );
+			}
+			for ( int k = 0; k < surf->numIndexes; k++ ) {
+				f->ReadInt( (int&)surf->indexes[k] );
+			}
+			mtr->surfaces.Append( surf );
+		}
+		materials.Append( mtr );
+	}
 }
 
 /*
@@ -385,5 +419,33 @@ idRenderModelOverlay::WriteToDemoFile
 ====================
 */
 void idRenderModelOverlay::WriteToDemoFile( idDemoFile *f ) const {
-	// FIXME: implement
+	// HUMANHEAD: written from the Mac binary; each material, then its surfaces
+	// with their overlay vertices and indexes
+	int numMaterials = materials.Num();
+	f->WriteInt( numMaterials );
+	for ( int i = 0; i < numMaterials; i++ ) {
+		const overlayMaterial_t *mtr = materials[i];
+		f->WriteBool( mtr->material != NULL );
+		if ( mtr->material ) {
+			f->WriteHashString( mtr->material->GetName() );
+		}
+
+		int numSurfaces = mtr->surfaces.Num();
+		f->WriteInt( numSurfaces );
+		for ( int j = 0; j < numSurfaces; j++ ) {
+			const overlaySurface_t *surf = mtr->surfaces[j];
+			f->WriteInt( surf->surfaceNum );
+			f->WriteInt( surf->surfaceId );
+			f->WriteInt( surf->numIndexes );
+			f->WriteInt( surf->numVerts );
+			for ( int k = 0; k < surf->numVerts; k++ ) {
+				f->WriteInt( surf->verts[k].vertexNum );
+				f->WriteFloat( surf->verts[k].st[0] );
+				f->WriteFloat( surf->verts[k].st[1] );
+			}
+			for ( int k = 0; k < surf->numIndexes; k++ ) {
+				f->WriteInt( surf->indexes[k] );
+			}
+		}
+	}
 }
