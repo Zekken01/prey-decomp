@@ -374,3 +374,62 @@ void HH_DeformPlantSway( const viewDef_t *view, const renderEntity_t *ent, srfTr
 		tri->verts[i].xyz += dir * ( len / height ) * sway * amplitude;
 	}
 }
+
+/*
+=================
+HH_DeformWindBlast
+
+Random shake plus a gust along x that grows with distance from the origin.
+=================
+*/
+void HH_DeformWindBlast( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	idMat3 mat;
+	float strength = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float height = ent->bounds[1].LengthFast();
+
+	mat = mat3_identity;
+	for ( int i = 0; i < 3; i++ ) {
+		for ( int j = 0; j < 3; j++ ) {
+			mat[i][j] += deformRandom.CRandomFloat() * 0.035 * amount;
+		}
+	}
+
+	float gust = ( idMath::Sin( amount * 7.5f * tr.frameShaderTime ) + strength ) * 5.5f;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		float len = 0.0f;
+		float sqrLen = tri->verts[i].xyz.LengthSqr();
+		if ( sqrLen != 0.0f ) {
+			len = idMath::RSqrt( sqrLen ) * sqrLen;
+		}
+		tri->verts[i].xyz *= mat;
+		tri->verts[i].xyz += idVec3( len / height * gust, 0.0f, 0.0f );
+	}
+}
+
+/*
+=================
+HH_DeformFlatten
+
+Scales the model's height, keeping each vertex at its original distance
+from the origin.
+=================
+*/
+void HH_DeformFlatten( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 v = tri->verts[i].xyz;
+		float len = v.LengthFast();
+		v.z *= amount;
+		float sqrLen = v.LengthSqr();
+		if ( sqrLen != 0.0f ) {
+			float invLen = idMath::RSqrt( sqrLen );
+			v.x *= invLen;
+			v.y *= invLen;
+			v.z *= invLen;
+		}
+		tri->verts[i].xyz = v * len;
+	}
+}
