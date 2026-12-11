@@ -1690,7 +1690,7 @@ void hhPlayer::Weapon_Combat( void ) {
 			if ( !weapon.GetEntity()->AmmoAvailable() ) {
 				// weapons can switch automatically if they have no more ammo
 				NextBestWeapon();
-			} else if( !gameLocal.isMultiplayer || inventory.lastShot[idealWeapon] < gameLocal.time ) {		//HUMANHEAD bjk PATCH 9-11-06
+			} else {	// MACOS_X: the Mac build predates HUMANHEAD bjk PATCH 9-11-06
 				weapon.GetEntity()->Raise();
 				state = GetScriptFunction( "RaiseWeapon" );
 				if ( state ) {
