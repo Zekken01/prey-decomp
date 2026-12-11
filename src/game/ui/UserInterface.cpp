@@ -317,6 +317,10 @@ const char *idUserInterfaceLocal::Comment() const {
 }
 
 bool idUserInterfaceLocal::IsInteractive() const {
+	// HUMANHEAD: a desktop marked noninteractive overrides the gui
+	if ( desktop->noninteractive ) {
+		return false;
+	}
 	return interactive;
 }
 

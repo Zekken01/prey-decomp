@@ -1563,7 +1563,9 @@ idSoundSystemLocal::EAXAvailable
 ===============
 */
 int idSoundSystemLocal::IsEAXAvailable( void ) {
-#if !ID_OPENAL
+#if defined( MACOS_X )	// HUMANHEAD: no EAX on the Mac
+	return 0;
+#elif !ID_OPENAL
 	return -1;
 #else
 	ALCdevice	*device;

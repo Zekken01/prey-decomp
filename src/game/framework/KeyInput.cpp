@@ -723,7 +723,7 @@ Called by the system for both key up and key down events
 void idKeyInput::PreliminaryKeyEvent( int keynum, bool down ) {
 	keys[keynum].down = down;
 
-#ifdef ID_DOOM_LEGACY
+#if defined( ID_DOOM_LEGACY ) && !defined( HUMANHEAD )	// HUMANHEAD: no cheat code check
 	if ( down ) {
 		lastKeys[ 0 + ( lastKeyIndex & 15 )] = keynum;
 		lastKeys[16 + ( lastKeyIndex & 15 )] = keynum;

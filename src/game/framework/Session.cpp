@@ -3978,15 +3978,8 @@ idSessionLocal::GetCDKey
 ================
 */
 const char *idSessionLocal::GetCDKey( bool xp ) {
-	if ( !xp ) {
-		return cdkey;
-	}
-#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
-	if ( xpkey_state == CDKEY_OK || xpkey_state == CDKEY_CHECKING ) {
-		return xpkey;
-	}
-#endif
-	return NULL;
+	// HUMANHEAD: Prey has no expansion key
+	return cdkey;
 }
 
 /*

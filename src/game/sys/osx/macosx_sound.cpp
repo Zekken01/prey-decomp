@@ -429,7 +429,7 @@ idAudioHardwareOSX::GetNumberOfSpeakers
 ==========
 */
 int	idAudioHardwareOSX::GetNumberOfSpeakers() {
-	return idSoundSystemLocal::s_numberOfSpeakers.GetInteger();
+	return 2;	// HUMANHEAD: stereo only
 }
 
 /*
