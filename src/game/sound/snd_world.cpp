@@ -34,6 +34,7 @@ If you have questions concerning this license or the applicable additional terms
 
 // HUMANHEAD: EAX 5.0 context id (eax5.h cannot be included alongside eax4.h)
 extern const GUID EAXPROPERTYID_EAX50_Context;
+extern const GUID EAXPROPERTYID_EAX50_Source;
 
 /*
 ==================
@@ -2224,11 +2225,16 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 	// 
 	if ( idSoundSystemLocal::useOpenAL ) {	// HUMANHEAD: a finished emitter is never software mixed under OpenAL
 	  if ( sound->removeStatus < REMOVE_STATUS_SAMPLEFINISHED ) {
-		if ( !alIsSource( chan->openalSource ) ) {
+		if ( chan->openalSource == -1 || !alIsSource( chan->openalSource ) ) {
 			chan->openalSource = soundSystemLocal.AllocOpenALSource( chan, !chan->leadinSample->hardwareBuffer || !chan->soundShader->entries[0]->hardwareBuffer || looping, chan->leadinSample->objectInfo.nChannels == 2 );
+			// HUMANHEAD: a new source picks the stream up where the channel is
+			if ( chan->triggerState ) {
+				chan->openalStreamingOffset = offset;
+				chan->triggered = true;
+			}
 		}
 
-		if ( alIsSource( chan->openalSource ) ) {
+		if ( chan->openalSource != -1 && alIsSource( chan->openalSource ) ) {
 			
 			// stop source if needed..
 			if ( chan->triggered ) {
@@ -2239,24 +2245,14 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 			if ( global || omni ) {
 				alSourcei( chan->openalSource, AL_SOURCE_RELATIVE, AL_TRUE);
 				alSource3f( chan->openalSource, AL_POSITION, 0.0f, 0.0f, 0.0f );
-				alSourcef( chan->openalSource, AL_GAIN, ( volume ) < ( 1.0f ) ? ( volume ) : ( 1.0f ) );
 			} else {
 				alSourcei( chan->openalSource, AL_SOURCE_RELATIVE, AL_FALSE);
 				alSource3f( chan->openalSource, AL_POSITION, -spatializedOriginInMeters.y, spatializedOriginInMeters.z, -spatializedOriginInMeters.x );
-				alSourcef( chan->openalSource, AL_GAIN, ( volume ) < ( 1.0f ) ? ( volume ) : ( 1.0f ) );
 			}
+			alSourcef( chan->openalSource, AL_GAIN, ( chan->lastVolume ) < ( 1.0f ) ? ( chan->lastVolume ) : ( 1.0f ) );
 			alSourcei( chan->openalSource, AL_LOOPING, ( looping && chan->soundShader->entries[0]->hardwareBuffer ) ? AL_TRUE : AL_FALSE );
-#if !defined(MACOS_X)		
-			alSourcef( chan->openalSource, AL_REFERENCE_DISTANCE, mind );
-			alSourcef( chan->openalSource, AL_MAX_DISTANCE, maxd );
-#endif
 			alSourcef( chan->openalSource, AL_PITCH, ( slowmoActive && !chan->disallowSlow ) ? ( slowmoSpeed ) : ( 1.0f ) );
-#if ID_OPENAL
-			long lOcclusion = ( enviroSuitActive ? -1150 : 0);
-			if ( soundSystemLocal.alEAXSet ) {
-				soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX_Source, EAXSOURCE_OCCLUSION, chan->openalSource, &lOcclusion, sizeof(lOcclusion) );
-			}
-#endif
+
 			if ( ( !looping && chan->leadinSample->hardwareBuffer ) || ( looping && chan->soundShader->entries[0]->hardwareBuffer ) ) {
 				// handle uncompressed (non streaming) single shot and looping sounds
 				if ( chan->triggered ) {
@@ -2268,6 +2264,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 
 				// handle streaming sounds (decode on the fly) both single shot AND looping
 				if ( chan->triggered ) {
+					finishedbuffers = 3;
 					alSourcei( chan->openalSource, AL_BUFFER, NULL );
 					alDeleteBuffers( 3, &chan->lastopenalStreamingBuffer[0] );
 					chan->lastopenalStreamingBuffer[0] = chan->openalStreamingBuffer[0];
@@ -2280,34 +2277,128 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 					buffers[0] = chan->openalStreamingBuffer[0];
 					buffers[1] = chan->openalStreamingBuffer[1];
 					buffers[2] = chan->openalStreamingBuffer[2];
-					finishedbuffers = 3;
 				} else {
+					finishedbuffers = 0;
 					alGetSourcei( chan->openalSource, AL_BUFFERS_PROCESSED, &finishedbuffers );
+					if ( finishedbuffers > 3 ) {	// HUMANHEAD
+						finishedbuffers = 3;
+					}
 					alSourceUnqueueBuffers( chan->openalSource, finishedbuffers, &buffers[0] );
 					if ( finishedbuffers == 3 ) {
 						chan->triggered = true;
 					}
 				}
 
+				// HUMANHEAD: slow motion streams fewer samples per buffer
+				int streamSamples = ( slowmoActive && !chan->disallowSlow ) ? (int)( MIXBUFFER_SAMPLES * slowmoSpeed ) : MIXBUFFER_SAMPLES;
 				for ( j = 0; j < finishedbuffers; j++ ) {
-					chan->GatherChannelSamples( chan->openalStreamingOffset * sample->objectInfo.nChannels, MIXBUFFER_SAMPLES * sample->objectInfo.nChannels, alignedInputSamples );
-					for ( int i = 0; i < ( MIXBUFFER_SAMPLES * sample->objectInfo.nChannels ); i++ ) {
-						if ( alignedInputSamples[i] < -32768.0f )
-							((short *)alignedInputSamples)[i] = -32768;
-						else if ( alignedInputSamples[i] > 32767.0f )
-							((short *)alignedInputSamples)[i] = 32767;
-						else
-							((short *)alignedInputSamples)[i] = idMath::FtoiFast( alignedInputSamples[i] );
+					if ( chan->GatherChannelSamples( chan->openalStreamingOffset * sample->objectInfo.nChannels, streamSamples * sample->objectInfo.nChannels, alignedInputSamples ) ) {
+						for ( int i = 0; i < ( streamSamples * sample->objectInfo.nChannels ); i++ ) {
+							if ( alignedInputSamples[i] < -32768.0f )
+								((short *)alignedInputSamples)[i] = -32768;
+							else if ( alignedInputSamples[i] > 32767.0f )
+								((short *)alignedInputSamples)[i] = 32767;
+							else
+								((short *)alignedInputSamples)[i] = idMath::FtoiFast( alignedInputSamples[i] );
+						}
+						alBufferData( buffers[j], chan->leadinSample->objectInfo.nChannels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16, alignedInputSamples, streamSamples * sample->objectInfo.nChannels * sizeof( short ), 44100 );
+						alSourceQueueBuffers( chan->openalSource, 1, &buffers[j] );
+						chan->openalStreamingOffset += streamSamples;
 					}
-					alBufferData( buffers[j], chan->leadinSample->objectInfo.nChannels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16, alignedInputSamples, MIXBUFFER_SAMPLES * sample->objectInfo.nChannels * sizeof( short ), 44100 );
-					chan->openalStreamingOffset += MIXBUFFER_SAMPLES;
-				}
-
-				if ( finishedbuffers ) {
-					alSourceQueueBuffers( chan->openalSource, finishedbuffers, &buffers[0] );
 				}
 			}
-			
+
+			// HUMANHEAD: per source EAX: reverb slot, occlusion and room level
+			if ( soundSystemLocal.s_useEAXReverb.GetBool() && chan->leadinSample->objectInfo.nChannels == 1 ) {
+				if ( soundSystemLocal.efxloaded ) {
+					EAXACTIVEFXSLOTS activeSlots;
+					if ( sound->lastValidPortalArea == soundSystemLocal.efxSlotEnvironment[0] ) {
+						activeSlots.guidActiveFXSlots[0] = soundSystemLocal.efxSlotObjects[0];
+					} else if ( sound->lastValidPortalArea == soundSystemLocal.efxSlotEnvironment[1] ) {
+						activeSlots.guidActiveFXSlots[0] = soundSystemLocal.efxSlotObjects[1];
+					} else if ( sound->lastValidPortalArea == soundSystemLocal.efxSlotEnvironment[2] ) {
+						activeSlots.guidActiveFXSlots[0] = soundSystemLocal.efxSlotObjects[2];
+					} else if ( sound->lastValidPortalArea == soundSystemLocal.efxSlotEnvironment[3] ) {
+						activeSlots.guidActiveFXSlots[0] = soundSystemLocal.efxSlotObjects[3];
+					} else {
+						activeSlots.guidActiveFXSlots[0] = EAX_NULL_GUID;
+					}
+					activeSlots.guidActiveFXSlots[1] = EAX_PrimaryFXSlotID;
+					activeSlots.guidActiveFXSlots[2] = EAX_NULL_GUID;
+					activeSlots.guidActiveFXSlots[3] = EAX_NULL_GUID;
+					if ( soundSystemLocal.alEAXSet ) {
+						if ( soundSystemLocal.efxCurrentSlot == 6 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Source, EAXSOURCE_ACTIVEFXSLOTID, chan->openalSource, &activeSlots, sizeof( activeSlots ) );
+						} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Source, EAXSOURCE_ACTIVEFXSLOTID, chan->openalSource, &activeSlots, sizeof( activeSlots ) );
+						}
+					}
+				}
+
+				if ( idSoundSystemLocal::s_useOcclusion.GetBool() && chan->leadinSample->objectInfo.nChannels == 1 ) {
+					EAXOCCLUSIONPROPERTIES occlusion;
+					occlusion.lOcclusion = enviroSuitActive ? -1150 : 0;
+					if ( spiritWalkActive && parms->soundClass == SOUNDCLASS_NORMAL ) {
+						occlusion.lOcclusion += idSoundSystemLocal::s_lowPassSpirit.GetInteger();
+					}
+					if ( sound->unknown90 && !noOcclusion ) {
+						occlusion.lOcclusion += sound->unknown90 * idSoundSystemLocal::s_lowPassPortals.GetInteger();
+					}
+					occlusion.flOcclusionLFRatio = 0.0f;
+					occlusion.flOcclusionRoomRatio = 1.5f;
+					occlusion.flOcclusionDirectRatio = 1.0f;
+					if ( soundSystemLocal.alEAXSet ) {
+						if ( soundSystemLocal.efxCurrentSlot == 6 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Source, EAXSOURCE_OCCLUSIONPARAMETERS, chan->openalSource, &occlusion, sizeof( occlusion ) );
+						} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Source, EAXSOURCE_OCCLUSIONPARAMETERS, chan->openalSource, &occlusion, sizeof( occlusion ) );
+						}
+					}
+				}
+
+				// set the room level one off first so the change always registers
+				long lRoom = 0;
+				if ( parms->soundShaderFlags & SSF_NOREVERB ) {
+					lRoom = -9999;
+					if ( soundSystemLocal.alEAXSet ) {
+						if ( soundSystemLocal.efxCurrentSlot == 6 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Source, EAXSOURCE_ROOM, chan->openalSource, &lRoom, sizeof( lRoom ) );
+						} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Source, EAXSOURCE_ROOM, chan->openalSource, &lRoom, sizeof( lRoom ) );
+						}
+					}
+					lRoom = -10000;
+				} else if ( parms->soundClass == SOUNDCLASS_VOICE || parms->soundClass == SOUNDCLASS_VOICEDUCKER ) {
+					lRoom = -599;
+					if ( soundSystemLocal.alEAXSet ) {
+						if ( soundSystemLocal.efxCurrentSlot == 6 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Source, EAXSOURCE_ROOM, chan->openalSource, &lRoom, sizeof( lRoom ) );
+						} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Source, EAXSOURCE_ROOM, chan->openalSource, &lRoom, sizeof( lRoom ) );
+						}
+					}
+					lRoom = -600;
+				} else {
+					lRoom = -1;
+					if ( soundSystemLocal.alEAXSet ) {
+						if ( soundSystemLocal.efxCurrentSlot == 6 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Source, EAXSOURCE_ROOM, chan->openalSource, &lRoom, sizeof( lRoom ) );
+						} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
+							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Source, EAXSOURCE_ROOM, chan->openalSource, &lRoom, sizeof( lRoom ) );
+						}
+					}
+					lRoom = 0;
+				}
+				if ( soundSystemLocal.alEAXSet ) {
+					if ( soundSystemLocal.efxCurrentSlot == 6 ) {
+						soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Source, EAXSOURCE_ROOM, chan->openalSource, &lRoom, sizeof( lRoom ) );
+					} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
+						soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Source, EAXSOURCE_ROOM, chan->openalSource, &lRoom, sizeof( lRoom ) );
+					}
+				}
+			}
+			// HUMANHEAD END
+
 			// (re)start if needed..
 			if ( chan->triggered ) {
 				alSourcePlay( chan->openalSource );
