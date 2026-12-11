@@ -337,7 +337,7 @@ void idRenderModelDecal::CreateDecal( const idRenderModel *model, const decalPro
 
 			// skip back facing triangles
 			if ( stri->facePlanes && stri->facePlanesCalculated &&
-					stri->facePlanes[triNum].Normal() * localInfo.boundingPlanes[NUM_DECAL_BOUNDING_PLANES - 2].Normal() < -0.1f ) {
+					stri->facePlanes[triNum].Normal() * localInfo.boundingPlanes[NUM_DECAL_BOUNDING_PLANES - 2].Normal() <= 0.0f ) {	// HUMANHEAD: Prey culls at 0
 				continue;
 			}
 
