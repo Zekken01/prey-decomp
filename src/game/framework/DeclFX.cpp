@@ -95,6 +95,28 @@ void idDeclFX::List( void ) const {
 
 /*
 ================
+idDeclFX::ParseUseAxis
+
+HUMANHEAD: maps a useAxis name to its fxAxis value. Written from the
+Mac binary.
+================
+*/
+void idDeclFX::ParseUseAxis( idStr &text, idFXSingleAction& action ) const {
+	if ( !text.Icmp( "normal" ) ) {
+		action.useAxis = AXIS_NORMAL;
+	} else if ( !text.Icmp( "bounce" ) ) {
+		action.useAxis = AXIS_BOUNCE;
+	} else if ( !text.Icmp( "incoming" ) ) {
+		action.useAxis = AXIS_INCOMING;
+	} else if ( !text.Icmp( "customlocal" ) ) {
+		action.useAxis = AXIS_CUSTOMLOCAL;
+	} else {
+		action.useAxis = AXIS_CURRENT;
+	}
+}
+
+/*
+================
 idDeclFX::ParseSingleFXAction
 ================
 */
@@ -107,6 +129,7 @@ void idDeclFX::ParseSingleFXAction( idLexer &src, idFXSingleAction& FXAction ) {
 	FXAction.data = "<none>";
 	FXAction.name = "<none>";
 	FXAction.fire = "<none>";
+	FXAction.useAxis = AXIS_CURRENT;	// HUMANHEAD
 
 	FXAction.delay = 0.0f;
 	FXAction.duration = 0.0f;
@@ -241,6 +264,7 @@ void idDeclFX::ParseSingleFXAction( idLexer &src, idFXSingleAction& FXAction ) {
 			src.ExpectTokenString( "," );
 			v.z = src.ParseFloat();
 			v.Normalize();
+			FXAction.dir = v;	// HUMANHEAD
 			FXAction.axis = v.ToMat3();
 			FXAction.explicitAxis = true;
 			continue;
@@ -353,8 +377,8 @@ void idDeclFX::ParseSingleFXAction( idLexer &src, idFXSingleAction& FXAction ) {
 			FXAction.data = token;
 			FXAction.type = FX_PARTICLE;
 
-			// precache it
-			renderModelManager->FindModel( FXAction.data );
+			// HUMANHEAD: precache the particle decl, not a model
+			declManager->FindType( DECL_PARTICLE, FXAction.data, false );
 			continue;
 		}
 
@@ -370,6 +394,13 @@ void idDeclFX::ParseSingleFXAction( idLexer &src, idFXSingleAction& FXAction ) {
 
 		if ( !token.Icmp( "particleTrackVelocity" ) ) {
 			FXAction.particleTrackVelocity = true;
+			continue;
+		}
+
+		// HUMANHEAD: which axis the effect uses
+		if ( !token.Icmp( "useAxis" ) ) {
+			src.ReadToken( &token );
+			ParseUseAxis( token, FXAction );
 			continue;
 		}
 
