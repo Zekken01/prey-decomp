@@ -16,10 +16,11 @@ the file name and local names are UNVERIFIED.
 #include "tr_local.h"
 #include "Model_local.h"
 
-static idCVar r_skipDeformations( "r_skipDeformations", "0", CVAR_RENDERER | CVAR_BOOL, "skips dynamic model deformations" );
-static idCVar r_debugDeformations( "r_debugDeformations", "0", CVAR_RENDERER | CVAR_BOOL, "generic var for deformation debugging" );
+static idRandom randomMac;	// name from the binary
 
-static idRandom deformRandom;
+idCVar r_skipDeformations( "r_skipDeformations", "0", CVAR_RENDERER | CVAR_BOOL, "skips dynamic model deformations" );
+idCVar r_debugDeformations( "r_debugDeformations", "0", CVAR_RENDERER | CVAR_BOOL, "generic var for deformation debugging" );
+
 
 static const char *HH_InstanceName = "Instance";
 
@@ -37,7 +38,7 @@ void HH_DeformSquish( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 	if ( jitter != 0.0f ) {
 		for ( int i = 0; i < tri->numVerts; i++ ) {
 			if ( tri->verts[i].xyz.z > height ) {
-				tri->verts[i].xyz.z = height + deformRandom.RandomFloat() * jitter;
+				tri->verts[i].xyz.z = height + randomMac.RandomFloat() * jitter;
 			}
 		}
 	} else {
@@ -170,7 +171,7 @@ void HH_DeformVibrate( const viewDef_t *view, const renderEntity_t *ent, srfTria
 	idMat3 mat = mat3_identity;
 	for ( int i = 0; i < 3; i++ ) {
 		for ( int j = 0; j < 3; j++ ) {
-			mat[i][j] += deformRandom.CRandomFloat() * amount;
+			mat[i][j] += randomMac.CRandomFloat() * amount;
 		}
 	}
 	for ( int i = 0; i < tri->numVerts; i++ ) {
@@ -393,7 +394,7 @@ void HH_DeformWindBlast( const viewDef_t *view, const renderEntity_t *ent, srfTr
 	mat = mat3_identity;
 	for ( int i = 0; i < 3; i++ ) {
 		for ( int j = 0; j < 3; j++ ) {
-			mat[i][j] += deformRandom.CRandomFloat() * 0.035 * amount;
+			mat[i][j] += randomMac.CRandomFloat() * 0.035 * amount;
 		}
 	}
 
