@@ -157,17 +157,22 @@ void idSysLocal::FPU_EnableExceptions( int exceptions ) {
 	Sys_FPU_EnableExceptions( exceptions );
 }
 
-#if !HUMANHEAD	// not in Prey's Mac build
 /*
 =================
 Sys_TimeStampToStr
 =================
 */
-const char *Sys_TimeStampToStr( ID_TIME_T timeStamp ) {
+const char *Sys_TimeStampToStr( long timeStamp ) {	// HUMANHEAD: long, as in sys_public.h
 	static char timeString[MAX_STRING_CHARS];
 	timeString[0] = '\0';
 
-	tm*	time = localtime( &timeStamp );
+	time_t t = timeStamp;	// HUMANHEAD
+	tm*	time = localtime( &t );
+	if ( !time ) {
+		// HUMANHEAD: bad time stamps get a fixed date
+		idStr::snPrintf( timeString, sizeof( timeString ), "01/01/06\t01:01am" );
+		return timeString;
+	}
 	idStr out;
 	
 	idStr lang = cvarSystem->GetCVarString( "sys_lang" );
@@ -209,5 +214,4 @@ const char *Sys_TimeStampToStr( ID_TIME_T timeStamp ) {
 
 	return timeString;
 }
-#endif
 
