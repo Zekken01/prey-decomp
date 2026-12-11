@@ -2099,6 +2099,16 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 			SetMaterialFlag( MF_FORCESHADOWS );
 			continue;
 		}
+		// HUMANHEAD
+		else if ( !token.Icmp( "skipClip" ) ) {
+			SetMaterialFlag( MF_SKIPCLIP );
+			continue;
+		}
+		else if ( !token.Icmp( "lightWholeMesh" ) ) {
+			SetMaterialFlag( MF_LIGHT_WHOLE_MESH );
+			continue;
+		}
+		// HUMANHEAD END
 		// overlay / decal suppression
 		else if ( !token.Icmp( "noOverlays" ) ) {
 			allowOverlays = false;
@@ -2279,8 +2289,92 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 
 			// noShadows
 			SetMaterialFlag( MF_NOSHADOWS );
+
+			// HUMANHEAD
+			coverage = MC_TRANSLUCENT;
+			surfaceFlags |= SURF_NOIMPACT;
+			allowOverlays = false;
+			// HUMANHEAD END
 			continue;
 		}
+		// HUMANHEAD
+		else if ( !token.Icmp( "skyboxPortal" ) ) {
+			sort = SS_SUBVIEW;
+			coverage = MC_OPAQUE;
+			subviewClass = SC_PORTAL_SKYBOX;
+			continue;
+		}
+		else if ( !token.Icmp( "directPortal" ) ) {
+			sort = SS_SUBVIEW;
+			coverage = MC_OPAQUE;
+			subviewClass = SC_PORTAL;
+			directPortalDistance = ParseExpression( src );
+			continue;
+		}
+		else if ( !token.Icmp( "DECAL_ALPHATEST_MACRO" ) ) {
+			surfaceFlags |= SURF_DISCRETE;
+			contentFlags &= ~CONTENTS_SOLID;
+			sort = SS_DECAL;
+			SetMaterialFlag( MF_NOSHADOWS );
+			coverage = MC_TRANSLUCENT;
+			surfaceFlags |= SURF_NOIMPACT;
+			allowOverlays = false;
+			continue;
+		}
+		else if ( !token.Icmp( "SCORCH_MACRO" ) || !token.Icmp( "OVERLAY_MACRO" ) ) {
+			SetMaterialFlag( MF_POLYGONOFFSET );
+			polygonOffset = 1;
+			surfaceFlags |= SURF_DISCRETE;
+			contentFlags &= ~CONTENTS_SOLID;
+			sort = SS_DECAL;
+			SetMaterialFlag( MF_NOSHADOWS );
+			coverage = MC_TRANSLUCENT;
+			surfaceFlags |= SURF_NOIMPACT;
+			allowOverlays = false;
+			continue;
+		}
+		else if ( !token.Icmp( "GLASS_MACRO" ) ) {
+			coverage = MC_TRANSLUCENT;
+			SetMaterialFlag( MF_NOSHADOWS );
+			pd->forceOverlays = true;
+			contentFlags &= ~CONTENTS_OPAQUE;
+			surfaceFlags = ( surfaceFlags & ~SURF_TYPE_MASK ) | SURFTYPE_GLASS;
+			sort = SS_MEDIUM;
+			continue;
+		}
+		else if ( !token.Icmp( "ALPHA_MACRO" ) ) {
+			coverage = MC_TRANSLUCENT;
+			SetMaterialFlag( MF_NOSHADOWS );
+			surfaceFlags |= SURF_NOIMPACT;
+			cullType = CT_TWO_SIDED;
+			continue;
+		}
+		else if ( !token.Icmp( "EFFECT_MACRO" ) ) {
+			coverage = MC_TRANSLUCENT;
+			SetMaterialFlag( MF_NOSHADOWS );
+			contentFlags &= ~CONTENTS_SOLID;
+			surfaceFlags |= SURF_NOIMPACT;
+			cullType = CT_TWO_SIDED;
+			continue;
+		}
+		else if ( !token.Icmp( "SPRITE_MACRO" ) ) {
+			surfaceFlags |= SURF_DISCRETE;
+			contentFlags &= ~CONTENTS_SOLID;
+			SetMaterialFlag( MF_NOSHADOWS );
+			coverage = MC_TRANSLUCENT;
+			deform = DFRM_SPRITE;
+			cullType = CT_TWO_SIDED;
+			continue;
+		}
+		else if ( !token.Icmp( "SKYBOX_MACRO" ) ) {
+			SetMaterialFlag( MF_NOSHADOWS );
+			SetMaterialFlag( MF_NOSELFSHADOW );
+			allowOverlays = false;
+			coverage = MC_OPAQUE;
+			surfaceFlags |= SURF_NOIMPACT | SURF_NOFRAGMENT;
+			continue;
+		}
+		// HUMANHEAD END
 		else if ( token == "{" ) {
 			// create the new stage
 			ParseStage( src, trpDefault );
