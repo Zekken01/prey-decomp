@@ -284,3 +284,5 @@ sound/OggVorbis/ogg/os_types.h
 sound/OggVorbis/vorbis/codec.h
 sound/OggVorbis/vorbis/vorbisenc.h
 sound/OggVorbis/vorbis/vorbisfile.h
+curl/include
+tools/guied/GEWindowWrapper.h

@@ -50,11 +50,12 @@ python tools/triage.py config/game upstream/prey-sdk/src upstream/doom3/neo
 
 Scoreboard: `python tools/progress.py config/game build/game/_list.txt` (after a build and `check.py --list`).
 
-| `game.so` | functions | bytes |
+| | functions byte-identical | share of all functions |
 |---|---|---|
-| byte-identical | 10,350 / 12,169 (85.1%) | 61.4% (incl. static init) |
-| compiled, differs | 1,796 | |
-| not compiled yet | 23 | |
+| `game.so` | 11,227 / 12,169 | 92.3% |
+| `PREY` (engine) | 4,028 / 7,688 (incl. 302 static initialisers) | 52.4% |
+
+Engine: all 184 files in `config/PREY/build_list.txt` compile. 1,551 compiled functions still differ; 1,963 have no source yet (Human Head GUI windows, render-demo code, Mac system layer, third-party libraries).
 
 - **Compiler:** Apple GCC 4.0.1 **build 5363** (Xcode 2.4), not 5367: 5363 matches `ShortSwap`, 5341 does not, 5367 matches 4% fewer `idLib` functions.
 - **Flags** (`tools/flags.txt`): `-O3 -fPIC -fomit-frame-pointer -march=prescott -mfpmath=sse -finline -finline-limit=1000 -fno-common -fpermissive`. The inline and `-fno-common` flags come from Doom 3's Mac `game.xcodeproj`. `-finline-limit=1000` beats 800, 1200 and 2000.
@@ -62,7 +63,7 @@ Scoreboard: `python tools/progress.py config/game build/game/_list.txt` (after a
 - **Assembler:** LLVM (`clang --target=i386-apple-darwin8`); `check.py` adds the size suffix old GNU `as` assumed on `fistp`/`fist`/`fild`.
 - **Sources:** `config/game/build_list.txt`, from the SDK's Visual Studio projects (Release), plus `idLib/bv/Frustum_gcc.cpp` as the SDK's SCons build does. All 285 compile.
 - **Source port:** every edit to the SDK is marked `MACPORT` with its reason. Temporaries passed to non-const reference parameters use `MP_TEMP()` (`sys/osx/macport.h`), because the Mac binary keeps the reference signatures.
-- **Not yet started:** the engine (`PREY`).
+- **Engine:** Doom 3 GPL source plus the SDK's engine headers; defines `MACOS_X __DOOM_DLL__ ID_ENABLE_CURL=1 HUMANHEAD NDEBUG`, flags in `tools/flags_engine.txt` (adds `-mdynamic-no-pic`). Human Head functions with no upstream source are written from the disassembly and marked `HUMANHEAD`; unfinished ones are marked `DECOMP-TODO`.
 
 ### What the Mac binary told us so far
 
@@ -70,9 +71,12 @@ Scoreboard: `python tools/progress.py config/game build/game/_list.txt` (after a
 - No `idSIMD_AltiVec` or `idSIMD_SSE*` functions in the i386 build; only `idSIMD_Generic`.
 - No `idLib::Error`: Prey's idLib predates that Doom 3 change.
 
+- Engine class layouts checked against the binary: `idSoundSystemLocal`, `idSoundEmitterLocal`, `idSoundWorldLocal`, `idRenderWorldLocal`, `idRenderSystemLocal` (4-byte field at `0xf0`, `ambientCubeImage` at `0x108`), `idMD5Mesh`.
+- Cvar lists for the sound system and `Common.cpp`, and the material `infoParms` table, are recovered from the binary (`tools/cvars.py`).
+- Prey's engine predates Doom 3 1.3: no xp key, no `renderEntity_t::xrayIndex`, timestamps are `unsigned int`, the Mac build uses `draw_exp_stub.cpp`.
+
 ### Unverified port decisions
 
-- `idGameLocal::logitechLCDButtonsLast` is kept as a 4-byte member on Mac. Check against field offsets in the binary.
 - `sys/osx/apple_bool.h` is a reconstructed empty header; the original is not public.
 - `idHierarchy<type>::GetPriorSiblingNode` and the `idEntityPtr` / `idScriptVariable::LinkTo` inline definitions were moved below the declarations they need. Code is unchanged, but Aspyr's actual fix is unknown.
 

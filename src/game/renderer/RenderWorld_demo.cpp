@@ -610,7 +610,6 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 
 	// RENDERDEMO_VERSION >= 2 ( Doom3 1.2 )
 	session->writeDemo->WriteInt( ent->timeGroup );
-	session->writeDemo->WriteInt( ent->xrayIndex );
 
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "write DC_UPDATE_ENTITYDEF: %i = %s\n", handle, ent->hModel ? ent->hModel->Name() : "NULL" );
@@ -662,7 +661,7 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	session->readDemo->ReadBool( ent.noShadow );
 	session->readDemo->ReadBool( ent.noDynamicInteractions );
 	session->readDemo->ReadBool( ent.weaponDepthHack );
-	session->readDemo->ReadInt( ent.forceUpdate );
+	session->readDemo->ReadBool( ent.forceUpdate );	// HUMANHEAD: forceUpdate is a bool in Prey
 	ent.callback = NULL;
 	if ( ent.customShader ) {
 		ent.customShader = declManager->FindMaterial( session->readDemo->ReadHashString() );
@@ -715,10 +714,8 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	// >= Doom3 v1.2 only
 	if ( session->renderdemoVersion >= 2 ) {
 		session->readDemo->ReadInt( ent.timeGroup );
-		session->readDemo->ReadInt( ent.xrayIndex );
 	} else {
 		ent.timeGroup = 0;
-		ent.xrayIndex = 0;
 	}
 
 	UpdateEntityDef( index, &ent );

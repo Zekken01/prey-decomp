@@ -1012,12 +1012,6 @@ int RB_STD_DrawShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 			continue;
 		}
 
-		if ( backEnd.viewDef->isXraySubview && drawSurfs[i]->space->entityDef ) {
-			if ( drawSurfs[i]->space->entityDef->parms.xrayIndex != 2 ) {
-				continue;
-			}
-		}
-
 		// we need to draw the post process shaders after we have drawn the fog lights
 		if ( drawSurfs[i]->material->GetSort() >= SS_POST_PROCESS
 			&& !backEnd.currentRenderCopied ) {

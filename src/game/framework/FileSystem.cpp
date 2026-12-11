@@ -375,6 +375,9 @@ public:
 	virtual idFile *		OpenFileByMode( const char *relativePath, fsMode_t mode );
 	virtual idFile *		OpenExplicitFileRead( const char *OSPath );
 	virtual idFile *		OpenExplicitFileWrite( const char *OSPath );
+	virtual idFile *		OpenExplicitFileAppend( const char *OSPath, bool sync );	// HUMANHEAD
+	virtual void			SetReadCount( int count ) { readCount = count; }	// HUMANHEAD
+	virtual void			FindMapScreenshot( const char *path, char *buf, int len, bool nonDefault );	// HUMANHEAD
 	virtual void			CloseFile( idFile *f );
 	virtual void			BackgroundDownload( backgroundDownload_t *bgl );
 	virtual void			ResetReadCount( void ) { readCount = 0; }
@@ -3178,7 +3181,7 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath, int sear
 
 	// make sure the doomkey file is only readable by game at initialization
 	// any other time the key should only be accessed in memory using the provided functions
-	if( common->IsInitialized() && ( idStr::Icmp( relativePath, CDKEY_FILE ) == 0 || idStr::Icmp( relativePath, XPKEY_FILE ) == 0 ) ) {
+	if( common->IsInitialized() && ( idStr::Icmp( relativePath, CDKEY_FILE ) == 0 ) ) {	// HUMANHEAD: no xpkey
 		return NULL;
 	}
 
@@ -3501,6 +3504,55 @@ idFile *idFileSystemLocal::OpenExplicitFileWrite( const char *OSPath ) {
 	f->fileSize = 0;
 
 	return f;
+}
+
+/*
+===========
+idFileSystemLocal::OpenExplicitFileAppend
+
+HUMANHEAD: written from the Mac binary
+===========
+*/
+idFile *idFileSystemLocal::OpenExplicitFileAppend( const char *OSPath, bool sync ) {
+	idFile_Permanent *f;
+
+	if ( !searchPaths ) {
+		common->FatalError( "Filesystem call made without initialization\n" );
+	}
+
+	idStr path = OSPath;
+	path.BackSlashesToSlashes();
+
+	if ( fs_debug.GetInteger() ) {
+		common->Printf( "idFileSystem::OpenExplicitFileAppend: %s\n", path.c_str() );
+	}
+
+	common->DPrintf( "writing to: %s\n", path.c_str() );
+	CreateOSPath( path );
+
+	f = new idFile_Permanent();
+	f->o = OpenOSFile( path, "ab" );
+	if ( !f->o ) {
+		delete f;
+		return NULL;
+	}
+	f->name = path;
+	f->fullPath = path;
+	f->mode = ( 1 << FS_WRITE ) | ( 1 << FS_APPEND );
+	f->handleSync = sync;
+	f->fileSize = DirectFileLength( f->o );
+
+	return f;
+}
+
+/*
+===========
+idFileSystemLocal::FindMapScreenshot
+
+DECOMP-TODO: HUMANHEAD function, body not yet written from the Mac binary
+===========
+*/
+void idFileSystemLocal::FindMapScreenshot( const char *path, char *buf, int len, bool nonDefault ) {
 }
 
 /*
