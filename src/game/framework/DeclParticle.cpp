@@ -207,6 +207,15 @@ void idDeclParticle::ParseParms( idLexer &src, float *parms, int maxParms ) {
 			src.Error( "too many parms on line" );
 			return;
 		}
+		// HUMANHEAD: negative numbers come in as a separate minus sign
+		if ( token == "-" ) {
+			if ( !src.ReadTokenOnLine( &token ) ) {
+				src.Error( "no number after minus sign" );
+				return;
+			}
+			token = "-" + token;
+		}
+		// HUMANHEAD END
 		token.StripQuotes();
 		parms[count] = atof( token );
 		count++;
@@ -222,7 +231,7 @@ void idDeclParticle::ParseParametric( idLexer &src, idParticleParm *parm ) {
 	idToken token;
 
 	parm->table = NULL;
-	parm->from = parm->to = 0.0f;
+	parm->from = parm->to = parm->randomp = 0.0f;	// HUMANHEAD
 
 	if ( !src.ReadToken( &token ) ) {
 		src.Error( "not enough parameters" );
@@ -230,19 +239,26 @@ void idDeclParticle::ParseParametric( idLexer &src, idParticleParm *parm ) {
 	}
 
 	if ( token.IsNumeric() ) {
-		// can have a to + 2nd parm
-		parm->from = parm->to = atof( token );
-		if ( src.ReadToken( &token ) ) {
-			if ( !token.Icmp( "to" ) ) {
-				if ( !src.ReadToken( &token ) ) {
-					src.Error( "missing second parameter" );
-					return;
-				}
-				parm->to = atof( token );
-			} else {
-				src.UnreadToken( &token );
-			}
+		// HUMANHEAD bjk: "<from> [to <to>] [with <random>]"
+		src.UnreadToken( &token );
+		parm->from = parm->to = src.ParseFloat();
+		if ( !src.ReadToken( &token ) ) {
+			return;
 		}
+		if ( !token.Icmp( "to" ) ) {
+			parm->to = src.ParseFloat();
+		} else {
+			src.UnreadToken( &token );
+		}
+		if ( !src.ReadToken( &token ) ) {
+			return;
+		}
+		if ( !token.Icmp( "with" ) ) {
+			parm->randomp = src.ParseFloat();
+		} else {
+			src.UnreadToken( &token );
+		}
+		// HUMANHEAD END
 	} else {
 		// table
 		parm->table = static_cast<const idDeclTable *>( declManager->FindType( DECL_TABLE, token, false ) );
