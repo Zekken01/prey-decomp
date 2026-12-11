@@ -272,10 +272,7 @@ void idDeviceContext::AdjustCoords(float *x, float *y, float *w, float *h) {
 
 // HUMANHEAD: spline point lookup, clamped to the ends of the list
 static ID_INLINE const idVec3 &SplinePoint( const idList<idVec3> &points, int last, int index ) {
-	if ( index < 0 ) {
-		return points[0];
-	}
-	return points[ index > last ? last : index ];
+	return points[ index < 0 ? 0 : ( last < index ? last : index ) ];
 }
 
 void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial *shader) {
@@ -733,11 +730,21 @@ void idDeviceContext::PaintChar(float x,float y,float width,float height,float s
 
 
 void idDeviceContext::SetFontByScale(float scale) {
-	if (scale <= gui_smallFontLimit.GetFloat()) {
+	// HUMANHEAD: the medium font gives way to the large one sooner on
+	// screens smaller than 1280x1024
+	float smallLimit = gui_smallFontLimit.GetFloat();
+	float mediumLimit = gui_mediumFontLimit.GetFloat();
+	float screenScale = ( renderSystem->GetScreenWidth() / 1280.0f ) * ( renderSystem->GetScreenHeight() / 1024.0f );
+	if ( screenScale > 1.0f ) {
+		screenScale = 1.0f;
+	}
+	mediumLimit -= 0.3f * screenScale;
+
+	if (scale <= smallLimit) {
 		useFont = &activeFont->fontInfoSmall;
 		activeFont->maxHeight = activeFont->maxHeightSmall;
 		activeFont->maxWidth = activeFont->maxWidthSmall;
-	} else if (scale <= gui_mediumFontLimit.GetFloat()) {
+	} else if (scale <= mediumLimit) {
 		useFont = &activeFont->fontInfoMedium;
 		activeFont->maxHeight = activeFont->maxHeightMedium;
 		activeFont->maxWidth = activeFont->maxWidthMedium;
