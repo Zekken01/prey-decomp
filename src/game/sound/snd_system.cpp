@@ -135,7 +135,9 @@ void ListSounds_f( const idCmdArgs &args ) {
 	int	totalSounds = 0;
 	int totalSamples = 0;
 	int totalMemory = 0;
+	int totalOpenALMemory = 0;	// HUMANHEAD
 	int totalPCMMemory = 0;
+	int totalOggMemory = 0;		// HUMANHEAD
 	for( i = 0; i < soundSystemLocal.soundCache->GetNumObjects(); i++ ) {
 		const idSoundSample *sample = soundSystemLocal.soundCache->GetObject(i);
 		if ( !sample ) {
@@ -155,21 +157,37 @@ void ListSounds_f( const idCmdArgs &args ) {
 					soundSystemLocal.SamplesToMilliseconds( sample->LengthIn44kHzSamples() ),
 					sample->objectMemSize >> 10, format, sample->name.c_str(), defaulted );
 
+		// HUMANHEAD: memory split by format and by where it lives
 		if ( !sample->purged ) {
 			totalSamples += sample->objectSize;
-			if ( info.wFormatTag != WAVE_FORMAT_TAG_OGG )
-				totalPCMMemory += sample->objectMemSize;
-			if ( !sample->hardwareBuffer )
-				totalMemory += sample->objectMemSize;
+			if ( sample->nonCacheData ) {
+				if ( info.wFormatTag == WAVE_FORMAT_TAG_OGG ) {
+					totalOggMemory += sample->objectMemSize;
+				} else if ( info.wFormatTag == WAVE_FORMAT_TAG_PCM ) {
+					totalPCMMemory += sample->objectMemSize;
+				}
+				if ( sample->hardwareBuffer ) {
+					totalOpenALMemory += sample->objectSize * 2;
+				} else {
+					totalMemory += sample->objectMemSize;
+				}
+			}
+			if ( sample->hardwareBuffer ) {
+				totalOpenALMemory += sample->objectMemSize;
+			}
 		}
 		totalSounds++;
 	}
 	common->Printf( "%8d total sounds\n", totalSounds );
 	common->Printf( "%8d total samples loaded\n", totalSamples );
+	common->Printf( "%8d kB OGG samples loaded\n", totalOggMemory >> 10 );
+	common->Printf( "%8d kB PCM samples loaded\n", totalPCMMemory >> 10 );
 	common->Printf( "%8d kB total system memory used\n", totalMemory >> 10 );
+	common->Printf( "%8d kB total openal memory used\n", totalOpenALMemory >> 10 );
 #if ID_OPENAL
-	common->Printf( "%8d kB total OpenAL audio memory used\n", ( alGetInteger( alGetEnumValue( (ALubyte*)"AL_EAX_RAM_SIZE" ) ) - alGetInteger( alGetEnumValue( (ALubyte*)"AL_EAX_RAM_FREE" ) ) ) >> 10 );
+	common->Printf( "%8d kB total onboard memory used\n", ( alGetInteger( alGetEnumValue( (ALubyte*)"AL_EAX_RAM_SIZE" ) ) - alGetInteger( alGetEnumValue( (ALubyte*)"AL_EAX_RAM_FREE" ) ) ) >> 10 );
 #endif
+		// HUMANHEAD END
 }
 
 /*
