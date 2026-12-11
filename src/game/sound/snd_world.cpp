@@ -973,11 +973,29 @@ void idSoundWorldLocal::PlaceListener( const idVec3& origin, const idMat3& axis,
 
 	int current44kHzTime;
 
+	Sys_EnterCriticalSection();	// HUMANHEAD
+
+	// HUMANHEAD: listener id -1 stops every emitter that is still playing
+	if ( listenerId == -1 ) {
+		for ( int i = 1; i < emitters.Num(); i++ ) {
+			idSoundEmitterLocal *def = emitters[i];
+			if ( def->removeStatus <= REMOVE_STATUS_WAITSAMPLEFINISHED ) {
+				def->playing = false;
+				def->removeStatus = REMOVE_STATUS_SAMPLEFINISHED;
+			}
+		}
+		Sys_LeaveCriticalSection();
+		return;
+	}
+	// HUMANHEAD END
+
 	if ( !soundSystemLocal.isInitialized ) {
+		Sys_LeaveCriticalSection();	// HUMANHEAD
 		return;
 	}
 
 	if ( pause44kHz >= 0 ){
+		Sys_LeaveCriticalSection();	// HUMANHEAD
 		return;
 	}
 
@@ -997,8 +1015,10 @@ void idSoundWorldLocal::PlaceListener( const idVec3& origin, const idMat3& axis,
 	// amount, while the hardware 44kHz position will not have changed accordingly,
 	// which would make sounds (like long character speaches) continue from the
 	// old time.  Fix this by killing all non-looping sounds
-	if ( gameTime > gameMsec + 500 ) {
+	if ( gameMsec > 0 && gameTime > gameMsec + 500 ) {	// HUMANHEAD: not on the first frame
+		Sys_LeaveCriticalSection();	// HUMANHEAD
 		OffsetSoundTime( - ( gameTime - gameMsec ) * 0.001f * 44100.0f );
+		Sys_EnterCriticalSection();	// HUMANHEAD
 	}
 
 	gameMsec = gameTime;
@@ -1025,8 +1045,11 @@ void idSoundWorldLocal::PlaceListener( const idVec3& origin, const idMat3& axis,
 	}
 
 	if ( listenerArea < 0 ) {
+		Sys_LeaveCriticalSection();	// HUMANHEAD
 		return;
 	}
+
+	Sys_LeaveCriticalSection();	// HUMANHEAD
 
 	ForegroundUpdate( current44kHzTime );
 }
