@@ -641,13 +641,19 @@ void R_FreeEntityDefDerivedData( idRenderEntityLocal *def, bool keepDecals, bool
 			Mem_Free16( def->parms.joints );
 			def->parms.joints = NULL;
 		}
+		// HUMANHEAD: beam nodes read from the demo
+		if ( def->parms.beamNodes ) {
+			Mem_Free( def->parms.beamNodes );
+			def->parms.beamNodes = NULL;
+		}
+		// HUMANHEAD END
 		if ( def->parms.callbackData ) {
 			Mem_Free( def->parms.callbackData );
 			def->parms.callbackData = NULL;
 		}
+		// HUMANHEAD: demo guis belong to the ui manager, so only forget them
 		for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 			if ( def->parms.gui[ i ] ) {
-				delete def->parms.gui[ i ];
 				def->parms.gui[ i ] = NULL;
 			}
 		}
