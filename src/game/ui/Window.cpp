@@ -666,6 +666,11 @@ bool idWindow::RunTimeEvents(int time) {
 	// renamed ON_EVENT to ON_FRAME
 	RunScript(ON_FRAME);
 
+	// HUMANHEAD: a hidden window's children run no time events
+	if ( !visible ) {
+		return true;
+	}
+
 	int c = children.Num();
 	for (int i = 0; i < c; i++) {
 		children[i]->RunTimeEvents(time);
