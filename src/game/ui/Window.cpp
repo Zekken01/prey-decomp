@@ -650,6 +650,8 @@ void idWindow::RunNamedEvent ( const char* eventName )
 	int i;
 	int c;
 
+	cmd.Clear();	// HUMANHEAD
+
 	// Find and run the event	
 	c = namedEvents.Num( );
 	for ( i = 0; i < c; i ++ ) {
@@ -674,6 +676,13 @@ void idWindow::RunNamedEvent ( const char* eventName )
 	for ( i = 0; i < c; i++ ) {
 		children[i]->RunNamedEvent ( eventName );
 	}
+
+	// HUMANHEAD: queue the event's commands on the gui
+	if ( cmd.Length() ) {
+		gui->GetPendingCmd() += cmd;
+		cmd.Clear();
+	}
+	// HUMANHEAD END
 }
 
 /*
