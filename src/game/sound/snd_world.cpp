@@ -2140,7 +2140,11 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 	}
 
 	// global volume scale
-	volume *= soundSystemLocal.dB2Scale( idSoundSystemLocal::s_volume.GetFloat() );
+	if ( parms->soundClass == SOUNDCLASS_MUSIC ) {	// HUMANHEAD: music has its own volume
+		volume *= soundSystemLocal.dB2Scale( idSoundSystemLocal::s_musicvolume.GetFloat() );
+	} else {
+		volume *= soundSystemLocal.dB2Scale( idSoundSystemLocal::s_volume.GetFloat() );
+	}
 
 
 	// volume fading
@@ -2218,7 +2222,8 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 	//
 	// allocate and initialize hardware source
 	// 
-	if ( idSoundSystemLocal::useOpenAL && sound->removeStatus < REMOVE_STATUS_SAMPLEFINISHED ) {
+	if ( idSoundSystemLocal::useOpenAL ) {	// HUMANHEAD: a finished emitter is never software mixed under OpenAL
+	  if ( sound->removeStatus < REMOVE_STATUS_SAMPLEFINISHED ) {
 		if ( !alIsSource( chan->openalSource ) ) {
 			chan->openalSource = soundSystemLocal.AllocOpenALSource( chan, !chan->leadinSample->hardwareBuffer || !chan->soundShader->entries[0]->hardwareBuffer || looping, chan->leadinSample->objectInfo.nChannels == 2 );
 		}
@@ -2309,6 +2314,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 				chan->triggered = false;
 			}
 		}
+	  }
 	} else {
 
 		if ( slowmoActive && !chan->disallowSlow ) {
