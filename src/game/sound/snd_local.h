@@ -796,7 +796,7 @@ public:
 
 	ALCdevice				*openalDevice;
 	ALCcontext				*openalContext;
-	ALsizei					openalSourceCount;
+	ALuint					openalSourceCount;		// HUMANHEAD: unsigned in the Mac binary
 	openalSource_t			openalSources[256];
 	EAXSet					alEAXSet;
 	EAXGet					alEAXGet;
