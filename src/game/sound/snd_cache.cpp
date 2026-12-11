@@ -155,6 +155,28 @@ either mark the image as used, or create a new image without
 loading the actual data.
 ====================
 */
+/*
+===================
+idSoundCache::PurgeSounds
+
+HUMANHEAD: written from the Mac binary
+===================
+*/
+void idSoundCache::PurgeSounds( bool force ) {
+	for ( int i = 0; i < listCache.Num(); i++ ) {
+		idSoundSample *sample = listCache[i];
+		if ( !sample ) {
+			continue;
+		}
+		sample->PurgeSoundSample();
+	}
+}
+
+/*
+====================
+BeginLevelLoad
+====================
+*/
 void idSoundCache::BeginLevelLoad() {
 	insideLevelLoad = true;
 
@@ -629,14 +651,20 @@ void idSoundSample::PurgeSoundSample() {
 	purged = true;
 
 	if ( hardwareBuffer && idSoundSystemLocal::useOpenAL ) {
+		// HUMANHEAD: guarded, and a failure only warns
+		Sys_EnterCriticalSection();
 		alGetError();
 		alDeleteBuffers( 1, &openalBuffer );
-		if ( alGetError() != AL_NO_ERROR ) {
-			common->Error( "idSoundCache: error unloading data from OpenAL hardware buffer" );
+		ALenum error = alGetError();
+		if ( error != AL_NO_ERROR ) {
+			common->Warning( "idSoundCache: error unloading data from OpenAL hardware buffer (%d)", error );
+			openalBuffer = 0;
+			hardwareBuffer = false;
 		} else {
 			openalBuffer = 0;
 			hardwareBuffer = false;
 		}
+		Sys_LeaveCriticalSection();
 	}
 
 	if ( amplitudeData ) {

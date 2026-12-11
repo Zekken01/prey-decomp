@@ -974,6 +974,7 @@ public:
 	void					ReloadSounds( bool force );
 
 	void					BeginLevelLoad();
+	void					PurgeSounds( bool force );	// HUMANHEAD
 	void					EndLevelLoad();
 
 	void					PrintMemInfo( MemInfo_t *mi );
