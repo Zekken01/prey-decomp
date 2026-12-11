@@ -45,6 +45,7 @@ PBsdk_* functions in the binary. Member names are UNVERIFIED.
 #include <dlfcn.h>
 #include <stdarg.h>
 #include <unistd.h>
+#include <sys/stat.h>
 
 struct stPbSdk;
 extern stPbSdk *pbsdk;
@@ -213,48 +214,62 @@ struct stPbCl {							// 0x3b0 bytes
 	}
 };
 
+typedef int		( *tdPbSvAddEvent )( struct stPbSv *sv, int event, int clientIndex, int datalen, char *data, int unused );
+typedef int		( *tdPbSvProcessEvents )( struct stPbSv *sv, int level );
+
+int		PbSvGameCommand( char *cmd, char *arg );
+char *	PbSvGameQuery( int queryType, char *query );
+int		PbSvGameMsg( char *msg, int flags );
+int		PbSvSendToClient( int datalen, char *data, int index );
+int		PbSvSendToAddrPort( char *addr, unsigned short port, int datalen, char *data );
+
 struct stPbSv {							// 0x380 bytes
 	int				m_Magic;			// 0x000
 	int				m_unk004;			// 0x004
-	void *			m_hDll;				// 0x008
+	void *			m_hDll;				// 0x008, pbsv.mac
 	void *			m_hDllNew;			// 0x00c
 	void *			m_hDllOld;			// 0x010
-	char			m_Name[550];		// 0x014
-	char			m_HomePath[262];	// 0x23a
-	int				m_unk340;			// 0x340
-	int				m_unk344[4];		// 0x344
-	void *			m_fn354;			// 0x354
-	void *			m_fn358;			// 0x358
-	int				m_unk35c;			// 0x35c
+	char			m_Name[32];			// 0x014
+	char			m_BasePath[259];	// 0x034, from the getBasePath callback
+	char			m_HomePath[259];	// 0x137, from the getHomePath callback
+	char			m_PbDir[262];		// 0x23a, built by makefn
+	int				m_ReloadDll;		// 0x340, set by init, cleared once pbsv.mac loads
+	int				( *m_GameCommand )( char *cmd, char *arg );		// 0x344
+	char *			( *m_GameQuery )( int queryType, char *query );	// 0x348
+	int				( *m_GameMsg )( char *msg, int flags );			// 0x34c
+	int				( *m_SendToClient )( int datalen, char *data, int index );	// 0x350
+	tdPbSvAddEvent		m_AddEvent;		// 0x354, "sb" in pbsv.mac
+	tdPbSvProcessEvents	m_ProcessEvents;	// 0x358, "sa" in pbsv.mac
+	int				( *m_SendToAddrPort )( char *addr, unsigned short port, int datalen, char *data );	// 0x35c
 	void			( *m_PassConnectString )( stPbSv *sv, char *fromAddr, char *connectString );	// 0x360
 	int				( *m_AuthClient )( stPbSv *sv, char *fromAddr, int cl_pb, char *cl_guid );		// 0x364
 	void			( *m_CaptureConsoleOutput )( stPbSv *sv, char *msg, int len );				// 0x368
 	void *			m_fn36c;			// 0x36c
 	int				m_unk370;			// 0x370
 	char *			m_ExeName;			// 0x374, set by PbClientInitialize; name UNVERIFIED
-	char *			m_ConsoleCapture;	// 0x378, UNVERIFIED name
-	int				m_ConsoleCaptureMax;	// 0x37c, UNVERIFIED name
+	char *			m_ConsoleCapture;	// 0x378, set by "ConCapBuf"
+	int				m_ConsoleCaptureMax;	// 0x37c, set by "ConCapBufLen"
 
 	void init( void ) {
 		m_Magic = 0x357afe25;
 		strcpy( m_Name, "PunkBuster Server" );
 		m_hDll = NULL;
-		m_unk340 = 1;
-		m_unk344[0] = 0;
-		m_unk344[1] = 0;
-		m_unk344[2] = 0;
-		m_unk344[3] = 0;
+		m_ReloadDll = 1;
+		m_GameCommand = NULL;
+		m_GameQuery = NULL;
+		m_GameMsg = NULL;
+		m_SendToClient = NULL;
 		m_unk004 = 0;
-		m_fn354 = NULL;
-		m_fn358 = NULL;
-		m_unk35c = 0;
+		m_AddEvent = NULL;
+		m_ProcessEvents = NULL;
+		m_SendToAddrPort = NULL;
 		m_PassConnectString = NULL;
 		m_AuthClient = NULL;
 		m_CaptureConsoleOutput = NULL;
 	}
-	void unload( void ) {
-		m_fn358 = NULL;
-		m_fn354 = NULL;
+	void unloadDll( void ) {
+		m_ProcessEvents = NULL;
+		m_AddEvent = NULL;
 		if ( m_hDll != NULL ) {
 			dlclose( m_hDll );
 		}
@@ -262,6 +277,9 @@ struct stPbSv {							// 0x380 bytes
 		m_PassConnectString = NULL;
 		m_AuthClient = NULL;
 		m_CaptureConsoleOutput = NULL;
+	}
+	void unload( void ) {
+		unloadDll();
 		if ( m_hDllNew != NULL ) {
 			dlclose( m_hDllNew );
 		}
@@ -274,9 +292,68 @@ struct stPbSv {							// 0x380 bytes
 		init();
 		pbsdk = NULL;
 	}
+	// loads pb/pbsv.mac, first moving a downloaded pbsvnew.mac into place
+	int loadDll( void ) {
+		char fn[511], fn2[511];		// sizes UNVERIFIED, offsets match
+		FILE *f;
+
+		unloadDll();
+		f = fopen( makefn( fn, "pbsvnew.mac" ), "rb" );
+		if ( f != NULL ) {
+			fclose( f );
+			makefn( fn, "pbsvold.mac" );	// result unused in the binary too
+			remove( makefn( fn, "pbsvold.mac" ) );
+			rename( makefn( fn, "pbsv.mac" ), makefn( fn2, "pbsvold.mac" ) );
+			makefn( fn, "pbsv.mac" );
+			remove( makefn( fn, "pbsv.mac" ) );
+			rename( makefn( fn, "pbsvnew.mac" ), makefn( fn2, "pbsv.mac" ) );
+		}
+		m_hDll = dlopen( makefn( fn, "pbsv.mac" ), RTLD_LAZY );
+		if ( m_hDll == NULL ) {
+			return 0;
+		}
+		m_ProcessEvents = ( tdPbSvProcessEvents )dlsym( m_hDll, "sa" );
+		m_AddEvent = ( tdPbSvAddEvent )dlsym( m_hDll, "sb" );
+		if ( m_ProcessEvents == NULL || m_AddEvent == NULL ) {
+			unloadDll();
+			return 0;
+		}
+		m_ReloadDll = 0;
+		return 1;
+	}
+	int AddEvent( int event, int clientIndex, int datalen, char *data ) {
+		if ( m_GameCommand == NULL ) {
+			return 0;
+		}
+		if ( m_ReloadDll && m_hDll != NULL ) {
+			unloadDll();
+			return 0;
+		}
+		if ( m_hDll == NULL && !loadDll() ) {
+			return 0;
+		}
+		return m_AddEvent( this, event, clientIndex, datalen, data, 0 );
+	}
+	int ProcessEvents( int level ) {
+		if ( m_GameCommand == NULL ) {
+			return 0;
+		}
+		if ( m_hDll == NULL ) {
+			if ( m_ReloadDll && loadDll() ) {
+				return m_AddEvent( this, 16, -1, 0, "", 0 );
+			}
+			return 0;
+		}
+		if ( m_ReloadDll ) {
+			unloadDll();
+			return 0;
+		}
+		return m_ProcessEvents( this, level );
+	}
 	stPbSv() { init(); }
 	~stPbSv() { unload(); }
-	char *makefn( char *buf, char *fn );
+	static void copyfile( char *dst, char *src );
+	char *makefn( char *buf, char *fn );		// inline, defined in pbsv.cpp (uses idStr)
 };
 
 struct stPbSdk {						// 0x79c bytes

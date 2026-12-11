@@ -392,7 +392,7 @@ PbClientProcessEvents, so neither calls the other. Name UNVERIFIED.
 static void pbClientInit( char *exeName ) {
 	pbsdk->sv.m_ExeName = exeName;
 	pbsdk->cl.m_sv = &pbsdk->sv;
-	if ( pbsdk->sv.m_unk344[0] == 0 ) {
+	if ( pbsdk->sv.m_GameCommand == NULL ) {
 		PbServerInitialize();
 	}
 

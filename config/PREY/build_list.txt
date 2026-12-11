@@ -186,3 +186,4 @@ punkbuster/pbcl.cpp
 punkbuster/pbmd5.cpp
 punkbuster/pbsdk.cpp
 punkbuster/pbmisc.cpp
+punkbuster/pbsv.cpp
