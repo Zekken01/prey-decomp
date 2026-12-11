@@ -1200,6 +1200,8 @@ void idSoundWorldLocal::WriteToSaveGame( idFile *savefile ) {
 	int i, j, num, currentSoundTime;
 	const char *name;
 
+	Sys_EnterCriticalSection();	// HUMANHEAD
+
 	// the game soundworld is always paused at this point, save that time down
 	if ( pause44kHz > 0 ) {
 		currentSoundTime = pause44kHz;
@@ -1273,6 +1275,16 @@ void idSoundWorldLocal::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &slowmoActive, sizeof( slowmoActive ) );
 	savefile->Write( &slowmoSpeed, sizeof( slowmoSpeed ) );
 	savefile->Write( &enviroSuitActive, sizeof( enviroSuitActive ) );
+
+	// HUMANHEAD
+	savefile->Write( &spiritWalkActive, sizeof( spiritWalkActive ) );
+	savefile->WriteInt( areaLocations.Num() );
+	for ( i = 0; i < areaLocations.Num(); i++ ) {
+		savefile->WriteString( areaLocations[i] );
+	}
+
+	Sys_LeaveCriticalSection();
+	// HUMANHEAD END
 }
 
 /*
