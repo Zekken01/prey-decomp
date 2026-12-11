@@ -122,16 +122,20 @@ public:
 	int					GetChallenge( );
 
 private:
-	static const int	MAX_PINGREQUESTS 	= 32;		// how many servers to query at once
-	static const int	REPLY_TIMEOUT 		= 999;		// how long should we wait for a reply from a game server
+	static const int	MAX_PINGREQUESTS 	= 8;	// HUMANHEAD: 8 in Prey		// how many servers to query at once
+	static const int	REPLY_TIMEOUT 		= 2000;	// HUMANHEAD: 2000 in Prey		// how long should we wait for a reply from a game server
 	static const int	INCOMING_TIMEOUT	= 1500;		// when we got an incoming server list, how long till we decide the list is done
-	static const int	REFRESH_START		= 10000;	// how long to wait when sending the initial refresh request
+	static const int	REFRESH_START		= 115000;	// HUMANHEAD: 115000 in Prey	// how long to wait when sending the initial refresh request
 
 	scan_state_t		scan_state;
 	
 	bool				incoming_net;	// set to true while new servers are fed through AddServer
 	bool				incoming_useTimeout;
 	int					incoming_lastTime;
+// HUMANHEAD: RunFrame re-sorts the list every 2 seconds while it grows; names UNVERIFIED
+	int					nextSortTime;
+	int					numSortedLast;
+// HUMANHEAD END
 	
 	int					lan_pingtime;	// holds the time of LAN scan
 	
@@ -139,7 +143,6 @@ private:
 						// won't exceed MAX_PINGREQUESTS elements
 						// holds index of net_servers elements, indexed by 'from' string
 	idDict				net_info;		
-	int					unknown4C[2];	// HUMANHEAD: 8 bytes in the Mac binary; no access found, UNVERIFIED
 
 	idList<inServer_t>	net_servers;
 						// where we are in net_servers list for getInfo emissions ( NET_SCAN only )

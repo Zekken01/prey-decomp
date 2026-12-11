@@ -226,6 +226,10 @@ void idServerScan::StartServers( bool timeout ) {
 	incoming_net = true;
 	incoming_useTimeout = timeout;
 	incoming_lastTime = Sys_Milliseconds() + REFRESH_START;
+// HUMANHEAD
+	nextSortTime = 0;
+	numSortedLast = 0;
+// HUMANHEAD END
 }
 
 /*
@@ -291,6 +295,16 @@ idServerScan::ServerScanFrame
 ===============
 */
 void idServerScan::RunFrame( ) {
+// HUMANHEAD: deferred list GUI refresh
+	if ( unknownGUIDirty && listGUI ) {
+		int now = Sys_Milliseconds();
+		if ( now > unknownGUITime ) {
+			unknownGUITime = now + ( Num() / 1000 ) * 500;
+			unknownGUIDirty = false;
+			listGUI->SetStateChanges( true );
+		}
+	}
+// HUMANHEAD END
 	if ( scan_state == IDLE ) {
 		return;
 	} 
@@ -334,6 +348,16 @@ void idServerScan::RunFrame( ) {
 		net_info.SetInt( Sys_NetAdrToString( serv ), cur_info );
 		cur_info++;
 	}
+
+// HUMANHEAD: keep the list sorted while servers come in
+	if ( numSortedLast != m_sortedServers.Num() && nextSortTime < Sys_Milliseconds() ) {
+		l_serverScan = this;
+		m_sortedServers.Sort( idServerScan::Cmp );
+		ApplyFilter();
+		nextSortTime = Sys_Milliseconds() + 2000;
+		numSortedLast = m_sortedServers.Num();
+	}
+// HUMANHEAD END
 	
 	// update state
 	if ( ( !incoming_net || ( incoming_useTimeout && Sys_Milliseconds() > incoming_lastTime ) ) && net_info.GetNumKeyVals() == 0 ) {
@@ -432,33 +456,32 @@ idServerScan::GUIAdd
 ================
 */
 void idServerScan::GUIAdd( int id, const networkServer_t server ) {
-	idStr name = server.serverInfo.GetString( "si_name", GAME_NAME " Server" );
-	bool d3xp = false;
-	bool mod = false;
+// HUMANHEAD: Prey icons, password lock column, deferred list refresh
+	idStr name;
+	bool mod = ( server.serverInfo.GetString( "fs_game" )[ 0 ] != '\0' );
+	char pb;
+	int usePass;
+	usePass = server.serverInfo.GetInt( "si_usePass" );
+	pb = server.serverInfo.GetString( "sv_punkbuster" )[ 0 ];
 
-	if ( !idStr::Icmp( server.serverInfo.GetString( "fs_game" ), "d3xp" ) ||
-		 !idStr::Icmp( server.serverInfo.GetString( "fs_game_base" ), "d3xp" ) ) {
-		d3xp = true;
+	if ( !idStr::Icmp( server.serverInfo.GetString( "fs_game" ), "pxp" ) ||
+		 !idStr::Icmp( server.serverInfo.GetString( "fs_game_base" ), "pxp" ) ) {
+		name += "mtr_preyXPIcon";
+	} else if ( !mod ) {
+		name += "mtr_preyIcon";
+	} else {
+		name += "mtr_modIcon";
 	}
-	if ( server.serverInfo.GetString( "fs_game" )[ 0 ] != '\0' ) {
-		mod = true;
-	}
-
 	name += "\t";
-	if ( server.serverInfo.GetString( "sv_punkbuster" )[ 0 ] == '1' ) {
+	if ( pb == '1' ) {
 		name += "mtr_PB";
 	}
-
 	name += "\t";
-	if ( d3xp ) {
-		// FIXME: even for a 'D3XP mod'
-		// could have a specific icon for this case
-		name += "mtr_doom3XPIcon";
-	} else if ( mod ) {
-		name += "mtr_doom3Mod";
-	} else {
-		name += "mtr_doom3Icon";
+	if ( usePass ) {
+		name += "mtr_locked";
 	}
+	name += "\t";
+	name += server.serverInfo.GetString( "si_name", GAME_NAME " Server" );
 	name += "\t";
 	name += va( "%i/%i\t", server.clients, server.serverInfo.GetInt( "si_maxPlayers" ) );
 	name += ( server.ping > -1 ) ? va( "%i\t", server.ping ) : "na\t";
@@ -466,7 +489,10 @@ void idServerScan::GUIAdd( int id, const networkServer_t server ) {
 	name += "\t";
 	name += server.serverInfo.GetString( "si_mapName" );
 	name += "\t";
+	unknownGUIDirty = true;
+	listGUI->SetStateChanges( false );
 	listGUI->Add( id, name );
+// HUMANHEAD END
 }
 
 /*
