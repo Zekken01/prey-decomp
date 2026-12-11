@@ -17,6 +17,11 @@ idUserInterface::Translate
 void idUserInterface::Translate( const char *fontname ) {
 }
 
+idCVar gui_translationOffset_x( "gui_translationOffset_x", "10", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+idCVar gui_translationOffset_y( "gui_translationOffset_y", "3", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+idCVar gui_translationOffset_z( "gui_translationOffset_z", "5", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+idCVar gui_translationOffset_vertical( "gui_translationOffset_vertical", "-40", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+
 /*
 ===============
 idUserInterfaceLocal::Translate
@@ -144,6 +149,114 @@ int DeltaValue( int i, float t ) {
 
 /*
 ===============
+idWindow::DrawAlienTranslation
+===============
+*/
+void idWindow::DrawAlienTranslation( float alpha, bool translated ) {
+	if ( alpha == 0.0f ) {
+		return;
+	}
+	if ( fontNum != dc->FindFont( "fonts/alien" ) || ( flags & WIN_NOTRANSLATE ) ) {
+		return;
+	}
+
+	idRectangle rect = textRect;
+	int normalFont = dc->FindFont( "fonts" );
+	idVec4 color = foreColor;
+	float time = gui->GetTime() * 0.0625f;
+
+	if ( translated ) {
+		idVec3 offset;
+		offset.x = idMath::Cos( time * 0.01f ) * gui_translationOffset_x.GetFloat() * alpha;
+		offset.y = ( idMath::Sin( time * 0.02f ) * gui_translationOffset_y.GetFloat() + gui_translationOffset_vertical.GetFloat() ) * alpha;
+		offset.z = alpha * gui_translationOffset_z.GetFloat();
+		dc->alienPasses = 10;
+		dc->alienSpread = 0.0f;
+		dc->alienJitter = 0.04f;
+		dc->alienOffset = offset * Hermite( alpha, 2.0f, 1.0f, 1.0f, -2.0f );
+		color.w = 0.05f;
+		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+
+		dc->SetFont( normalFont );
+		rect.y -= 6.0f;
+		dc->alienPasses = 15;
+		dc->alienSpread = 0.4f;
+		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+
+		dc->alienPasses = 1;
+		dc->alienSpread = 1.0f;
+		dc->alienJitter = 0.0f;
+		color.x *= 1.5f;
+		color.y *= 1.5f;
+		color.z *= 1.5f;
+		color.w = ( idMath::Sin( time * 0.02f ) * 0.4f + 1.0f ) * alpha;
+	} else {
+		dc->SetFont( normalFont );
+		rect.y -= 6.0f;
+		color.w = alpha;
+	}
+	dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+	dc->alienPasses = 0;
+	dc->SetFont( fontNum );
+	dc->alienOffset.Zero();
+}
+
+/*
+===============
+idSimpleWindow::DrawAlienTranslation
+===============
+*/
+void idSimpleWindow::DrawAlienTranslation( float alpha, bool translated ) {
+	if ( alpha == 0.0f ) {
+		return;
+	}
+	if ( fontNum != dc->FindFont( "fonts/alien" ) || ( flags & WIN_NOTRANSLATE ) ) {
+		return;
+	}
+
+	idRectangle rect = textRect;
+	int normalFont = dc->FindFont( "fonts" );
+	idVec4 color = foreColor;
+	float time = gui->GetTime() * 0.0625f;
+
+	if ( translated ) {
+		idVec3 offset;
+		offset.x = idMath::Cos( time * 0.01f ) * gui_translationOffset_x.GetFloat() * alpha;
+		offset.y = ( idMath::Sin( time * 0.02f ) * gui_translationOffset_y.GetFloat() + gui_translationOffset_vertical.GetFloat() ) * alpha;
+		offset.z = alpha * gui_translationOffset_z.GetFloat();
+		dc->alienPasses = 10;
+		dc->alienSpread = 0.0f;
+		dc->alienJitter = 0.04f;
+		dc->alienOffset = offset * Hermite( alpha, 2.0f, 1.0f, 1.0f, -2.0f );
+		color.w = 0.05f;
+		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+
+		dc->SetFont( normalFont );
+		rect.y -= 6.0f;
+		dc->alienPasses = 15;
+		dc->alienSpread = 0.4f;
+		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+
+		dc->alienPasses = 1;
+		dc->alienSpread = 1.0f;
+		dc->alienJitter = 0.0f;
+		color.x *= 1.5f;
+		color.y *= 1.5f;
+		color.z *= 1.5f;
+		color.w = ( idMath::Sin( time * 0.02f ) * 0.4f + 1.0f ) * alpha;
+	} else {
+		dc->SetFont( normalFont );
+		rect.y -= 6.0f;
+		color.w = alpha;
+	}
+	dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+	dc->alienPasses = 0;
+	dc->SetFont( fontNum );
+	dc->alienOffset.Zero();
+}
+
+/*
+===============
 idWindow::IsReallyVisible
 ===============
 */
@@ -189,4 +302,30 @@ void MangleText( idStr &text, float t ) {
 			text[i] = ShiftCharacter( text[i], DeltaValue( i, t ) );
 		}
 	}
+}
+
+/*
+===============
+idWindow::TranslateText
+===============
+*/
+void idWindow::TranslateText( idStr &text ) {
+	if ( text.Length() <= 0 ) {
+		return;
+	}
+	float alpha = gui->State().GetFloat( "translationAlpha" );
+	MangleText( text, alpha );
+}
+
+/*
+===============
+idSimpleWindow::TranslateText
+===============
+*/
+void idSimpleWindow::TranslateText( idStr &text ) {
+	if ( text.Length() <= 0 ) {
+		return;
+	}
+	float alpha = gui->State().GetFloat( "translationAlpha" );
+	MangleText( text, alpha );
 }

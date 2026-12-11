@@ -138,8 +138,15 @@ private:
 	void				SetFontByScale( float scale );
 	void				Clear( void );
 
-// HUMANHEAD: 0x20 bytes before cursorImages (0x20) in the Mac binary; contents UNVERIFIED
-	int					unknown00[8];
+// HUMANHEAD: 0x20 bytes before cursorImages (0x20) in the Mac binary.
+// idWindow::DrawAlienTranslation sets the first 0x18 bytes; names UNVERIFIED
+	friend class idWindow;
+	friend class idSimpleWindow;
+	idVec3				alienOffset;
+	int					alienPasses;
+	float				alienSpread;
+	float				alienJitter;
+	int					unknown18[2];
 // HUMANHEAD END
 	const idMaterial	*cursorImages[CURSOR_COUNT];
 	const idMaterial	*scrollBarImages[SCROLLBAR_COUNT];
