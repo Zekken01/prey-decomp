@@ -145,6 +145,8 @@ bool idSoundShader::Parse( const char *text, const int textLength ) {
 	return true;
 }
 
+static const int MAX_SUBTITLE_CHANNELS = 4;	// HUMANHEAD rww
+
 /*
 ===============
 idSoundShader::ParseShader
@@ -160,6 +162,12 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 	parms.shakes = 0;
 	parms.soundShaderFlags = 0;
 	parms.soundClass = 0;
+	// HUMANHEAD
+	parms.subIndex = 0;
+	parms.profanityDelay = 0;
+	parms.profanityDuration = 0;
+	parms.profanityIndex = -1;
+	// HUMANHEAD END
 
 	speakerMask = 0;
 	altSound = NULL;
@@ -255,11 +263,26 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 		}
 		// soundClass
 		else if ( !token.Icmp( "soundClass" ) ) {
-			parms.soundClass = src.ParseInt();
-			if ( parms.soundClass < 0 || parms.soundClass >= SOUND_MAX_CLASSES ) {
-				src.Warning( "SoundClass out of range" );
+			// HUMANHEAD: sound classes are given by name
+			if ( !src.ReadToken( &token ) ) {
+				src.Warning( "Expected classname after soundClass" );
 				return false;
 			}
+			if ( !token.Icmp( "SC_NORMAL" ) ) {
+				parms.soundClass = SOUNDCLASS_NORMAL;
+			} else if ( !token.Icmp( "SC_VOICEDUCKER" ) ) {
+				parms.soundClass = SOUNDCLASS_VOICEDUCKER;
+			} else if ( !token.Icmp( "SC_VOICE" ) ) {
+				parms.soundClass = SOUNDCLASS_VOICE;
+			} else if ( !token.Icmp( "SC_SPIRIT" ) ) {
+				parms.soundClass = SOUNDCLASS_SPIRITWALK;
+			} else if ( !token.Icmp( "SC_MUSIC" ) ) {
+				parms.soundClass = SOUNDCLASS_MUSIC;
+			} else {
+				src.Warning( "SoundClass takes args of SC_NORMAL, SC_SPIRIT, SC_VOICE, SC_VOICEDUCKER" );
+				return false;
+			}
+			// HUMANHEAD END
 		}
 		// altSound
 		else if ( !token.Icmp( "altSound" ) ) {
@@ -292,6 +315,20 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 		else if ( !token.Icmp( "no_occlusion" ) ) {
 			parms.soundShaderFlags |= SSF_NO_OCCLUSION;
 		}
+		// HUMANHEAD
+		else if ( !token.Icmp( "noportalflow" ) ) {
+			parms.soundShaderFlags |= SSF_NOPORTALFLOW;
+		}
+		else if ( !token.Icmp( "noreverb" ) ) {
+			parms.soundShaderFlags |= SSF_NOREVERB;
+		}
+		else if ( !token.Icmp( "jawflap" ) ) {
+			parms.soundShaderFlags |= SSF_VOICEAMPLITUDE;
+		}
+		else if ( !token.Icmp( "omniwhenclose" ) ) {
+			parms.soundShaderFlags |= SSF_OMNI_WHEN_CLOSE;
+		}
+		// HUMANHEAD END
 		// private
 		else if ( !token.Icmp( "private" ) ) {
 			parms.soundShaderFlags |= SSF_PRIVATE_SOUND;
@@ -333,26 +370,67 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 				leadins[ numLeadins ] = soundSystemLocal.soundCache->FindSound( token.c_str(), onDemand );
 				numLeadins++;
 			}
-		} else if ( token.Find( ".wav", false ) != -1 || token.Find( ".ogg", false ) != -1 ) {
+		}
+		// HUMANHEAD pdm: profanity bleep
+		else if ( !token.Icmp( "bleep" ) ) {
+			parms.profanityIndex = src.ParseInt();
+			parms.profanityDelay = src.ParseFloat();
+			parms.profanityDuration = src.ParseFloat();
+		}
+		// HUMANHEAD rww: subtitles, "subtitle[N] [cK] time text" or "subtitlecombat[N] ..."
+		else if ( !token.Icmpn( "subtitle", 8 ) ) {
+			int subNum;
+			float subTime;
+			bool combat;
+			const char *num = token.c_str();
+			if ( !idStr::Icmpn( num, "subtitlecombat", 14 ) ) {
+				num += 14;
+				combat = true;
+			} else {
+				num += 8;
+				combat = false;
+			}
+			if ( *num ) {
+				subNum = atoi( num );
+			} else {
+				subNum = 1;
+			}
+			if ( !src.ReadToken( &token ) ) {
+				src.Warning( "Expected time after subtext" );
+				return false;
+			}
+			int subChannel = 0;
+			if ( token[0] == 'c' ) {
+				int channel = atoi( token.c_str() + 1 );
+				subChannel = channel - 1;
+				if ( subChannel < 0 || subChannel >= MAX_SUBTITLE_CHANNELS ) {
+					src.Warning( "Value '%i' is out of range for MAX_SUBTITLE_CHANNELS.", channel );
+					return false;
+				}
+				if ( !src.ReadToken( &token ) ) {
+					src.Warning( "Expected time after subtitle channel" );
+					return false;
+				}
+			}
+			subTime = atof( token );
+			if ( !src.ReadToken( &token ) ) {
+				src.Warning( "Expected text after subtext and time" );
+				return false;
+			}
+			if ( combat ) {
+				subChannel += 3;
+			}
+			if ( !parms.subIndex ) {
+				parms.subIndex = soundSystemLocal.GetSubtitleIndex( GetName() );
+			}
+			soundSystemLocal.SetSubtitleData( parms.subIndex, subNum, token, subTime, subChannel );
+		}
+		// HUMANHEAD END
+		else if ( token.Find( ".wav", false ) != -1 || token.Find( ".ogg", false ) != -1 ) {
 			// add to the wav list
 			if ( soundSystemLocal.soundCache && numEntries < maxSamples ) {
 				token.BackSlashesToSlashes();
-				idStr lang = cvarSystem->GetCVarString( "sys_lang" );
-				if ( lang.Icmp( "english" ) != 0 && token.Find( "sound/vo/", false ) >= 0 ) {
-					idStr work = token;
-					work.ToLower();
-					work.StripLeading( "sound/vo/" );
-					work = va( "sound/vo/%s/%s", lang.c_str(), work.c_str() );
-					if ( fileSystem->ReadFile( work, NULL, NULL ) > 0 ) {
-						token = work;
-					} else {
-						// also try to find it with the .ogg extension
-						work.SetFileExtension( ".ogg" );
-						if ( fileSystem->ReadFile( work, NULL, NULL ) > 0 ) {
-							token = work;
-						}
-					}
-				} 					
+				idStr lang = cvarSystem->GetCVarString( "sys_lang" );	// HUMANHEAD: no per-language voice lookup
 				entries[ numEntries ] = soundSystemLocal.soundCache->FindSound( token.c_str(), onDemand );
 				numEntries++;
 			}
