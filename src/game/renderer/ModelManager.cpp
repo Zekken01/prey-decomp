@@ -67,7 +67,7 @@ private:
 	idRenderModel *			GetModel( const char *modelName, bool createIfNotFound );
 
 	static void				PrintModel_f( const idCmdArgs &args );
-	static void				PrintAllModels_f( const idCmdArgs &args );	// HUMANHEAD: in the binary, not registered
+	static void				PrintAllModels_f( const idCmdArgs &args );	// HUMANHEAD
 	static void				ListModels_f( const idCmdArgs &args );
 	static void				ReloadModels_f( const idCmdArgs &args );
 	static void				TouchModel_f( const idCmdArgs &args );
@@ -229,6 +229,7 @@ void idRenderModelManagerLocal::Init() {
 	cmdSystem->AddCommand( "printModel", PrintModel_f, CMD_FL_RENDERER, "prints model info", idCmdSystem::ArgCompletion_ModelName );
 	cmdSystem->AddCommand( "reloadModels", ReloadModels_f, CMD_FL_RENDERER|CMD_FL_CHEAT, "reloads models" );
 	cmdSystem->AddCommand( "touchModel", TouchModel_f, CMD_FL_RENDERER, "touches a model", idCmdSystem::ArgCompletion_ModelName );
+	cmdSystem->AddCommand( "printAllModels", PrintAllModels_f, CMD_FL_RENDERER, "print all models" );	// HUMANHEAD
 
 	insideLevelLoad = false;
 
@@ -479,6 +480,7 @@ void idRenderModelManagerLocal::ReloadModels( bool forceAll ) {
 
 		common->DPrintf( "reloading %s.\n", model->Name() );
 
+		model->PurgePrecompressed();	// HUMANHEAD: rebuild from the source file, not the precomputed copy
 		model->LoadModel();
 	}
 
