@@ -703,6 +703,19 @@ void idAsyncClient::SendUsercmdsToServer( void ) {
 
 	numUsercmds = idMath::ClampInt( 0, 10, idAsyncNetwork::clientUsercmdBackup.GetInteger() ) + 1;
 
+	// HUMANHEAD: send at most one usercmd packet every 33 msec; commands
+	// generated in between go out with the next packet
+	static int dropTime = 0;
+	static int lastUsercmds = 0;
+	numUsercmds += lastUsercmds;
+	if ( dropTime >= com_frameTime ) {
+		lastUsercmds = numUsercmds;
+		return;
+	}
+	lastUsercmds = 0;
+	dropTime = com_frameTime + 33;
+	// HUMANHEAD END
+
 	// write the user commands
 	msg.WriteLong( gameFrame );
 	msg.WriteByte( numUsercmds );
@@ -1693,8 +1706,8 @@ void idAsyncClient::SetupConnection( void ) {
 		msg.WriteLong( cvarSystem->GetCVarInteger( "net_clientMaxRate" ) );
 		msg.WriteString( cvarSystem->GetCVarString( "com_guid" ) );
 		msg.WriteString( cvarSystem->GetCVarString( "password" ), -1, false );
-		// do not make the protocol depend on PB
-		msg.WriteShort( 0 );
+		// HUMANHEAD: Prey tells the server whether PunkBuster is on
+		msg.WriteShort( cvarSystem->GetCVarBool( "cl_punkbuster" ) );
 		clientPort.SendPacket( serverAddress, msg.GetData(), msg.GetSize() );
 		
 		if ( idAsyncNetwork::LANServer.GetBool() ) {
@@ -1709,13 +1722,9 @@ void idAsyncClient::SetupConnection( void ) {
 			msg.WriteNetadr( serverAddress );
 			// if we don't have a com_guid, this will request a direct reply from auth with it
 			msg.WriteByte( cvarSystem->GetCVarString( "com_guid" )[0] ? 1 : 0 );
-			// send the main key, and flag an extra byte to add XP key
+			// HUMANHEAD: Prey has no XP key
 			msg.WriteString( session->GetCDKey( false ) );
-			const char *xpkey = session->GetCDKey( true );
-			msg.WriteByte( xpkey ? 1 : 0 );
-			if ( xpkey ) {
-				msg.WriteString( xpkey );
-			}
+			msg.WriteByte( 0 );
 			clientPort.SendPacket( idAsyncNetwork::GetMasterAddress(), msg.GetData(), msg.GetSize() );
 		}
 	} else {
