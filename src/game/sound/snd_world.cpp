@@ -1501,6 +1501,70 @@ bool idSoundWorldLocal::IsPaused( void ) {
 
 /*
 ===============
+idSoundWorldLocal::StopShaderDirectly
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSoundWorldLocal::StopShaderDirectly() {
+	if ( localSound ) {
+		localSound->StopSound( SCHANNEL_ONE );
+	}
+}
+
+/*
+===============
+idSoundWorldLocal::GetLocalRefSoundVolume
+===============
+*/
+float idSoundWorldLocal::GetLocalRefSoundVolume() {
+	if ( localSound ) {
+		soundShaderParms_t *parms = localSound->GetSoundParms( NULL, SCHANNEL_ONE );
+		if ( parms ) {
+			return parms->volume;
+		}
+	}
+	return -60.0f;	// silence in dB
+}
+
+/*
+===============
+idSoundWorldLocal::SetLocalRefSoundVolume
+===============
+*/
+void idSoundWorldLocal::SetLocalRefSoundVolume( float volume ) {
+	hhSoundShaderParmsModifier modifier;
+	if ( localSound ) {
+		modifier.SetVolume( volume );
+		localSound->ModifySound( NULL, SCHANNEL_ONE, modifier );
+	}
+}
+
+/*
+===============
+idSoundWorldLocal::FadeLocalRefSound
+===============
+*/
+void idSoundWorldLocal::FadeLocalRefSound( float to, float over ) {
+	if ( localSound ) {
+		localSound->FadeSound( SCHANNEL_ONE, to, over );
+	}
+}
+
+/*
+===============
+idSoundWorldLocal::LocalRefSoundIsPlaying
+===============
+*/
+bool idSoundWorldLocal::LocalRefSoundIsPlaying() {
+	if ( localSound ) {
+		return localSound->CurrentlyPlaying();
+	}
+	return false;
+}
+
+/*
+===============
 idSoundWorldLocal::PlayShaderDirectly
 
 start a music track

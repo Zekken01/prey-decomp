@@ -470,6 +470,7 @@ public:
 
 	// used for save games
 	virtual	int			Index( void ) const;
+	virtual bool		ShouldFlowThroughGamePortals();	// HUMANHEAD
 
 	//----------------------------------------------
 
@@ -599,6 +600,12 @@ public:
 	virtual void			Pause( void );
 	virtual void			UnPause( void );
 	virtual bool			IsPaused( void );
+	// HUMANHEAD: local reference sound (playShaderDirectly channel 1)
+	virtual void			StopShaderDirectly();
+	virtual float			GetLocalRefSoundVolume();
+	virtual void			SetLocalRefSoundVolume( float volume );
+	virtual void			FadeLocalRefSound( float to, float over );
+	virtual bool			LocalRefSoundIsPlaying();
 
 	// avidump
 	virtual void			AVIOpen( const char *path, const char *name );

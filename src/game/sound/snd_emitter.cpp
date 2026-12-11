@@ -1237,6 +1237,23 @@ float idSlowChannel::GetSlowmoSpeed() {
 
 /*
 ===================
+idSoundEmitterLocal::ShouldFlowThroughGamePortals
+
+HUMANHEAD: written from the Mac binary
+===================
+*/
+bool idSoundEmitterLocal::ShouldFlowThroughGamePortals() {
+	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
+		idSoundChannel *chan = &channels[i];
+		if ( chan->triggerState && chan->soundShader && ( chan->parms.soundShaderFlags & SSF_NOPORTALFLOW ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/*
+===================
 idSlowChannel::GenerateSlowChannel
 ===================
 */
