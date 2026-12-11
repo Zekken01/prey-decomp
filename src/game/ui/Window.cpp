@@ -74,6 +74,8 @@ const idRegEntry idWindow::RegisterVars[] = {
 	{ "visible", idRegister::BOOL },
 	{ "noevents", idRegister::BOOL },
 	{ "text", idRegister::STRING },
+	{ "noninteractive", idRegister::BOOL },	// HUMANHEAD
+	{ "shear", idRegister::VEC2 },			// HUMANHEAD
 	{ "background", idRegister::STRING },
 	{ "runscript", idRegister::STRING },
 	{ "varbackground", idRegister::STRING },
