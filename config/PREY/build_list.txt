@@ -102,6 +102,7 @@ sound/snd_system.cpp
 sound/snd_wavefile.cpp
 sound/snd_world.cpp
 ui/BindWindow.cpp
+ui/ButtonWindow_hh.cpp
 ui/ChoiceWindow.cpp
 ui/DemoState.cpp
 ui/DeviceContext.cpp
