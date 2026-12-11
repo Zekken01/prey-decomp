@@ -1405,6 +1405,42 @@ void R_ScreenShot_f( const idCmdArgs &args ) {
 }
 
 /*
+==================
+R_PBufferShot_f
+
+HUMANHEAD: renders a screenshot into the offscreen pbuffer.
+pbuffershot [samples]
+Written from the Mac binary.
+==================
+*/
+void R_PBufferShot_f( const idCmdArgs &args ) {
+	static int lastNumber = 0;
+	idStr checkname;
+
+	if ( !GLW_PBufferValid() ) {
+		common->Printf( "You must use the pbufferinit command before taking pbuffer shots.\n" );
+		return;
+	}
+
+	int samples = 1;
+	if ( args.Argc() > 1 ) {
+		samples = atoi( args.Argv( 1 ) );
+		if ( samples > MAX_BLENDS ) {
+			samples = MAX_BLENDS;
+		} else if ( samples < 1 ) {
+			samples = 1;
+		}
+	}
+
+	r_pbufferRender.SetBool( true );
+	R_ScreenshotFilename( lastNumber, "screenshots/pbuffer", checkname );
+	console->Close();
+	GLW_PBufferWrite( checkname, samples );
+	r_pbufferRender.SetBool( false );
+	GLW_PBufferCurrent( false );
+}
+
+/*
 ===============
 R_StencilShot
 Save out a screenshot showing the stencil buffer expanded by 16x range
@@ -2035,6 +2071,56 @@ void R_TouchGui_f( const idCmdArgs &args ) {
 }
 
 /*
+===============
+R_ForceBuildImage_f
+
+HUMANHEAD: reloads every image of the named material.
+Written from the Mac binary.
+===============
+*/
+void R_ForceBuildImage_f( const idCmdArgs &args ) {
+	const idMaterial *material = declManager->FindMaterial( args.Argv( 1 ) );
+	if ( material ) {
+		material->ReloadImages( true );
+	} else {
+		common->Warning( "No material named %s found.\n", args.Argv( 1 ) );
+	}
+}
+
+/*
+===============
+R_TestMaterial_f
+
+HUMANHEAD: draws every surface with the named material; no argument
+turns it off. Written from the Mac binary.
+===============
+*/
+void R_TestMaterial_f( const idCmdArgs &args ) {
+	if ( args.Argc() != 2 ) {
+		tr.testMaterial = NULL;
+		return;
+	}
+	tr.testMaterial = declManager->FindMaterial( args.Argv( 1 ) );
+}
+
+/*
+=================
+R_PBufferInit_f
+
+HUMANHEAD: creates the pbuffer once, ahead of the first pbuffershot.
+Written from the Mac binary.
+=================
+*/
+void R_PBufferInit_f( const idCmdArgs &args ) {
+	if ( GLW_PBufferValid() ) {
+		common->Printf( "pbuffer has already been initialized.\nYou only need to use this command once.\n" );
+		return;
+	}
+	GLW_PBufferBegin();
+	GLW_PBufferEnd();
+}
+
+/*
 =================
 R_InitCvars
 =================
@@ -2056,6 +2142,8 @@ void R_InitCommands( void ) {
 	cmdSystem->AddCommand( "listGuis", R_ListGuis_f, CMD_FL_RENDERER, "lists guis" );
 	cmdSystem->AddCommand( "touchGui", R_TouchGui_f, CMD_FL_RENDERER, "touches a gui" );
 	cmdSystem->AddCommand( "screenshot", R_ScreenShot_f, CMD_FL_RENDERER, "takes a screenshot" );
+	cmdSystem->AddCommand( "pbuffershot", R_PBufferShot_f, CMD_FL_RENDERER, "takes a screenshot using the pbuffer" );
+	cmdSystem->AddCommand( "pbufferinit", R_PBufferInit_f, CMD_FL_RENDERER, "circumvent a driver bug by pre-initializing the pbuffer" );
 	cmdSystem->AddCommand( "envshot", R_EnvShot_f, CMD_FL_RENDERER, "takes an environment shot" );
 	cmdSystem->AddCommand( "makeAmbientMap", R_MakeAmbientMap_f, CMD_FL_RENDERER|CMD_FL_CHEAT, "makes an ambient map" );
 	cmdSystem->AddCommand( "benchmark", R_Benchmark_f, CMD_FL_RENDERER, "benchmark" );
@@ -2063,6 +2151,7 @@ void R_InitCommands( void ) {
 	cmdSystem->AddCommand( "modulateLights", R_ModulateLights_f, CMD_FL_RENDERER | CMD_FL_CHEAT, "modifies shader parms on all lights" );
 	cmdSystem->AddCommand( "testImage", R_TestImage_f, CMD_FL_RENDERER | CMD_FL_CHEAT, "displays the given image centered on screen", idCmdSystem::ArgCompletion_ImageName );
 	cmdSystem->AddCommand( "testVideo", R_TestVideo_f, CMD_FL_RENDERER | CMD_FL_CHEAT, "displays the given cinematic", idCmdSystem::ArgCompletion_VideoName );
+	cmdSystem->AddCommand( "testMaterial", R_TestMaterial_f, CMD_FL_RENDERER | CMD_FL_CHEAT, "tests a material" );
 	cmdSystem->AddCommand( "reportSurfaceAreas", R_ReportSurfaceAreas_f, CMD_FL_RENDERER, "lists all used materials sorted by surface area" );
 	cmdSystem->AddCommand( "reportImageDuplication", R_ReportImageDuplication_f, CMD_FL_RENDERER, "checks all referenced images for duplications" );
 	cmdSystem->AddCommand( "regenerateWorld", R_RegenerateWorld_f, CMD_FL_RENDERER, "regenerates all interactions" );
@@ -2073,6 +2162,7 @@ void R_InitCommands( void ) {
 	cmdSystem->AddCommand( "listRenderLightDefs", R_ListRenderLightDefs_f, CMD_FL_RENDERER, "lists the light defs" );
 	cmdSystem->AddCommand( "listModes", R_ListModes_f, CMD_FL_RENDERER, "lists all video modes" );
 	cmdSystem->AddCommand( "reloadSurface", R_ReloadSurface_f, CMD_FL_RENDERER, "reloads the decl and images for selected surface" );
+	cmdSystem->AddCommand( "forceBuildImage", R_ForceBuildImage_f, CMD_FL_RENDERER, "Forces the specified image to be included in makedds.bat" );
 }
 
 /*

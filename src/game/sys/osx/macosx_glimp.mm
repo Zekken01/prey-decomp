@@ -1863,3 +1863,22 @@ Sys_GrabMouseCursor
 */
 void Sys_GrabMouseCursor( bool grabIt ) { }
 
+/*
+===================
+GLW_PBuffer*
+
+HUMANHEAD: the Mac build has no pbuffer support; all five are empty.
+===================
+*/
+bool GLW_PBufferValid( void ) {
+	return false;
+}
+
+void GLW_PBufferCurrent( bool current ) { }
+
+void GLW_PBufferBegin( void ) { }
+
+void GLW_PBufferEnd( void ) { }
+
+void GLW_PBufferWrite( const char *fileName, int samples ) { }
+

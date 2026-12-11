@@ -1148,6 +1148,15 @@ bool		GLimp_Init( glimpParms_t parms );
 // fullscreen and try again.  If that also fails, the error will be fatal.
 
 bool		GLimp_SetScreenParms( glimpParms_t parms );
+
+// HUMANHEAD: offscreen pbuffer for high resolution screenshots.
+// The Mac build has empty stubs for all of them.
+bool		GLW_PBufferValid( void );
+void		GLW_PBufferCurrent( bool current );
+void		GLW_PBufferBegin( void );
+void		GLW_PBufferEnd( void );
+void		GLW_PBufferWrite( const char *fileName, int samples );
+// HUMANHEAD END
 // will set up gl up with the new parms
 
 void		GLimp_Shutdown( void );
