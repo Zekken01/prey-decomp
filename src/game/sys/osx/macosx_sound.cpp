@@ -252,10 +252,8 @@ OSStatus idAudioHardwareOSX::DeviceBufferedIOProc( AudioDeviceID			inDevice,
 	UInt32 framesLeft = mix->framesLeft;
 	UInt32 framesWanted = outOutputData->mBuffers[ 0 ].mDataByteSize / ( 2 * sizeof( float ) );
 
-	if ( framesLeft >= framesWanted ) {
-		memcpy( outOutputData->mBuffers[ 0 ].mData, &mix->samples[ ( MIXBUFFER_SAMPLES - framesLeft ) * 2 ], framesWanted * 2 * sizeof( float ) );
-		mix->framesLeft = framesLeft - framesWanted;
-	} else {
+	UInt32 newFramesLeft;
+	if ( framesLeft < framesWanted ) {
 		if ( framesLeft ) {
 			memcpy( outOutputData->mBuffers[ 0 ].mData, &mix->samples[ ( MIXBUFFER_SAMPLES - framesLeft ) * 2 ], framesLeft * 2 * sizeof( float ) );
 			framesWanted -= framesLeft;
@@ -270,8 +268,12 @@ OSStatus idAudioHardwareOSX::DeviceBufferedIOProc( AudioDeviceID			inDevice,
 		SIMDProcessor->Mul( mix->samples, 1.0f / 32768.0f, mix->samples, MIXBUFFER_SAMPLES * 2 );
 
 		memcpy( (float*)outOutputData->mBuffers[ 0 ].mData + framesLeft * 2, mix->samples, framesWanted * 2 * sizeof( float ) );
-		mix->framesLeft = MIXBUFFER_SAMPLES - framesWanted;
+		newFramesLeft = MIXBUFFER_SAMPLES - framesWanted;
+	} else {
+		memcpy( outOutputData->mBuffers[ 0 ].mData, &mix->samples[ ( MIXBUFFER_SAMPLES - framesLeft ) * 2 ], framesWanted * 2 * sizeof( float ) );
+		newFramesLeft = framesLeft - framesWanted;
 	}
+	mix->framesLeft = newFramesLeft;
 
 	// s_reverse swaps the left and right channels
 	if ( idSoundSystemLocal::s_reverse.GetInteger() ) {
