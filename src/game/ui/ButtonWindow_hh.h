@@ -11,7 +11,7 @@ class hhButtonWindow : public idWindow {
 public:
 						hhButtonWindow( idUserInterfaceLocal *gui );
 						hhButtonWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual				~hhButtonWindow() {}
+	virtual				~hhButtonWindow();
 
 	virtual void		SetDefaults( void );
 	virtual idWinVar *	GetWinVarByName( const char *_name, bool winLookup = false, drawWin_t** owner = NULL );
@@ -22,7 +22,7 @@ public:
 protected:
 	virtual bool		ParseInternalVar( const char *name, idParser *src );
 
-private:
+protected:
 	void				CommonInit();
 
 	const idMaterial *	leftMat;			// 0x3d8

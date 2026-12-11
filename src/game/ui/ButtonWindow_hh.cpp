@@ -30,6 +30,9 @@ hhButtonWindow::hhButtonWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
+hhButtonWindow::~hhButtonWindow() {
+}
+
 void hhButtonWindow::SetDefaults( void ) {
 	idWindow::SetDefaults();
 	edgeWidth = 12;
