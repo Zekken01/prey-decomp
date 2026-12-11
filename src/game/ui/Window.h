@@ -61,6 +61,7 @@ const int WIN_ACTIVE		= 0x00200000;
 const int WIN_SHOWCOORDS	= 0x00400000;
 const int WIN_SHOWTIME		= 0x00800000;
 const int WIN_WANTENTER		= 0x01000000;
+const int WIN_PARSED		= 0x08000000;	// HUMANHEAD: tested by IsParsed; name UNVERIFIED
 
 const int WIN_DESKTOP		= 0x10000000;
 
@@ -239,6 +240,9 @@ public:
 	virtual void PreParse();
 	// HUMANHEAD: non-virtual helpers the Mac binary calls from idUserInterface*Local
 	void CallStartup();
+	void ResetCapture( void );
+	bool IsParsed( void );
+	bool IsReallyVisible( void );
 	void StartWritingDemo( idDemoFile *demo );
 
 	virtual size_t Allocated();

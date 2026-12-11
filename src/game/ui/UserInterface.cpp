@@ -245,18 +245,7 @@ void idUserInterfaceManagerLocal::StartReadingDemo( idDemoFile *demo ) {
 	demoGuis.DeleteContents( true );
 }
 
-/*
-===============
-idUserInterfaceLocal::Translate
-
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idUserInterfaceLocal::Translate( const char *fontname ) {
-	if ( desktop ) {
-		desktop->SetFontForAllChildren( fontname );
-	}
-}
+// HUMANHEAD: idUserInterfaceLocal::Translate lives in Translation.cpp
 
 /*
 ===============

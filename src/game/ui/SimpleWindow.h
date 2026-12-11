@@ -58,6 +58,15 @@ public:
 	virtual void	WriteToSaveGame( idFile *savefile );
 	virtual void	ReadFromSaveGame( idFile *savefile );
 
+// HUMANHEAD: non-virtual in the Mac binary
+	void			SetFontForAllChildren( const char *fontName );
+	void			TranslateText( idStr &text );
+	void			DrawAlienTranslation( float x, bool translated );
+	void			StartWritingDemo( idDemoFile *demo );
+	void			ReadFromDemoFile( idDemoFile *f, bool rebuild = true );
+	void			WriteToDemoFile( idDemoFile *f );
+// HUMANHEAD END
+
 protected:
 	void 			CalcClientRect(float xofs, float yofs);
 	void 			SetupTransforms(float x, float y);

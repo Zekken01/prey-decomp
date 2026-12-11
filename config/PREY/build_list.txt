@@ -117,6 +117,7 @@ ui/RegExp.cpp
 ui/RenderWindow.cpp
 ui/SimpleWindow.cpp
 ui/SliderWindow.cpp
+ui/Translation.cpp
 ui/UserInterface.cpp
 ui/Window.cpp
 ui/Winvar.cpp
