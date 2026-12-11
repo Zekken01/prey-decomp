@@ -755,8 +755,7 @@ void idUsercmdGenLocal::InitCurrent( void ) {
 	memset( &cmd, 0, sizeof( cmd ) );
 	cmd.flags = flags;
 	cmd.impulse = impulse;
-	cmd.buttons |= ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ? BUTTON_RUN : 0;
-	cmd.buttons |= in_freeLook.GetBool() ? BUTTON_MLOOK : 0;
+	cmd.buttons |= in_freeLook.GetBool() ? BUTTON_MLOOK : 0;	// HUMANHEAD: no always-run bit
 }
 
 /*
@@ -841,6 +840,7 @@ idUsercmdGenLocal::Init
 ================
 */
 void idUsercmdGenLocal::Init( void ) {
+	gameSensitivityFactor = 1.0f;	// HUMANHEAD
 	initialized = true;
 }
 
@@ -854,9 +854,7 @@ void idUsercmdGenLocal::InitForNewMap( void ) {
 	impulse = 0;
 
 	toggled_crouch.Clear();
-	toggled_run.Clear();
-	toggled_zoom.Clear();
-	toggled_run.on = in_alwaysRun.GetBool();
+	toggled_zoom.Clear();	// HUMANHEAD: run toggle survives a map change
 
 	Clear();
 	ClearAngles();
