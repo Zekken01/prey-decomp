@@ -14,7 +14,7 @@ export FLAGS="$*"
 cd "$SRC"
 one() {
     rel="$1"
-    o="$OUT/${rel%.cpp}"
+    o="$OUT/${rel%.*}"
     mkdir -p "$(dirname "$o")"
     # shellcheck disable=SC2086
     "$ROOT/toolchain/cc.sh" -b "${CCBUILD:-5363}" "$rel" "$o.s" ${DEFS:--DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG} \

@@ -9,10 +9,10 @@ if [ "$mod" = game ]; then
 else
     defs="-DMACOS_X -D__DOOM_DLL__ -DID_ENABLE_CURL=1 -DHUMANHEAD -DNDEBUG"; flags="$ROOT/tools/flags_engine.txt"; orig="$ROOT/orig/PREY_i386"
 fi
-out="$ROOT/build/$mod/${rel%.cpp}"
+out="$ROOT/build/$mod/${rel%.*}"
 mkdir -p "$(dirname "$out")"
 WSLENV="DEFS" DEFS="$defs" wsl -d prey-decomp -u root -- bash -c \
-  "cd '/mnt/f/fuck around/prey-decomp/src/game' && /mnt/f/fuck\ around/prey-decomp/toolchain/cc.sh -b \${CCBUILD:-5363} '$rel' '/mnt/f/fuck around/prey-decomp/build/$mod/${rel%.cpp}.s' \$DEFS -I'/mnt/f/fuck around/prey-decomp/src/game/game' -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers $(cat "$flags")" 2> "$out.err"
+  "cd '/mnt/f/fuck around/prey-decomp/src/game' && /mnt/f/fuck\ around/prey-decomp/toolchain/cc.sh -b \${CCBUILD:-5363} '$rel' '/mnt/f/fuck around/prey-decomp/build/$mod/${rel%.*}.s' \$DEFS -I'/mnt/f/fuck around/prey-decomp/src/game/game' -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers $(cat "$flags")" 2> "$out.err"
 if grep -q "error:" "$out.err"; then grep -m5 "error:" "$out.err"; exit 1; fi
 clang --target=i386-apple-darwin8 -c "$out.s" -o "$out.o" 2>/dev/null || { echo "assemble failed"; exit 1; }
 for s in "$@"; do
