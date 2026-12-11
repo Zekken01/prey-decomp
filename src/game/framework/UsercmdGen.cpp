@@ -630,8 +630,8 @@ void idUsercmdGenLocal::MouseMove( void ) {
 		mx = my = 0;
 	}
 
-	mx *= sensitivity.GetFloat();
-	my *= sensitivity.GetFloat();
+	mx *= sensitivity.GetFloat() * gameSensitivityFactor;	// HUMANHEAD
+	my *= sensitivity.GetFloat() * gameSensitivityFactor;
 
 	if ( m_showMouseRate.GetBool() ) {
 		Sys_DebugPrintf( "[%3i %3i  = %5.1f %5.1f = %5.1f %5.1f] ", mouseDx, mouseDy, mx, my, strafeMx, strafeMy );
