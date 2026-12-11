@@ -74,6 +74,16 @@ typedef struct {
 										// this is the area number, else CHILDREN_HAVE_MULTIPLE_AREAS
 } areaNode_t;
 
+// HUMANHEAD: a game portal. Size (0x6c) and the offsets of portal, name and the
+// two positions are from the Mac binary; unknown14 and the field names are UNVERIFIED.
+typedef struct gamePortal_s {
+	exitPortal_t		portal;				// areas[1] is the area the portal sits in
+	byte				unknown14[0x20];
+	idStr				name;
+	idVec3				srcPosition;
+	idVec3				dstPosition;
+} gamePortal_t;
+
 
 class idRenderWorldLocal : public idRenderWorld {
 public:
@@ -107,9 +117,9 @@ public:
 	virtual int				PointInArea( const idVec3 &point ) const;
 	virtual int				BoundsInAreas( const idBounds &bounds, int *areas, int maxAreas ) const;
 	virtual	int				NumPortalsInArea( int areaNum );
-	virtual exitPortal_t	GetPortal( int areaNum, int portalNum );
+	virtual exitPortal_t	GetPortal( int areaNum, int portalNum, bool fromAsync = false );	// HUMANHEAD: fromAsync
 
-	virtual	guiPoint_t		GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end ) const;
+	virtual	guiPoint_t		GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end, int interactiveMask ) const;	// HUMANHEAD pdm: interactiveMask
 	virtual bool			ModelTrace( modelTrace_t &trace, qhandle_t entityHandle, const idVec3 &start, const idVec3 &end, const float radius ) const;
 	virtual bool			Trace( modelTrace_t &trace, const idVec3 &start, const idVec3 &end, const float radius, bool skipDynamic = true, bool skipPlayer = false ) const;
 	virtual bool			FastWorldTrace( modelTrace_t &trace, const idVec3 &start, const idVec3 &end ) const;
@@ -131,6 +141,29 @@ public:
 	virtual void			DebugPolygon( const idVec4 &color, const idWinding &winding, const int lifeTime = 0, const bool depthTest = false );
 
 	virtual void			DrawText( const char *text, const idVec3 &origin, float scale, const idVec4 &color, const idMat3 &viewAxis, const int align = 1, const int lifetime = 0, bool depthTest = false );
+
+	// HUMANHEAD: declared in the SDK's RenderWorld.h; bodies written from the Mac binary
+	virtual qhandle_t		FindGamePortal( const char *name );
+	virtual void			RegisterGamePortals( idMapFile *mapFile );
+	virtual void			DrawGamePortals( int mode, const idMat3 &viewAxis );
+	virtual bool			IsGamePortal( qhandle_t handle );
+	virtual idVec3			GetGamePortalSrc( qhandle_t handle );
+	virtual idVec3			GetGamePortalDst( qhandle_t handle );
+	virtual int				NumSoundPortalsInArea( int areaNum );
+	virtual int				NumGamePortalsInArea( int areaNum );
+	virtual exitPortal_t	GetSoundPortal( int areaNum, int portalNum );
+	virtual void			LevelInitSoundAreas();
+	virtual void			LevelShutdownSoundAreas();
+	virtual void			PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea );
+	virtual bool			ValidSoundArea( const int area );
+	virtual float			DistanceToSoundArea( const int area );
+	virtual float			MaxSoundAreaExtents( const int area );
+	virtual void			DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis );
+	virtual void			DemoSmokeEvent( const idDeclParticle *smoke, const int systemTimeOffset, const float diversity, const idVec3 &origin, const idMat3 &axis );
+
+	// HUMANHEAD: virtuals only the local class has; the Mac binary's vtable puts them after DebugScreenRect
+	virtual int				GamePortalIndexFromHandle( qhandle_t handle ) { return handle - numInterAreaPortals - 1; }
+	virtual qhandle_t		GamePortalIndexToHandle( int index ) { return numInterAreaPortals + index + 1; }
 
 	//-----------------------
 
@@ -169,6 +202,14 @@ public:
 
 
 	bool					generateAllInteractionsCalled;
+
+	// HUMANHEAD: offsets 0xb8-0xcc in the Mac binary; unknownCC's name UNVERIFIED
+	int						numGamePortals;
+	gamePortal_t *			gamePortals;
+	byte *					validSoundAreas;		// one bit per area
+	float *					soundAreaDistances;
+	idBounds *				soundAreaBounds;
+	bool					unknownCC;
 
 	//-----------------------
 	// RenderWorld_load.cpp
@@ -219,7 +260,7 @@ public:
 	//--------------------------
 	// RenderWorld_demo.cpp
 
-	void					StartWritingDemo( idDemoFile *demo );
+	virtual void			StartWritingDemo( idDemoFile *demo );	// HUMANHEAD: virtual in the SDK's RenderWorld.h
 	void					StopWritingDemo();
 	bool					ProcessDemoCommand( idDemoFile *readDemo, renderView_t *demoRenderView, int *demoTimeOffset );
 

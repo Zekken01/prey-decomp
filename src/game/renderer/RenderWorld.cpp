@@ -130,6 +130,14 @@ idRenderWorldLocal::idRenderWorldLocal() {
 
 	generateAllInteractionsCalled = false;
 
+	// HUMANHEAD: game portals and sound areas
+	unknownCC = false;
+	numGamePortals = 0;
+	gamePortals = NULL;
+	validSoundAreas = NULL;
+	soundAreaDistances = NULL;
+	soundAreaBounds = NULL;
+
 	areaNodes = NULL;
 	numAreaNodes = 0;
 
@@ -819,13 +827,17 @@ int idRenderWorldLocal::NumPortalsInArea( int areaNum ) {
 GetPortal
 ===================
 */
-exitPortal_t idRenderWorldLocal::GetPortal( int areaNum, int portalNum ) {
+exitPortal_t idRenderWorldLocal::GetPortal( int areaNum, int portalNum, bool fromAsync ) {
 	portalArea_t	*area;
 	int				count;
 	portal_t		*portal;
 	exitPortal_t	ret;
 
 	if ( areaNum > numPortalAreas ) {
+		if ( fromAsync ) {	// HUMANHEAD: the async thread must not error out
+			memset( &ret, 0, sizeof( ret ) );
+			return ret;
+		}
 		common->Error( "idRenderWorld::GetPortal: areaNum > numAreas" );
 	}
 	area = &portalAreas[areaNum];
@@ -843,7 +855,19 @@ exitPortal_t idRenderWorldLocal::GetPortal( int areaNum, int portalNum ) {
 		count++;
 	}
 
-	common->Error( "idRenderWorld::GetPortal: portalNum > numPortals" );
+	// HUMANHEAD: then the game portals leaving this area
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( gamePortals[i].portal.areas[0] == areaNum ) {
+			if ( count == portalNum ) {
+				return gamePortals[i].portal;
+			}
+			count++;
+		}
+	}
+
+	if ( !fromAsync ) {
+		common->Error( "idRenderWorld::GetPortal: portalNum > numPortals" );
+	}
 
 	memset( &ret, 0, sizeof( ret ) );
 	return ret;
@@ -968,7 +992,9 @@ this doesn't do any occlusion testing, simply ignoring non-gui surfaces.
 start / end are in global world coordinates.
 ================
 */
-guiPoint_t	idRenderWorldLocal::GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end ) const {
+// DECOMP-TODO: HUMANHEAD added interactiveMask; the body below is still Doom 3's and does
+// not match the Mac binary (0x622 bytes).
+guiPoint_t	idRenderWorldLocal::GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end, int interactiveMask ) const {
 	localTrace_t	local;
 	idVec3			localStart, localEnd, bestPoint;
 	int				j;

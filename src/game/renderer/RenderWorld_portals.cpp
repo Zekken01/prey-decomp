@@ -1071,3 +1071,232 @@ void idRenderWorldLocal::ShowPortals() {
 		}
 	}
 }
+
+/*
+===============================================================================
+
+	HUMANHEAD: game portals and sound areas. Written from the Mac binary.
+
+===============================================================================
+*/
+
+/*
+===================
+idRenderWorldLocal::FindGamePortal
+===================
+*/
+qhandle_t idRenderWorldLocal::FindGamePortal( const char *name ) {
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( !gamePortals[i].name.Icmp( name ) ) {
+			return GamePortalIndexToHandle( i );
+		}
+	}
+	return 0;
+}
+
+/*
+===================
+idRenderWorldLocal::IsGamePortal
+
+Game portal handles follow the inter-area portal handles.
+===================
+*/
+bool idRenderWorldLocal::IsGamePortal( qhandle_t handle ) {
+	return handle > numInterAreaPortals;
+}
+
+/*
+===================
+idRenderWorldLocal::GetGamePortalSrc
+===================
+*/
+idVec3 idRenderWorldLocal::GetGamePortalSrc( qhandle_t handle ) {
+	int index = GamePortalIndexFromHandle( handle );
+	return gamePortals[index].srcPosition;
+}
+
+/*
+===================
+idRenderWorldLocal::GetGamePortalDst
+===================
+*/
+idVec3 idRenderWorldLocal::GetGamePortalDst( qhandle_t handle ) {
+	int index = GamePortalIndexFromHandle( handle );
+	return gamePortals[index].dstPosition;
+}
+
+/*
+===================
+idRenderWorldLocal::NumSoundPortalsInArea
+
+Regular portals plus the game portals in the area.
+===================
+*/
+int idRenderWorldLocal::NumSoundPortalsInArea( int areaNum ) {
+	portalArea_t	*area;
+	int				count;
+	portal_t		*portal;
+
+	if ( areaNum >= numPortalAreas || areaNum < 0 ) {
+		common->Error( "idRenderWorld::NumSoundPortalsInArea: bad areanum %i", areaNum );
+	}
+	area = &portalAreas[areaNum];
+
+	count = 0;
+	for ( portal = area->portals ; portal ; portal = portal->next ) {
+		count++;
+	}
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( gamePortals[i].portal.areas[1] == areaNum ) {
+			count++;
+		}
+	}
+	return count;
+}
+
+/*
+===================
+idRenderWorldLocal::NumGamePortalsInArea
+===================
+*/
+int idRenderWorldLocal::NumGamePortalsInArea( int areaNum ) {
+	int count = 0;
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( gamePortals[i].portal.areas[1] == areaNum ) {
+			count++;
+		}
+	}
+	return count;
+}
+
+/*
+===================
+idRenderWorldLocal::GetSoundPortal
+===================
+*/
+exitPortal_t idRenderWorldLocal::GetSoundPortal( int areaNum, int portalNum ) {
+	portalArea_t	*area;
+	int				count;
+	portal_t		*portal;
+	exitPortal_t	ret;
+
+	if ( areaNum > numPortalAreas ) {
+		common->Error( "idRenderWorld::GetPortal: areaNum > numAreas" );
+	}
+	area = &portalAreas[areaNum];
+
+	count = 0;
+	for ( portal = area->portals ; portal ; portal = portal->next ) {
+		if ( count == portalNum ) {
+			ret.areas[0] = areaNum;
+			ret.areas[1] = portal->intoArea;
+			ret.w = portal->w;
+			ret.blockingBits = portal->doublePortal->blockingBits;
+			ret.portalHandle = portal->doublePortal - doublePortals + 1;
+			return ret;
+		}
+		count++;
+	}
+
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( gamePortals[i].portal.areas[1] == areaNum ) {
+			if ( count == portalNum ) {
+				return gamePortals[i].portal;
+			}
+			count++;
+		}
+	}
+
+	common->Error( "idRenderWorld::GetSoundPortal: portalNum > numPortals" );
+
+	memset( &ret, 0, sizeof( ret ) );
+	return ret;
+}
+
+/*
+===================
+idRenderWorldLocal::LevelShutdownSoundAreas
+===================
+*/
+void idRenderWorldLocal::LevelShutdownSoundAreas() {
+	if ( validSoundAreas ) {
+		delete[] validSoundAreas;
+		validSoundAreas = NULL;
+	}
+	if ( soundAreaDistances ) {
+		delete[] soundAreaDistances;
+		soundAreaDistances = NULL;
+	}
+	if ( soundAreaBounds ) {
+		delete[] soundAreaBounds;
+		soundAreaBounds = NULL;
+	}
+}
+
+/*
+===================
+idRenderWorldLocal::LevelInitSoundAreas
+===================
+*/
+void idRenderWorldLocal::LevelInitSoundAreas() {
+	LevelShutdownSoundAreas();
+
+	int numAreas = NumAreas();
+	int numBytes = ( ( numAreas + 31 ) & ~31 ) >> 3;
+	validSoundAreas = new byte[numBytes];
+	memset( validSoundAreas, 0, numBytes );
+	soundAreaDistances = new float[numAreas];
+	soundAreaBounds = new idBounds[numAreas];
+}
+
+/*
+===================
+idRenderWorldLocal::ValidSoundArea
+===================
+*/
+bool idRenderWorldLocal::ValidSoundArea( const int area ) {
+	if ( validSoundAreas && area >= 0 && area < numPortalAreas ) {
+		return ( validSoundAreas[area >> 3] >> ( area & 7 ) ) & 1;
+	}
+	return false;
+}
+
+/*
+===================
+idRenderWorldLocal::DistanceToSoundArea
+===================
+*/
+float idRenderWorldLocal::DistanceToSoundArea( const int area ) {
+	return soundAreaDistances[area];
+}
+
+/*
+===================
+idRenderWorldLocal::MaxSoundAreaExtents
+===================
+*/
+float idRenderWorldLocal::MaxSoundAreaExtents( const int area ) {
+	return soundAreaBounds[area].GetMaxExtent();
+}
+
+/*
+===================
+DECOMP-TODO placeholders. The Mac binary's bodies are not yet written:
+RegisterGamePortals 0x2824 bytes, DrawGamePortals 0x4e8, PrecalculateValidSoundAreas
+0x5e6, DrawValidSoundAreas 0x2aa, DemoSmokeEvent. None of these match.
+===================
+*/
+void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
+}
+
+void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
+}
+
+void idRenderWorldLocal::PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea ) {
+}
+
+void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis ) {
+}
+
+void idRenderWorldLocal::DemoSmokeEvent( const idDeclParticle *smoke, const int systemTimeOffset, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
+}
