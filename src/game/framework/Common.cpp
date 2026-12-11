@@ -1260,6 +1260,7 @@ static void PrintMemInfo_f( const idCmdArgs &args ) {
 
 	renderSystem->PrintMemInfo( &mi );			// textures and models
 	soundSystem->PrintMemInfo( &mi );			// sounds
+	game->PrintMemInfo( &mi );					// HUMANHEAD: anims
 
 	common->Printf( " Used image memory: %s bytes\n", idStr::FormatNumber( mi.imageAssetsTotal ).c_str() );
 	mi.assetTotals += mi.imageAssetsTotal;
@@ -1267,23 +1268,14 @@ static void PrintMemInfo_f( const idCmdArgs &args ) {
 	common->Printf( " Used model memory: %s bytes\n", idStr::FormatNumber( mi.modelAssetsTotal ).c_str() );
 	mi.assetTotals += mi.modelAssetsTotal;
 
+	common->Printf( " Used anim memory: %s bytes\n", idStr::FormatNumber( mi.animAssetsTotal ).c_str() );
+	mi.assetTotals += mi.animAssetsTotal;
+
 	common->Printf( " Used sound memory: %s bytes\n", idStr::FormatNumber( mi.soundAssetsTotal ).c_str() );
 	mi.assetTotals += mi.soundAssetsTotal;
 
 	common->Printf( " Used asset memory: %s bytes\n", idStr::FormatNumber( mi.assetTotals ).c_str() );
-
-	// write overview file
-	idFile *f;
-
-	f = fileSystem->OpenFileAppend( "maps/printmeminfo.txt" );
-	if ( !f ) {
-		return;
-	}
-
-	f->Printf( "total(%s ) image(%s ) model(%s ) sound(%s ): %s\n", idStr::FormatNumber( mi.assetTotals ).c_str(), idStr::FormatNumber( mi.imageAssetsTotal ).c_str(), 
-		idStr::FormatNumber( mi.modelAssetsTotal ).c_str(), idStr::FormatNumber( mi.soundAssetsTotal ).c_str(), mi.filebase.c_str() );
-
-	fileSystem->CloseFile( f );
+	// MACOS_X: the Mac build writes no maps/printmeminfo.txt overview
 }
 
 #ifdef ID_ALLOW_TOOLS
