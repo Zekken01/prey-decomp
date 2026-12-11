@@ -15,6 +15,7 @@ framework/DeclAF.cpp
 framework/DeclEntityDef.cpp
 framework/DeclFX.cpp
 framework/DeclManager.cpp
+framework/DeclPreyBeam.cpp
 framework/DeclPDA.cpp
 framework/DeclParticle.cpp
 framework/DeclSkin.cpp
