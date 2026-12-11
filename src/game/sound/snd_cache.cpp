@@ -203,7 +203,7 @@ EndLevelLoad
 Free all samples marked as unused
 ====================
 */
-void idSoundCache::EndLevelLoad() {
+void idSoundCache::EndLevelLoad( const char *mapString ) {	// HUMANHEAD: argument unused
 	int	useCount, purgeCount;
 	common->Printf( "----- idSoundCache::EndLevelLoad -----\n" );
 

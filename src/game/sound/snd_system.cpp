@@ -1256,7 +1256,7 @@ void idSoundSystemLocal::EndLevelLoad( const char *mapstring ) {
 	if ( !isInitialized ) {
 		return;
 	}
-	soundCache->EndLevelLoad();
+	soundCache->EndLevelLoad( mapstring );
 
 	idStr efxname( "efxs/" );
 	idStr mapname( mapstring );

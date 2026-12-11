@@ -975,7 +975,7 @@ public:
 
 	void					BeginLevelLoad();
 	void					PurgeSounds( bool force );	// HUMANHEAD
-	void					EndLevelLoad();
+	void					EndLevelLoad( const char *mapString );	// HUMANHEAD
 
 	void					PrintMemInfo( MemInfo_t *mi );
 
