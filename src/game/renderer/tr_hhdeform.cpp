@@ -433,3 +433,33 @@ void HH_DeformFlatten( const viewDef_t *view, const renderEntity_t *ent, srfTria
 		tri->verts[i].xyz = v * len;
 	}
 }
+
+/*
+=================
+HH_DeformRays
+
+Wobbles the vertex normals.
+=================
+*/
+void HH_DeformRays( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float phase;
+	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 n;
+		n = tri->verts[i].normal;
+		phase = time + i;
+		n.x += idMath::Sin( 0.0f + phase ) * amplitude;
+		n.y += idMath::Sin( phase + 0.3f ) * amplitude;
+		n.z += idMath::Sin( 0.6f + phase ) * amplitude;
+		float sqrLen = n.LengthSqr();
+		if ( sqrLen != 0.0f ) {
+			float invLen = idMath::RSqrt( sqrLen );
+			n.x *= invLen;
+			n.y *= invLen;
+			n.z *= invLen;
+		}
+		tri->verts[i].normal = n;
+	}
+}
