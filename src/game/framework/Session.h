@@ -165,6 +165,17 @@ public:
 	idDemoFile *	readDemo;
 	idDemoFile *	writeDemo;
 	int				renderdemoVersion;
+
+	// HUMANHEAD: subtitle slots (offset 0x18 in the Mac binary; idSession's
+	// destructor frees their strings). Struct and field names are UNVERIFIED.
+	struct hhSubtitle_t {
+		int				unknown00;
+		int				endTime;		// shown while > com_frameTime
+		float			alpha;
+		idStr			text;			// language dict key
+	};
+	hhSubtitle_t	subtitles[4];
+	// HUMANHEAD END
 };
 
 extern	idSession *	session;

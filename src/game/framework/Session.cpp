@@ -436,6 +436,12 @@ void idSessionLocal::Stop() {
 	// clear mapSpawned and demo playing flags
 	UnloadMap();
 
+	// HUMANHEAD
+	if ( game ) {
+		game->ClearTimePlayed();
+	}
+	// HUMANHEAD END
+
 	// disconnect async client
 	idAsyncNetwork::client.DisconnectFromServer();
 
@@ -494,6 +500,14 @@ void idSessionLocal::Shutdown() {
 		uiManager->FreeListGUI( guiMainMenu_MapList );
 		guiMainMenu_MapList = NULL;
 	}
+
+	// HUMANHEAD
+	if ( unknownListGUI != NULL ) {
+		unknownListGUI->Shutdown();
+		uiManager->FreeListGUI( unknownListGUI );
+		unknownListGUI = NULL;
+	}
+	// HUMANHEAD END
 
 	Clear();
 }
@@ -3498,6 +3512,8 @@ void idSessionLocal::Init() {
 
 	menuSoundWorld = soundSystem->AllocSoundWorld( rw );
 
+	guiHelp = uiManager->FindGui( "guis/help.gui", true, false, true );	// HUMANHEAD
+
 	// we have a single instance of the main menu
 #ifndef ID_DEMO_BUILD
 	guiMainMenu = uiManager->FindGui( "guis/mainmenu.gui", true, false, true );
@@ -3515,11 +3531,26 @@ void idSessionLocal::Init() {
 
 	whiteMaterial = declManager->FindMaterial( "_white" );
 
+	// HUMANHEAD
+	unknownListGUI = uiManager->AllocListGUI();
+	unknownListGUI->Config( guiMainMenu, "profileList" );
+	// HUMANHEAD END
+
 	guiInGame = NULL;
 	guiTest = NULL;
 
 	guiActive = NULL;
 	guiHandle = NULL;
+
+	// HUMANHEAD
+	for ( int i = 0; i < 4; i++ ) {
+		subtitles[i].unknown00 = 0;
+		subtitles[i].endTime = 0;
+		subtitles[i].alpha = 0.0f;
+	}
+	guiSubtitles = uiManager->FindGui( "guis/subtitles.gui", true, false, false );
+	guiSave = uiManager->FindGui( "guis/save.gui", true, false, false );
+	// HUMANHEAD END
 
 	ReadCDKey();
 

@@ -203,15 +203,8 @@ public:
 
 	static idCVar		gui_configServerRate;
 
-	// HUMANHEAD: fields recovered from the Mac binary (offsets 0x18-0xf7). Names marked
+	// HUMANHEAD: fields recovered from the Mac binary (offsets 0xc8-0xf7). Names marked
 	// UNVERIFIED are guesses; the binary keeps no field names.
-	struct hhSubtitle_t {					// 0x2c bytes; drawn by DrawSubtitles
-		int				unknown00;		// UNVERIFIED
-		int				endTime;		// shown while > com_frameTime
-		float			alpha;
-		idStr			text;			// language dict key
-	};
-	hhSubtitle_t		subtitles[4];
 	bool				deathwalkMapExists;		// UNVERIFIED name; set by EnsureDeathwalkMapExists
 	const char *		deathwalkMap;			// UNVERIFIED name; set by SetDeathwalkMapForMap
 	bool				loadingMusicPlaying;	// UNVERIFIED name; set by PlayLoadingMusic
