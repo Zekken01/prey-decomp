@@ -256,6 +256,43 @@ void RB_CountStencilBuffer( void ) {
 
 /*
 ===================
+RB_SetTestMaterial
+
+HUMANHEAD: draws every surface of the view, and every light interaction,
+with tr.testMaterial. Written from the Mac binary.
+===================
+*/
+void RB_SetTestMaterial( void ) {
+	int i;
+	drawSurf_t *surf;
+	viewLight_t *vLight;
+	const idMaterial *material = tr.testMaterial;
+
+	if ( !material ) {
+		return;
+	}
+
+	drawSurf_t **drawSurfs = backEnd.viewDef->drawSurfs;
+	int numDrawSurfs = backEnd.viewDef->numDrawSurfs;
+	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+		surf = drawSurfs[i];
+		if ( surf->material ) {
+			surf->material = material;
+		}
+	}
+
+	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
+		for ( surf = (drawSurf_t *)vLight->localInteractions ; surf ; surf = (drawSurf_t *)surf->nextOnLight ) {
+			surf->material = material;
+		}
+		for ( surf = (drawSurf_t *)vLight->globalInteractions ; surf ; surf = (drawSurf_t *)surf->nextOnLight ) {
+			surf->material = material;
+		}
+	}
+}
+
+/*
+===================
 R_ColorByStencilBuffer
 
 Sets the screen colors based on the contents of the
@@ -263,9 +300,12 @@ stencil buffer.  Stencil of 0 = black, 1 = red, 2 = green,
 3 = blue, ..., 7+ = white
 ===================
 */
-static void R_ColorByStencilBuffer( void ) {
+static void R_ColorByStencilBuffer( int count ) {
 	int		i;
-	static float	colors[8][3] = {
+	// HUMANHEAD: a caller-chosen number of stencil values, colored on a ramp.
+	// Written from the Mac binary.
+	static float	colors[128][3];
+	static float	colorsAlt[8][3] = {
 		{0,0,0},
 		{1,0,0},
 		{0,1,0},
@@ -276,14 +316,28 @@ static void R_ColorByStencilBuffer( void ) {
 		{1,1,1},
 	};
 
-	// clear color buffer to white (>6 passes)
-	qglClearColor( 1, 1, 1, 1 );
+	if ( count == 0 ) {
+		for ( float *s = colorsAlt[0], *d = colors[0]; s != colorsAlt[8]; s += 3, d += 3 ) {
+			d[0] = s[0]; d[1] = s[1]; d[2] = s[2];
+		}
+		// clear color buffer to white (>6 passes)
+		qglClearColor( 1, 1, 1, 1 );
+		count = 8;
+	} else {
+		for ( i = 0 ; i < count ; i++ ) {
+			float f = i * 3.0f / count;
+			colors[i][0] = idMath::ClampFloat( 0.0f, 1.0f, f );
+			colors[i][1] = idMath::ClampFloat( 0.0f, 1.0f, f - 1.0f );
+			colors[i][2] = idMath::ClampFloat( 0.0f, 1.0f, f - 2.0f );
+		}
+		qglClearColor( 0, 1, 1, 1 );
+	}
 	qglDisable( GL_SCISSOR_TEST );
 	qglClear( GL_COLOR_BUFFER_BIT );
 
 	// now draw color for each stencil value
 	qglStencilOp( GL_KEEP, GL_KEEP, GL_KEEP );
-	for ( i = 0 ; i < 6 ; i++ ) {
+	for ( i = 0 ; i < count ; i++ ) {
 		qglColor3fv( colors[i] );
 		qglStencilFunc( GL_EQUAL, i, 255 );
 		RB_PolygonClear();
@@ -518,15 +572,77 @@ void RB_ShowLightCount( void ) {
 					continue;
 				}
 
+				// HUMANHEAD: count the interaction passes this surface takes, as
+				// RB_CreateSingleDrawInteractions would draw them. Written from the Mac binary.
+				const idMaterial	*surfaceShader = surf->material;
+				int					passes = 0;
+				int					numStages = surfaceShader->GetNumStages();
+				if ( numStages > 0 ) {
+					bool	diffuse = false;
+					bool	specular = false;
+					for ( int j = 0 ; j < numStages ; j++ ) {
+						const shaderStage_t	*stage = surfaceShader->GetStage( j );
+						switch ( stage->lighting ) {
+							case SL_BUMP:
+								if ( !surf->shaderRegisters[ stage->conditionRegister ] ) {
+									break;
+								}
+								if ( diffuse || specular ) {
+									passes++;
+								}
+								diffuse = specular = false;
+								break;
+							case SL_DIFFUSE:
+								if ( !surf->shaderRegisters[ stage->conditionRegister ] ) {
+									break;
+								}
+								if ( diffuse ) {
+									passes++;
+								} else {
+									diffuse = true;
+								}
+								break;
+							case SL_SPECULAR:
+								if ( !surf->shaderRegisters[ stage->conditionRegister ] ) {
+									break;
+								}
+								if ( specular ) {
+									passes++;
+								} else {
+									specular = true;
+								}
+								break;
+							case SL_SHADER:
+								if ( surf->shaderRegisters[ stage->conditionRegister ] ) {
+									passes++;
+								}
+								break;
+							default:
+								break;
+						}
+					}
+					if ( diffuse || specular ) {
+						passes++;
+					}
+				}
+
 				const idDrawVert	*ac = (idDrawVert *)vertexCache.Position( surf->geo->ambientCache );
 				qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), &ac->xyz );
-				RB_DrawElementsWithCounters( surf->geo );
+				for ( int j = 0 ; j < passes ; j++ ) {
+					RB_DrawElementsWithCounters( surf->geo );
+				}
+				// HUMANHEAD END
 			}
 		}
 	}
 
 	// display the results
-	R_ColorByStencilBuffer();
+	// HUMANHEAD: r_showLightCount 1 keeps the eight fixed colors, higher values use a ramp
+	if ( r_showLightCount.GetInteger() == 1 ) {
+		R_ColorByStencilBuffer( 0 );
+	} else {
+		R_ColorByStencilBuffer( 16 );
+	}
 
 	if ( r_showLightCount.GetInteger() > 2 ) {
 		RB_CountStencilBuffer();
@@ -682,7 +798,7 @@ static void RB_ShowShadowCount( void ) {
 	}
 
 	// display the results
-	R_ColorByStencilBuffer();
+	R_ColorByStencilBuffer( 80 );	// HUMANHEAD
 
 	if ( r_showShadowCount.GetInteger() == 2 ) {
 		common->Printf( "all shadows " );
@@ -787,13 +903,18 @@ Debugging tool
 static void RB_ShowSurfaceInfo( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	modelTrace_t mt;
 	idVec3 start, end;
+	// HUMANHEAD: names of the material surface types, drawn under the material name
+	static const char *sufaceTypeNames[] = {
+		"none", "metal", "stone", "flesh", "wood", "cardboard", "liquid", "glass",
+		"tile", "wallwalk", "altmetal", "forcefield", "pipe", "spirit", "chaff", NULL
+	};
 	
 	if ( !r_showSurfaceInfo.GetBool() ) {
 		return;
 	}
 
 	// start far enough away that we don't hit the player model
-	start = tr.primaryView->renderView.vieworg + tr.primaryView->renderView.viewaxis[0] * 16;
+	start = tr.primaryView->renderView.vieworg + tr.primaryView->renderView.viewaxis[0] * 50;	// HUMANHEAD: Doom 3 starts at 16
 	end = start + tr.primaryView->renderView.viewaxis[0] * 1000.0f;
 	if ( !tr.primaryWorld->Trace( mt, start, end, 0.0f, false ) ) {
 		return;
@@ -821,6 +942,9 @@ static void RB_ShowSurfaceInfo( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		0.35f, colorRed, tr.primaryView->renderView.viewaxis );
 	tr.primaryWorld->DrawText( mt.material->GetName(), mt.point, 
 		0.35f, colorBlue, tr.primaryView->renderView.viewaxis );
+	const char *surfaceTypeName = sufaceTypeNames[ mt.material->GetSurfaceType() ];	// HUMANHEAD
+	tr.primaryWorld->DrawText( surfaceTypeName, mt.point - tr.primaryView->renderView.viewaxis[2] * 12,
+		0.35f, colorYellow, tr.primaryView->renderView.viewaxis );	// HUMANHEAD
 
 	qglEnable( GL_DEPTH_TEST );
 	qglDisable( GL_POLYGON_OFFSET_LINE );

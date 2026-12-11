@@ -801,7 +801,7 @@ public:
 	// many console commands need to know which world they should operate on
 
 	const idMaterial *		defaultMaterial;
-	int						unknownF0;			// HUMANHEAD: 4 bytes at 0xf0, not cleared by Clear(). Name UNVERIFIED
+	const idMaterial *		testMaterial;		// HUMANHEAD: replaces every surface's material when set (RB_SetTestMaterial). Name UNVERIFIED
 	idImage *				testImage;
 	idCinematic *			testVideo;
 	float					testVideoStartTime;
@@ -1341,6 +1341,7 @@ void RB_BindStageTexture( const float *shaderRegisters, const textureStage_t *te
 void RB_FinishStageTexture( const textureStage_t *texture, const drawSurf_t *surf );
 void RB_StencilShadowPass( const drawSurf_t *drawSurfs );
 void RB_STD_DrawView( void );
+void RB_STD_DrawGlowView( void );	// HUMANHEAD
 void RB_STD_FogAllLights( void );
 void RB_BakeTextureMatrixIntoTexgen( idPlane lightProject[3], const float textureMatrix[16] );
 
@@ -1669,6 +1670,7 @@ void RB_PolygonClear( void );
 void RB_ScanStencilBuffer( void );
 void RB_ShowDestinationAlpha( void );
 void RB_ShowOverdraw( void );
+void RB_SetTestMaterial( void );	// HUMANHEAD
 void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs );
 void RB_ShutdownDebugTools( void );
 

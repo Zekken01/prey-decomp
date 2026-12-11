@@ -903,10 +903,22 @@ void RB_DrawView( const void *data ) {
 
 	backEnd.pc.c_surfaces += backEnd.viewDef->numDrawSurfs;
 
+	// HUMANHEAD
+	if ( backEnd.viewDef->viewEntitys ) {
+		RB_SetTestMaterial();
+	}
+	// HUMANHEAD END
+
 	RB_ShowOverdraw();
 
 	// render the scene, jumping to the hardware specific interaction renderers
-	RB_STD_DrawView();
+	// HUMANHEAD: glow views draw only the glow stages
+	if ( !backEnd.viewDef->isEditor ) {
+		RB_STD_DrawView();
+	} else {
+		RB_STD_DrawGlowView();
+	}
+	// HUMANHEAD END
 
 	// restore the context for 2D drawing if we were stubbing it out
 	if ( r_skipRenderContext.GetBool() && backEnd.viewDef->viewEntitys ) {
