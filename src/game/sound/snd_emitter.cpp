@@ -1030,6 +1030,49 @@ void idSoundEmitterLocal::FadeSound( const s_channelType channel, float to, floa
 
 /*
 ===================
+idSoundEmitterLocal::FadeSoundFrom
+
+HUMANHEAD: fades from the channel's shader volume, starting after a delay.
+Written from the Mac binary; parameter names UNVERIFIED.
+===================
+*/
+void idSoundEmitterLocal::FadeSoundFrom( const s_channelType channel, float startDelay, float to, float over ) {
+	if ( idSoundSystemLocal::s_showStartSound.GetInteger() ) {
+		common->Printf( "FadeSoundFrom(%i,%i,%f,%f,%f )\n", index, channel, startDelay, to, over );
+	}
+	if ( !soundWorld ) {
+		return;
+	}
+
+	int	delay44kHz = soundSystemLocal.MillisecondsToSamples( startDelay * 1000 );
+	int	length44kHz = soundSystemLocal.MillisecondsToSamples( over * 1000 );
+
+	int	start44kHz;
+	if ( soundWorld->fpa[0] ) {
+		start44kHz = soundWorld->lastAVI44kHz + MIXBUFFER_SAMPLES;
+	} else {
+		start44kHz = soundSystemLocal.GetCurrent44kHzTime() + MIXBUFFER_SAMPLES;
+	}
+	start44kHz += delay44kHz;
+
+	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
+		idSoundChannel *chan = &channels[i];
+		if ( !chan->triggerState ) {
+			continue;
+		}
+		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel ) {
+			continue;
+		}
+		chan->channelFade.fadeFrom = true;
+		chan->channelFade.fadeStartVolume = chan->parms.volume;
+		chan->channelFade.fadeStart44kHz = start44kHz;
+		chan->channelFade.fadeEnd44kHz = start44kHz + length44kHz;
+		chan->channelFade.fadeEndVolume = to;
+	}
+}
+
+/*
+===================
 idSoundEmitterLocal::CurrentlyPlaying
 ===================
 */
