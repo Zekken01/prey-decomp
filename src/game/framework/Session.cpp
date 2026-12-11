@@ -1339,6 +1339,31 @@ void idSessionLocal::FinishCmdLoad() {
 
 /*
 ===============
+idSessionLocal::SaveGUI
+HUMANHEAD: written from the Mac binary. Shows guis/save.gui for 'time' msec.
+===============
+*/
+void idSessionLocal::SaveGUI( int time ) {
+	if ( guiSave ) {
+		guiSave->SetStateInt( "messagetype", 1 );
+		guiSave->Redraw( com_frameTime );
+		saveGuiEndTime = time + com_frameTime;
+	}
+}
+
+/*
+===============
+idSessionLocal::ClearSaveGui
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::ClearSaveGui( void ) {
+	saveGuiEndTime = 0;
+	guiSave->SetStateInt( "messagetype", 0 );
+}
+
+/*
+===============
 idSessionLocal::StartPlayingCmdDemo
 ===============
 */
@@ -2402,6 +2427,18 @@ void idSessionLocal::PacifierUpdate() {
 
 /*
 ===============
+idSessionLocal::DrawSaveGUI
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::DrawSaveGUI( void ) {
+	if ( guiSave && saveGuiEndTime > com_frameTime ) {
+		guiSave->Redraw( com_frameTime );
+	}
+}
+
+/*
+===============
 idSessionLocal::Draw
 ===============
 */
@@ -3032,6 +3069,19 @@ const char *idSessionLocal::GetDeathwalkMapName( void ) {
 
 /*
 ===============
+idSessionLocal::StopLoadingMusic
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::StopLoadingMusic( void ) {
+	loadingMusicPlaying = false;
+	if ( soundSystem && menuSoundWorld ) {
+		menuSoundWorld->StopShaderDirectly();
+	}
+}
+
+/*
+===============
 idSessionLocal::ShouldAppendLevel
 
 HUMANHEAD
@@ -3199,6 +3249,22 @@ void idSessionLocal::WriteCDKey( void ) {
 
 /*
 ===============
+idSessionLocal::ToggleHelp
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::ToggleHelp( void ) {
+	if ( guiHelp ) {
+		if ( !guiActive ) {
+			SetHelp( true );
+		} else if ( guiActive == guiHelp ) {
+			SetHelp( false );
+		}
+	}
+}
+
+/*
+===============
 idSessionLocal::ClearKey
 ===============
 */
@@ -3236,6 +3302,17 @@ const char *idSessionLocal::GetCDKey( bool xp ) {
 	}
 #endif
 	return NULL;
+}
+
+/*
+===============
+idSessionLocal::EmitClientAuth
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::EmitClientAuth( void ) {
+	idAsyncNetwork::client.SendClientAuth();
+	authEmitTimeout = Sys_Milliseconds() + CDKEY_AUTH_TIMEOUT;
 }
 
 // digits to letters table

@@ -111,6 +111,7 @@ public:
 	void				SendReliableGameMessage( const idBitMsg &msg );
 
 	void				SendVersionCheck( bool fromMenu = false );
+	void				SendClientAuth( void );	// HUMANHEAD: Mac binary symbol
 	// pass NULL for the keys you don't care to auth for
 	// returns false if internet link doesn't appear to be available
 	bool				SendAuthCheck( const char *cdkey, const char *xpkey );

@@ -103,6 +103,7 @@ public:
 	virtual bool		ProcessEvent( const sysEvent_t *event );
 
 	virtual void		StartMenu( bool playIntro = false );
+	virtual void		EmitClientAuth( void );	// HUMANHEAD: vtable slot 0x88
 	virtual void		ExitMenu();
 	virtual void		GuiFrameEvents();
 	virtual void		SetGUI( idUserInterface *gui, HandleGuiCommand_t handle );
@@ -118,6 +119,14 @@ public:
 	virtual void		AddDeathwalkServerInfo( void );
 
 	virtual void		TimeHitch( int msec );
+
+	// HUMANHEAD: written from the Mac binary
+	void				StopLoadingMusic( void );
+	void				SaveGUI( int time );
+	void				ClearSaveGui( void );
+	void				DrawSaveGUI( void );
+	void				SetHelp( bool help );
+	void				ToggleHelp( void );
 
 	virtual void		ReadCDKey( void );
 	virtual void		WriteCDKey( void );
@@ -388,6 +397,7 @@ private:
 	bool				authWaitBox;
 
 	idStr				authMsg;
+	int					saveGuiEndTime;		// HUMANHEAD: 0x779a80; set by SaveGUI (name UNVERIFIED)
 };
 
 extern idSessionLocal	sessLocal;
