@@ -79,34 +79,30 @@ void	RB_ARB2_DrawInteraction( const drawInteraction_t *din ) {
 	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_SPECULAR_MATRIX_S, din->specularMatrix[0].ToFloatPtr() );
 	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_SPECULAR_MATRIX_T, din->specularMatrix[1].ToFloatPtr() );
 
-	// testing fragment based normal mapping
-	if ( r_testARBProgram.GetBool() ) {
-		qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 2, din->localLightOrigin.ToFloatPtr() );
-		qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 3, din->localViewOrigin.ToFloatPtr() );
-	}
-
-	static const float zero[4] = { 0, 0, 0, 0 };
-	static const float one[4] = { 1, 1, 1, 1 };
-	static const float negOne[4] = { -1, -1, -1, -1 };
+// HUMANHEAD: modulate and add packed into one parameter ( x = modulate, y = add )
+	static const float ignoreColor[4] = { 0, 1, 0, 0 };
+	static const float modulateColor[4] = { 1, 0, 0, 0 };
+	static const float inverseModulateColor[4] = { -1, 1, 0, 0 };
 
 	switch ( din->vertexColor ) {
 	case SVC_IGNORE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, zero );
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_ADD, one );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, ignoreColor );
 		break;
 	case SVC_MODULATE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, one );
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_ADD, zero );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, modulateColor );
 		break;
 	case SVC_INVERSE_MODULATE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, negOne );
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_ADD, one );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, inverseModulateColor );
 		break;
 	}
+// HUMANHEAD END
 
 	// set the constant colors
 	qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 0, din->diffuseColor.ToFloatPtr() );
 	qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 1, din->specularColor.ToFloatPtr() );
+// HUMANHEAD
+	qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 2, din->unknownColor.ToFloatPtr() );
+// HUMANHEAD END
 
 	// set the textures
 
@@ -150,13 +146,29 @@ void RB_ARB2_CreateDrawInteractions( const drawSurf_t *surf ) {
 	GL_State( GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHMASK | backEnd.depthFunc );
 
 	// bind the vertex program
-	if ( r_testARBProgram.GetBool() ) {
-		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_TEST );
-		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_TEST );
-	} else {
+// HUMANHEAD: pick the interaction program from the quality cvars
+	if ( r_normalizeBumpmap.GetBool() ) {
+		if ( !r_correctSpecular.GetBool() ) {
+			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMP );
+			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMP );
+		} else if ( !r_cubemapNormalize.GetBool() ) {
+			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMPH );
+			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMPH );
+		} else {
+			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_ALL );
+			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_ALL );
+		}
+	} else if ( !r_correctSpecular.GetBool() ) {
 		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION );
 		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION );
+	} else if ( r_cubemapNormalize.GetBool() ) {
+		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_CUBEMAPS );
+		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_CUBEMAPS );
+	} else {
+		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_UPDATE );
+		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_UPDATE );
 	}
+// HUMANHEAD END
 
 	qglEnable(GL_VERTEX_PROGRAM_ARB);
 	qglEnable(GL_FRAGMENT_PROGRAM_ARB);
@@ -178,11 +190,7 @@ void RB_ARB2_CreateDrawInteractions( const drawSurf_t *surf ) {
 
 	// texture 6 is the specular lookup table
 	GL_SelectTextureNoClient( 6 );
-	if ( r_testARBProgram.GetBool() ) {
-		globalImages->specularTableImage->Bind();	// HUMANHEAD: no specular2DTableImage in Prey	// variable specularity in alpha channel
-	} else {
-		globalImages->specularTableImage->Bind();
-	}
+	globalImages->specularTableImage->Bind();	// HUMANHEAD: no specular2DTableImage in Prey
 
 
 	for ( ; surf ; surf=surf->nextOnLight ) {
@@ -353,6 +361,18 @@ static progDef_t	progs[MAX_GLPROGS] = {
 	{ GL_FRAGMENT_PROGRAM_ARB, FPROG_ENVIRONMENT, "environment.vfp" },
 	{ GL_VERTEX_PROGRAM_ARB, VPROG_GLASSWARP, "arbVP_glasswarp.txt" },
 	{ GL_FRAGMENT_PROGRAM_ARB, FPROG_GLASSWARP, "arbFP_glasswarp.txt" },
+// HUMANHEAD
+	{ GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_UPDATE, "interactionUpdate.vfp" },
+	{ GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_UPDATE, "interactionUpdate.vfp" },
+	{ GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_CUBEMAPS, "interactionCubeMaps.vfp" },
+	{ GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_CUBEMAPS, "interactionCubeMaps.vfp" },
+	{ GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMP, "interactionNormBump.vfp" },
+	{ GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMP, "interactionNormBump.vfp" },
+	{ GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMPH, "interactionNormBumpH.vfp" },
+	{ GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMPH, "interactionNormBumpH.vfp" },
+	{ GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_ALL, "interactionAll.vfp" },
+	{ GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_ALL, "interactionAll.vfp" },
+// HUMANHEAD END
 
 	// additional programs can be dynamically specified in materials
 };

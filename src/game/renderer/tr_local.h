@@ -451,6 +451,9 @@ typedef struct {
 
 	idVec4				diffuseColor;	// may have a light color baked into it, will be < tr.backEndRendererMaxLight
 	idVec4				specularColor;	// may have a light color baked into it, will be < tr.backEndRendererMaxLight
+// HUMANHEAD: third fragment program constant (env param 2); name UNVERIFIED
+	idVec4				unknownColor;
+// HUMANHEAD END
 	stageVertexColor_t	vertexColor;	// applies to both diffuse and specular
 
 	int					ambientLight;	// use tr.ambientNormalMap instead of normalization cube map 
@@ -1365,6 +1368,13 @@ int		R_FindARBProgram( GLenum target, const char *program );
 typedef enum {
 	PROG_INVALID,
 	VPROG_INTERACTION,
+// HUMANHEAD: interaction variants; names from the .vfp file names, UNVERIFIED
+	VPROG_INTERACTION_UPDATE,
+	VPROG_INTERACTION_CUBEMAPS,
+	VPROG_INTERACTION_NORMBUMP,
+	VPROG_INTERACTION_NORMBUMPH,
+	VPROG_INTERACTION_ALL,
+// HUMANHEAD END
 	VPROG_ENVIRONMENT,
 	VPROG_BUMPY_ENVIRONMENT,
 	VPROG_R200_INTERACTION,
@@ -1375,6 +1385,13 @@ typedef enum {
 	VPROG_NV20_DIFFUSE_AND_SPECULAR_COLOR,
 	VPROG_TEST,
 	FPROG_INTERACTION,
+// HUMANHEAD
+	FPROG_INTERACTION_UPDATE,
+	FPROG_INTERACTION_CUBEMAPS,
+	FPROG_INTERACTION_NORMBUMP,
+	FPROG_INTERACTION_NORMBUMPH,
+	FPROG_INTERACTION_ALL,
+// HUMANHEAD END
 	FPROG_ENVIRONMENT,
 	FPROG_BUMPY_ENVIRONMENT,
 	FPROG_TEST,
