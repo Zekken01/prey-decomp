@@ -416,21 +416,23 @@ void idServerScan::GUIUpdateSelected( void ) {
 	int i = listGUI->GetSelection( NULL, 0 );
 	if ( i == -1 || i >= Num() ) {
 		m_pGUI->SetStateString( "server_name", "" );
-		m_pGUI->SetStateString( "player1", "" );
-		m_pGUI->SetStateString( "player2", "" );
-		m_pGUI->SetStateString( "player3", "" );
-		m_pGUI->SetStateString( "player4", "" );
-		m_pGUI->SetStateString( "player5", "" );
-		m_pGUI->SetStateString( "player6", "" );
-		m_pGUI->SetStateString( "player7", "" );
-		m_pGUI->SetStateString( "player8", "" );
+		m_pGUI->SetStateString( "server_players", "" );			// HUMANHEAD
+		m_pGUI->SetStateString( "server_playerstring", "" );	// HUMANHEAD
+		for ( int j = 0; j < 8; j++ ) {
+			m_pGUI->SetStateString( va( "player%d", j + 1 ), "" );
+		}
 		m_pGUI->SetStateString( "server_map", "" );
 		m_pGUI->SetStateString( "browser_levelshot", "" );
 		m_pGUI->SetStateString( "server_gameType", "" );
 		m_pGUI->SetStateString( "server_IP", "" );
 		m_pGUI->SetStateString( "server_passworded", "" );
+		m_pGUI->SetStateBool( "server_punkbuster", false );		// HUMANHEAD
 	} else {
 		m_pGUI->SetStateString( "server_name", (*this)[ i ].serverInfo.GetString( "si_name" ) );
+		// HUMANHEAD: player counts
+		m_pGUI->SetStateString( "server_players", va( "%d/%d", (*this)[ i ].clients, (*this)[ i ].serverInfo.GetInt( "si_maxPlayers" ) ) );
+		m_pGUI->SetStateString( "server_playerstring", va( "%d/%d %s", (*this)[ i ].clients, (*this)[ i ].serverInfo.GetInt( "si_maxPlayers" ), common->GetLanguageDict()->GetString( "#str_20173" ) ) );
+		// HUMANHEAD END
 		for ( int j = 0; j < 8; j++ ) {
 			if ( (*this)[i].clients > j ) {
 				m_pGUI->SetStateString( va( "player%i", j + 1 ) , (*this)[ i ].nickname[ j ] );
@@ -439,15 +441,19 @@ void idServerScan::GUIUpdateSelected( void ) {
 			}
 		}
 		m_pGUI->SetStateString( "server_map", (*this)[ i ].serverInfo.GetString( "si_mapName" ) );
-		fileSystem->FindMapScreenshot( (*this)[ i ].serverInfo.GetString( "si_map" ), screenshot, MAX_STRING_CHARS );
+		fileSystem->FindMapScreenshot( (*this)[ i ].serverInfo.GetString( "si_map" ), screenshot, MAX_STRING_CHARS, true );
 		m_pGUI->SetStateString( "browser_levelshot", screenshot );
 		m_pGUI->SetStateString( "server_gameType", (*this)[ i ].serverInfo.GetString( "si_gameType" ) );
 		m_pGUI->SetStateString( "server_IP", Sys_NetAdrToString( (*this)[ i ].adr ) );
 		if ( (*this)[ i ].serverInfo.GetBool( "si_usePass" ) ) {
-			m_pGUI->SetStateString( "server_passworded", "PASSWORD REQUIRED" );
+			m_pGUI->SetStateString( "server_passworded", common->GetLanguageDict()->GetString( "#str_41114" ) );	// HUMANHEAD: localized
 		} else {
 			m_pGUI->SetStateString( "server_passworded", "" );
 		}
+		// HUMANHEAD
+		const char *pb = (*this)[ i ].serverInfo.GetString( "sv_punkbuster" );
+		m_pGUI->SetStateBool( "server_punkbuster", pb[0] == '1' );
+		// HUMANHEAD END
 	}
 }
 
