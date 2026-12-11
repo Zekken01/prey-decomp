@@ -2748,15 +2748,8 @@ typedef struct {
 } asyncStats_t;
 
 static const int MAX_ASYNC_STATS = 1024;
-asyncStats_t	com_asyncStats[MAX_ASYNC_STATS];		// indexed by com_ticNumber
-int prevAsyncMsec;
-// HUMANHEAD: async profiling data. Layout from the Mac binary (symbol asyncAccum);
-// member names UNVERIFIED.
-static struct {
-	int		inAsync;
-	double	startTime;
-	double	accumTime;
-} asyncAccum;
+// MACOS_X: the Mac build has no com_asyncStats; it times the async tics with asyncAccum
+static idTimer	asyncAccum;
 
 /*
 =================
@@ -2768,8 +2761,8 @@ Written from the Mac binary.
 */
 double idCommonLocal::GetAsyncTime( void ) {
 	Sys_EnterCriticalSection();
-	double time = asyncAccum.accumTime;
-	asyncAccum.accumTime = 0;
+	double time = asyncAccum.ClockTicks();
+	asyncAccum.Clear();
 	Sys_LeaveCriticalSection();
 	return time;
 }
@@ -2908,10 +2901,7 @@ void idCommonLocal::SingleAsyncTic( void ) {
 	// critical data structures
 	Sys_EnterCriticalSection();
 
-	asyncStats_t *stat = &com_asyncStats[com_ticNumber & (MAX_ASYNC_STATS-1)];
-	memset( stat, 0, sizeof( *stat ) );
-	stat->milliseconds = Sys_Milliseconds();
-	stat->deltaMsec = stat->milliseconds - com_asyncStats[(com_ticNumber - 1) & (MAX_ASYNC_STATS-1)].milliseconds;
+	asyncAccum.Start();
 
 	if ( usercmdGen && com_asyncInput.GetBool() ) {
 		usercmdGen->UsercmdInterrupt();
@@ -2919,10 +2909,10 @@ void idCommonLocal::SingleAsyncTic( void ) {
 
 	switch ( com_asyncSound.GetInteger() ) {
 		case 1:
-			soundSystem->AsyncUpdate( stat->milliseconds );
+			soundSystem->AsyncUpdate( 0 );
 			break;
 		case 3:
-			soundSystem->AsyncUpdateWrite( stat->milliseconds );
+			soundSystem->AsyncUpdateWrite( 0 );
 			break;
 	}
 
@@ -2930,7 +2920,7 @@ void idCommonLocal::SingleAsyncTic( void ) {
 	// have completed their work for this tic
 	com_ticNumber++;
 
-	stat->timeConsumed = Sys_Milliseconds() - stat->milliseconds;
+	asyncAccum.Stop();
 
 	Sys_LeaveCriticalSection();
 }
