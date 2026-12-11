@@ -1377,10 +1377,8 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 
 		const char *target = args.GetString( "cameratarget", NULL );
 		const char *buddy = args.GetString( "portal_buddy", NULL );
-		if ( args.GetInt( "portal" ) ) {
-			if ( buddy ) {
-				target = buddy;
-			}
+		if ( args.GetInt( "portal" ) && buddy ) {
+			target = buddy;
 		}
 		target = args.GetString( "portalTarget", target );
 		if ( !target || !mapFile->FindEntity( target ) ) {
