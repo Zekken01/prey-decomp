@@ -37,7 +37,7 @@ DOOM III gold:	33
 1.3 patch:		40
 1.3.1:			41
 */
-const int ASYNC_PROTOCOL_MINOR		= 41;
+const int ASYNC_PROTOCOL_MINOR		= 42;	// HUMANHEAD: Prey 1.2 Mac sends 0x3002a
 const int ASYNC_PROTOCOL_VERSION	= ( ASYNC_PROTOCOL_MAJOR << 16 ) + ASYNC_PROTOCOL_MINOR;
 #define MAJOR_VERSION(v) ( v >> 16 )
 

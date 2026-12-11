@@ -2160,6 +2160,29 @@ void idAsyncClient::HandleDownloads( void ) {
 
 /*
 ===============
+idAsyncClient::SendClientAuth
+
+HUMANHEAD: asks the master server to authorize this client for the
+server it is connecting to. Written from the Mac binary.
+===============
+*/
+void idAsyncClient::SendClientAuth( void ) {
+	idBitMsg	msg;
+	byte		msgBuf[MAX_MESSAGE_SIZE];
+
+	msg.Init( msgBuf, sizeof( msgBuf ) );
+	msg.WriteShort( CONNECTIONLESS_MESSAGE_ID );
+	msg.WriteString( "clAuth" );
+	msg.WriteLong( ASYNC_PROTOCOL_VERSION );
+	msg.WriteNetadr( serverAddress );
+	msg.WriteByte( cvarSystem->GetCVarString( "com_guid" )[0] != '\0' );
+	msg.WriteString( session->GetCDKey( false ) );
+	msg.WriteByte( 0 );
+	clientPort.SendPacket( idAsyncNetwork::GetMasterAddress(), msg.GetData(), msg.GetSize() );
+}
+
+/*
+===============
 idAsyncClient::SendAuthCheck
 ===============
 */
