@@ -1293,6 +1293,16 @@ void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
 }
 
 void idRenderWorldLocal::PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea ) {
+	// HUMANHEAD: written from the Mac binary
+	int numAreas = NumAreas();
+	if ( !validSoundAreas || !soundAreaDistances ) {
+		return;
+	}
+	memset( validSoundAreas, 0, ( ( numAreas + 31 ) & ~31 ) >> 3 );
+	memset( soundAreaDistances, 0, numAreas * sizeof( float ) );
+	memset( soundAreaBounds, 0, numAreas * sizeof( idBounds ) );
+
+	SoundPortalFlow_r( 0, NULL, listenerArea, 0.0f, 0, listenerPosition );
 }
 
 void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis ) {
