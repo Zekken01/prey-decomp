@@ -20,7 +20,9 @@ def load_results(path):
         if len(parts) < 3 or parts[0] not in ("MATCH", "DIFF"):
             continue
         st, name = parts[0], parts[2]
-        if status.get(name) == "DIFF":
+        # An inline (coalesced) function is emitted by every file that uses
+        # it and the linker keeps one copy, so one matching copy is enough.
+        if status.get(name) == "MATCH":
             continue
         status[name] = st
     return status
