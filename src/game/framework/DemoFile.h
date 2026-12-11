@@ -70,6 +70,11 @@ public:
 private:
 	static idCompressor *AllocCompressor( int type );
 
+// HUMANHEAD: two ints before writing (0xc in the Mac binary). Close writes headerValue at
+// file offset 15 when writing. Names and meaning UNVERIFIED.
+	int				headerValue;
+	int				unknown08;
+// HUMANHEAD END
 	bool			writing;
 	byte *			fileImage;
 	idFile *		f;

@@ -115,6 +115,10 @@ bool idDemoFile::OpenForReading( const char *fileName ) {
 		compression = 0;
 		f->Rewind();
 	}
+// HUMANHEAD
+	unknown08 = 0;
+	f->ReadInt( headerValue );
+// HUMANHEAD END
 
 	compressor = AllocCompressor( compression );
 	compressor->Init( f, false, 8 );
@@ -166,6 +170,10 @@ bool idDemoFile::OpenForWriting( const char *fileName ) {
 
 	f->Write(DEMO_MAGIC, sizeof(DEMO_MAGIC));
 	f->WriteInt( com_compressDemos.GetInteger() );
+// HUMANHEAD: placeholder at offset 15, rewritten by Close
+	headerValue = 0;
+	f->WriteInt( 0 );
+// HUMANHEAD END
 	f->Flush();
 
 	compressor = AllocCompressor( com_compressDemos.GetInteger() );
@@ -185,6 +193,13 @@ void idDemoFile::Close() {
 	}
 
 	if ( f ) {
+// HUMANHEAD
+		if ( writing ) {
+			if ( f->Seek( 15, FS_SEEK_SET ) != -1 ) {
+				f->WriteInt( headerValue );
+			}
+		}
+// HUMANHEAD END
 		fileSystem->CloseFile( f );
 		f = NULL;
 	}
