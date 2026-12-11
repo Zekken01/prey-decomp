@@ -113,6 +113,7 @@ ui/TabWindow_hh.cpp
 ui/KeyBindWindow_hh.cpp
 ui/KeyWindow_hh.cpp
 ui/CreditWindow_hh.cpp
+sys/osx/macosx_console.mm
 ui/ChoiceWindow.cpp
 ui/DemoState.cpp
 ui/DeviceContext.cpp

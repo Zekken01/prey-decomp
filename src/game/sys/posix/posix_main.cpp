@@ -423,7 +423,7 @@ void Sys_DLL_Unload( int handle ) {
 Sys_ShowConsole
 ================
 */
-void Sys_ShowConsole( int visLevel, bool quitOnClose ) { }
+// HUMANHEAD: Sys_ShowConsole is in sys/osx/macosx_console.mm on the Mac
 
 // ---------------------------------------------------------------------------
 
