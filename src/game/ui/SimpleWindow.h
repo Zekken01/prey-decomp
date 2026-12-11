@@ -40,6 +40,7 @@ typedef struct {
 
 class idSimpleWindow {
 	friend class idWindow;
+	friend class hhDemoState;	// HUMANHEAD
 public:
 					idSimpleWindow(idWindow* win);
 	virtual			~idSimpleWindow();

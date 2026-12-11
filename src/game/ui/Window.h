@@ -355,6 +355,7 @@ protected:
 	virtual void	SetDefaults		( void );	// HUMANHEAD: virtual, slot from the Mac binary
 
 	friend class idSimpleWindow;
+	friend class hhDemoState;	// HUMANHEAD
 	friend class idUserInterfaceLocal;
 	bool IsSimple();
 	void UpdateWinVars();
