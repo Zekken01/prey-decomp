@@ -39,6 +39,9 @@ idCVar idRenderModelStatic::r_mergeModelSurfaces( "r_mergeModelSurfaces", "1", C
 idCVar idRenderModelStatic::r_slopVertex( "r_slopVertex", "0.01", CVAR_RENDERER, "merge xyz coordinates this far apart" );
 idCVar idRenderModelStatic::r_slopTexCoord( "r_slopTexCoord", "0.001", CVAR_RENDERER, "merge texture coordinates this far apart" );
 idCVar idRenderModelStatic::r_slopNormal( "r_slopNormal", "0.02", CVAR_RENDERER, "merge normals that dot less than this" );
+// HUMANHEAD: defaults and help text from the Mac binary
+idCVar idRenderModelStatic::model_usePrebuiltModels( "model_usePrebuiltModels", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL, "use precomputed models if they are available" );
+idCVar idRenderModelStatic::model_writePrebuiltModels( "model_writePrebuiltModels", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL, "write precomputed models" );
 
 /*
 ================
