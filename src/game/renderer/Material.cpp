@@ -939,12 +939,14 @@ void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
 	textureDepth_t		td;
 	cubeFiles_t			cubeMap;
 	bool				allowPicmip;
+	bool				highRes;	// HUMANHEAD
 	idToken				token;
 
 	tf = TF_DEFAULT;
 	trp = TR_REPEAT;
 	td = TD_DEFAULT;
 	allowPicmip = true;
+	highRes = false;	// HUMANHEAD
 	cubeMap = CF_2D;
 
 	src.ReadTokenOnLine( &token );
@@ -1014,6 +1016,12 @@ void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
 			allowPicmip = false;
 			continue;
 		}
+		// HUMANHEAD
+		if ( !token.Icmp( "highres" ) ) {
+			highRes = true;
+			continue;
+		}
+		// HUMANHEAD END
 
 		// assume anything else is the image name
 		src.UnreadToken( &token );
@@ -1022,7 +1030,7 @@ void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
 	str = R_ParsePastImageProgram( src );
 
 	newStage->fragmentProgramImages[unit] = 
-		globalImages->ImageFromFile( str, tf, allowPicmip, trp, td, cubeMap );
+		globalImages->ImageFromFile( str, tf, allowPicmip, trp, td, highRes, cubeMap );
 	if ( !newStage->fragmentProgramImages[unit] ) {
 		newStage->fragmentProgramImages[unit] = globalImages->defaultImage;
 	}
@@ -1097,6 +1105,7 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 	textureDepth_t		td;
 	cubeFiles_t			cubeMap;
 	bool				allowPicmip;
+	bool				highRes;	// HUMANHEAD
 	char				imageName[MAX_IMAGE_NAME];
 	int					a, b;
 	int					matrix[2][3];
@@ -1111,6 +1120,7 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 	trp = trpDefault;
 	td = TD_DEFAULT;
 	allowPicmip = true;
+	highRes = false;	// HUMANHEAD
 	cubeMap = CF_2D;
 
 	imageName[0] = 0;
@@ -1275,6 +1285,12 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			allowPicmip = false;
 			continue;
 		}
+		// HUMANHEAD
+		if ( !token.Icmp( "highres" ) ) {
+			highRes = true;
+			continue;
+		}
+		// HUMANHEAD END
 		if ( !token.Icmp( "vertexColor" ) ) {
 			ss->vertexColor = SVC_MODULATE;
 			continue;
@@ -1577,7 +1593,7 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 
 	// now load the image with all the parms we parsed
 	if ( imageName[0] ) {
-		ts->image = globalImages->ImageFromFile( imageName, tf, allowPicmip, trp, td, cubeMap );
+		ts->image = globalImages->ImageFromFile( imageName, tf, allowPicmip, trp, td, highRes, cubeMap );
 		if ( !ts->image ) {
 			ts->image = globalImages->defaultImage;
 		}

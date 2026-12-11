@@ -229,6 +229,7 @@ public:
 	idStr				imgName;				// game path, including extension (except for cube maps), may be an image program
 	void				(*generatorFunction)( idImage *image );	// NULL for files
 	bool				allowDownSize;			// this also doubles as a don't-partially-load flag
+	bool				highRes;				// HUMANHEAD: 'highres' material keyword (name UNVERIFIED)
 	textureFilter_t		filter;
 	textureRepeat_t		repeat;
 	textureDepth_t		depth;
@@ -286,6 +287,7 @@ ID_INLINE idImage::idImage() {
 	hashNext = NULL;
 	isMonochrome = false;
 	refCount = 0;
+	highRes = false;	// HUMANHEAD
 }
 
 
@@ -310,7 +312,7 @@ public:
 	// Will automatically resample non-power-of-two images and execute image programs if needed.
 	idImage *			ImageFromFile( const char *name,
 							 textureFilter_t filter, bool allowDownSize,
-							 textureRepeat_t repeat, textureDepth_t depth, cubeFiles_t cubeMap = CF_2D );
+							 textureRepeat_t repeat, textureDepth_t depth, bool highRes = false, cubeFiles_t cubeMap = CF_2D );	// HUMANHEAD: highRes
 
 	// look for a loaded image, whatever the parameters
 	idImage *			GetImage( const char *name ) const;
