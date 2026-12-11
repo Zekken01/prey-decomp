@@ -110,6 +110,11 @@ private:
 	int					historyLine;	// the line being displayed from history buffer
 									// will be <= nextHistoryLine
 
+	// HUMANHEAD: ctrl+up searches the history for lines starting with the
+	// text before the cursor (Mac binary offsets 0x6c858 and 0x6c878)
+	idStr				historySearch;
+	int					historySearchLine;
+
 	idEditField			consoleField;
 
 	static idCVar		con_speed;
@@ -374,6 +379,9 @@ void idConsoleLocal::Init( void ) {
 		historyEditLines[i].SetWidthInChars( LINE_WIDTH );
 	}
 
+	historySearch.Clear();
+	historySearchLine = -1;
+
 	cmdSystem->AddCommand( "clear", Con_Clear_f, CMD_FL_SYSTEM, "clears the console" );
 	cmdSystem->AddCommand( "conDump", Con_Dump_f, CMD_FL_SYSTEM, "dumps the console text to a file" );
 }
@@ -566,7 +574,18 @@ Handles history and console scrollback
 ====================
 */
 void idConsoleLocal::KeyDownEvent( int key ) {
-	
+
+	// HUMANHEAD: ctrl+shift+alt plus a key types that key's binding into the console
+	if ( key != K_ALT && key != K_CTRL && key != K_SHIFT && idKeyInput::IsDown( K_CTRL ) && idKeyInput::IsDown( K_SHIFT ) && idKeyInput::IsDown( K_ALT ) ) {
+		const char *binding = idKeyInput::GetBinding( key );
+		int len = strlen( binding );
+		consoleField.Clear();
+		for ( int i = 0; i < len; i++ ) {
+			consoleField.CharEvent( binding[i] );
+		}
+		return;
+	}
+
 	// Execute F key bindings
 	if ( key >= K_F1 && key <= K_F12 ) {
 		idKeyInput::ExecKeyBinding( key );
@@ -605,6 +624,43 @@ void idConsoleLocal::KeyDownEvent( int key ) {
 	if ( key == K_TAB ) {
 		consoleField.AutoComplete();
 		return;
+	}
+
+	// HUMANHEAD: ctrl+up finds the previous history line that starts with the
+	// text before the cursor; when nothing matches it acts as a plain up arrow
+	if ( key == K_UPARROW && idKeyInput::IsDown( K_CTRL ) ) {
+		int startLine;
+		int cursor = consoleField.GetCursor();
+		idStr prefix( consoleField.GetBuffer(), 0, cursor );
+		if ( prefix[0] ) {
+			if ( idStr::Icmp( historySearch, prefix ) || historySearchLine < 0 ) {
+				historySearch = prefix;
+				historySearchLine = nextHistoryLine;
+			}
+			startLine = historySearchLine;
+			for ( int i = 0; i < COMMAND_HISTORY; i++ ) {
+				historySearchLine--;
+				if ( historySearchLine == startLine ) {
+					if ( !idStr::Icmpn( historySearch, historyEditLines[ historySearchLine ].GetBuffer(), historySearch.Length() ) ) {
+						consoleField = historyEditLines[ historySearchLine ];
+						consoleField.SetCursor( cursor );
+					} else {
+						historySearchLine = -1;
+					}
+					return;
+				}
+				if ( historySearchLine < 0 ) {
+					historySearchLine = COMMAND_HISTORY - 1;
+				}
+				if ( !idStr::Icmpn( historySearch, historyEditLines[ historySearchLine ].GetBuffer(), historySearch.Length() ) ) {
+					consoleField = historyEditLines[ historySearchLine ];
+					consoleField.SetCursor( cursor );
+					return;
+				}
+			}
+		} else {
+			return;
+		}
 	}
 
 	// command history (ctrl-p ctrl-n for unix style)
