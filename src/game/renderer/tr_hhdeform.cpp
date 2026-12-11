@@ -350,3 +350,27 @@ void HH_DeformRippleCenter( const viewDef_t *view, const renderEntity_t *ent, sr
 		tri->verts[i].xyz = idVec3( v.x * r, v.y * r, height ) + center;
 	}
 }
+
+/*
+=================
+HH_DeformPlantSway
+
+Bends the model along x or y, more the further a vertex is from the origin.
+=================
+*/
+void HH_DeformPlantSway( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri, bool xAxis ) {
+	float speed = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	idVec3 dir = xAxis ? idVec3( 1.0f, 0.0f, 0.0f ) : idVec3( 0.0f, 1.0f, 0.0f );
+	float height = ent->bounds[1].LengthFast();
+	float sway = idMath::Sin( speed * tr.frameShaderTime );
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		float len = 0.0f;
+		float sqrLen = tri->verts[i].xyz.LengthSqr();
+		if ( sqrLen != 0.0f ) {
+			len = idMath::RSqrt( sqrLen ) * sqrLen;
+		}
+		tri->verts[i].xyz += dir * ( len / height ) * sway * amplitude;
+	}
+}
