@@ -31,6 +31,16 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "Session_local.h"
 
+// HUMANHEAD: punkbuster client and server switches (punkbuster/pbcl.cpp, pbsv.cpp)
+extern "C" {
+int		isPbClEnabled( void );
+int		isPbSvEnabled( void );
+void	EnablePbCl( void );
+void	DisablePbCl( void );
+void	EnablePbSv( void );
+void	DisablePbSv( void );
+}
+
 idCVar	idSessionLocal::gui_configServerRate( "gui_configServerRate", "0", CVAR_GUI | CVAR_ARCHIVE | CVAR_ROM | CVAR_INTEGER, "" );
 
 // implements the setup for, and commands from, the main menu
@@ -282,6 +292,8 @@ idSessionLocal::SetPbMenuGuiVars
 ===============
 */
 void idSessionLocal::SetPbMenuGuiVars( void ) {
+	guiMainMenu->SetStateString( "gui_cl_punkbuster", isPbClEnabled() ? "1" : "0" );
+	guiMainMenu->SetStateString( "gui_sv_punkbuster", isPbSvEnabled() ? "1" : "0" );
 }
 
 /*
@@ -1141,8 +1153,6 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				com_imageQuality.SetInteger( 1 );
 			} else  if ( idStr::Icmp( vcmd, "high" ) == 0 ) {
 				com_imageQuality.SetInteger( 2 );
-			} else  if ( idStr::Icmp( vcmd, "ultra" ) == 0 ) {
-				com_imageQuality.SetInteger( 3 );
 			} else if ( idStr::Icmp( vcmd, "recommended" ) == 0 ) {
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "setMachineSpec\n" );
 			}
@@ -1150,7 +1160,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			if ( oldSpec != com_imageQuality.GetInteger() ) {
 				guiActive->SetStateInt( "com_imageQuality", com_imageQuality.GetInteger() );
 				guiActive->StateChanged( com_frameTime );
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "execMachineSpec\n" );
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "execImageQuality\n" );
 			}
 
 			if ( idStr::Icmp( vcmd, "restart" )  == 0) {
@@ -1177,6 +1187,28 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			continue;
 		}
 
+		// HUMANHEAD: web links leave fullscreen first
+		if ( !idStr::Icmp( cmd, "http" ) ) {
+			idStr vcmd;
+			if ( args.Argc() - icmd >= 1 ) {
+				vcmd = args.Argv( icmd++ );
+			}
+			if ( cvarSystem->GetCVarBool( "r_fullscreen" ) ) {
+				cvarSystem->SetCVarBool( "r_fullscreen", false );
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart\n" );
+			}
+			if ( !vcmd.Icmp( "drivers" ) ) {
+				sys->OpenURL( "http://www.prey.com", false );
+			} else if ( !vcmd.Icmp( "sounddriver" ) ) {
+				sys->OpenURL( "http://www.creative.com/language.asp?sDestUrl=/support/downloads", false );
+			} else if ( !vcmd.Icmp( "triton" ) ) {
+				sys->OpenURL( "http://www.playtriton.com/prey", false );
+			} else if ( !vcmd.Icmp( "prey" ) ) {
+				sys->OpenURL( "http://www.prey.com", false );
+			}
+			continue;
+		}
+
 		if ( !idStr::Icmp ( cmd, "exec" ) ) {
 
 			//Backup the language so we can restore it after defaults.
@@ -1196,6 +1228,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				cvarSystem->SetModifiedFlags(CVAR_USERINFO);
 
 				guiActive->SetStateInt( "com_imageQuality", com_imageQuality.GetInteger() );
+				guiActive->HandleNamedEvent( "videoupdated" );
 
 				//Restore the language
 				cvarSystem->SetCVarString("sys_lang", lang);
@@ -1223,6 +1256,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 
 		if ( !idStr::Icmp( cmd, "CheckUpdate" ) ) {
 			idAsyncNetwork::client.SendVersionCheck();
+			SetPbMenuGuiVars();
 			continue;
 		}
 
@@ -1232,13 +1266,11 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 		}
 
 		if ( !idStr::Icmp( cmd, "checkKeys" ) ) {
-#if ID_ENFORCE_KEY
 			// not a strict check so you silently auth in the background without bugging the user
 			if ( !session->CDKeysAreValid( false ) ) {
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "promptKey force" );
 				cmdSystem->ExecuteCommandBuffer();
-			}			
-#endif
+			}
 			continue;
 		}
 
@@ -1247,6 +1279,21 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			idStr vcmd;
 			if ( args.Argc() - icmd >= 1 ) {
 				vcmd = args.Argv( icmd++ );
+			}
+			// HUMANHEAD: the menu's punkbuster checkboxes switch the client and server on or off
+			if ( !vcmd.Icmp( "client" ) ) {
+				if ( !idStr::Icmp( guiMainMenu->GetStateString( "gui_cl_punkbuster" ), "1" ) ) {
+					EnablePbCl();
+				} else {
+					DisablePbCl();
+				}
+			}
+			if ( !vcmd.Icmp( "server" ) ) {
+				if ( !idStr::Icmp( guiMainMenu->GetStateString( "gui_sv_punkbuster" ), "1" ) ) {
+					EnablePbSv();
+				} else {
+					DisablePbSv();
+				}
 			}
 			// filtering PB based on enabled/disabled
 			idAsyncNetwork::client.serverList.ApplyFilter( );
