@@ -3592,14 +3592,8 @@ void hhPlayer::Killed( idEntity *inflictor, idEntity *attacker, int damage, cons
 	}
 	//HUMANHEAD END
 
-	//HUMANHEAD PCF rww 09/15/06 - female mp sounds
-	if (IsFemale()) {
-		StartSound( "snd_death_female", SND_CHANNEL_VOICE );
-	}
-	else {
-		//HUMANHEAD END
+	// MACOS_X: the Mac build predates the PCF rww 09/15/06 female mp death sound
 	StartSound( "snd_death", SND_CHANNEL_VOICE );
-	}
 
 	if ( gameLocal.isMultiplayer && !gameLocal.isCoop ) {
 		idPlayer *killer = NULL;
@@ -6393,14 +6387,8 @@ void hhPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		StartRagdoll();
 		physicsObj.SetMovementType( PM_DEAD );
 		if ( !stateHitch ) {
-			//HUMANHEAD PCF rww 09/15/06 - female mp sounds
-			if (IsFemale()) {
-				StartSound( "snd_death_female", SND_CHANNEL_VOICE, 0, false, NULL );
-			}
-			else {
-				//HUMANHEAD END
+			// MACOS_X: the Mac build predates the PCF rww 09/15/06 female mp death sound
 			StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, NULL );
-		}
 		}
 		if ( weapon.GetEntity() ) {
 			weapon.GetEntity()->OwnerDied();
