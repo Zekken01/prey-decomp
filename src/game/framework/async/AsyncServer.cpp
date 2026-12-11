@@ -38,6 +38,7 @@ extern "C" {
 void	PbClAddEvent( int event, int datalen, char *data );
 void	PbSvAddEvent( int event, int clientIndex, int datalen, char *data );
 void	PbServerForceProcess( void );
+char *	PbAuthClient( char *fromAddr, int cl_pb, char *cl_guid );
 }
 #define PB_EV_PACKET		13			// UNVERIFIED name
 // HUMANHEAD END
@@ -1815,6 +1816,28 @@ void idAsyncServer::ProcessConnectMessage( const netadr_t from, const idBitMsg &
 
 		return;
 	}
+
+	// HUMANHEAD: PunkBuster may refuse the client too
+	char pbAddress[256] = "";
+	strncpy( pbAddress, Sys_NetAdrToString( from ), sizeof( pbAddress ) );
+	const char *pbReason = PbAuthClient( pbAddress, msg.ReadShort(), guid );
+	if ( pbReason ) {
+		if ( strstr( pbReason, "must be Enabled" ) ) {
+			pbReason = "#str_07237";
+		}
+		common->DPrintf( "game denied connection for %s: %s\n", Sys_NetAdrToString( from ), common->GetLanguageDict()->GetString( pbReason ) );
+
+		outMsg.Init( msgBuf, sizeof( msgBuf ) );
+		outMsg.WriteShort( CONNECTIONLESS_MESSAGE_ID );
+		outMsg.WriteString( "print" );
+		outMsg.WriteLong( SERVER_PRINT_GAMEDENY );
+		outMsg.WriteLong( ALLOW_NO );
+		outMsg.WriteString( pbReason );
+		serverPort.SendPacket( from, outMsg.GetData(), outMsg.GetSize() );
+
+		return;
+	}
+	// HUMANHEAD END
 
 	// enter pure checks if necessary
 	if ( sessLocal.mapSpawnData.serverInfo.GetInt( "si_pure" ) && challenges[ ichallenge ].authState != CDK_PUREOK ) {
