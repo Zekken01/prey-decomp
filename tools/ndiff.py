@@ -9,7 +9,8 @@ def norm(path, sym):
     res = []
     for l in out.splitlines():
         l = l.split(None, 1)[1] if " " in l else l
-        l = re.sub(r"\s*##.*$", "", l)
+        l = re.sub(r"\s*(##|;).*$", "", l)
+        l = re.sub(r"^(j[a-z]+|calll|jmp)\s+0x[0-9a-f]+", r"\1 T", l)
         l = re.sub(r"<[^>]*>", "", l)
         l = re.sub(r"\$0x[0-9a-f]{4,}", "$A", l)
         l = re.sub(r"\b0x[0-9a-f]{4,}\b", "A", l)
