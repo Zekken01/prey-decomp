@@ -1250,8 +1250,12 @@ static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		for ( j = 0 ; j < numStages ; j++ ) {
 			const shaderStage_t *stage = material->GetStage( j );
 			if ( stage && stage->texture.image ) {
-				width = Max( width, stage->texture.image->uploadWidth );
-				height = Max( height, stage->texture.image->uploadHeight );
+				if ( stage->texture.image->uploadWidth > width ) {
+					width = stage->texture.image->uploadWidth;
+				}
+				if ( stage->texture.image->uploadHeight > height ) {
+					height = stage->texture.image->uploadHeight;
+				}
 			}
 		}
 
