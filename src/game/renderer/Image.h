@@ -356,6 +356,7 @@ public:
 	// used to clear and then write the dds conversion batch file
 	void				StartBuild();
 	void				FinishBuild( bool removeDups = false );
+	void				AddCompressedImage( const char *imageName, bool compressed );	// HUMANHEAD: written from the Mac binary
 	void				AddDDSCommand( const char *cmd );
 
 	void				PrintMemInfo( MemInfo_t *mi );

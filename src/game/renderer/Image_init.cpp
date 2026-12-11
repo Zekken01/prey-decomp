@@ -2157,6 +2157,48 @@ void idImageManager::FinishBuild( bool removeDups ) {
 }
 
 /*
+==================
+idImageManager::AddCompressedImage
+
+HUMANHEAD: records which source images have precompressed versions.
+Written from the Mac binary.
+==================
+*/
+void idImageManager::AddCompressedImage( const char *imageName, bool compressed ) {
+	if ( !imageName || !*imageName ) {
+		return;
+	}
+
+	idStr name = imageName;
+
+	// light projections, environment maps and loading screens stay uncompressed
+	if ( name.Find( "lights/" ) != -1 && name.Find( "mapobjects" ) == -1 ) {
+		compressed = false;
+	}
+	if ( !name.Icmpn( "env/", 4 ) ) {
+		compressed = false;
+	}
+	if ( !name.Icmpn( "guis/assets/loading", 19 ) ) {
+		compressed = false;
+	}
+
+	name.SetFileExtension( "tga" );
+	for ( int i = 0; i < name.Length(); i++ ) {
+		if ( name[i] == '/' ) {
+			name[i] = '\\';
+		}
+	}
+
+	if ( !compressed ) {
+		removeTGAList.Remove( name );
+		unknownDDSList.AddUnique( name );
+	} else if ( unknownDDSList.FindIndex( name ) == -1 ) {
+		removeTGAList.AddUnique( name );
+	}
+}
+
+
+/*
 ===============
 idImageManager::AddDDSCommand
 ===============
