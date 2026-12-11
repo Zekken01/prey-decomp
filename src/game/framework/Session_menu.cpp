@@ -136,7 +136,7 @@ void idSessionLocal::ExitMenu( void ) {
 idListSaveGameCompare
 ===============
 */
-ID_INLINE int idListSaveGameCompare( const fileTIME_T *a, const fileTIME_T *b ) {
+ID_INLINE int idListSaveGameCompare( const fileTime_t *a, const fileTime_t *b ) {
 	return b->timeStamp - a->timeStamp;
 }
 
@@ -145,7 +145,7 @@ ID_INLINE int idListSaveGameCompare( const fileTIME_T *a, const fileTIME_T *b ) 
 idSessionLocal::GetSaveGameList
 ===============
 */
-void idSessionLocal::GetSaveGameList( idStrList &fileList, idList<fileTIME_T> &fileTimes ) {
+void idSessionLocal::GetSaveGameList( idStrList &fileList, idList<fileTime_t> &fileTimes ) {
 	int i;
 	idFileList *files;
 
@@ -167,7 +167,7 @@ void idSessionLocal::GetSaveGameList( idStrList &fileList, idList<fileTIME_T> &f
 		fileList[i].StripLeading( '/' );
 		fileList[i].StripFileExtension();
 
-		fileTIME_T ft;
+		fileTime_t ft;
 		ft.index = i;
 		ft.timeStamp = timeStamp;
 		fileTimes.Append( ft );
@@ -185,7 +185,7 @@ void idSessionLocal::SetSaveGameGuiVars( void ) {
 	int i;
 	idStr name;
 	idStrList fileList;
-	idList<fileTIME_T> fileTimes;
+	idList<fileTime_t> fileTimes;
 
 	loadGameList.Clear();
 	fileList.Clear();
@@ -553,6 +553,54 @@ void idSessionLocal::UpdateMPLevelShot( void ) {
 	fileSystem->FindMapScreenshot( cvarSystem->GetCVarString( "si_map" ), screenshot, MAX_STRING_CHARS );
 	guiMainMenu->SetStateString( "current_levelshot", screenshot );
 }
+/*
+===============
+idSessionLocal::UpdateSoundOptions
+
+HUMANHEAD: fills the main menu's audio option state. Written from the Mac binary.
+===============
+*/
+void idSessionLocal::UpdateSoundOptions() {
+	guiMainMenu->SetStateString( "device_name", "Apple OpenAL" );
+
+	bool openALDLL = Sys_LoadOpenAL();
+	if ( !openALDLL ) {
+		if ( cvarSystem->GetCVarBool( "s_useOpenAL" ) ) {
+			cvarSystem->SetCVarBool( "s_useOpenAL", false );
+		}
+	}
+
+	bool useOpenAL = cvarSystem->GetCVarBool( "s_useOpenAL" );
+	bool useEAX = cvarSystem->GetCVarBool( "s_useEaxReverb" );
+
+	bool eaxAvailable = false;
+	int supportsEax = 0;
+	if ( useOpenAL && soundSystem->IsEAXAvailable() == 1 ) {
+		eaxAvailable = true;
+		supportsEax = 1;
+	}
+
+	bool canUseOpenAL = common->CanUseOpenAL();
+	bool oldAudioDriver = !canUseOpenAL;
+
+	if ( useEAX && !( canUseOpenAL && useOpenAL && eaxAvailable ) ) {
+		cvarSystem->SetCVarBool( "s_useEaxReverb", false );
+		useEAX = false;
+	}
+	if ( useOpenAL && !canUseOpenAL ) {
+		cvarSystem->SetCVarBool( "s_useOpenAL", false );
+		useOpenAL = false;
+	}
+
+	guiMainMenu->SetStateBool( "oldAudioDriver", oldAudioDriver );
+	guiMainMenu->SetStateBool( "mixeroption", openALDLL );
+	guiMainMenu->SetStateBool( "openAL", useOpenAL );
+	guiMainMenu->SetStateBool( "supportsEax", eaxAvailable );
+	guiMainMenu->SetStateBool( "eax", useEAX );
+	guiMainMenu->StateChanged( com_frameTime );
+	guiMainMenu->HandleNamedEvent( "UpdateOptions" );
+}
+
 
 /*
 ==============

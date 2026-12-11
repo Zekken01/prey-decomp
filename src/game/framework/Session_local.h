@@ -55,7 +55,7 @@ typedef struct {
 	int			consistencyHash;
 } logCmd_t;
 
-struct fileTIME_T {
+struct fileTime_t {
 	int				index;
 	ID_TIME_T			timeStamp;
 
@@ -368,12 +368,13 @@ public:
 	void				HandleRestartMenuCommands( const char *menuCommand );
 	void				HandleMsgCommands( const char *menuCommand );
 	void				HandleNoteCommands( const char *menuCommand );
-	void				GetSaveGameList( idStrList &fileList, idList<fileTIME_T> &fileTimes );
+	void				GetSaveGameList( idStrList &fileList, idList<fileTime_t> &fileTimes );
 	void				TakeNotes( const char * p, bool extended = false );
 	void				UpdateMPLevelShot( void );
 
 	void				SetSaveGameGuiVars( void );
 	void				SetMainMenuGuiVars( void );
+	void				UpdateSoundOptions( void );	// HUMANHEAD
 	void				SetModsMenuGuiVars( void );
 	void				SetMainMenuSkin( void );
 	void				SetPbMenuGuiVars( void );
