@@ -1441,16 +1441,9 @@ void idSessionLocal::LoadLoadingGui( const char *mapName ) {
 	stripped.StripFileExtension();
 	stripped.StripPath();
 
-	char guiMap[ MAX_STRING_CHARS ];
-	strncpy( guiMap, va( "guis/map/%s.gui", stripped.c_str() ), MAX_STRING_CHARS );
-	// give the gamecode a chance to override
-	game->GetMapLoadingGUI( guiMap );
-
-	if ( uiManager->CheckGui( guiMap ) ) {
-		guiLoading = uiManager->FindGui( guiMap, true, false, true );
-	} else {
-		guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
-	}
+	// DECOMP-TODO: the Mac binary's LoadLoadingGui is Human Head's own (language strings,
+	// per-map %s.tga loading image, image purge). Placeholder keeps only the shared gui.
+	guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
 	guiLoading->SetStateFloat( "map_loading", 0.0f );
 }
 
@@ -1463,9 +1456,9 @@ int idSessionLocal::GetBytesNeededForMapLoad( const char *mapName ) {
 	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
 	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
 	if ( mapDef ) {
-		return mapDef->dict.GetInt( va("size%d", Max( 0, com_machineSpec.GetInteger() ) ) );
+		return mapDef->dict.GetInt( va("size%d", Max( 0, com_imageQuality.GetInteger() ) ) );
 	} else {
-		if ( com_machineSpec.GetInteger() < 2 ) {
+		if ( com_imageQuality.GetInteger() < 2 ) {
 			return 200 * 1024 * 1024;
 		} else {
 			return 400 * 1024 * 1024;
@@ -1485,7 +1478,7 @@ void idSessionLocal::SetBytesNeededForMapLoad( const char *mapName, int bytesNee
 	if ( com_updateLoadSize.GetBool() && mapDef ) {
 		// we assume that if com_updateLoadSize is true then the file is writable
 
-		mapDef->dict.SetInt( va("size%d", com_machineSpec.GetInteger()), bytesNeeded );
+		mapDef->dict.SetInt( va("size%d", com_imageQuality.GetInteger()), bytesNeeded );
 
 		idStr declText = "\nmapDef ";
 		declText += mapDef->GetName();
@@ -1568,7 +1561,7 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 	if ( !reloadingSameMap ) {
 		declManager->BeginLevelLoad();
 		renderSystem->BeginLevelLoad();
-		soundSystem->BeginLevelLoad();
+		soundSystem->BeginLevelLoad( reloadingSameMap );	// DECOMP-TODO: HH may call this outside the if
 	}
 
 	uiManager->BeginLevelLoad();
@@ -3001,6 +2994,7 @@ void idSessionLocal::ReadCDKey( void ) {
 		idStr::Copynz( cdkey, buffer, CDKEY_BUF_LEN );
 	}
 
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no xpkey file in the Mac binary
 	xpkey_state = CDKEY_UNKNOWN;
 
 	filename = "../" BASE_GAMEDIR "/" XPKEY_FILE;
@@ -3014,6 +3008,7 @@ void idSessionLocal::ReadCDKey( void ) {
 		fileSystem->CloseFile( f );
 		idStr::Copynz( xpkey, buffer, CDKEY_BUF_LEN );
 	}
+#endif
 }
 
 /*
@@ -3039,6 +3034,7 @@ void idSessionLocal::WriteCDKey( void ) {
 	f->Printf( "%s%s", cdkey, CDKEY_TEXT );
 	fileSystem->CloseFile( f );
 
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no xpkey file in the Mac binary
 	filename = "../" BASE_GAMEDIR "/" XPKEY_FILE;
 	f = fileSystem->OpenFileWrite( filename );
 	if ( !f ) {
@@ -3047,6 +3043,7 @@ void idSessionLocal::WriteCDKey( void ) {
 	}
 	f->Printf( "%s%s", xpkey, CDKEY_TEXT );
 	fileSystem->CloseFile( f );
+#endif
 }
 
 /*

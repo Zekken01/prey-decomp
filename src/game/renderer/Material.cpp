@@ -229,56 +229,49 @@ typedef struct {
 } infoParm_t;
 
 static infoParm_t	infoParms[] = {
-	// game relevant attributes
-	{"solid",		0,	0,	CONTENTS_SOLID },		// may need to override a clearSolid
-	{"water",		1,	0,	CONTENTS_WATER },		// used for water
-	{"playerclip",	0,	0,	CONTENTS_PLAYERCLIP },	// solid to players
-	{"monsterclip",	0,	0,	CONTENTS_MONSTERCLIP },	// solid to monsters
-	{"moveableclip",0,	0,	CONTENTS_MOVEABLECLIP },// solid to moveable entities
-	{"ikclip",		0,	0,	CONTENTS_IKCLIP },		// solid to IK
-	{"blood",		0,	0,	CONTENTS_BLOOD },		// used to detect blood decals
-	{"trigger",		0,	0,	CONTENTS_TRIGGER },		// used for triggers
-	{"aassolid",	0,	0,	CONTENTS_AAS_SOLID },	// solid for AAS
-	{"aasobstacle",	0,	0,	CONTENTS_AAS_OBSTACLE },// used to compile an obstacle into AAS that can be enabled/disabled
-	{"flashlight_trigger",	0,	0,	CONTENTS_FLASHLIGHT_TRIGGER }, // used for triggers that are activated by the flashlight
-	{"nonsolid",	1,	0,	0 },					// clears the solid flag
-	{"nullNormal",	0,	SURF_NULLNORMAL,0 },		// renderbump will draw as 0x80 0x80 0x80
-
-	// utility relevant attributes
-	{"areaportal",	1,	0,	CONTENTS_AREAPORTAL },	// divides areas
-	{"qer_nocarve",	1,	0,	CONTENTS_NOCSG},		// don't cut brushes in editor
-
-	{"discrete",	1,	SURF_DISCRETE,	0 },		// surfaces should not be automatically merged together or
-													// clipped to the world,
-													// because they represent discrete objects like gui shaders
-													// mirrors, or autosprites
+	// HUMANHEAD: table recovered from the Mac binary's data, in its order
+	{"solid",	0,	0,	CONTENTS_SOLID },
+	{"water",	1,	0,	CONTENTS_WATER },
+	{"playerclip",	0,	0,	CONTENTS_PLAYERCLIP },
+	{"monsterclip",	0,	0,	CONTENTS_MONSTERCLIP },
+	{"moveableclip",	0,	0,	CONTENTS_MOVEABLECLIP },
+	{"ikclip",	0,	0,	CONTENTS_IKCLIP },
+	{"blood",	0,	0,	CONTENTS_BLOOD },
+	{"trigger",	0,	0,	CONTENTS_TRIGGER },
+	{"aassolid",	0,	0,	CONTENTS_AAS_SOLID },
+	{"aasobstacle",	0,	0,	CONTENTS_AAS_OBSTACLE },
+	{"flashlight_trigger",	0,	0,	CONTENTS_FLASHLIGHT_TRIGGER },
+	{"nonsolid",	1,	0,	0 },
+	{"nullNormal",	0,	SURF_NULLNORMAL,	0 },
+	{"areaportal",	1,	0,	CONTENTS_AREAPORTAL },
+	{"qer_nocarve",	1,	0,	CONTENTS_NOCSG },
+	{"discrete",	1,	SURF_DISCRETE,	0 },
 	{"noFragment",	0,	SURF_NOFRAGMENT,	0 },
-
-	{"slick",		0,	SURF_SLICK,		0 },
+	{"slick",	0,	SURF_SLICK,	0 },
 	{"collision",	0,	SURF_COLLISION,	0 },
-	{"noimpact",	0,	SURF_NOIMPACT,	0 },		// don't make impact explosions or marks
-	{"nodamage",	0,	SURF_NODAMAGE,	0 },		// no falling damage when hitting
-	{"ladder",		0,	SURF_LADDER,	0 },		// climbable
-	{"nosteps",		0,	SURF_NOSTEPS,	0 },		// no footsteps
-
-	// material types for particle, sound, footstep feedback
-	{"metal",		0,  SURFTYPE_METAL,		0 },	// metal
-	{"stone",		0,  SURFTYPE_STONE,		0 },	// stone
-	{"flesh",		0,  SURFTYPE_FLESH,		0 },	// flesh
-	{"wood",		0,  SURFTYPE_WOOD,		0 },	// wood
-	{"cardboard",	0,	SURFTYPE_CARDBOARD,	0 },	// cardboard
-	{"liquid",		0,	SURFTYPE_LIQUID,	0 },	// liquid
-	{"glass",		0,	SURFTYPE_GLASS,		0 },	// glass
-	{"plastic",		0,	SURFTYPE_PLASTIC,	0 },	// plastic
-	{"ricochet",	0,	SURFTYPE_RICOCHET,	0 },	// behaves like metal but causes a ricochet sound
-
-	// unassigned surface types
-	{"surftype10",	0,	SURFTYPE_10,	0 },
-	{"surftype11",	0,	SURFTYPE_11,	0 },
-	{"surftype12",	0,	SURFTYPE_12,	0 },
-	{"surftype13",	0,	SURFTYPE_13,	0 },
-	{"surftype14",	0,	SURFTYPE_14,	0 },
-	{"surftype15",	0,	SURFTYPE_15,	0 },
+	{"noimpact",	0,	SURF_NOIMPACT,	0 },
+	{"nodamage",	0,	SURF_NODAMAGE,	0 },
+	{"ladder",	0,	SURF_LADDER,	0 },
+	{"nosteps",	0,	SURF_NOSTEPS,	0 },
+	{"matter_metal",	0,	SURFTYPE_METAL,	0 },
+	{"matter_stone",	0,	SURFTYPE_STONE,	0 },
+	{"matter_flesh",	0,	SURFTYPE_FLESH,	0 },
+	{"matter_wood",	0,	SURFTYPE_WOOD,	0 },
+	{"matter_cardboard",	0,	SURFTYPE_CARDBOARD,	0 },
+	{"matter_liquid",	0,	SURFTYPE_LIQUID,	0 },
+	{"matter_glass",	0,	SURFTYPE_GLASS,	0 },
+	{"matter_tile",	0,	SURFTYPE_TILE,	0 },
+	{"wallwalk",	0,	SURFTYPE_WALLWALK,	0 },
+	{"matter_altmetal",	0,	SURFTYPE_ALTMETAL,	0 },
+	{"forcefield",	1,	SURFTYPE_FORCEFIELD,	CONTENTS_FORCEFIELD|CONTENTS_BLOCK_RADIUSDAMAGE|CONTENTS_SHOOTABLE },
+	{"matter_pipe",	0,	SURFTYPE_PIPE,	0 },
+	{"matter_spirit",	0,	SURFTYPE_SPIRIT,	0 },
+	{"matter_chaff",	0,	SURFTYPE_CHAFF,	0 },
+	{"forcefield_nobullets",	1,	0,	CONTENTS_FORCEFIELD },
+	{"seeThru",	2,	0,	0 },
+	{"noSeeThru",	0,	0,	CONTENTS_OPAQUE },
+	{"vehicleclip",	0,	0,	CONTENTS_VEHICLECLIP },
+	{"hunterclip",	0,	0,	CONTENTS_HUNTERCLIP },
 };
 
 static const int numInfoParms = sizeof(infoParms) / sizeof (infoParms[0]);

@@ -582,6 +582,11 @@ public:
 
 	// dumps the current state and begins archiving commands
 	virtual void			StartWritingDemo( idDemoFile *demo );
+	// HUMANHEAD: declared in the SDK's sound.h; bodies written from the Mac binary
+	virtual void			RegisterLocation( int area, const char *locationName );
+	virtual void			ClearAreaLocations();
+	virtual void			SetSpiritWalkEffect( bool active ) { spiritWalkActive = active; }
+	virtual void			SetVoiceDucker( bool active );
 	virtual void			StopWritingDemo( void );
 
 	// read a sound command from a demo file
@@ -665,6 +670,8 @@ public:
 	bool					slowmoActive;
 	float					slowmoSpeed;
 	bool					enviroSuitActive;
+	bool					spiritWalkActive;		// HUMANHEAD pdm: 0x15d in the Mac binary
+	idList<idStr>			areaLocations;			// HUMANHEAD: location name per area, 0x160
 };
 
 /*
@@ -838,6 +845,22 @@ public:
 	static idCVar			s_useEAXReverb;
 	static idCVar			s_muteEAXReverb;
 	static idCVar			s_decompressionLimit;
+	// HUMANHEAD: cvars from the Mac binary
+	static idCVar			s_showSoundsInWalls;
+	static idCVar			s_debugshakes;
+	static idCVar			s_lowPassPortals;
+	static idCVar			s_eaxtools;
+	static idCVar			s_voiceDucking;
+	static idCVar			s_voiceDuckVolume;
+	static idCVar			s_voiceDuckFadeTimeOut;
+	static idCVar			s_voiceDuckFadeTimeIn;
+	static idCVar			s_lowPassSpirit;
+	static idCVar			s_musicvolume;
+	static idCVar			s_useEAXOcclusion;
+	static idCVar			s_loadOpenALFailed;
+	static idCVar			s_deviceName;
+	static idCVar			s_minStereo;
+	static idCVar			s_useDeferredSettings;
 
 	static idCVar			s_slowAttenuate;
 

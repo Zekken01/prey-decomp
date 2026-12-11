@@ -451,6 +451,7 @@ public:
 	virtual void			ClearModifiedFlags( int flags );
 
 	virtual void			ResetFlaggedVariables( int flags );
+	virtual void			MenuResetFlaggedVariables( int flags );	// HUMANHEAD
 	virtual void			RemoveFlaggedAutoCompletion( int flags );
 	virtual void			WriteFlaggedVariables( int flags, const char *setCmd, idFile *f ) const;
 
@@ -823,6 +824,28 @@ void idCVarSystemLocal::ResetFlaggedVariables( int flags ) {
 		idInternalCVar *cvar = cvars[i];
 		if ( cvar->GetFlags() & flags ) {
 			cvar->Set( NULL, true, true );
+		}
+	}
+}
+
+/*
+============
+idCVarSystemLocal::MenuResetFlaggedVariables
+
+HUMANHEAD: resets flagged cvars for the menus without going through Set, and
+leaves read-only and init cvars alone. Written from the Mac binary.
+============
+*/
+void idCVarSystemLocal::MenuResetFlaggedVariables( int flags ) {
+	for( int i = 0; i < cvars.Num(); i++ ) {
+		idInternalCVar *cvar = cvars[i];
+		if ( cvar->flags & flags ) {
+			if ( cvar->flags & ( CVAR_ROM | CVAR_INIT ) ) {
+				continue;
+			}
+			cvar->valueString = cvar->resetString;
+			cvar->value = cvar->valueString.c_str();
+			cvar->UpdateValue();
 		}
 	}
 }

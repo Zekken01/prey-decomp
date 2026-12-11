@@ -208,6 +208,51 @@ idSoundEmitter *idSoundWorldLocal::AllocSoundEmitter() {
 
 /*
 ===================
+idSoundWorldLocal::SetVoiceDucker
+
+HUMANHEAD pdm: lowers sound classes 0 and 2 while voices play. Written from the Mac binary.
+===================
+*/
+void idSoundWorldLocal::SetVoiceDucker( bool active ) {
+	float to, over;
+
+	if ( active && idSoundSystemLocal::s_voiceDucking.GetBool() ) {
+		over = idSoundSystemLocal::s_voiceDuckFadeTimeOut.GetFloat();
+		to = idSoundSystemLocal::s_voiceDuckVolume.GetFloat();
+	} else {
+		over = idSoundSystemLocal::s_voiceDuckFadeTimeIn.GetFloat();
+		to = 0.0f;
+	}
+	FadeSoundClasses( 0, to, over );
+	FadeSoundClasses( 2, to, over );
+}
+
+/*
+===================
+idSoundWorldLocal::RegisterLocation
+
+HUMANHEAD: written from the Mac binary
+===================
+*/
+void idSoundWorldLocal::RegisterLocation( int area, const char *locationName ) {
+	areaLocations.SetGranularity( 32 );
+	areaLocations.AssureSize( area + 1 );
+	areaLocations[area] = locationName;
+}
+
+/*
+===================
+idSoundWorldLocal::ClearAreaLocations
+
+HUMANHEAD: written from the Mac binary
+===================
+*/
+void idSoundWorldLocal::ClearAreaLocations() {
+	areaLocations.Clear();
+}
+
+/*
+===================
 idSoundWorldLocal::StartWritingDemo
 
   this is called from the main thread

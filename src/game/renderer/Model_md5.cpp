@@ -58,12 +58,13 @@ idMD5Mesh::idMD5Mesh
 ====================
 */
 idMD5Mesh::idMD5Mesh() {
-	scaledWeights	= NULL;
-	weightIndex		= NULL;
+	scaledBaseVectors	= NULL;		// HUMANHEAD bjk: NEW_MESH_TRANSFORM
 	shader			= NULL;
 	numTris			= 0;
 	deformInfo		= NULL;
 	surfaceNum		= 0;
+	weights			= NULL;
+	baseVectors		= NULL;
 }
 
 /*
@@ -72,12 +73,13 @@ idMD5Mesh::~idMD5Mesh
 ====================
 */
 idMD5Mesh::~idMD5Mesh() {
-	Mem_Free16( scaledWeights );
-	Mem_Free16( weightIndex );
+	Mem_Free16( scaledBaseVectors );	// HUMANHEAD bjk: NEW_MESH_TRANSFORM
 	if ( deformInfo ) {
 		R_FreeDeformInfo( deformInfo );
 		deformInfo = NULL;
 	}
+	Mem_Free16( weights );
+	Mem_Free16( baseVectors );
 }
 
 /*
@@ -92,7 +94,7 @@ void idMD5Mesh::ParseMesh( idLexer &parser, int numJoints, const idJointMat *joi
 	int			count;
 	int			jointnum;
 	idStr		shaderName;
-	int			i, j;
+	int			i, j, k;
 	idList<int>	tris;
 	idList<int>	firstWeightForVertex;
 	idList<int>	numWeightsForVertex;
@@ -202,35 +204,41 @@ void idMD5Mesh::ParseMesh( idLexer &parser, int numJoints, const idJointMat *joi
 		parser.Parse1DMatrix( 3, tempWeights[ i ].offset.ToFloatPtr() );
 	}
 
-	// create pre-scaled weights and an index for the vertex/joint lookup
-	scaledWeights = (idVec4 *) Mem_Alloc16( numWeights * sizeof( scaledWeights[0] ) );
-	weightIndex = (int *) Mem_Alloc16( numWeights * 2 * sizeof( weightIndex[0] ) );
-	memset( weightIndex, 0, numWeights * 2 * sizeof( weightIndex[0] ) );
+	// HUMANHEAD bjk: NEW_MESH_TRANSFORM. Weights are sorted heaviest first, stored as
+	// jointWeight_t plus pre-scaled base vectors, and base tangents are precomputed.
+	// Written from the Mac binary.
+	for( i = 0; i < texCoords.Num(); i++ ) {
+		for( j = firstWeightForVertex[i]; j < firstWeightForVertex[i] + numWeightsForVertex[i]; j++ ) {
+			for( k = j + 1; k < firstWeightForVertex[i] + numWeightsForVertex[i]; k++ ) {
+				if ( tempWeights[k].jointWeight > tempWeights[j].jointWeight ) {
+					idSwap( tempWeights[k], tempWeights[j] );
+				}
+			}
+		}
+	}
+
+	weights = (jointWeight_t *) Mem_Alloc16( numWeights * sizeof( weights[0] ) );
+	scaledBaseVectors = (idVec4 *) Mem_Alloc16( numWeights * sizeof( scaledBaseVectors[0] ) );
 
 	count = 0;
 	for( i = 0; i < texCoords.Num(); i++ ) {
 		num = firstWeightForVertex[i];
-		for( j = 0; j < numWeightsForVertex[i]; j++, num++, count++ ) {
-			scaledWeights[count].ToVec3() = tempWeights[num].offset * tempWeights[num].jointWeight;
-			scaledWeights[count].w = tempWeights[num].jointWeight;
-			weightIndex[count * 2 + 0] = tempWeights[num].joint * sizeof( idJointMat );
+		int numVertWeights = numWeightsForVertex[i];
+		for( j = 0; j < numVertWeights; j++, num++ ) {
+			weights[count + j].weight = tempWeights[num].jointWeight;
+			weights[count + j].jointMatOffset = tempWeights[num].joint * sizeof( idJointMat );
+			weights[count + j].nextVertexOffset = ( numVertWeights - j ) * JOINTWEIGHT_SIZE;
+			scaledBaseVectors[count + j].ToVec3() = tempWeights[num].offset * tempWeights[num].jointWeight;
+			scaledBaseVectors[count + j].w = tempWeights[num].jointWeight;
 		}
-		weightIndex[count * 2 - 1] = 1;
+		count += numVertWeights;
 	}
-
-	tempWeights.Clear();
-	numWeightsForVertex.Clear();
-	firstWeightForVertex.Clear();
 
 	parser.ExpectTokenString( "}" );
 
 	// update counters
 	c_numVerts += texCoords.Num();
 	c_numWeights += numWeights;
-	c_numWeightJoints++;
-	for ( i = 0; i < numWeights; i++ ) {
-		c_numWeightJoints += weightIndex[i*2+1];
-	}
 
 	//
 	// build the information that will be common to all animations of this mesh:
@@ -241,30 +249,97 @@ void idMD5Mesh::ParseMesh( idLexer &parser, int numJoints, const idJointMat *joi
 		verts[i].Clear();
 		verts[i].st = texCoords[i];
 	}
-	TransformVerts( verts, joints );
+	idBounds bounds;
+	TransformVertsNew( verts, texCoords.Num(), bounds, joints );
 	deformInfo = R_BuildDeformInfo( texCoords.Num(), verts, tris.Num(), tris.Ptr(), shader->UseUnsmoothedTangents() );
+
+	// duplicated vertexes get their own copy of the weights
+	int numDupWeights = 0;
+	for ( i = 0; i < deformInfo->numDupVerts; i++ ) {
+		numDupWeights += numWeightsForVertex[ deformInfo->dupVerts[i] ];
+	}
+
+	idVec4 *newBaseVectors = (idVec4 *) Mem_Alloc16( ( numDupWeights + numWeights ) * sizeof( idVec4 ) );
+	memcpy( newBaseVectors, scaledBaseVectors, numWeights * sizeof( idVec4 ) );
+	Mem_Free16( scaledBaseVectors );
+	scaledBaseVectors = newBaseVectors;
+
+	jointWeight_t *newWeights = (jointWeight_t *) Mem_Alloc16( ( numDupWeights + numWeights ) * sizeof( jointWeight_t ) );
+	memcpy( newWeights, weights, numWeights * sizeof( jointWeight_t ) );
+	Mem_Free16( weights );
+	weights = newWeights;
+
+	count = numWeights;
+	for ( i = 0; i < deformInfo->numDupVerts; i++ ) {
+		int vert = deformInfo->dupVerts[i];
+		num = firstWeightForVertex[vert];
+		int numVertWeights = numWeightsForVertex[vert];
+		for( j = 0; j < numVertWeights; j++, num++ ) {
+			scaledBaseVectors[count + j].ToVec3() = tempWeights[num].offset * tempWeights[num].jointWeight;
+			scaledBaseVectors[count + j].w = tempWeights[num].jointWeight;
+			weights[count + j].weight = tempWeights[num].jointWeight;
+			weights[count + j].jointMatOffset = tempWeights[num].joint * sizeof( idJointMat );
+			weights[count + j].nextVertexOffset = ( numVertWeights - j ) * JOINTWEIGHT_SIZE;
+		}
+		count += numVertWeights;
+	}
+
+	tempWeights.Clear();
+	numWeightsForVertex.Clear();
+	firstWeightForVertex.Clear();
+
+	// base vertex, normal and tangents in the bind pose
+	baseVectors = (idVec4 *) Mem_Alloc16( deformInfo->numOutputVerts * 4 * sizeof( idVec4 ) );
+
+	modelSurface_t surf;
+	surf.id = 0;
+	surf.shader = NULL;
+	surf.geometry = NULL;
+	UpdateSurface( NULL, NULL, joints, &surf, false );
+	R_DeriveTangents( surf.geometry );
+
+	for ( i = 0; i < deformInfo->numOutputVerts; i++ ) {
+		baseVectors[i*4+0].ToVec3() = surf.geometry->verts[i].xyz;
+		baseVectors[i*4+0].w = 1.0f;
+		baseVectors[i*4+1].ToVec3() = surf.geometry->verts[i].normal;
+		baseVectors[i*4+1].w = 0.0f;
+		baseVectors[i*4+2].ToVec3() = surf.geometry->verts[i].tangents[0];
+		baseVectors[i*4+2].w = 0.0f;
+		baseVectors[i*4+3].ToVec3() = surf.geometry->verts[i].tangents[1];
+		baseVectors[i*4+3].w = 0.0f;
+	}
+
+	R_FreeStaticTriSurf( surf.geometry );
+}
+
+
+/*
+====================
+idMD5Mesh::TransformVertsNew
+
+HUMANHEAD bjk: NEW_MESH_TRANSFORM. Written from the Mac binary.
+====================
+*/
+void idMD5Mesh::TransformVertsNew( idDrawVert *verts, int numVerts, idBounds &bounds, const idJointMat *entJoints ) const {
+	SIMDProcessor->TransformVertsNew( verts, numVerts, bounds, entJoints, scaledBaseVectors, weights, numWeights );
 }
 
 /*
 ====================
-idMD5Mesh::TransformVerts
+idMD5Mesh::TransformVertsAndTangents
 ====================
 */
-void idMD5Mesh::TransformVerts( idDrawVert *verts, const idJointMat *entJoints ) {
-	SIMDProcessor->TransformVerts( verts, texCoords.Num(), entJoints, scaledWeights, weightIndex, numWeights );
+void idMD5Mesh::TransformVertsAndTangents( idDrawVert *verts, int numVerts, idBounds &bounds, const idJointMat *entJoints ) const {
+	SIMDProcessor->TransformVertsAndTangents( verts, numVerts, bounds, entJoints, baseVectors, weights, numWeights );
 }
 
 /*
 ====================
-idMD5Mesh::TransformScaledVerts
-
-Special transform to make the mesh seem fat or skinny.  May be used for zombie deaths
+idMD5Mesh::TransformVertsAndTangentsFast
 ====================
 */
-void idMD5Mesh::TransformScaledVerts( idDrawVert *verts, const idJointMat *entJoints, float scale ) {
-	idVec4 *scaledWeights = (idVec4 *) _alloca16( numWeights * sizeof( scaledWeights[0] ) );
-	SIMDProcessor->Mul( scaledWeights[0].ToFloatPtr(), scale, scaledWeights[0].ToFloatPtr(), numWeights * 4 );
-	SIMDProcessor->TransformVerts( verts, texCoords.Num(), entJoints, scaledWeights, weightIndex, numWeights );
+void idMD5Mesh::TransformVertsAndTangentsFast( idDrawVert *verts, int numVerts, idBounds &bounds, const idJointMat *entJoints ) const {
+	SIMDProcessor->TransformVertsAndTangentsFast( verts, numVerts, bounds, entJoints, baseVectors, weights, numWeights );
 }
 
 /*
@@ -272,7 +347,7 @@ void idMD5Mesh::TransformScaledVerts( idDrawVert *verts, const idJointMat *entJo
 idMD5Mesh::UpdateSurface
 ====================
 */
-void idMD5Mesh::UpdateSurface( const struct renderEntity_s *ent, const idJointMat *entJoints, modelSurface_t *surf ) {
+void idMD5Mesh::UpdateSurface( const struct viewDef_s *view, const struct renderEntity_s *ent, const idJointMat *entJoints, modelSurface_t *surf, bool calculateTangents ) {
 	int i, base;
 	srfTriangles_t *tri;
 
@@ -320,27 +395,37 @@ void idMD5Mesh::UpdateSurface( const struct renderEntity_s *ent, const idJointMa
 			tri->verts[i].Clear();
 			tri->verts[i].st = texCoords[i];
 		}
+
+		// replicate the mirror seam vertexes
+		// HUMANHEAD bjk: done once here; the transforms write every output vertex
+		base = deformInfo->numOutputVerts - deformInfo->numMirroredVerts;
+		for ( i = 0; i < deformInfo->numMirroredVerts; i++ ) {
+			tri->verts[base + i] = tri->verts[deformInfo->mirroredVerts[i]];
+		}
 	}
 
-	if ( ent->shaderParms[ SHADERPARM_MD5_SKINSCALE ] != 0.0f ) {
-		TransformScaledVerts( tri->verts, entJoints, ent->shaderParms[ SHADERPARM_MD5_SKINSCALE ] );
+	// HUMANHEAD bjk/pdm: written from the Mac binary
+	if ( ( ent && ( ent->shaderParms[ SHADERPARM_MD5_SKINSCALE ] != 0.0f || ent->shaderParms[ SHADERPARM_ANY_DEFORM ] != 0.0f ) ) ||
+		!r_useFastSkinning.GetInteger() || !calculateTangents ) {
+		TransformVertsNew( tri->verts, deformInfo->numOutputVerts, tri->bounds, entJoints );
+		tri->tangentsCalculated = false;
+	} else if ( r_useFastSkinning.GetInteger() == 2 ) {
+		TransformVertsAndTangentsFast( tri->verts, deformInfo->numOutputVerts, tri->bounds, entJoints );
+		tri->tangentsCalculated = true;
 	} else {
-		TransformVerts( tri->verts, entJoints );
+		TransformVertsAndTangents( tri->verts, deformInfo->numOutputVerts, tri->bounds, entJoints );
+		tri->tangentsCalculated = true;
 	}
 
-	// replicate the mirror seam vertexes
-	base = deformInfo->numOutputVerts - deformInfo->numMirroredVerts;
-	for ( i = 0; i < deformInfo->numMirroredVerts; i++ ) {
-		tri->verts[base + i] = tri->verts[deformInfo->mirroredVerts[i]];
+	if ( ent && ent->shaderParms[ SHADERPARM_ANY_DEFORM ] != 0.0f ) {
+		HH_HandleDeformations( view, ent, tri, surf );
 	}
-
-	R_BoundTriSurf( tri );
 
 	// If a surface is going to be have a lighting interaction generated, it will also have to call
 	// R_DeriveTangents() to get normals, tangents, and face planes.  If it only
 	// needs shadows generated, it will only have to generate face planes.  If it only
 	// has ambient drawing, or is culled, no additional work will be necessary
-	if ( !r_useDeferredTangents.GetBool() ) {
+	if ( !tri->tangentsCalculated && !r_useDeferredTangents.GetBool() ) {
 		// set face planes, vertex normals, tangents
 		R_DeriveTangents( tri );
 	}
@@ -355,9 +440,7 @@ idBounds idMD5Mesh::CalcBounds( const idJointMat *entJoints ) {
 	idBounds	bounds;
 	idDrawVert *verts = (idDrawVert *) _alloca16( texCoords.Num() * sizeof( idDrawVert ) );
 
-	TransformVerts( verts, entJoints );
-
-	SIMDProcessor->MinMax( bounds[0], bounds[1], verts, texCoords.Num() );
+	TransformVertsNew( verts, texCoords.Num(), bounds, entJoints );	// HUMANHEAD bjk
 
 	return bounds;
 }
@@ -386,16 +469,16 @@ int idMD5Mesh::NearestJoint( int a, int b, int c ) const {
 	// find the first weight for this vertex
  	weightVertNum = 0;
 	for( i = 0; weightVertNum < vertNum; i++ ) {
-		weightVertNum += weightIndex[i*2+1];
+		weightVertNum += ( weights[i].nextVertexOffset == JOINTWEIGHT_SIZE );	// HUMANHEAD bjk
 	}
 
 	// get the joint for the largest weight
-	bestWeight = scaledWeights[i].w;
-	bestJoint = weightIndex[i*2+0] / sizeof( idJointMat );
-	for( ; weightIndex[i*2+1] == 0; i++ ) {
-		if ( scaledWeights[i].w > bestWeight ) {
-			bestWeight = scaledWeights[i].w;
-			bestJoint = weightIndex[i*2+0] / sizeof( idJointMat );
+	bestWeight = weights[i].weight;
+	bestJoint = weights[i].jointMatOffset / sizeof( idJointMat );
+	for( ; weights[i].nextVertexOffset != JOINTWEIGHT_SIZE; i++ ) {
+		if ( weights[i].weight > bestWeight ) {
+			bestWeight = weights[i].weight;
+			bestJoint = weights[i].jointMatOffset / sizeof( idJointMat );
 		}
 	}
 	return bestJoint;
@@ -801,7 +884,8 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel( const struct renderEnt
 			surf->id = i;
 		}
 
-		mesh->UpdateSurface( ent, ent->joints, surf );
+		// DECOMP-TODO: the Mac binary's InstantiateDynamicModel is Human Head's; tangent request not yet recovered
+		mesh->UpdateSurface( view, ent, ent->joints, surf, true );
 
 		staticModel->bounds.AddPoint( surf->geometry->bounds[0] );
 		staticModel->bounds.AddPoint( surf->geometry->bounds[1] );
@@ -941,7 +1025,7 @@ int	idRenderModelMD5::Memory() const {
 	int		total, i;
 
 	total = sizeof( *this );
-	total += joints.MemoryUsed() + defaultPose.MemoryUsed() + meshes.MemoryUsed();
+	total += joints.MemoryUsed() + joints.Num() * sizeof( defaultPose[0] ) + meshes.MemoryUsed();	// HUMANHEAD: as in the Mac binary
 
 	// count up strings
 	for ( i = 0; i < joints.Num(); i++ ) {
@@ -952,7 +1036,8 @@ int	idRenderModelMD5::Memory() const {
 	for ( i = 0 ; i < meshes.Num() ; i++ ) {
 		const idMD5Mesh *mesh = &meshes[i];
 
-		total += mesh->texCoords.MemoryUsed() + mesh->numWeights * ( sizeof( mesh->scaledWeights[0] ) + sizeof( mesh->weightIndex[0] ) * 2 );
+		// HUMANHEAD bjk: NEW_MESH_TRANSFORM arrays
+		total += mesh->texCoords.MemoryUsed() + mesh->numWeights * sizeof( mesh->scaledBaseVectors[0] ) + mesh->numWeights * sizeof( mesh->weights[0] ) + mesh->numWeights * sizeof( mesh->baseVectors[0] ) * 4;
 
 		// sum up deform info
 		total += sizeof( mesh->deformInfo );

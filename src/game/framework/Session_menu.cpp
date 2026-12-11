@@ -294,7 +294,7 @@ void idSessionLocal::SetMainMenuGuiVars( void ) {
 	guiMainMenu->SetStateString( "serverlist_sel_0", "-1" );
 	guiMainMenu->SetStateString( "serverlist_selid_0", "-1" ); 
 
-	guiMainMenu->SetStateInt( "com_machineSpec", com_machineSpec.GetInteger() );
+	guiMainMenu->SetStateInt( "com_imageQuality", com_imageQuality.GetInteger() );
 
 	// "inetGame" will hold a hand-typed inet address, which is not archived to a cvar
 	guiMainMenu->SetStateString( "inetGame", "" );
@@ -575,10 +575,6 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			continue;
 		}
 
-		// always let the game know the command is being run
-		if ( game ) {
-			game->HandleMainMenuCommands( cmd, guiActive );
-		}
 		
 		if ( !idStr::Icmp( cmd, "startGame" ) ) {
 			cvarSystem->SetCVarInteger( "g_skill", guiMainMenu->State().GetInt( "skill" ) );
@@ -928,22 +924,22 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				vcmd = args.Argv( icmd++ );
 			}
 
-			int oldSpec = com_machineSpec.GetInteger();
+			int oldSpec = com_imageQuality.GetInteger();
 
 			if ( idStr::Icmp( vcmd, "low" ) == 0 ) {
-				com_machineSpec.SetInteger( 0 );
+				com_imageQuality.SetInteger( 0 );
 			} else if ( idStr::Icmp( vcmd, "medium" ) == 0 ) {
-				com_machineSpec.SetInteger( 1 );
+				com_imageQuality.SetInteger( 1 );
 			} else  if ( idStr::Icmp( vcmd, "high" ) == 0 ) {
-				com_machineSpec.SetInteger( 2 );
+				com_imageQuality.SetInteger( 2 );
 			} else  if ( idStr::Icmp( vcmd, "ultra" ) == 0 ) {
-				com_machineSpec.SetInteger( 3 );
+				com_imageQuality.SetInteger( 3 );
 			} else if ( idStr::Icmp( vcmd, "recommended" ) == 0 ) {
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "setMachineSpec\n" );
 			}
 
-			if ( oldSpec != com_machineSpec.GetInteger() ) {
-				guiActive->SetStateInt( "com_machineSpec", com_machineSpec.GetInteger() );
+			if ( oldSpec != com_imageQuality.GetInteger() ) {
+				guiActive->SetStateInt( "com_imageQuality", com_imageQuality.GetInteger() );
 				guiActive->StateChanged( com_frameTime );
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "execMachineSpec\n" );
 			}
@@ -990,7 +986,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				//Force user info modified after a reset to defaults
 				cvarSystem->SetModifiedFlags(CVAR_USERINFO);
 
-				guiActive->SetStateInt( "com_machineSpec", com_machineSpec.GetInteger() );
+				guiActive->SetStateInt( "com_imageQuality", com_imageQuality.GetInteger() );
 
 				//Restore the language
 				cvarSystem->SetCVarString("sys_lang", lang);

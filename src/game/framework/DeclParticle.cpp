@@ -78,11 +78,10 @@ size_t idDeclParticle::Size( void ) const {
 idDeclParticle::GetStageBounds
 =====================
 */
-void idDeclParticle::GetStageBounds( idParticleStage *stage ) {
-
-	stage->bounds.Clear();
-
-	// this isn't absolutely guaranteed, but it should be close
+void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particleVerts ) {
+	// HUMANHEAD rdr: PARTICLE_BOUNDS. Bounds come from the generated quads, not just the
+	// particle origins. Written from the Mac binary.
+	stage->bounds.Zero();
 
 	particleGen_t g;
 
@@ -102,8 +101,8 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage ) {
 	idRandom	steppingRandom;
 	steppingRandom.SetSeed( 0 );
 
-	// just step through a lot of possible particles as a representative sampling
-	for ( int i = 0 ; i < 1000 ; i++ ) {
+	for ( int i = 0 ; i < 100 ; i++ ) {
+		steppingRandom.RandomInt();
 		g.random = g.originalRandom = steppingRandom;
 
 		int	maxMsec = stage->particleLife * 1000;
@@ -117,32 +116,75 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage ) {
 			g.frac = (float)inCycleTime / ( stage->particleLife * 1000 );
 			g.age = inCycleTime * 0.001f;
 
-			// if the particle doesn't get drawn because it is faded out or beyond a kill region,
-			// don't increment the verts
+			if ( stage->orientation == POR_AIMED ) {
+				g.random = g.originalRandom;
+			}
 
 			idVec3	origin;
-			stage->ParticleOrigin( &g, origin );			
-			stage->bounds.AddPoint( origin );
+			stage->ParticleOrigin( &g, origin );
+			int numVerts = stage->ParticleVerts( &g, origin, particleVerts );
+
+			for ( int j = 0 ; j < numVerts ; j += 4 ) {
+				idVec3 center = ( particleVerts[j].xyz + particleVerts[j+1].xyz + particleVerts[j+2].xyz + particleVerts[j+3].xyz ) * 0.25f;
+				float radius = ( center - particleVerts[j].xyz ).Length();
+
+				idBounds quad;
+				switch ( stage->orientation ) {
+					case POR_X:
+						quad[0].Set( center.x, center.y - radius, center.z - radius );
+						quad[1].Set( center.x, center.y + radius, center.z + radius );
+						break;
+					case POR_Y:
+						quad[0].Set( center.x - radius, center.y, center.z - radius );
+						quad[1].Set( center.x + radius, center.y, center.z + radius );
+						break;
+					case POR_Z:
+						quad[0].Set( center.x - radius, center.y - radius, center.z );
+						quad[1].Set( center.x + radius, center.y + radius, center.z );
+						break;
+					default:
+						quad[0].Set( center.x - radius, center.y - radius, center.z - radius );
+						quad[1].Set( center.x + radius, center.y + radius, center.z + radius );
+						break;
+				}
+				stage->bounds.AddPoint( quad[0] );
+				stage->bounds.AddPoint( quad[1] );
+			}
 		}
 	}
 
-	// find the max size
-	float	maxSize = 0;
-
-	for ( float f = 0; f <= 1.0f; f += 1.0f / 64 ) {
-		float size = stage->size.Eval( f, steppingRandom );
-		float aspect = stage->aspect.Eval( f, steppingRandom );
-		if ( aspect > 1 ) {
-			size *= aspect;
-		}
-		if ( size > maxSize ) {
-			maxSize = size;
-		}
-	}
-
-	maxSize += 8;	// just for good measure
 	// users can specify a per-stage bounds expansion to handle odd cases
-	stage->bounds.ExpandSelf( maxSize + stage->boundsExpansion );
+	stage->bounds.ExpandSelf( stage->bounds.GetRadius() * 0.05f + stage->boundsExpansion );
+
+	// pull in runaway bounds
+	for ( int i = 0 ; i < 3 ; i++ ) {
+		float size = stage->bounds[1][i] - stage->bounds[0][i];
+		if ( size >= 10000.0f ) {
+			float excess = size - 10000.0f + 1.0f;
+			stage->bounds[1][i] += excess * -0.5f;
+			stage->bounds[0][i] += excess * 0.5f;
+		}
+	}
+}
+
+/*
+=====================
+idDeclParticle::CalcBounds
+
+HUMANHEAD bjk: written from the Mac binary
+=====================
+*/
+void idDeclParticle::CalcBounds() {
+	idDrawVert particleVerts[500];
+
+	for( int i = 0; i < stages.Num(); i++ ) {
+		GetStageBounds( stages[i], particleVerts );
+		bounds.AddBounds( stages[i]->bounds );
+	}
+
+	if ( bounds.GetVolume() <= 0.1f ) {
+		bounds = idBounds( vec3_origin ).Expand( 8.0f );
+	}
 }
 
 /*
@@ -464,14 +506,7 @@ bool idDeclParticle::Parse( const char *text, const int textLength ) {
 	// calculate the bounds
 	//
 	bounds.Clear();
-	for( int i = 0; i < stages.Num(); i++ ) {
-		GetStageBounds( stages[i] );
-		bounds.AddBounds( stages[i]->bounds );
-	}
-
-	if ( bounds.GetVolume() <= 0.1f ) {
-		bounds = idBounds( vec3_origin ).Expand( 8.0f );
-	}
+	CalcBounds();	// HUMANHEAD bjk
 
 	return true;
 }

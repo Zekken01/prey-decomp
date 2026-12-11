@@ -31,58 +31,59 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "snd_local.h"
 
-#ifdef ID_DEDICATED
-idCVar idSoundSystemLocal::s_noSound( "s_noSound", "1", CVAR_SOUND | CVAR_BOOL | CVAR_ROM, "" );
-#else
-idCVar idSoundSystemLocal::s_noSound( "s_noSound", "0", CVAR_SOUND | CVAR_BOOL | CVAR_NOCHEAT, "" );
-#endif
-idCVar idSoundSystemLocal::s_quadraticFalloff( "s_quadraticFalloff", "1", CVAR_SOUND | CVAR_BOOL, "" );
-idCVar idSoundSystemLocal::s_drawSounds( "s_drawSounds", "0", CVAR_SOUND | CVAR_INTEGER, "", 0, 2, idCmdSystem::ArgCompletion_Integer<0,2> );
-idCVar idSoundSystemLocal::s_showStartSound( "s_showStartSound", "0", CVAR_SOUND | CVAR_BOOL, "" );
-idCVar idSoundSystemLocal::s_useOcclusion( "s_useOcclusion", "1", CVAR_SOUND | CVAR_BOOL, "" );
-idCVar idSoundSystemLocal::s_maxSoundsPerShader( "s_maxSoundsPerShader", "0", CVAR_SOUND | CVAR_ARCHIVE, "", 0, 10, idCmdSystem::ArgCompletion_Integer<0,10> );
-idCVar idSoundSystemLocal::s_showLevelMeter( "s_showLevelMeter", "0", CVAR_SOUND | CVAR_BOOL, "" );
-idCVar idSoundSystemLocal::s_constantAmplitude( "s_constantAmplitude", "-1", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_minVolume6( "s_minVolume6", "0", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_dotbias6( "s_dotbias6", "0.8", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_minVolume2( "s_minVolume2", "0.25", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_dotbias2( "s_dotbias2", "1.1", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_spatializationDecay( "s_spatializationDecay", "2", CVAR_SOUND | CVAR_ARCHIVE | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_reverse( "s_reverse", "0", CVAR_SOUND | CVAR_ARCHIVE | CVAR_BOOL, "" );
-idCVar idSoundSystemLocal::s_meterTopTime( "s_meterTopTime", "2000", CVAR_SOUND | CVAR_ARCHIVE | CVAR_INTEGER, "" );
-idCVar idSoundSystemLocal::s_volume( "s_volume_dB", "0", CVAR_SOUND | CVAR_ARCHIVE | CVAR_FLOAT, "volume in dB" );
-idCVar idSoundSystemLocal::s_playDefaultSound( "s_playDefaultSound", "1", CVAR_SOUND | CVAR_ARCHIVE | CVAR_BOOL, "play a beep for missing sounds" );
-idCVar idSoundSystemLocal::s_subFraction( "s_subFraction", "0.75", CVAR_SOUND | CVAR_ARCHIVE | CVAR_FLOAT, "volume to subwoofer in 5.1" );
-idCVar idSoundSystemLocal::s_globalFraction( "s_globalFraction", "0.8", CVAR_SOUND | CVAR_ARCHIVE | CVAR_FLOAT, "volume to all speakers when not spatialized" );
-idCVar idSoundSystemLocal::s_doorDistanceAdd( "s_doorDistanceAdd", "150", CVAR_SOUND | CVAR_ARCHIVE | CVAR_FLOAT, "reduce sound volume with this distance when going through a door" );
-idCVar idSoundSystemLocal::s_singleEmitter( "s_singleEmitter", "0", CVAR_SOUND | CVAR_INTEGER, "mute all sounds but this emitter" );
+// HUMANHEAD/MACPORT: cvar list recovered from the Mac binary's static initialiser, in its order
+idCVar idSoundSystemLocal::s_noSound( "s_noSound", "0", CVAR_BOOL | CVAR_SOUND | CVAR_NOCHEAT, "" );
+idCVar idSoundSystemLocal::s_quadraticFalloff( "s_quadraticFalloff", "1", CVAR_BOOL | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_drawSounds( "s_drawSounds", "0", CVAR_INTEGER | CVAR_SOUND, "", 0.0f, 2.0f, idCmdSystem::ArgCompletion_Integer<0,2> );
+idCVar idSoundSystemLocal::s_showStartSound( "s_showStartSound", "0", CVAR_BOOL | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_useOcclusion( "s_useOcclusion", "1", CVAR_BOOL | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_maxSoundsPerShader( "s_maxSoundsPerShader", "0", CVAR_SOUND | CVAR_ARCHIVE, "", 0.0f, 10.0f, idCmdSystem::ArgCompletion_Integer<0,10> );
+idCVar idSoundSystemLocal::s_showLevelMeter( "s_showLevelMeter", "0", CVAR_INTEGER | CVAR_SOUND, "", 0.0f, 2.0f, idCmdSystem::ArgCompletion_Integer<0,2> );
+idCVar idSoundSystemLocal::s_constantAmplitude( "s_constantAmplitude", "-1", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_minVolume6( "s_minVolume6", "0", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_dotbias6( "s_dotbias6", "0.8", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_minVolume2( "s_minVolume2", "0.25", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_dotbias2( "s_dotbias2", "1.1", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_spatializationDecay( "s_spatializationDecay", "2", CVAR_FLOAT | CVAR_SOUND | CVAR_ARCHIVE, "" );
+idCVar idSoundSystemLocal::s_reverse( "s_reverse", "0", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "" );
+idCVar idSoundSystemLocal::s_meterTopTime( "s_meterTopTime", "2000", CVAR_INTEGER | CVAR_SOUND | CVAR_ARCHIVE, "" );
+idCVar idSoundSystemLocal::s_volume( "s_volume_dB", "0", CVAR_FLOAT | CVAR_SOUND | CVAR_ARCHIVE, "volume in dB" );
+idCVar idSoundSystemLocal::s_playDefaultSound( "s_playDefaultSound", "1", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "play a beep for missing sounds" );
+idCVar idSoundSystemLocal::s_subFraction( "s_subFraction", "0.5", CVAR_FLOAT | CVAR_SOUND | CVAR_ARCHIVE, "volume to subwoofer in 5.1" );
+idCVar idSoundSystemLocal::s_globalFraction( "s_globalFraction", "0.8", CVAR_FLOAT | CVAR_SOUND | CVAR_ARCHIVE, "volume to all speakers when not spatialized" );
+idCVar idSoundSystemLocal::s_doorDistanceAdd( "s_doorDistanceAdd", "150", CVAR_FLOAT | CVAR_SOUND | CVAR_ARCHIVE, "reduce sound volume with this distance when going through a door" );
+idCVar idSoundSystemLocal::s_singleEmitter( "s_singleEmitter", "0", CVAR_INTEGER | CVAR_SOUND, "mute all sounds but this emitter" );
 idCVar idSoundSystemLocal::s_numberOfSpeakers( "s_numberOfSpeakers", "2", CVAR_SOUND | CVAR_ARCHIVE, "number of speakers" );
-idCVar idSoundSystemLocal::s_force22kHz( "s_force22kHz", "0", CVAR_SOUND | CVAR_BOOL, ""  );
-idCVar idSoundSystemLocal::s_clipVolumes( "s_clipVolumes", "1", CVAR_SOUND | CVAR_BOOL, ""  );
-idCVar idSoundSystemLocal::s_realTimeDecoding( "s_realTimeDecoding", "1", CVAR_SOUND | CVAR_BOOL | CVAR_INIT, "" );
-
-idCVar idSoundSystemLocal::s_slowAttenuate( "s_slowAttenuate", "1", CVAR_SOUND | CVAR_BOOL, "slowmo sounds attenuate over shorted distance" );
-idCVar idSoundSystemLocal::s_enviroSuitCutoffFreq( "s_enviroSuitCutoffFreq", "2000", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_enviroSuitCutoffQ( "s_enviroSuitCutoffQ", "2", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_reverbTime( "s_reverbTime", "1000", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_reverbFeedback( "s_reverbFeedback", "0.333", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_enviroSuitVolumeScale( "s_enviroSuitVolumeScale", "0.9", CVAR_SOUND | CVAR_FLOAT, "" );
-idCVar idSoundSystemLocal::s_skipHelltimeFX( "s_skipHelltimeFX", "0", CVAR_SOUND | CVAR_BOOL, "" );
-
-#if ID_OPENAL
-// off by default. OpenAL DLL gets loaded on-demand
+idCVar idSoundSystemLocal::s_force22kHz( "s_force22kHz", "0", CVAR_BOOL | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_clipVolumes( "s_clipVolumes", "1", CVAR_BOOL | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_realTimeDecoding( "s_realTimeDecoding", "1", CVAR_BOOL | CVAR_SOUND | CVAR_INIT, "" );
+idCVar idSoundSystemLocal::s_slowAttenuate( "s_slowAttenuate", "1", CVAR_BOOL | CVAR_SOUND, "slowmo sounds attenuate over shorted distance" );
+idCVar idSoundSystemLocal::s_enviroSuitCutoffFreq( "s_enviroSuitCutoffFreq", "2000", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_enviroSuitCutoffQ( "s_enviroSuitCutoffQ", "2", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_reverbTime( "s_reverbTime", "1000", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_reverbFeedback( "s_reverbFeedback", "0.333", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_enviroSuitVolumeScale( "s_enviroSuitVolumeScale", "0.9", CVAR_FLOAT | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_skipHelltimeFX( "s_skipHelltimeFX", "0", CVAR_BOOL | CVAR_SOUND, "" );
+idCVar idSoundSystemLocal::s_showSoundsInWalls( "s_showSoundsInWalls", "0", CVAR_BOOL | CVAR_SOUND, "Show sounds that are placed outside the world" );
+idCVar idSoundSystemLocal::s_debugshakes( "s_debugshakes", "0", CVAR_BOOL | CVAR_SOUND, "Show sounds contributing to shakes" );
+idCVar idSoundSystemLocal::s_lowPassPortals( "s_lowPassPortals", "-1500", CVAR_INTEGER | CVAR_SOUND, "Portal low-pass frequency" );
+idCVar idSoundSystemLocal::s_eaxtools( "s_eaxtools", "0", CVAR_BOOL, "Allows use of eax zone placement tools" );
+idCVar idSoundSystemLocal::s_voiceDucking( "s_voiceDucking", "1", CVAR_BOOL | CVAR_SOUND, "Whether voice ducking is enabled" );
+idCVar idSoundSystemLocal::s_voiceDuckVolume( "s_voiceDuckVolume", "-4.5", CVAR_FLOAT | CVAR_SOUND, "Volume, in dB, to lower non-voice during voice playback" );
+idCVar idSoundSystemLocal::s_voiceDuckFadeTimeOut( "s_voiceDuckFadeTimeOut", "0.2", CVAR_FLOAT | CVAR_SOUND, "Fade out transition time" );
+idCVar idSoundSystemLocal::s_voiceDuckFadeTimeIn( "s_voiceDuckFadeTimeIn", "0.5", CVAR_FLOAT | CVAR_SOUND, "Fade in transition time" );
+idCVar idSoundSystemLocal::s_lowPassSpirit( "s_lowPassSpirit", "-3000", CVAR_INTEGER | CVAR_SOUND, "Spiritwalk low-pass frequency" );
+idCVar idSoundSystemLocal::s_musicvolume( "s_musicVolume_dB", "0", CVAR_FLOAT | CVAR_SOUND | CVAR_ARCHIVE, "music volume in dB" );
 idCVar idSoundSystemLocal::s_libOpenAL( "s_libOpenAL", "openal32.dll", CVAR_SOUND | CVAR_ARCHIVE, "OpenAL DLL name/path" );
-idCVar idSoundSystemLocal::s_useOpenAL( "s_useOpenAL", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ARCHIVE, "use OpenAL" );
-idCVar idSoundSystemLocal::s_useEAXReverb( "s_useEAXReverb", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ARCHIVE, "use EAX reverb" );
-idCVar idSoundSystemLocal::s_muteEAXReverb( "s_muteEAXReverb", "0", CVAR_SOUND | CVAR_BOOL, "mute eax reverb" );
-idCVar idSoundSystemLocal::s_decompressionLimit( "s_decompressionLimit", "6", CVAR_SOUND | CVAR_INTEGER | CVAR_ARCHIVE, "specifies maximum uncompressed sample length in seconds" );
-#else
-idCVar idSoundSystemLocal::s_libOpenAL( "s_libOpenAL", "openal32.dll", CVAR_SOUND | CVAR_ARCHIVE, "OpenAL is not supported in this build" );
-idCVar idSoundSystemLocal::s_useOpenAL( "s_useOpenAL", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ROM, "OpenAL is not supported in this build" );
-idCVar idSoundSystemLocal::s_useEAXReverb( "s_useEAXReverb", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ROM, "EAX not available in this build" );
-idCVar idSoundSystemLocal::s_muteEAXReverb( "s_muteEAXReverb", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ROM, "mute eax reverb" );
-idCVar idSoundSystemLocal::s_decompressionLimit( "s_decompressionLimit", "6", CVAR_SOUND | CVAR_INTEGER | CVAR_ROM, "specifies maximum uncompressed sample length in seconds" );
-#endif
+idCVar idSoundSystemLocal::s_useOpenAL( "s_useOpenAL", "0", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "use OpenAL" );
+idCVar idSoundSystemLocal::s_useEAXReverb( "s_useEAXReverb", "1", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "use EAX reverb" );
+idCVar idSoundSystemLocal::s_useEAXOcclusion( "s_useEAXOcclusion", "1", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "use EAX occlusion" );
+idCVar idSoundSystemLocal::s_muteEAXReverb( "s_muteEAXReverb", "0", CVAR_BOOL | CVAR_SOUND, "mute EAX reverb" );
+idCVar idSoundSystemLocal::s_decompressionLimit( "s_decompressionLimit", "1", CVAR_INTEGER | CVAR_SOUND | CVAR_ARCHIVE, "specifies maximum uncompressed sample length in seconds" );
+idCVar idSoundSystemLocal::s_loadOpenALFailed( "s_loadOpenALFailed", "0", CVAR_BOOL | CVAR_SOUND, "set to true if the OpenAL dll failed to load" );
+idCVar idSoundSystemLocal::s_deviceName( "s_deviceName", "", CVAR_SOUND | CVAR_INIT | CVAR_ARCHIVE, "OpenAL device name" );
+idCVar idSoundSystemLocal::s_minStereo( "s_minStereo", "8", CVAR_INTEGER | CVAR_SOUND | CVAR_ARCHIVE, "minimum number of stereo sounds" );
+idCVar idSoundSystemLocal::s_useDeferredSettings( "s_useDeferredSettings", "1", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "use OpenAL deferred settings" );
 
 bool idSoundSystemLocal::useOpenAL = false;
 bool idSoundSystemLocal::useEAXReverb = false;

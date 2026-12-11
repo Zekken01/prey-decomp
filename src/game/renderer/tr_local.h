@@ -791,15 +791,17 @@ public:
 	// many console commands need to know which world they should operate on
 
 	const idMaterial *		defaultMaterial;
+	int						unknownF0;			// HUMANHEAD: 4 bytes at 0xf0, not cleared by Clear(). Name UNVERIFIED
 	idImage *				testImage;
 	idCinematic *			testVideo;
 	float					testVideoStartTime;
 
-	idImage *				ambientCubeImage;	// hack for testing dependent ambient lighting
 	// HUMANHEAD: offsets 0x100-0x105 in the Mac binary
 	idMaterial *			entireSceneMaterial;
 	bool					scopeView;
 	bool					shuttleView;
+
+	idImage *				ambientCubeImage;	// hack for testing dependent ambient lighting; 0x108 in the Mac binary
 
 	viewDef_t *				viewDef;
 
@@ -1553,6 +1555,7 @@ srfTriangles_t *	R_MergeTriangles( const srfTriangles_t *tri1, const srfTriangle
 // if the deformed verts have significant enough texture coordinate changes to reverse the texture
 // polarity of a triangle, the tangents will be incorrect
 void				R_DeriveTangents( srfTriangles_t *tri, bool allocFacePlanes = true );
+void				HH_HandleDeformations( const struct viewDef_s *view, const struct renderEntity_s *ent, srfTriangles_t *tri, modelSurface_t *surf );	// HUMANHEAD pdm
 
 // deformable meshes precalculate as much as possible from a base frame, then generate
 // complete srfTriangles_t from just a new set of vertexes

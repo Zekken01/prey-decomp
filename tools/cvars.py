@@ -34,7 +34,10 @@ FLAGS = ["CVAR_BOOL", "CVAR_INTEGER", "CVAR_FLOAT", "CVAR_SYSTEM", "CVAR_RENDERE
 def cstr(m, a):
     if not a:
         return None
-    b = m.read(a, 512).split(b"\0")[0]
+    try:
+        b = m.read(a, 512).split(b"\0")[0]
+    except KeyError:
+        return "<0x%x>" % a  # not a string literal (computed default)
     return b.decode("latin1")
 
 
