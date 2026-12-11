@@ -1919,6 +1919,8 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 		return;
 	}
 
+	Sys_EnterCriticalSection();	// HUMANHEAD
+
 	bool full = true;
 	bool forceWindow = false;
 	for ( int i = 1 ; i < args.Argc() ; i++ ) {
@@ -1985,6 +1987,7 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 	// make sure the regeneration doesn't use anything no longer valid
 	tr.viewCount++;
 	tr.viewDef = NULL;
+	backEnd.viewDef = NULL;	// HUMANHEAD
 
 	// regenerate all necessary interactions
 	R_RegenerateWorld_f( idCmdArgs() );
@@ -1997,6 +2000,8 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 
 	// start sound playing again
 	soundSystem->SetMute( false );
+
+	Sys_LeaveCriticalSection();	// HUMANHEAD
 }
 
 
