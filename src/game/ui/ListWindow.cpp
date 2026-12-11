@@ -468,17 +468,22 @@ void idListWindow::Draw(int time, float x, float y) {
 	idRectangle rect = textRect;
 	float scale = textScale;
 	float lineHeight = GetMaxCharHeight();
+	// HUMANHEAD: rows are at least as tall as the tallest tab icon
+	for ( int i = 0; i < tabInfo.Num(); i++ ) {
+		if ( tabInfo[i].iconSize.y > lineHeight ) {
+			lineHeight = tabInfo[i].iconSize.y;
+		}
+	}
 
 	float bottom = textRect.Bottom();
 	float width = textRect.w;
 
-	if ( scroller->GetHigh() > 0.0f ) {
-		if ( horizontal ) {
-			bottom -= sizeBias;
-		} else {
-			width -= sizeBias;
-			rect.w = width;
-		}
+	// HUMANHEAD: the scroller space is always reserved
+	if ( horizontal ) {
+		bottom -= sizeBias;
+	} else {
+		width -= sizeBias;
+		rect.w = width;
 	}
 
 	if ( noEvents || !Contains(gui->CursorX(), gui->CursorY()) ) {
@@ -490,8 +495,7 @@ void idListWindow::Draw(int time, float x, float y) {
 			rect.h = lineHeight;
 			dc->DrawFilledRect(rect.x, rect.y + pixelOffset, rect.w, rect.h, borderColor);
 			if ( flags & WIN_FOCUS ) {
-				idVec4 color = borderColor;
-				color.w = 1.0f;
+				idVec4 color = focusColor;	// HUMANHEAD
 				dc->DrawRect(rect.x, rect.y + pixelOffset, rect.w, rect.h, 1.0f, color );
 			}
 		}
