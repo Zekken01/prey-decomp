@@ -1748,7 +1748,10 @@ void idSoundWorldLocal::CalcEars( int numSpeakers, idVec3 spatializedOrigin, idV
 	ovec[1] = svec * listenerAxis[1];
 	ovec[2] = svec * listenerAxis[2];
 
-	ovec.Normalize();
+	// HUMANHEAD: leave a zero vector alone
+	if ( ovec.LengthSqr() != 0.0f ) {
+		ovec.Normalize();
+	}
 
 	if ( numSpeakers == 6 ) {
 		static idVec3	speakerVector[6] = {
