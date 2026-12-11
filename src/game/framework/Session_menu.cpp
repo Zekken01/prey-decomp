@@ -253,38 +253,7 @@ void idSessionLocal::SetModsMenuGuiVars( void ) {
 }
 
 
-/*
-===============
-idSessionLocal::SetMainMenuSkin
-===============
-*/
-void idSessionLocal::SetMainMenuSkin( void ) {
-	// skins
-	idStr str = cvarSystem->GetCVarString( "mod_validSkins" );
-	idStr uiSkin = cvarSystem->GetCVarString( "ui_skin" );
-	idStr skin;
-	int skinId = 1;
-	int count = 1;
-	while ( str.Length() ) {
-		int n = str.Find( ";" );
-		if ( n >= 0 ) {
-			skin = str.Left( n );
-			str = str.Right( str.Length() - n - 1 );
-		} else {
-			skin = str;
-			str = "";
-		}
-		if ( skin.Icmp( uiSkin ) == 0 ) {
-			skinId = count;
-		}
-		count++;
-	}
-
-	for ( int i = 0; i < count; i++ ) {
-		guiMainMenu->SetStateInt( va( "skin%i", i+1 ), 0 );
-	}
-	guiMainMenu->SetStateInt( va( "skin%i", skinId ), 1 );
-}
+// HUMANHEAD: no SetMainMenuSkin; Prey's menu has no player skins
 
 /*
 ===============
@@ -327,9 +296,12 @@ void idSessionLocal::SetMainMenuGuiVars( void ) {
 #else
 	guiMainMenu->SetStateString( "nightmare", cvarSystem->GetCVarBool( "g_nightmare" ) ? "1" : "0" );
 #endif
-	guiMainMenu->SetStateString( "browser_levelshot", "guis/assets/splash/pdtempa" );
+	// HUMANHEAD
+	guiMainMenu->SetStateString( "roadhouseCompleted", cvarSystem->GetCVarBool( "g_roadhouseCompleted" ) ? "1" : "0" );
+	guiMainMenu->SetStateBool( "isDemo", false );
+	guiMainMenu->SetStateString( "browser_levelshot", "guis/assets/loading/thumbs/nothing" );
+	// HUMANHEAD END
 
-	SetMainMenuSkin();
 	// Mods Menu
 	SetModsMenuGuiVars();
 
@@ -340,6 +312,13 @@ void idSessionLocal::SetMainMenuGuiVars( void ) {
 #else
 	guiMainMenu->SetStateString( "driver_prompt", "0" );
 #endif
+
+	// HUMANHEAD: options the menu shows directly
+	guiMainMenu->SetStateInt( "g_crosshair", cvarSystem->GetCVarInteger( "g_crosshair" ) );
+	guiMainMenu->SetStateBool( "r_skipNewAmbient", cvarSystem->GetCVarBool( "r_skipNewAmbient" ) );
+	guiMainMenu->SetStateBool( "g_runMapCycle", cvarSystem->GetCVarBool( "g_runMapCycle" ) );
+	guiMainMenu->SetStateBool( "hasrecentsave", GetLastSave() != "" );
+	// HUMANHEAD END
 
 	SetPbMenuGuiVars();
 }

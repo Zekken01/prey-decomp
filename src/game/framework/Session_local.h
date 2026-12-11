@@ -376,7 +376,6 @@ public:
 	void				SetMainMenuGuiVars( void );
 	void				UpdateSoundOptions( void );	// HUMANHEAD
 	void				SetModsMenuGuiVars( void );
-	void				SetMainMenuSkin( void );
 	void				SetPbMenuGuiVars( void );
 	
 private:
