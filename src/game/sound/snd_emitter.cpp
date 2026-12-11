@@ -53,12 +53,20 @@ idSoundFade::FadeDbAt44kHz
 float idSoundFade::FadeDbAt44kHz( int current44kHz ) {
 	float	fadeDb;
 
+	// HUMANHEAD: a fadeFrom fade holds the end volume only inside its window
+	if ( fadeFrom ) {
+		if ( current44kHz >= fadeStart44kHz && current44kHz <= fadeEnd44kHz ) {
+			return fadeEndVolume;
+		}
+		return fadeStartVolume;
+	}
+
 	if ( current44kHz >= fadeEnd44kHz ) {
 		fadeDb = fadeEndVolume;
 	} else if ( current44kHz > fadeStart44kHz ) {
 		float fraction = ( fadeEnd44kHz - fadeStart44kHz );
 		float over = ( current44kHz - fadeStart44kHz );
-		fadeDb = fadeStartVolume + ( fadeEndVolume - fadeStartVolume ) * over / fraction;
+		fadeDb = fadeStartVolume + over * ( fadeEndVolume - fadeStartVolume ) / fraction;
 	} else {
 		fadeDb = fadeStartVolume;
 	}
