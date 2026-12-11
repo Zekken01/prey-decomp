@@ -409,9 +409,22 @@ idSessionLocal::idSessionLocal
 idSessionLocal::idSessionLocal() {
 	guiInGame = guiMainMenu = guiIntro \
 		= guiRestartMenu = guiLoading = guiActive \
-		= guiTest = guiMsg = guiMsgRestore = guiTakeNotes = NULL;	
+		= guiTest = guiMsg = guiMsgRestore = guiTakeNotes = guiHelp = NULL;	
 	
 	menuSoundWorld = NULL;
+
+	// HUMANHEAD: written from the Mac binary
+	for ( int i = 0; i < 4; i++ ) {
+		subtitles[i].unknown00 = 0;
+		subtitles[i].endTime = 0;
+		subtitles[i].alpha = 0.0f;
+	}
+	guiSubtitles = NULL;
+	guiSave = NULL;
+	saveGuiEndTime = 0;
+	quickLoadKeyTime = 0;
+	unknownStartMenuFlag = false;
+	// HUMANHEAD END
 	
 	Clear();
 }
