@@ -468,30 +468,41 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 				continue;
 			}
 
-			// see if this channel has completed
-			if ( !( chan->parms.soundShaderFlags & SSF_LOOPING ) ) {
-				ALint state = AL_PLAYING;
+			// HUMANHEAD: keep the session's subtitle lines in step with the channel
+			UpdateSubtitle( i );
 
-				if ( idSoundSystemLocal::useOpenAL && alIsSource( chan->openalSource ) ) {
-					alGetSourcei( chan->openalSource, AL_SOURCE_STATE, &state );
+			// see if this channel has completed; HUMANHEAD: looping sounds also
+			// finish when the emitter is waiting to be freed
+			if ( !( chan->parms.soundShaderFlags & SSF_LOOPING ) || removeStatus == REMOVE_STATUS_WAITSAMPLEFINISHED ) {
+				int length = chan->leadinSample->LengthIn44kHzSamples();
+				// HUMANHEAD: ogg samples report twice their playing length here
+				if ( chan->leadinSample->objectInfo.wFormatTag == WAVE_FORMAT_TAG_OGG ) {
+					length /= 2;
 				}
 				idSlowChannel slow = GetSlowChannel( chan );
 
 				if ( soundWorld->slowmoActive && slow.IsActive() ) {
 					if ( slow.GetCurrentPosition().time >= chan->leadinSample->LengthIn44kHzSamples() / 2 ) {
+						// HUMANHEAD pdm: a finished voice lets the other sound classes back up
+						if ( idSoundSystemLocal::s_voiceDucking.GetBool() && chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER ) {
+							soundWorld->SetVoiceDucker( false );
+						}
+						subtitleActive[i] = false;
 						chan->Stop();
+						chan->ALStop();
 						// if this was an onDemand sound, purge the sample now
 						if ( chan->leadinSample->onDemand ) {
 							chan->leadinSample->PurgeSoundSample();
 						}
 						continue;
 					}
-				} else if ( ( chan->trigger44kHzTime + chan->leadinSample->LengthIn44kHzSamples() < current44kHzTime ) || ( state == AL_STOPPED ) ) {
+				} else if ( chan->trigger44kHzTime + length < current44kHzTime ) {
+					if ( idSoundSystemLocal::s_voiceDucking.GetBool() && chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER ) {
+						soundWorld->SetVoiceDucker( false );
+					}
+					subtitleActive[i] = false;
 					chan->Stop();
-
-					// free hardware resources
 					chan->ALStop();
-					
 					// if this was an onDemand sound, purge the sample now
 					if ( chan->leadinSample->onDemand ) {
 						chan->leadinSample->PurgeSoundSample();
@@ -505,11 +516,11 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 				chan->decoder->ClearDecoder();
 			}
 
-			hasActive = true;
-
 			if ( chan->parms.shakes > 0.0f ) {
 				hasShakes = true;
 			}
+
+			hasActive = true;
 		}
 	}
 
