@@ -720,6 +720,15 @@ void idCmdSystemLocal::ExecuteCommandBuffer( void ) {
 			
 		text[i] = 0;
 
+		// HUMANHEAD: PunkBuster commands go to PunkBuster
+		if ( !idStr::Icmpn( text, "pb_", 3 ) ) {
+			if ( !idStr::Icmpn( text + 3, "sv_", 3 ) ) {
+				PbSvAddEvent( PB_EV_CMD, -1, strlen( text ), text );
+			} else {
+				PbClAddEvent( PB_EV_CMD, strlen( text ), text );
+			}
+		} else
+		// HUMANHEAD END
 		if ( !idStr::Cmp( text, "_execTokenized" ) ) {
 			args = tokenizedCmds[ 0 ];
 			tokenizedCmds.RemoveIndex( 0 );
