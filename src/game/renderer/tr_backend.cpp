@@ -598,9 +598,6 @@ smp extensions, or asyncronously by another thread.
 */
 int		backEndStartTime, backEndFinishTime;
 void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
-	// r_debugRenderToTexture
-	int	c_draw3d = 0, c_draw2d = 0, c_setBuffers = 0, c_swapBuffers = 0, c_copyRenders = 0;
-
 	if ( cmds->commandId == RC_NOP && !cmds->next ) {
 		return;
 	}
@@ -612,6 +609,36 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 
 	// upload any image loads that have completed
 	globalImages->CompleteBackgroundImageLoads();
+
+	// HUMANHEAD: draw the glow views and build the glow images before anything else
+	const emptyCommand_t *glowCmds;
+	for ( glowCmds = cmds ; glowCmds ; glowCmds = (const emptyCommand_t *)glowCmds->next ) {
+		switch ( glowCmds->commandId ) {
+		case RC_DRAW_GLOW_VIEW:
+			if ( !r_skipGlowOverlay.GetBool() ) {
+				RB_LogComment( "***************** RB_RenderGlow *****************\n" );
+				bool useScissor = r_useScissor.GetBool();
+				r_useScissor.SetBool( false );
+				drawSurfsCommand_t drawCmd;
+				drawCmd.viewDef = ((const glowViewCommand_t *)glowCmds)->viewDef;
+				RB_DrawView( &drawCmd );
+				r_useScissor.SetBool( useScissor );
+			}
+			break;
+		case RC_RENDER_GLOW_IMAGE:
+			RB_RenderGlowImage( glowCmds );
+			break;
+		case RC_SET_BUFFER:
+			RB_SetBuffer( glowCmds );
+			break;
+		default:
+			break;
+		}
+	}
+	// HUMANHEAD END
+
+	// r_debugRenderToTexture
+	int	c_draw3d = 0, c_draw2d = 0, c_setBuffers = 0, c_swapBuffers = 0, c_copyRenders = 0;
 
 	for ( ; cmds ; cmds = (const emptyCommand_t *)cmds->next ) {
 		switch ( cmds->commandId ) {
@@ -637,6 +664,9 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 		case RC_COPY_RENDER:
 			RB_CopyRender( cmds );
 			c_copyRenders++;
+			break;
+		case RC_DRAW_GLOW_VIEW:		// HUMANHEAD: done above
+		case RC_RENDER_GLOW_IMAGE:
 			break;
 		default:
 			common->Error( "RB_ExecuteBackEndCommands: bad commandId" );

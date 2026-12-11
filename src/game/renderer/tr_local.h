@@ -487,6 +487,8 @@ typedef enum {
 	RC_DRAW_VIEW,
 	RC_SET_BUFFER,
 	RC_COPY_RENDER,
+	RC_DRAW_GLOW_VIEW,		// HUMANHEAD: id 4, drawn before the other commands. Name UNVERIFIED
+	RC_RENDER_GLOW_IMAGE,	// HUMANHEAD: id 5, handled by RB_RenderGlowImage. Name UNVERIFIED
 	RC_SWAP_BUFFERS		// can't just assume swap at end of list because
 						// of forced list submission before syncs
 } renderCommand_t;
@@ -512,6 +514,13 @@ typedef struct {
 	idImage	*image;
 	int		cubeFace;					// when copying to a cubeMap
 } copyRenderCommand_t;
+
+// HUMANHEAD: RC_DRAW_GLOW_VIEW, queued by R_RenderSceneGlow. Name UNVERIFIED
+typedef struct {
+	renderCommand_t		commandId, *next;
+	int		width, height;				// the render crop the glow view uses
+	viewDef_t	*viewDef;
+} glowViewCommand_t;
 
 
 //=======================================================================
@@ -1343,6 +1352,7 @@ void RB_StencilShadowPass( const drawSurf_t *drawSurfs );
 void RB_STD_DrawView( void );
 void RB_STD_DrawGlowView( void );	// HUMANHEAD
 void RB_DrawGlowOverlay( void );	// HUMANHEAD
+void RB_RenderGlowImage( const void *data );	// HUMANHEAD
 void RB_STD_FogAllLights( void );
 void RB_BakeTextureMatrixIntoTexgen( idPlane lightProject[3], const float textureMatrix[16] );
 
