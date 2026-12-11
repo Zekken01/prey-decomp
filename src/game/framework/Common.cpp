@@ -2185,8 +2185,26 @@ LocalizeGuis_f
 */
 void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 
-	if ( args.Argc() != 2 ) {
-		common->Printf( "Usage: localizeGuis <all | gui>\n" );
+	if ( args.Argc() < 2 ) {
+		common->Printf( "Usage: localizeGuis <count | dictupdate | all> <gui>\n" );
+		return;
+	}
+
+	// HUMANHEAD: count only, update the dictionary, or update the dictionary and rewrite the guis
+	bool saveDict;
+	bool write;
+	if ( idStr::Icmp( args.Argv(1), "count" ) == 0 ) {
+		saveDict = false;
+		write = false;
+	} else if ( idStr::Icmp( args.Argv(1), "dictupdate" ) == 0 ) {
+		saveDict = true;
+		write = false;
+	} else if ( idStr::Icmp( args.Argv(1), "all" ) == 0 ) {
+		saveDict = true;
+		write = true;
+	} else {
+		common->Printf( "Invalid Command\n" );
+		common->Printf( "Usage: localizeGuis <count | all> <gui>\n" );
 		return;
 	}
 
@@ -2197,35 +2215,34 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 		//This is a new file so set the base index
 		strTable.SetBaseID(com_product_lang_ext.GetInteger()*100000);
 	}
+	strTable.SetBaseID( 41000 );	// HUMANHEAD
 
-	idFileList *files;
-	if ( idStr::Icmp( args.Argv(1), "all" ) == 0 ) {
+	common->SetRefreshOnPrint( true );
+
+	int count;
+	if ( args.Argc() == 3 ) {
+		count = commonLocal.LocalizeGui( args.Argv(2), strTable, write );
+	} else {
+		idFileList *files;
 		idStr game = cvarSystem->GetCVarString( "fs_game" );
 		if(game.Length()) {
 			files = fileSystem->ListFilesTree( "guis", "*.gui", true, game );
 		} else {
 			files = fileSystem->ListFilesTree( "guis", "*.gui", true );
 		}
+		count = 0;
 		for ( int i = 0; i < files->GetNumFiles(); i++ ) {
-			commonLocal.LocalizeGui( files->GetFile( i ), strTable, true );
+			count += commonLocal.LocalizeGui( files->GetFile( i ), strTable, write );
 		}
 		fileSystem->FreeFileList( files );
-
-		if(game.Length()) {
-			files = fileSystem->ListFilesTree( "guis", "*.pd", true, game );
-		} else {
-			files = fileSystem->ListFilesTree( "guis", "*.pd", true, "d3xp" );
-		}
-		
-		for ( int i = 0; i < files->GetNumFiles(); i++ ) {
-			commonLocal.LocalizeGui( files->GetFile( i ), strTable, true );
-		}
-		fileSystem->FreeFileList( files );
-
-	} else {
-		commonLocal.LocalizeGui( args.Argv(1), strTable, true );
 	}
-	strTable.Save( filename );
+
+	common->Printf( "Localize String Count: %d\n", count );
+	common->SetRefreshOnPrint( false );
+
+	if ( saveDict ) {
+		strTable.Save( filename );
+	}
 }
 
 void Com_LocalizeGuiParmsTest_f( const idCmdArgs &args ) {
