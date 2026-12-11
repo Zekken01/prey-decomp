@@ -2086,11 +2086,11 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 				"PatJ", "Brett", "Ted", "Darin", "Brian", "Sean"
 		};
 #else
+		// HUMANHEAD: Human Head's list, read from the Mac binary
 		const char *people[] = {
-			"Tim", "Kenneth", "Robert", 
-			"Matt", "Mal", "Jerry", "Steve", "Pat",
-			"Xian", "Ed", "Fred", "James", "Eric", "Andy", "Seneca", "Patrick", "Kevin",
-			"MrElusive", "Jim", "Brian", "John", "Adrian", "Nobody"
+			"Paul", "CJR", "Aaron", "Craddick", "Toby", "Jimmy", "Ted", "Flynn", "Ryan",
+			"Ben", "Greg", "Dave", "Jason", "MRyan", "Jeff", "Shane", "Eli", "Jim",
+			"Nichole", "TimB", "Randy", "Rowan", "ChrisM", "TimG", "Brian", "Nobody"
 		};
 #endif
 		const int numPeople = sizeof( people ) / sizeof( people[0] );
