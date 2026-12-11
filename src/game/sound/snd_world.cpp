@@ -71,6 +71,8 @@ void idSoundWorldLocal::Init( idRenderWorld *renderWorld ) {
 	slowmoActive		= false;
 	slowmoSpeed			= 0;
 	enviroSuitActive	= false;
+	spiritWalkActive	= false;	// HUMANHEAD
+	areaLocations.Clear();			// HUMANHEAD
 }
 
 /*
