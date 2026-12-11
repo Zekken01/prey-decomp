@@ -1321,6 +1321,14 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	session->readDemo->ReadBool( ent.noDynamicInteractions );
 	session->readDemo->ReadBool( ent.weaponDepthHack );
 	session->readDemo->ReadBool( ent.forceUpdate );	// HUMANHEAD: forceUpdate is a bool in Prey
+	// HUMANHEAD: Prey's render entity fields
+	session->readDemo->ReadInt( (int&)ent.declBeam );
+	session->readDemo->ReadInt( (int&)ent.beamNodes );
+	session->readDemo->ReadBool( ent.onlyVisibleInSpirit );
+	session->readDemo->ReadBool( ent.onlyInvisibleInSpirit );
+	session->readDemo->ReadFloat( ent.eyeDistance );
+	session->readDemo->ReadBool( ent.notInRenderDemos );
+	session->readDemo->ReadBool( ent.lowSkippable );
 	ent.callback = NULL;
 	if ( ent.customShader ) {
 		ent.customShader = declManager->FindMaterial( session->readDemo->ReadHashString() );
@@ -1329,7 +1337,83 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 		ent.customSkin = declManager->FindSkin( session->readDemo->ReadHashString() );
 	}
 	if ( ent.hModel ) {
-		ent.hModel = renderModelManager->FindModel( session->readDemo->ReadHashString() );
+		const char *modelName = session->readDemo->ReadHashString();
+		ent.hModel = renderModelManager->FindModel( modelName );
+
+		// HUMANHEAD: a model the game rebuilds itself comes back surface by surface
+		bool present;
+		session->readDemo->Read( &present, sizeof( present ) );
+		if ( present ) {
+			ent.hModel->InitEmpty( modelName );
+			ent.hModel->SetBounds( ent.bounds );
+			int numSurfaces;
+			session->readDemo->ReadInt( numSurfaces );
+			for ( i = 0; i < numSurfaces; i++ ) {
+				modelSurface_t surf;
+				session->readDemo->ReadInt( surf.id );
+				session->readDemo->Read( &present, sizeof( present ) );
+				if ( present ) {
+					surf.shader = declManager->FindMaterial( session->readDemo->ReadHashString() );
+				} else {
+					surf.shader = NULL;
+				}
+				session->readDemo->Read( &present, sizeof( present ) );
+				if ( present ) {
+					srfTriangles_t *tri = R_AllocStaticTriSurf();
+					session->readDemo->ReadVec3( tri->bounds[0] );
+					session->readDemo->ReadVec3( tri->bounds[1] );
+					session->readDemo->ReadInt( tri->ambientViewCount );
+					session->readDemo->ReadBool( tri->generateNormals );
+					session->readDemo->ReadBool( tri->tangentsCalculated );
+					session->readDemo->ReadBool( tri->facePlanesCalculated );
+					session->readDemo->ReadBool( tri->perfectHull );
+					session->readDemo->ReadBool( tri->deformedSurface );
+					session->readDemo->ReadInt( tri->numVerts );
+					session->readDemo->ReadInt( tri->numIndexes );
+					session->readDemo->ReadInt( tri->numMirroredVerts );
+					session->readDemo->ReadInt( tri->numDupVerts );
+					session->readDemo->ReadInt( tri->numSilEdges );
+					session->readDemo->ReadInt( tri->numShadowIndexesNoFrontCaps );
+					session->readDemo->ReadInt( tri->numShadowIndexesNoCaps );
+					session->readDemo->ReadInt( tri->shadowCapPlaneBits );
+					tri->verts = NULL;
+					tri->dominantTris = NULL;
+					tri->indexes = NULL;
+					tri->silIndexes = NULL;
+					tri->facePlanes = NULL;
+					tri->silEdges = NULL;
+					tri->shadowVertexes = NULL;
+					tri->ambientSurface = NULL;
+					tri->nextDeferredFree = NULL;
+					tri->indexCache = NULL;
+					tri->ambientCache = NULL;
+					tri->lightingCache = NULL;
+					tri->shadowCache = NULL;
+					tri->ambientViewCount = tr.viewCount;
+					R_AllocStaticTriSurfVerts( tri, tri->numVerts );
+					R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
+					tri->numSilEdges = 0;
+					for ( int j = 0; j < tri->numVerts; j++ ) {
+						session->readDemo->ReadVec3( tri->verts[j].xyz );
+						session->readDemo->ReadVec2( tri->verts[j].st );
+						session->readDemo->ReadVec3( tri->verts[j].normal );
+						session->readDemo->ReadVec3( tri->verts[j].tangents[0] );
+						session->readDemo->ReadVec3( tri->verts[j].tangents[1] );
+						session->readDemo->ReadUnsignedChar( tri->verts[j].color[0] );
+						session->readDemo->ReadUnsignedChar( tri->verts[j].color[1] );
+						session->readDemo->ReadUnsignedChar( tri->verts[j].color[2] );
+						session->readDemo->ReadUnsignedChar( tri->verts[j].color[3] );
+					}
+					for ( int j = 0; j < tri->numIndexes; j++ ) {
+						session->readDemo->ReadInt( (int&)tri->indexes[j] );
+					}
+					surf.geometry = tri;
+				} else {
+					surf.geometry = NULL;
+				}
+				ent.hModel->AddSurface( surf );
+			}
+		}
 	}
 	if ( ent.referenceShader ) {
 		ent.referenceShader = declManager->FindMaterial( session->readDemo->ReadHashString() );
@@ -1350,24 +1434,60 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 
 	ent.callbackData = NULL;
 
-	/*
-	if ( ent.decals ) {
-		ent.decals = idRenderModelDecal::Alloc();
-		ent.decals->ReadFromDemoFile( session->readDemo );
+	// HUMANHEAD: beams, the remote view and the guis come back from the demo too
+	if ( ent.declBeam ) {
+		ent.declBeam = declManager->FindBeam( session->readDemo->ReadHashString() );
 	}
-	if ( ent.overlay ) {
-		ent.overlay = idRenderModelOverlay::Alloc();
-		ent.overlay->ReadFromDemoFile( session->readDemo );
+	if ( ent.beamNodes ) {
+		ent.beamNodes = (hhBeamNodes_t *)Mem_Alloc( ent.declBeam->numBeams * sizeof( hhBeamNodes_t ) );
+		for ( i = 0; i < ent.declBeam->numBeams; i++ ) {
+			for ( int j = 0; j < MAX_BEAM_NODES; j++ ) {
+				session->readDemo->ReadVec3( ent.beamNodes[i].nodes[j] );
+			}
+		}
 	}
-	*/
+
+	if ( ent.remoteRenderView ) {
+		ent.remoteRenderView = new renderView_t;
+		session->readDemo->ReadInt( ent.remoteRenderView->viewID );
+		session->readDemo->ReadInt( ent.remoteRenderView->x );
+		session->readDemo->ReadInt( ent.remoteRenderView->y );
+		session->readDemo->ReadInt( ent.remoteRenderView->width );
+		session->readDemo->ReadInt( ent.remoteRenderView->height );
+		session->readDemo->ReadFloat( ent.remoteRenderView->fov_x );
+		session->readDemo->ReadFloat( ent.remoteRenderView->fov_y );
+		session->readDemo->ReadVec3( ent.remoteRenderView->vieworg );
+		session->readDemo->ReadMat3( ent.remoteRenderView->viewaxis );
+		session->readDemo->ReadInt( ent.remoteRenderView->time );
+		for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
+			session->readDemo->ReadFloat( ent.remoteRenderView->shaderParms[i] );
+		}
+	}
 
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 		if ( ent.gui[ i ] ) {
-			ent.gui[ i ] = uiManager->Alloc();
-#ifdef WRITE_GUIS
+			const char *guiName = session->readDemo->ReadHashString();
+			ent.gui[ i ] = uiManager->FindDemoGui( guiName );
+			if ( !ent.gui[ i ] ) {
+				ent.gui[ i ] = uiManager->Alloc();
+			}
+			ent.gui[ i ]->SetDemoGuiSource( guiName );
 			ent.gui[ i ]->ReadFromDemoFile( session->readDemo );
-#endif
 		}
+	}
+
+	UpdateEntityDef( index, &ent );
+
+	// HUMANHEAD: the overlay is rebuilt on the entity def
+	idRenderEntityLocal *def = entityDefs[index];
+	bool hasOverlay;
+	session->readDemo->Read( &hasOverlay, sizeof( hasOverlay ) );
+	if ( hasOverlay ) {
+		if ( def->overlay ) {
+			idRenderModelOverlay::Free( def->overlay );
+		}
+		def->overlay = idRenderModelOverlay::Alloc();
+		def->overlay->ReadFromDemoFile( session->readDemo );
 	}
 
 	// >= Doom3 v1.2 only
@@ -1376,8 +1496,9 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	} else {
 		ent.timeGroup = 0;
 	}
-
-	UpdateEntityDef( index, &ent );
+	// HUMANHEAD: playback runs every entity in the normal time group
+	ent.timeGroup = 0;
+	def->parms.timeGroup = 0;
 
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "DC_UPDATE_ENTITYDEF: %i = %s\n", index, ent.hModel ? ent.hModel->Name() : "NULL" );
