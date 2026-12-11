@@ -74,8 +74,31 @@ void idSessionLocal::StartMenu( bool playIntro ) {
 		sw->Pause();
 	}
 
+	common->PauseiTunesTrack();	// HUMANHEAD
+
 	// start playing the menu sounds
+	menuSoundWorld->StopAllSounds();	// HUMANHEAD
 	soundSystem->SetPlayingSoundWorld( menuSoundWorld );
+
+	// HUMANHEAD: start the menu music
+	if ( menuSoundWorld && !com_editors ) {
+		if ( menuSoundWorld->IsPaused() ) {
+			menuSoundWorld->UnPause();
+		}
+		menuSoundWorld->PlayShaderDirectly( "guisounds_menu_music", 3 );
+	}
+
+	// HUMANHEAD: grab the current frame, without glow, as the menu background
+	renderSystem->CropRenderSize( 640, 480, true, false );
+	bool skipGlow = cvarSystem->GetCVarBool( "r_skipGlowOverlay" );
+	cvarSystem->SetCVarBool( "r_skipGlowOverlay", true );
+	unknownStartMenuFlag = true;
+	Draw();
+	unknownStartMenuFlag = false;
+	cvarSystem->SetCVarBool( "r_skipGlowOverlay", skipGlow );
+	renderSystem->CaptureRenderToImage( "_menushot" );
+	renderSystem->UnCrop();
+	// HUMANHEAD END
 
 	SetGUI( guiMainMenu, NULL );
 	guiMainMenu->HandleNamedEvent( playIntro ? "playIntro" : "noIntro" );
