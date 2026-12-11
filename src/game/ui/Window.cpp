@@ -220,6 +220,7 @@ idWindow::idWindow
 ================
 */
 idWindow::idWindow(idUserInterfaceLocal *ui) {
+	demoState = NULL;	// HUMANHEAD
 	dc = NULL;
 	gui = ui;
 	CommonInit();
@@ -231,6 +232,7 @@ idWindow::idWindow
 ================
 */
 idWindow::idWindow(idDeviceContext *d, idUserInterfaceLocal *ui) {
+	demoState = NULL;	// HUMANHEAD
 	dc = d;
 	gui = ui;
 	CommonInit();
