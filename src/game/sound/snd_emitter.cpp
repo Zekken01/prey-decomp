@@ -520,7 +520,6 @@ Called once each sound frame by the main thread from idSoundWorldLocal::PlaceOri
 */
 void idSoundEmitterLocal::Spatialize( idVec3 listenerPos, int listenerArea, idRenderWorld *rw ) {
 	int			i;
-	bool		hasActive = false;
 
 	//
 	// work out the maximum distance of all the playing channels
@@ -545,12 +544,6 @@ void idSoundEmitterLocal::Spatialize( idVec3 listenerPos, int listenerArea, idRe
 	idVec3 len = listenerPos - realOrigin;
 	realDistance = len.LengthFast();
 
-	if ( realDistance >= maxDistance ) {
-		// no way to possibly hear it
-		distance = realDistance;
-		return;
-	}
-
 	//
 	// work out virtual origin and distance, which may be from a portal instead of the actual origin
 	//
@@ -558,32 +551,77 @@ void idSoundEmitterLocal::Spatialize( idVec3 listenerPos, int listenerArea, idRe
 	if ( listenerArea == -1 ) {		// listener is outside the world
 		return;
 	}
-	if ( rw ) {
-		// we have a valid renderWorld
-		int soundInArea = rw->PointInArea( origin );
-		if ( soundInArea == -1 ) {
-			if ( lastValidPortalArea == -1 ) {		// sound is outside the world
-				distance = realDistance;
-				spatializedOrigin = origin;			// sound is in our area
-				return;
-			}
-			soundInArea = lastValidPortalArea;
-		}
-		lastValidPortalArea = soundInArea;
-		if ( soundInArea == listenerArea ) {
-			distance = realDistance;
-			spatializedOrigin = origin;			// sound is in our area
-			return;
-		}
-
-		soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, 0, origin, this );	// HUMANHEAD: occlusions
-		distance /= METERS_TO_DOOM;
-	} else {
+	if ( !rw ) {
 		// no portals available
 		distance = realDistance;
 		spatializedOrigin = origin;			// sound is in our area
+		unknown90 = 0;						// HUMANHEAD
+		return;
 	}
+
+	// we have a valid renderWorld
+	int soundInArea = rw->PointInArea( origin );
+	if ( soundInArea == -1 ) {
+		if ( lastValidPortalArea == -1 ) {		// sound is outside the world
+			// HUMANHEAD: show where the sound is
+			if ( idSoundSystemLocal::s_showSoundsInWalls.GetBool() ) {
+				common->Warning( "Entity placed outside of world playing sound" );
+				common->Warning( "  these sounds will not be localized through portals:" );
+
+				idBounds bounds;
+				bounds.Clear();
+				bounds.AddPoint( idVec3( -10.0f, -10.0f, -10.0f ) );
+				bounds.AddPoint( idVec3( 10.0f, 10.0f, 10.0f ) );
+				rw->DebugBounds( colorYellow, bounds, origin, 0 );
+
+				idVec3 textPos = origin;
+				for ( int j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
+					if ( !channels[j].triggerState ) {
+						continue;
+					}
+					rw->DrawText( va( "%d: %s", j, channels[j].soundShader->GetName() ), textPos, 0.1f, idVec4( 1.0f, 0.0f, 0.0f, 1.0f ), soundWorld->listenerAxis, 1, 0, false );
+					textPos.z += 8.0f;
+				}
+			}
+			distance = realDistance;
+			spatializedOrigin = origin;			// sound is in our area
+			unknown90 = 0;
+			return;
+		}
+		// HUMANHEAD: the last valid area may be from an older map
+		if ( lastValidPortalArea >= 0 && lastValidPortalArea < rw->NumAreas() ) {
+			soundInArea = lastValidPortalArea;
+		} else {
+			soundInArea = -1;
+		}
+	}
+	lastValidPortalArea = soundInArea;
+	if ( soundInArea == listenerArea ) {
+		distance = realDistance;
+		spatializedOrigin = origin;			// sound is in our area
+		unknown90 = 0;
+		return;
+	}
+
+	// HUMANHEAD: the listener's sound flood decides what can be heard
+	if ( !rw->ValidSoundArea( soundInArea ) ) {
+		distance = maxDistance;
+		unknown90 = 0;
+		return;
+	}
+	float areaExtents, areaDist;
+	areaDist = rw->DistanceToSoundArea( soundInArea );
+	areaExtents = rw->MaxSoundAreaExtents( soundInArea );
+	if ( areaDist - areaExtents > maxDistance ) {
+		distance = Max( realDistance, maxDistance );
+		unknown90 = 0;
+		return;
+	}
+
+	soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, 0, origin, this );
+	distance *= DOOM_TO_METERS;
 }
+
 
 /*
 ===========================================================================================
