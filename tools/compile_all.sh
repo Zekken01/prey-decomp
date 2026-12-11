@@ -17,7 +17,7 @@ one() {
     o="$OUT/${rel%.cpp}"
     mkdir -p "$(dirname "$o")"
     # shellcheck disable=SC2086
-    "$ROOT/toolchain/cc.sh" -b "${CCBUILD:-5363}" "$rel" "$o.s" -DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG \
+    "$ROOT/toolchain/cc.sh" -b "${CCBUILD:-5363}" "$rel" "$o.s" ${DEFS:--DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG} \
         -I"$SRC/game" -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers \
         $FLAGS 2> "$o.err"
     rc=$?
