@@ -43,6 +43,8 @@ PBsdk_* functions in the binary. Member names are UNVERIFIED.
 #include <stdio.h>
 #include <string.h>
 #include <dlfcn.h>
+#include <stdarg.h>
+#include <unistd.h>
 
 struct stPbSdk;
 extern stPbSdk *pbsdk;
@@ -56,26 +58,41 @@ typedef struct {						// filled by PBsdk_GetClientInfo
 
 typedef int		( *tdPbGlQuery )( int queryType );
 
+struct stPbSv;
+
+typedef int		( *tdPbClAddEvent )( struct stPbCl *cl, int event, int datalen, char *data, int unused );
+typedef int		( *tdPbClProcessEvents )( struct stPbCl *cl, int level );
+
+int		PbClGameCommand( char *cmd, char *arg );
+char *	PbClGameQuery( int queryType, char *query );
+int		PbClGameMsg( char *msg, int flags );
+int		PbClSendToServer( int datalen, char *data );
+int		PbClSendToAddrPort( char *addr, unsigned short port, int datalen, char *data );
+
 struct stPbCl {							// 0x3b0 bytes
 	int				m_Magic;			// 0x000
 	int				m_unk004;			// 0x004
-	void *			m_hDll;				// 0x008
+	void *			m_hDll;				// 0x008, pbcl.mac
 	void *			m_hDllNew;			// 0x00c
-	int				m_unk010;			// 0x010
-	char			m_unk014[33];		// 0x014
-	char			m_Name[308];		// 0x035
-	char			m_HomePath[259];	// 0x169
-	char			m_BasePath[256];	// 0x26c
+	int				m_ReloadDll;		// 0x010, set by init, cleared once pbcl.mac loads
+	char			m_Guid[33];			// 0x014, written by PbSetGuid
+	char			m_Name[49];			// 0x035
+	char			m_BasePath[259];	// 0x066, from the getBasePath callback
+	char			m_HomePath[259];	// 0x169, from the getHomePath callback
+	char			m_PbDir[256];		// 0x26c, built by makefn
 	int				m_unk36c[5];		// 0x36c
-	int				m_unk380[4];		// 0x380
-	void *			m_fn390;			// 0x390
-	void *			m_fn394;			// 0x394
-	void *			m_fn398;			// 0x398
+	int				( *m_GameCommand )( char *cmd, char *arg );		// 0x380
+	char *			( *m_GameQuery )( int queryType, char *query );	// 0x384
+	int				( *m_GameMsg )( char *msg, int flags );			// 0x388
+	int				( *m_SendToServer )( int datalen, char *data );	// 0x38c
+	tdPbClAddEvent		m_AddEvent;		// 0x390, "cb" in pbcl.mac
+	tdPbClProcessEvents	m_ProcessEvents;	// 0x394, "ca" in pbcl.mac
+	int				( *m_SendToAddrPort )( char *addr, unsigned short port, int datalen, char *data );	// 0x398
 	tdPbGlQuery		m_GlQuery;			// 0x39c
-	void *			m_fn3a0;			// 0x3a0
-	void *			m_fn3a4;			// 0x3a4
-	void *			m_fn3a8;			// 0x3a8
-	int				m_unk3ac;			// 0x3ac
+	void *			m_fn3a0;			// 0x3a0, used by PbClientConnecting
+	void *			m_fn3a4;			// 0x3a4, used by PbTrapPreExecCmd
+	void *			m_fn3a8;			// 0x3a8, used by PbClientTrapConsole
+	stPbSv *		m_sv;				// 0x3ac, set by PbClientInitialize
 
 	void init( void ) {
 		memset( this, 0, sizeof( *this ) );
@@ -83,23 +100,23 @@ struct stPbCl {							// 0x3b0 bytes
 		strcpy( m_Name, "PunkBuster Client" );
 		m_hDllNew = NULL;
 		m_hDll = NULL;
-		m_unk010 = 1;
-		m_unk380[0] = 0;
-		m_unk380[1] = 0;
-		m_unk380[2] = 0;
-		m_unk380[3] = 0;
+		m_ReloadDll = 1;
+		m_GameCommand = NULL;
+		m_GameQuery = NULL;
+		m_GameMsg = NULL;
+		m_SendToServer = NULL;
 		m_unk004 = 0;
-		m_fn390 = NULL;
-		m_fn394 = NULL;
-		m_fn398 = NULL;
+		m_AddEvent = NULL;
+		m_ProcessEvents = NULL;
+		m_SendToAddrPort = NULL;
 		m_GlQuery = NULL;
 		m_fn3a0 = NULL;
 		m_fn3a4 = NULL;
 		m_fn3a8 = NULL;
 	}
-	void unload( void ) {
-		m_fn394 = NULL;
-		m_fn390 = NULL;
+	void unloadDll( void ) {
+		m_ProcessEvents = NULL;
+		m_AddEvent = NULL;
 		if ( m_hDll != NULL ) {
 			dlclose( m_hDll );
 			m_hDll = NULL;
@@ -107,6 +124,9 @@ struct stPbCl {							// 0x3b0 bytes
 			m_fn3a4 = NULL;
 			m_fn3a8 = NULL;
 		}
+	}
+	void unload( void ) {
+		unloadDll();
 		if ( m_hDllNew != NULL ) {
 			dlclose( m_hDllNew );
 			m_hDllNew = NULL;
@@ -114,9 +134,83 @@ struct stPbCl {							// 0x3b0 bytes
 		init();
 		pbsdk = NULL;
 	}
+	// loads pb/pbcl.mac, first moving a downloaded pbclnew.mac into place
+	int loadDll( void ) {
+		char fn[511], fn2[511];		// sizes UNVERIFIED, offsets match
+		FILE *f;
+
+		unloadDll();
+		f = fopen( makefn( fn, "pbclnew.mac" ), "rb" );
+		if ( f != NULL ) {
+			fclose( f );
+			makefn( fn, "pbclold.mac" );	// result unused in the binary too
+			remove( makefn( fn, "pbclold.mac" ) );
+			rename( makefn( fn, "pbcl.mac" ), makefn( fn2, "pbclold.mac" ) );
+			makefn( fn, "pbcl.mac" );
+			remove( makefn( fn, "pbcl.mac" ) );
+			rename( makefn( fn, "pbclnew.mac" ), makefn( fn2, "pbcl.mac" ) );
+		}
+		m_hDll = dlopen( makefn( fn, "pbcl.mac" ), RTLD_LAZY );
+		if ( m_hDll == NULL ) {
+			return 0;
+		}
+		m_ProcessEvents = ( tdPbClProcessEvents )dlsym( m_hDll, "ca" );
+		m_AddEvent = ( tdPbClAddEvent )dlsym( m_hDll, "cb" );
+		if ( m_ProcessEvents == NULL || m_AddEvent == NULL ) {
+			unloadDll();
+			return 0;
+		}
+		m_ReloadDll = 0;
+		return 1;
+	}
+	int AddEvent( int event, int datalen, char *data ) {
+		if ( m_GameCommand == NULL ) {
+			return 0;
+		}
+		if ( m_ReloadDll && m_hDll != NULL ) {
+			unloadDll();
+			return 0;
+		}
+		if ( m_hDll == NULL && !loadDll() ) {
+			return 0;
+		}
+		return m_AddEvent( this, event, datalen, data, 0 );
+	}
+	int ProcessEvents( int level ) {
+		if ( m_GameCommand == NULL ) {
+			return 0;
+		}
+		if ( m_hDll == NULL ) {
+			if ( m_ReloadDll && loadDll() ) {
+				return m_AddEvent( this, 16, 0, "", 0 );
+			}
+			return 0;
+		}
+		if ( m_ReloadDll ) {
+			unloadDll();
+			return 0;
+		}
+		return m_ProcessEvents( this, level );
+	}
 	stPbCl() { init(); }
 	~stPbCl() { unload(); }
-	char *makefn( char *buf, char *fn );
+	char *makefn( char *buf, char *fn ) {
+		if ( m_PbDir[0] == 0 ) {
+			char *dir = m_PbDir;
+			strncpy( dir, m_HomePath, 255 );
+			dir[255] = 0;
+			if ( m_PbDir[0] == 0 ) {
+				getcwd( m_PbDir, 251 );
+			}
+			if ( m_PbDir[0] != 0 && *( m_PbDir + strlen( m_PbDir ) - 1 ) != '/' ) {
+				strcat( m_PbDir, "/" );
+			}
+			strcat( m_PbDir, "pb/" );
+		}
+		strcpy( buf, m_PbDir );
+		strcat( buf, fn );
+		return buf;
+	}
 };
 
 struct stPbSv {							// 0x380 bytes
@@ -136,7 +230,8 @@ struct stPbSv {							// 0x380 bytes
 	int				( *m_AuthClient )( stPbSv *sv, char *fromAddr, int cl_pb, char *cl_guid );		// 0x364
 	void			( *m_CaptureConsoleOutput )( stPbSv *sv, char *msg, int len );				// 0x368
 	void *			m_fn36c;			// 0x36c
-	int				m_unk370[2];		// 0x370
+	int				m_unk370;			// 0x370
+	char *			m_ExeName;			// 0x374, set by PbClientInitialize; name UNVERIFIED
 	char *			m_ConsoleCapture;	// 0x378, UNVERIFIED name
 	int				m_ConsoleCaptureMax;	// 0x37c, UNVERIFIED name
 
@@ -228,13 +323,28 @@ struct stPbSdk {						// 0x79c bytes
 		sv.unload();
 		cl.unload();
 	}
-	void pb_Outf( unsigned long level, char *fmt, ... );
+	void pb_Outf( unsigned long level, char *fmt, ... ) {
+		if ( m_Out == NULL ) {
+			return;
+		}
+		char buf[4150];				// size UNVERIFIED, offsets match
+		va_list va;
+		va_start( va, fmt );
+		if ( strlen( fmt ) > 2048 ) {
+			strncpy( buf, fmt, 4096 );
+			buf[4096] = 0;
+		} else {
+			vsprintf( buf, fmt, va );
+		}
+		m_Out( buf, level );
+	}
 };
 
 #define PB_EV_PACKET		13			// UNVERIFIED name
 #define PB_MAX_PACKET		1100		// UNVERIFIED name
 
 extern "C" {
+void	PbServerInitialize( void );
 void	PbClAddEvent( int event, int datalen, char *data );
 void	PbSvAddEvent( int event, int clientIndex, int datalen, char *data );
 }

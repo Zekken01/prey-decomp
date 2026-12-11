@@ -182,6 +182,7 @@ idLib/math/Simd_SSE2.cpp
 idLib/math/Simd_SSE3.cpp
 idLib/math/Vector.cpp
 idLib/bv/Frustum_gcc.cpp
+punkbuster/pbcl.cpp
 punkbuster/pbmd5.cpp
 punkbuster/pbsdk.cpp
 punkbuster/pbmisc.cpp
