@@ -1192,7 +1192,13 @@ void R_ReadTiledPixels( int width, int height, byte *buffer, renderView_t *ref =
 			qglReadBuffer( GL_FRONT );
 			qglReadPixels( 0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, temp ); 
 
-			int	row = ( w * 3 + 3 ) & ~3;		// OpenGL pads to dword boundaries
+			// HUMANHEAD: r_noBufferDword turns off the dword padding
+			int	row;
+			if ( r_noBufferDword.GetBool() ) {
+				row = w * 3;
+			} else {
+				row = ( w * 3 + 3 ) & ~3;		// OpenGL pads to dword boundaries
+			}
 
 			for ( int y = 0 ; y < h ; y++ ) {
 				memcpy( buffer + ( ( yo + y )* width + xo ) * 3,
@@ -2228,8 +2234,8 @@ void idRenderSystemLocal::Init( void ) {
 	// there may be other state we need to reset
 
 	ambientLightVector[0] = 0.5f;
-	ambientLightVector[1] = 0.5f - 0.385f;
-	ambientLightVector[2] = 0.8925f;
+	ambientLightVector[1] = 0.5f;	// HUMANHEAD
+	ambientLightVector[2] = 1.0f;	// HUMANHEAD
 	ambientLightVector[3] = 1.0f;
 
 	memset( &backEnd, 0, sizeof( backEnd ) );
