@@ -127,12 +127,12 @@ void idRenderModelOverlay::CreateOverlay( const idDeclSkin *customSkin, const id
 		const modelSurface_t *surf = model->Surface( surfNum );
 		float d;
 
-		if ( !surf->geometry || !surf->shader ) {
-			continue;
-		}
-
 		// HUMANHEAD: the skinned shader decides whether overlays are allowed
 		const idMaterial *shader = R_RemapShaderBySkin( surf->shader, customSkin, customShader );
+
+		if ( !surf->geometry || !shader ) {
+			continue;
+		}
 
 		// some surfaces can explicitly disallow overlays
 		if ( !shader->AllowOverlays() ) {
