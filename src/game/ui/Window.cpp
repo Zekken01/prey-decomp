@@ -149,6 +149,7 @@ void idWindow::CommonInit() {
 	timeLine = -1;
 	textShadow = 0;
 	hover = false;
+	noninteractive = false;	// HUMANHEAD
 
 	for (int i = 0; i < SCRIPT_COUNT; i++) {
 		scripts[i] = NULL;
