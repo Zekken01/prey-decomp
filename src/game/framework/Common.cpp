@@ -81,6 +81,7 @@ idCVar com_videoRam( "com_videoRam", "64", CVAR_INTEGER | CVAR_SYSTEM | CVAR_NOC
 idCVar com_precache( "com_precache", "1", CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT, "if on, precaches needed resources" );
 idCVar com_profanity( "com_profanity", "1", CVAR_BOOL | CVAR_GAME | CVAR_NOCHEAT | CVAR_ARCHIVE, "if off, blocks profanity" );
 extern "C" void PbShutdown( void );	// HUMANHEAD: punkbuster/pbsdk.cpp
+extern "C" void PBsdk_SetPointers( void );	// HUMANHEAD: punkbuster/pbsdk.cpp
 extern "C" void PbCaptureConsoleOutput( char *msg, int len );	// HUMANHEAD: punkbuster/pbsdk.cpp
 
 idCVar com_clPunkBuster( "cl_punkbuster", "0", CVAR_BOOL | CVAR_USERINFO | CVAR_ROM | CVAR_ARCHIVE, "is client side PunkBuster enabled?" );
@@ -3271,6 +3272,7 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 
 		// clear warning buffer
 		ClearWarnings( GAME_NAME " initialization" );
+		PBsdk_SetPointers();	// HUMANHEAD
 		
 		// parse command line options
 		idCmdArgs args;
@@ -3355,8 +3357,8 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		com_fullyInitialized = true;
 	}
 
-	catch( idException & ) {
-		Sys_Error( "Error during initialization" );
+	catch( idException &ex ) {
+		Sys_Error( ex.error );	// HUMANHEAD: report the actual error
 	}
 }
 
