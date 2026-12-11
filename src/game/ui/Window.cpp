@@ -2714,6 +2714,7 @@ void idWindow::AddTransition(idWinVar *dest, idVec4 from, idVec4 to, int time, f
 	idTransitionData data;
 	data.data = dest;
 	data.interp.Init(gui->GetTime(), accelTime * time, decelTime * time, time, from, to);
+	gui->GetDesktop()->ClearDuplicateTransitions( dest );	// HUMANHEAD: a new transition replaces any running on the same var
 	transitions.Append(data);
 }
 
