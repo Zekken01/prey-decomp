@@ -673,6 +673,119 @@ void RB_STD_FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 }
 
 /*
+==================
+RB_RenderGlowImage
+
+HUMANHEAD: blurs the glow view into glowCompositeImage: the copied view
+is drawn, then smeared sideways and then up and down over r_glowSteps
+offsets with fading alpha. Written from the Mac binary.
+==================
+*/
+void RB_RenderGlowImage( const void *data ) {
+	const glowViewCommand_t *cmd = (const glowViewCommand_t *)data;
+	int i;
+
+	if ( !cmd || !globalImages->glowScreenImage || !globalImages->glowCompositeImage ) {
+		return;
+	}
+
+	globalImages->glowScreenImage->CopyFramebuffer( 0, 0, cmd->width, cmd->height, false );
+
+	qglScissor( 0, 0, cmd->width, cmd->height );
+	qglLoadIdentity();
+	qglMatrixMode( GL_PROJECTION );
+	qglDisable( GL_STENCIL_TEST );
+	GL_State( GLS_DEPTHFUNC_ALWAYS | GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ZERO );
+	qglPushMatrix();
+	qglLoadIdentity();
+	qglOrtho( 0, 1, 0, 1, -1, 1 );
+	qglColor4f( 1, 1, 1, 1 );
+
+	int size = cmd->width;
+	int steps = r_glowSteps.GetInteger();
+	float alpha = r_glowAlpha.GetFloat();
+	float alphaChange = r_glowAlphaChange.GetFloat();
+
+	// the unblurred view
+	qglColor4f( 1, 1, 1, 1 );
+	GL_State( GLS_DEPTHFUNC_ALWAYS );
+	globalImages->glowScreenImage->Bind();
+	qglBegin( GL_QUADS );
+	qglTexCoord2f( 0, 0 );
+	qglVertex2f( 0, 0 );
+	qglTexCoord2f( 0, 1 );
+	qglVertex2f( 0, 1 );
+	qglTexCoord2f( 1, 1 );
+	qglVertex2f( 1, 1 );
+	qglTexCoord2f( 1, 0 );
+	qglVertex2f( 1, 0 );
+	qglEnd();
+
+	if ( steps ) {
+		GL_State( GLS_DEPTHFUNC_ALWAYS | GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE );
+		float pixel = 1.0f / cmd->width;
+
+		// smear sideways
+		qglBegin( GL_QUADS );
+		float a = alpha;
+		for ( i = 1 ; i < steps ; i++ ) {
+			qglColor4f( a, a, a, a );
+			qglTexCoord2f( 0, 0 );
+			qglVertex2f( i * pixel, 0 );
+			qglTexCoord2f( 0, 1 );
+			qglVertex2f( i * pixel, 1 );
+			qglTexCoord2f( 1, 1 );
+			qglVertex2f( 1 + i * pixel, 1 );
+			qglTexCoord2f( 1, 0 );
+			qglVertex2f( 1 + i * pixel, 0 );
+			qglTexCoord2f( 0, 0 );
+			qglVertex2f( i * -pixel, 0 );
+			qglTexCoord2f( 0, 1 );
+			qglVertex2f( i * -pixel, 1 );
+			qglTexCoord2f( 1, 1 );
+			qglVertex2f( 1 + i * -pixel, 1 );
+			qglTexCoord2f( 1, 0 );
+			qglVertex2f( 1 + i * -pixel, 0 );
+			a *= alphaChange;
+		}
+		qglEnd();
+
+		globalImages->glowCompositeImage->CopyFramebuffer( 0, 0, size, size, false );
+		globalImages->glowCompositeImage->Bind();
+
+		// smear up and down
+		qglBegin( GL_QUADS );
+		a = alpha;
+		for ( i = 1 ; i < steps ; i++ ) {
+			qglColor4f( a, a, a, a );
+			qglTexCoord2f( 0, 0 );
+			qglVertex2f( 0, i * pixel );
+			qglTexCoord2f( 0, 1 );
+			qglVertex2f( 0, 1 + i * pixel );
+			qglTexCoord2f( 1, 1 );
+			qglVertex2f( 1, 1 + i * pixel );
+			qglTexCoord2f( 1, 0 );
+			qglVertex2f( 1, i * pixel );
+			qglTexCoord2f( 0, 0 );
+			qglVertex2f( 0, i * -pixel );
+			qglTexCoord2f( 0, 1 );
+			qglVertex2f( 0, 1 + i * -pixel );
+			qglTexCoord2f( 1, 1 );
+			qglVertex2f( 1, 1 + i * -pixel );
+			qglTexCoord2f( 1, 0 );
+			qglVertex2f( 1, i * -pixel );
+			a *= alphaChange;
+		}
+		qglEnd();
+	}
+
+	globalImages->glowCompositeImage->CopyFramebuffer( 0, 0, size, size, false );
+
+	qglPopMatrix();
+	GL_State( GLS_DEPTHFUNC_ALWAYS );
+}
+
+/*
 =============================================================================================
 
 SHADER PASSES
