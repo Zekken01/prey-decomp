@@ -1806,11 +1806,13 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clie
 	}
 
 	//HUMANHEAD rww
+#ifdef _WIN32	// MACPORT: the Logitech LCD members do not exist on Mac (mapFileName follows uniqueObjRefs in the binary)
 	if (logitechLCDEnabled) {
 		PROFILE_START("LogitechLCDUpdate", PROFMASK_NORMAL);
 		LogitechLCDUpdate();
 		PROFILE_STOP("LogitechLCDUpdate", PROFMASK_NORMAL);
 	}
+#endif
 	//HUMANHEAD END
 
 	return ret;

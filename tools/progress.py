@@ -36,7 +36,7 @@ def main(argv):
             continue
         addr, size, sect, name = line.split()[:4]
         aliases = line.split()[4:]
-        st = res.get(name)
+        st = res.get(f"{name}@{addr}", res.get(name))
         if st is None:
             for a in aliases:
                 if a in res:

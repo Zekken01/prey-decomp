@@ -68,23 +68,50 @@ def main(argv):
     wanted = set(args[2:])
     o = MachO(obj)
     b = MachO(orig)
-    orig_syms = {}
+    cands = {}
     for s in b.symbols:
         if s.defined and not s.name.endswith(".eh"):
-            orig_syms.setdefault(s.name, s.value)
+            cands.setdefault(s.name, set()).add(s.value)
     orig_funcs = {}
     for name in CODE:
         for f in b.functions(name):
             orig_funcs[f.addr] = f
 
+    funcs = object_functions(o)
+    # anchors: our symbols whose name occurs exactly once in the original
+    anchors = {}
+    for name, sect, start, end in funcs:
+        c = cands.get(name)
+        if c and len(c) == 1:
+            anchors.setdefault(sect.index, []).append((start, next(iter(c))))
+
+    def locate(name, sect, start):
+        """Original address of `name`. Local names repeated across files
+        (static initialisers, ___tcf_N, file-static helpers) are resolved by
+        the offset from the nearest unique symbol in the same section."""
+        c = cands.get(name)
+        if not c:
+            return None
+        if len(c) == 1:
+            return next(iter(c))
+        al = anchors.get(sect.index)
+        if not al:
+            return None
+        a_ours, a_orig = min(al, key=lambda t: abs(t[0] - start))
+        guess = a_orig + (start - a_ours)
+        return min(c, key=lambda v: abs(v - guess))
+
     results = []
-    for name, sect, start, end in object_functions(o):
+    for name, sect, start, end in funcs:
         if wanted and name not in wanted:
             continue
-        if name not in orig_syms or orig_syms[name] not in orig_funcs:
+        addr = locate(name, sect, start)
+        if addr is None or addr not in orig_funcs:
             results.append((name, "MISSING", ""))
             continue
-        of = orig_funcs[orig_syms[name]]
+        if len(cands[name]) > 1:
+            name = f"{name}@{addr:08x}"
+        of = orig_funcs[addr]
         ours = bytearray(o.data[sect.offset + (start - sect.addr):sect.offset + (end - sect.addr)])
         mask = bytearray(len(ours))
         for r in relocations(o, sect):

@@ -38,14 +38,12 @@ void hhGameLocal::Init( void ) {
 	P_InitConsoleCommands();
 
 	//HUMANHEAD rww - check lglcd validity and reset values
-#ifdef _WIN32
+#ifdef _WIN32	// MACPORT: the Logitech LCD members do not exist on Mac (mapFileName follows uniqueObjRefs in the binary)
 	logitechLCDEnabled = sys->LGLCD_Valid();
-#else	// MACPORT: no Logitech LCD on Mac (idSys has no LGLCD_* methods)
-	logitechLCDEnabled = false;
-#endif
 	logitechLCDDisplayAlt = false;
 	logitechLCDButtonsLast = 0;
 	logitechLCDUpdateTime = 0;
+#endif
 	//HUMANHEAD END
 }
 
@@ -928,11 +926,13 @@ gameReturn_t hhGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 	D_DrawDebugLines();
 
 	//HUMANHEAD rww
+#ifdef _WIN32	// MACPORT: the Logitech LCD members do not exist on Mac (mapFileName follows uniqueObjRefs in the binary)
 	if (logitechLCDEnabled) {
 		PROFILE_START("LogitechLCDUpdate", PROFMASK_NORMAL);
 		LogitechLCDUpdate();
 		PROFILE_STOP("LogitechLCDUpdate", PROFMASK_NORMAL);
 	}
+#endif
 	//HUMANHEAD END
 
 	return ret;

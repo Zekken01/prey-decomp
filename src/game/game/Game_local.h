@@ -624,14 +624,12 @@ public:
 	//HUMANHEAD END
 
 	//HUMANHEAD rww
+#ifdef _WIN32	// MACPORT: the Logitech LCD members do not exist on Mac (mapFileName follows uniqueObjRefs in the binary)
 	bool					logitechLCDEnabled;
 	bool					logitechLCDDisplayAlt;
-#ifdef _WIN32
 	DWORD					logitechLCDButtonsLast;
-#else	// MACPORT: no DWORD on Mac. Member kept at the same size; UNVERIFIED against the binary's layout.
-	unsigned int			logitechLCDButtonsLast;
-#endif
 	int						logitechLCDUpdateTime;
+#endif
 	//HUMANHEAD END
 
 protected:	// HUMANHEAD
