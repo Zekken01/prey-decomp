@@ -507,10 +507,11 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 
 		// HUMANHEAD: up to four areas (the listener's and its three nearest neighbours) share the EAX FX slots
 		if ( soundSystemLocal.s_useEAXReverb.GetBool() && soundSystemLocal.efxloaded && !isMenuWorld ) {
-			int				areas[4];
 			float			dists[4];
+			int				areas[4];
 			exitPortal_t	portals[4];
 			bool			slotAvailable[4];
+			idBounds		bounds;
 
 			areas[0] = listenerArea;
 			areas[1] = -1;
@@ -555,7 +556,6 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 						int area = areas[j];
 						idSoundEffect *effect = NULL;
 						int EnvironmentID = -1;
-						idBounds bounds;
 						idVec3 pan;
 
 						if ( area == listenerArea ) {
@@ -652,7 +652,6 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 						int area = areas[j];
 						idSoundEffect *effect = NULL;
 						int EnvironmentID = -1;
-						idBounds bounds;
 						idVec3 pan;
 
 						if ( area == listenerArea ) {
