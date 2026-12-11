@@ -2115,6 +2115,12 @@ idImageManager::StartBuild
 void idImageManager::StartBuild() {
 	ddsList.Clear();
 	ddsHash.Free();
+	// HUMANHEAD
+	unknownDDSList.Clear();
+	unknownDDSHash.Free();
+	removeTGAList.Clear();
+	removeTGAHash.Free();
+	// HUMANHEAD END
 }
 
 /*
