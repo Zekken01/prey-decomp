@@ -794,6 +794,7 @@ idParticleStage::idParticleStage( void ) {
 	hidden = false;
 	boundsExpansion = 0.0f;
 	bounds.Clear();
+	lowSkippable = false;	// HUMANHEAD bjk
 }
 
 /*
@@ -1494,4 +1495,5 @@ void idParticleStage::operator=( const idParticleStage &src ) {
 	hidden = src.hidden;
 	boundsExpansion = src.boundsExpansion;
 	bounds = src.bounds;
+	lowSkippable = src.lowSkippable;	// HUMANHEAD bjk
 }
