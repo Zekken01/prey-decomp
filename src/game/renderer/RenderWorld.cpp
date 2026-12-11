@@ -175,9 +175,34 @@ ResizeInteractionTable
 void idRenderWorldLocal::ResizeInteractionTable() {
 	// we overflowed the interaction table, so dump it
 	// we may want to resize this in the future if it turns out to be common
-	common->Printf( "idRenderWorldLocal::ResizeInteractionTable: overflowed interactionTableWidth, dumping\n" );
+	// HUMANHEAD: grow the table and put the existing interactions back in it
+	common->Warning( "idRenderWorldLocal::ResizeInteractionTable: overflowed interactionTableWidth, resizing\n" );
 	R_StaticFree( interactionTable );
-	interactionTable = NULL;
+
+	if ( entityDefs.Num() > interactionTableWidth ) {
+		interactionTableWidth += 50;
+	}
+	if ( lightDefs.Num() > interactionTableHeight ) {
+		interactionTableHeight += 10;
+	}
+	int size = interactionTableWidth * interactionTableHeight * sizeof( *interactionTable );
+	interactionTable = (idInteraction **)R_ClearedStaticAlloc( size );
+
+	int count = 0;
+	for ( int i = 0; i < lightDefs.Num(); i++ ) {
+		idRenderLightLocal *ldef = lightDefs[i];
+		if ( !ldef ) {
+			continue;
+		}
+		for ( idInteraction *inter = ldef->firstInteraction; inter; inter = inter->lightNext ) {
+			interactionTable[ ldef->index * interactionTableWidth + inter->entityDef->index ] = inter;
+			count++;
+		}
+	}
+
+	common->Printf( "interactionTable size: %i bytes\n", size );
+	common->Printf( "%i interaction take %i bytes\n", count, count * sizeof( idInteraction ) );
+	// HUMANHEAD END
 }
 
 /*
