@@ -625,25 +625,35 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 
 		
 		if ( !idStr::Icmp( cmd, "startGame" ) ) {
-			cvarSystem->SetCVarInteger( "g_skill", guiMainMenu->State().GetInt( "skill" ) );
-			if ( icmd < args.Argc() ) {
-				StartNewGame( args.Argv( icmd++ ) );
+			// HUMANHEAD: the menu picks which roadhouse branch the new game starts on;
+			// the casino needs the roadhouse finished first
+			int wicked = guiMainMenu->State().GetInt( "wicked" );
+			int casino = guiMainMenu->State().GetInt( "casino" );
+			if ( wicked ) {
+				cvarSystem->SetCVarBool( "g_wicked", true );
+				cvarSystem->SetCVarBool( "g_casino", false );
+			} else if ( casino && cvarSystem->GetCVarBool( "g_roadhouseCompleted" ) ) {
+				cvarSystem->SetCVarBool( "g_wicked", false );
+				cvarSystem->SetCVarBool( "g_casino", true );
 			} else {
-#ifndef ID_DEMO_BUILD
-				StartNewGame( "game/mars_city1" );
-#else
-				StartNewGame( "game/demo_mars_city1" );
-#endif
+				cvarSystem->SetCVarBool( "g_wicked", false );
+				cvarSystem->SetCVarBool( "g_casino", false );
 			}
-			// need to do this here to make sure com_frameTime is correct or the gui activates with a time that 
-			// is "however long map load took" time in the past
-			common->GUIFrame( false, false );
-			SetGUI( guiIntro, NULL );
-			guiIntro->StateChanged( com_frameTime, true );
-			// stop playing the game sounds
-			soundSystem->SetPlayingSoundWorld( menuSoundWorld );
-
+			if ( icmd < args.Argc() ) {
+				StartNewGame( args.Argv( icmd++ ), false );
+			} else {
+				StartNewGame( "feedingtowerc", false );
+			}
 			continue;
+		}
+
+		// HUMANHEAD: continue from the most recent save
+		if ( !idStr::Icmp( cmd, "resumegame" ) ) {
+			idStr lastSave = GetLastSave();
+			if ( idStr::Cmp( lastSave.c_str(), "" ) ) {
+				LoadGame( lastSave.c_str() );
+			}
+			return;
 		}
 
 		if ( !idStr::Icmp( cmd, "quit" ) ) {
@@ -685,6 +695,16 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 
 		if ( !idStr::Icmp( cmd, "sortServerName" ) ) {
 			idAsyncNetwork::client.serverList.SetSorting( SORT_SERVERNAME );
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "sortPB" ) ) {
+			idAsyncNetwork::client.serverList.SetSorting( SORT_PUNKBUSTER );
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "sortLocked" ) ) {
+			idAsyncNetwork::client.serverList.SetSorting( SORT_LOCKED );
 			continue;
 		}
 

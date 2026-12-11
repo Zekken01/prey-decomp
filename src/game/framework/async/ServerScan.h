@@ -66,6 +66,8 @@ typedef enum {
 	SORT_PLAYERS,
 	SORT_GAMETYPE,
 	SORT_MAP,
+	SORT_PUNKBUSTER,	// HUMANHEAD: Prey sorts by punkbuster and locked state too
+	SORT_LOCKED,
 	SORT_GAME
 } serverSort_t;
 
