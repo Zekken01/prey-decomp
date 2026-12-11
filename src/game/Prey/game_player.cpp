@@ -6909,8 +6909,17 @@ void hhPlayer::Event_DDAHeartBeat() {
 //================
 void hhPlayer::Save( idSaveGame *savefile ) const {
 	// Public vars
-	savefile->Write(weaponInfo, sizeof(weaponInfo_t)*15);
-	savefile->Write(altWeaponInfo, sizeof(weaponInfo_t)*15);
+	// MACOS_X: weapon info is saved field by field, not as raw memory
+	for ( int i = 0; i < 15; i++ ) {
+		savefile->WriteInt( weaponInfo[i].ammoType );
+		savefile->WriteInt( weaponInfo[i].ammoLow );
+		savefile->WriteInt( weaponInfo[i].ammoMax );
+		savefile->WriteInt( weaponInfo[i].ammoRequired );
+		savefile->WriteInt( altWeaponInfo[i].ammoType );
+		savefile->WriteInt( altWeaponInfo[i].ammoLow );
+		savefile->WriteInt( altWeaponInfo[i].ammoMax );
+		savefile->WriteInt( altWeaponInfo[i].ammoRequired );
+	}
 	savefile->WriteFloat( lighterTemperature );
 	savefile->WriteRenderLight( lighter );
 	//HUMANHEAD PCF mdl 05/04/06 - Don't save light handles
@@ -7024,8 +7033,17 @@ void hhPlayer::Save( idSaveGame *savefile ) const {
 //================
 void hhPlayer::Restore( idRestoreGame *savefile ) {
 	// Public vars
-	savefile->Read(weaponInfo, sizeof(weaponInfo_t)*15);
-	savefile->Read(altWeaponInfo, sizeof(weaponInfo_t)*15);
+	// MACOS_X: weapon info is saved field by field, not as raw memory
+	for ( int i = 0; i < 15; i++ ) {
+		savefile->ReadInt( weaponInfo[i].ammoType );
+		savefile->ReadInt( weaponInfo[i].ammoLow );
+		savefile->ReadInt( weaponInfo[i].ammoMax );
+		savefile->ReadInt( weaponInfo[i].ammoRequired );
+		savefile->ReadInt( altWeaponInfo[i].ammoType );
+		savefile->ReadInt( altWeaponInfo[i].ammoLow );
+		savefile->ReadInt( altWeaponInfo[i].ammoMax );
+		savefile->ReadInt( altWeaponInfo[i].ammoRequired );
+	}
 	savefile->ReadFloat( lighterTemperature );
 	savefile->ReadRenderLight( lighter );
 	//HUMANHEAD PCF mdl 05/04/06 - Don't save light handles
