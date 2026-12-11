@@ -702,15 +702,22 @@ float idParticleParm::Eval( float frac, idRandom &rand ) const {
 	if ( table ) {
 		return table->TableLookup( frac );
 	}
-	return from + frac * ( to - from );
+	// HUMANHEAD bjk: randomly scale the range by up to +/- randomp
+	float scale = 1.0f + rand.CRandomFloat() * randomp;
+	float f = from * scale;
+	float t = to * scale;
+	return f + frac * ( t - f );
 }
 
 float idParticleParm::Integrate( float frac, idRandom &rand ) const {
 	if ( table ) {
-		common->Printf( "idParticleParm::Integrate: can't integrate tables\n" );
-		return 0;
+		return table->Integrate( frac );	// HUMANHEAD
 	}
-	return ( from + frac * ( to - from ) * 0.5f ) * frac;
+	// HUMANHEAD bjk: randomly scale the range by up to +/- randomp
+	float scale = 1.0f + rand.CRandomFloat() * randomp;
+	float f = from * scale;
+	float t = to * scale;
+	return ( f + frac * ( t - f ) * 0.5f ) * frac;
 }
 
 /*
@@ -837,6 +844,7 @@ void idParticleStage::Default() {
 	randomDistribution = true;
 	entityColor = false;
 	cycleMsec = ( particleLife + deadTime ) * 1000;
+	lowSkippable = false;	// HUMANHEAD bjk
 }
 
 /*
