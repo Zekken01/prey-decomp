@@ -581,12 +581,6 @@ void Posix_InitConsoleInput( void ) {
 			in_tty.SetBool( false );
 			return;
 		}
-		// make the input non blocking
-		if ( fcntl( STDIN_FILENO, F_SETFL, fcntl( STDIN_FILENO, F_GETFL, 0 ) | O_NONBLOCK ) == -1 ) {
-			Sys_Printf( "fcntl STDIN non blocking failed.  disabling terminal support: %s\n", strerror( errno ) );
-			in_tty.SetBool( false );
-			return;
-		}
 		tc = tty_tc;
 		/*
 		  ECHO: don't echo input characters
@@ -608,6 +602,11 @@ void Posix_InitConsoleInput( void ) {
 			Sys_Printf( "tcsetattr failed: %s\n", strerror( errno ) );
 			Sys_Printf( "terminal support may not work correctly. Use +set in_tty 0 to disable it\n" );
 		}
+		// HUMANHEAD: the binary sets stdout (not stdin) non blocking, after the attributes, and keeps going if it fails
+		if ( fcntl( STDOUT_FILENO, F_SETFL, fcntl( STDOUT_FILENO, F_GETFL, 0 ) | O_NONBLOCK ) == -1 ) {
+			Sys_Printf( "fcntl non blocking failed: %s\n", strerror( errno ) );
+		}
+		// HUMANHEAD END
 #if 0
 		// make the output non blocking
 		if ( fcntl( STDOUT_FILENO, F_SETFL, fcntl( STDOUT_FILENO, F_GETFL, 0 ) | O_NONBLOCK ) == -1 ) {
