@@ -1388,6 +1388,11 @@ bool idRenderWorldLocal::Trace( modelTrace_t &trace, const idVec3 &start, const 
 					continue;
 				}
 
+				// HUMANHEAD: translucent surfaces don't stop traces
+				if ( surf->shader->Coverage() == MC_TRANSLUCENT ) {
+					continue;
+				}
+
 #if 1 /* _D3XP addition. could use a cleaner approach */
 				if ( skipPlayer ) {
 					idStr name = shader->GetName();
