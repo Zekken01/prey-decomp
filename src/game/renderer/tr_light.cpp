@@ -936,9 +936,22 @@ void R_AddLightSurfaces( void ) {
 			}
 		}
 
+		// HUMANHEAD: skippable lights go away at low detail
+		if ( light->parms.lowSkippable && r_lowWorldDetail.GetBool() ) {
+			*ptr = vLight->next;
+			light->viewCount = -1;
+			continue;
+		}
+		// HUMANHEAD END
+
 		// evaluate the light shader registers
 		float *lightRegs =(float *)R_FrameAlloc( lightShader->GetNumRegisters() * sizeof( float ) );
 		vLight->shaderRegisters = lightRegs;
+		// HUMANHEAD: distance from the view feeds the shader
+		if ( lightShader->TestMaterialFlag( MF_USESDISTANCE ) ) {
+			light->parms.shaderParms[SHADERPARM_DISTANCE] = ( light->parms.origin - tr.viewDef->renderView.vieworg ).LengthFast();
+		}
+		// HUMANHEAD END
 		lightShader->EvaluateRegisters( lightRegs, light->parms.shaderParms, tr.viewDef, light->parms.referenceSound );
 
 		// if this is a purely additive light and no stage in the light shader evaluates
@@ -950,6 +963,11 @@ void R_AddLightSurfaces( void ) {
 
 				// ignore stages that fail the condition
 				if ( !lightRegs[ lightStage->conditionRegister ] ) {
+					continue;
+				}
+
+				// HUMANHEAD: glow stages only light the glow view (view flag at 0x183, name UNVERIFIED)
+				if ( lightStage->isGlow != tr.viewDef->isEditor ) {
 					continue;
 				}
 
