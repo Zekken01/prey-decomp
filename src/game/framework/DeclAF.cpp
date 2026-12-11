@@ -675,6 +675,9 @@ int idDeclAF::ContentsFromString( const char *str ) {
 		else if ( token.Icmp( "monsterclip" ) == 0 ) {
 			c |= CONTENTS_MONSTERCLIP;
 		}
+		else if ( token.Icmp( "shootable" ) == 0 ) {	// HUMANHEAD
+			c |= CONTENTS_SHOOTABLE;
+		}
 		else if ( token == "," ) {
 			continue;
 		}
@@ -683,6 +686,62 @@ int idDeclAF::ContentsFromString( const char *str ) {
 		}
 	}
 	return c;
+}
+
+/*
+================
+idDeclAF::ClipMaskFromString
+
+HUMANHEAD: written from the Mac binary; solid also blocks on forcefields
+================
+*/
+int idDeclAF::ClipMaskFromString( const char *str ) {
+	int c;
+	idToken token;
+	idLexer src( str, idStr::Length( str ), "idDeclAF::ClipMaskFromString" );
+
+	c = 0;
+	while( src.ReadToken( &token ) ) {
+		if ( token.Icmp( "none" ) == 0 ) {
+			c = 0;
+		}
+		else if ( token.Icmp( "solid" ) == 0 ) {
+			c |= CONTENTS_SOLID | CONTENTS_FORCEFIELD;
+		}
+		else if ( token.Icmp( "body" ) == 0 ) {
+			c |= CONTENTS_BODY;
+		}
+		else if ( token.Icmp( "corpse" ) == 0 ) {
+			c |= CONTENTS_CORPSE;
+		}
+		else if ( token.Icmp( "playerclip" ) == 0 ) {
+			c |= CONTENTS_PLAYERCLIP;
+		}
+		else if ( token.Icmp( "monsterclip" ) == 0 ) {
+			c |= CONTENTS_MONSTERCLIP;
+		}
+		else if ( token.Icmp( "shootable" ) == 0 ) {
+			c |= CONTENTS_SHOOTABLE;
+		}
+		else if ( token == "," ) {
+			continue;
+		}
+		else {
+			return c;
+		}
+	}
+	return c;
+}
+
+/*
+================
+idDeclAF::ClipMaskToString
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+const char *idDeclAF::ClipMaskToString( const int contents, idStr &str ) {
+	return ContentsToString( contents, str );
 }
 
 /*
@@ -782,6 +841,28 @@ bool idDeclAF::ParseContents( idLexer &src, int &c ) const {
 		str += ",";
 	}
 	c = ContentsFromString( str );
+	return true;
+}
+
+/*
+================
+idDeclAF::ParseClipMask
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+bool idDeclAF::ParseClipMask( idLexer &src, int &c ) const {
+	idToken token;
+	idStr str;
+
+	while( src.ReadToken( &token ) ) {
+		str += token;
+		if ( !src.CheckTokenString( "," ) ) {
+			break;
+		}
+		str += ",";
+	}
+	c = ClipMaskFromString( str );
 	return true;
 }
 
@@ -923,7 +1004,7 @@ bool idDeclAF::ParseBody( idLexer &src ) {
 		} else if ( !token.Icmp( "contents" ) ) {
 			ParseContents( src, body->contents );
 		} else if ( !token.Icmp( "clipMask" ) ) {
-			ParseContents( src, body->clipMask );
+			ParseClipMask( src, body->clipMask );	// HUMANHEAD
 		} else if ( !token.Icmp( "selfCollision" ) ) {
 			body->selfCollision = src.ParseBool();
 		} else if ( !token.Icmp( "containedjoints" ) ) {
@@ -1408,7 +1489,7 @@ bool idDeclAF::ParseSettings( idLexer &src ) {
 		} else if ( !token.Icmp( "contents" ) ) {
 			ParseContents( src, contents );
 		} else if ( !token.Icmp( "clipMask" ) ) {
-			ParseContents( src, clipMask );
+			ParseClipMask( src, clipMask );	// HUMANHEAD
 		} else if ( !token.Icmp( "selfCollision" ) ) {
 			selfCollision = src.ParseBool();
 		} else if ( token == "}" ) {

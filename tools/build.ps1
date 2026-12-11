@@ -25,7 +25,7 @@ if ($errs) {
 }
 if ($Check) {
     python tools/clean_stale.py $out $list
-    python tools/check.py $out $orig --list 2>$null > "$out\_list.txt"
+    python tools/check.py $out $orig --list 2>$null | Set-Content -Encoding ascii "$out\_list.txt"
     Get-Content "$out\_list.txt" | Select-String "^== unique"
     python tools/progress.py $cfg "$out\_list.txt"
 }
