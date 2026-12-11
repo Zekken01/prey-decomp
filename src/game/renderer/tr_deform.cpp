@@ -520,6 +520,11 @@ static void R_FlareDeform( drawSurf_t *surf ) {
 	if ( tri->numVerts != 4 || tri->numIndexes != 6 ) {
 		//FIXME: temp hack for flares on tripleted models
 		common->Warning( "R_FlareDeform: not a single quad" );
+		// HUMANHEAD: mark the bad flare in the world
+		idVec3 worldPoint;
+		R_LocalPointToGlobal( surf->space->modelMatrix, tri->verts[0].xyz, worldPoint );
+		session->rw->DebugSphere( colorRed, idSphere( worldPoint, 20.0f ), 0, false );
+		// HUMANHEAD END
 		return;
 	}
 
