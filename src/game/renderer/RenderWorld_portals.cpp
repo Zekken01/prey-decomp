@@ -894,7 +894,7 @@ NumPortals
 ==============
 */
 int idRenderWorldLocal::NumPortals( void ) const {
-	return numInterAreaPortals;
+	return numInterAreaPortals + numGamePortals;	// HUMANHEAD: game portals follow the area portals
 }
 
 /*
