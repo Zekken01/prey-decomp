@@ -1028,6 +1028,7 @@ guiPoint_t	idRenderWorldLocal::GuiTrace( qhandle_t entityHandle, const idVec3 st
 	guiPoint_t	pt;
 
 	pt.x = pt.y = -1;
+	pt.frac = 1.0f;		// HUMANHEAD
 	pt.guiId = 0;
 
 	if ( ( entityHandle < 0 ) || ( entityHandle >= entityDefs.Num() ) ) {
@@ -1041,10 +1042,18 @@ guiPoint_t	idRenderWorldLocal::GuiTrace( qhandle_t entityHandle, const idVec3 st
 		return pt;
 	}
 
+	// HUMANHEAD: dynamic models are traced through their current instance
 	model = def->parms.hModel;
-	if ( def->parms.callback || !def->parms.hModel || def->parms.hModel->IsDynamicModel() != DM_STATIC ) {
+	if ( model && model->IsDynamicModel() != DM_STATIC ) {
+		model = R_EntityDefDynamicModel( def );
+		if ( !model ) {
+			return pt;
+		}
+	}
+	if ( !def->parms.hModel ) {
 		return pt;
 	}
+	// HUMANHEAD END
 
 	// transform the points into local space
 	R_GlobalPointToLocal( def->modelMatrix, start, localStart );
@@ -1070,26 +1079,40 @@ guiPoint_t	idRenderWorldLocal::GuiTrace( qhandle_t entityHandle, const idVec3 st
 		if (!shader->HasGui()) {
 			continue;
 		}
+		// HUMANHEAD: only the guis the caller can interact with
+		if ( !( ( interactiveMask >> ( shader->GetEntityGui() - 1 ) ) & 1 ) ) {
+			continue;
+		}
 
 		local = R_LocalTrace( localStart, localEnd, 0.0f, tri );
 		if ( local.fraction < 1.0 ) {
-			idVec3				origin, axis[3];
-			idVec3				cursor;
-			float				axisLen[2];
-
-			R_SurfaceToTextureAxis( tri, origin, axis );
-			cursor = local.point - origin;
-
-			axisLen[0] = axis[0].Length();
-			axisLen[1] = axis[1].Length();
-
-			pt.x = ( cursor * axis[0] ) / ( axisLen[0] * axisLen[0] );
-			pt.y = ( cursor * axis[1] ) / ( axisLen[1] * axisLen[1] );
-			pt.guiId = shader->GetEntityGui();
-
-			return pt;
+			best = local.fraction;
+			bestSurf = surf;
+			bestPoint = local.point;
 		}
+		// HUMANHEAD END
 	}
+
+	// HUMANHEAD: work out the gui coordinates once, on the surface that was hit
+	if ( best < 1.0 ) {
+		idVec3				origin, axis[3];
+		idVec3				cursor;
+		float				axisLen[2];
+
+		shader = R_RemapShaderBySkin( bestSurf->shader, def->parms.customSkin, def->parms.customShader );
+
+		R_SurfaceToTextureAxis( bestSurf->geometry, origin, axis );
+		cursor = bestPoint - origin;
+
+		axisLen[0] = axis[0].Length();
+		axisLen[1] = axis[1].Length();
+
+		pt.x = ( cursor * axis[0] ) / ( axisLen[0] * axisLen[0] );
+		pt.y = ( cursor * axis[1] ) / ( axisLen[1] * axisLen[1] );
+		pt.frac = best;
+		pt.guiId = shader->GetEntityGui();
+	}
+	// HUMANHEAD END
 
 	return pt;
 }
