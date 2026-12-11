@@ -383,8 +383,7 @@ void idRenderWorldLocal::ParseNodes( idLexer *src ) {
 
 	int start = 0;
 	if ( append ) {
-		areaNodes[0].plane.SetNormal( idVec3( 0.0f, 0.0f, 1.0f ) );
-		areaNodes[0].plane.SetDist( -100000.0f );
+		areaNodes[0].plane = idPlane( 0.0f, 0.0f, 1.0f, -100000.0f );
 		areaNodes[0].children[0] = -numPortalAreas;
 		areaNodes[0].children[1] = 1;
 		start = 1;
