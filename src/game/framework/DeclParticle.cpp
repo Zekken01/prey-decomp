@@ -563,12 +563,19 @@ void idDeclParticle::WriteParticleParm( idFile *f, idParticleParm *parm, const c
 	if ( parm->table ) {
 		f->WriteFloatString( "%s\n", parm->table->GetName() );
 	} else {
-		f->WriteFloatString( "\"%.3f\" ", parm->from );
+		// HUMANHEAD bjk: numbers are written unquoted, with the random range
+		f->WriteFloatString( "%.3f ", parm->from );
 		if ( parm->from == parm->to ) {
 			f->WriteFloatString( "\n" );
 		} else {
-			f->WriteFloatString( " to \"%.3f\"\n", parm->to );
+			f->WriteFloatString( " to %.3f", parm->to );
 		}
+		if ( parm->randomp == 0.0f ) {
+			f->WriteFloatString( "\n" );
+		} else {
+			f->WriteFloatString( " with %.3f\n", parm->randomp );
+		}
+		// HUMANHEAD END
 	}
 }
 
