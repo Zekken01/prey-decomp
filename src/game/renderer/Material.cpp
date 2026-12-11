@@ -855,6 +855,12 @@ void idMaterial::ParseBlend( idLexer &src, shaderStage_t *stage ) {
 		stage->lighting = SL_SPECULAR;
 		return;
 	}
+	// HUMANHEAD
+	if ( !token.Icmp( "shader" ) ) {
+		stage->lighting = SL_SHADER;
+		return;
+	}
+	// HUMANHEAD END
 
 	srcBlend = NameToSrcBlendMode( token );
 
