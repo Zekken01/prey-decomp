@@ -32,6 +32,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "dmap.h"
 
 dmapGlobals_t	dmapGlobals;
+idStrList		c_portalErrors;		// HUMANHEAD: reported after the map is built
 
 /*
 ============
@@ -213,6 +214,8 @@ void Dmap( const idCmdArgs &args ) {
 
 	common->Printf("---- dmap ----\n");
 
+	c_portalErrors.Clear();	// HUMANHEAD
+
 	dmapGlobals.fullCarve = true;
 	dmapGlobals.shadowOptLevel = SO_MERGE_SURFACES;		// create shadows by merging all surfaces, but no super optimization
 //	dmapGlobals.shadowOptLevel = SO_CLIP_OCCLUDERS;		// remove occluders that are completely covered
@@ -376,6 +379,14 @@ void Dmap( const idCmdArgs &args ) {
 
 	// clear the map plane list
 	dmapGlobals.mapPlanes.Clear();
+
+	// HUMANHEAD: a map that didn't leak can still have bad portals
+	if ( c_portalErrors.Num() && !leaked ) {
+		common->Warning( "***** WARNING:  THE GENERATED MAP DATA IS INVALID.  The following errors occurred:\n" );
+		for ( int i = 0; i < c_portalErrors.Num(); i++ ) {
+			common->Warning( c_portalErrors[i].c_str() );
+		}
+	}
 
 #ifdef _WIN32
 	if ( com_outputMsg && com_hwndMsg != NULL ) {
