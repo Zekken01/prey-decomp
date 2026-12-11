@@ -102,7 +102,7 @@
 //#endif // HUMANHEAD END
 
 #ifndef ID_OPENAL
-#	if defined( _WIN32 ) && !defined( ID_DEDICATED )
+#	if ( defined( _WIN32 ) || defined( MACOS_X ) ) && !defined( ID_DEDICATED )
 #		define ID_OPENAL 1
 #	else
 #		define ID_OPENAL 0

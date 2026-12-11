@@ -1374,7 +1374,7 @@ idSoundSystemLocal::FreeOpenALSource
 ===================
 */
 void idSoundSystemLocal::FreeOpenALSource( ALuint handle ) {
-	ALsizei i;
+	ALuint i;	// HUMANHEAD: unsigned in the Mac binary
 	for ( i = 0; i < openalSourceCount; i++ ) {
 		if ( openalSources[i].handle == handle ) {
 			if ( openalSources[i].chan ) {
