@@ -265,3 +265,27 @@ void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfT
 		tri->verts[i].xyz = p - offset;
 	}
 }
+
+/*
+=================
+HH_DeformSphere
+
+Blends every vertex toward a sphere of the given radius.
+=================
+*/
+void HH_DeformSphere( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float radius = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 dir = tri->verts[i].xyz;
+		float len = 0.0f;
+		float sqrLen = dir.LengthSqr();
+		if ( sqrLen != 0.0f ) {
+			float invLen = idMath::RSqrt( sqrLen );
+			dir *= invLen;
+			len = sqrLen * invLen;
+		}
+		tri->verts[i].xyz += dir * ( ( radius - len ) * amount );
+	}
+}
