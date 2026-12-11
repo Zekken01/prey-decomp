@@ -74,7 +74,10 @@ typedef enum {
 	DC_DELETE_ENTITYDEF,
 	DC_UPDATE_LIGHTDEF,
 	DC_DELETE_LIGHTDEF,
+	DC_PROJECT_DECAL,		// HUMANHEAD: values 6, 8, 9 recovered from the Mac binary's demo writers; names reconstructed
 	DC_LOADMAP,
+	DC_LOG_VIEW_RENDER,	// idRenderSystemLocal::LogViewRender
+	DC_SMOKE_EVENT,		// idRenderWorldLocal::DemoSmokeEvent
 	DC_CROP_RENDER,
 	DC_UNCROP_RENDER,
 	DC_CAPTURE_RENDER,
@@ -720,6 +723,14 @@ public:
 	virtual void			DrawSmallStringExt( int x, int y, const char *string, const idVec4 &setColor, bool forceColor, const idMaterial *material );
 	virtual void			DrawBigChar( int x, int y, int ch, const idMaterial *material );
 	virtual void			DrawBigStringExt( int x, int y, const char *string, const idVec4 &setColor, bool forceColor, const idMaterial *material );
+	// HUMANHEAD: declared in the SDK's RenderSystem.h; bodies written from the Mac binary
+	virtual void			SetEntireSceneMaterial( idMaterial *material ) { entireSceneMaterial = material; }
+	virtual bool			IsScopeView() { return scopeView; }
+	virtual void			SetScopeView( bool view ) { scopeView = view; }
+	virtual bool			IsShuttleView() { return shuttleView; }
+	virtual void			SetShuttleView( bool view ) { shuttleView = view; }
+	virtual bool			SupportsFragmentPrograms( void );
+	virtual int				VideoCardNumber( void );
 	virtual void			WriteDemoPics();
 	virtual void			DrawDemoPics();
 	virtual void			BeginFrame( int windowWidth, int windowHeight );
@@ -731,6 +742,9 @@ public:
 	virtual void			UnCrop();
 	virtual void			GetCardCaps( bool &oldCard, bool &nv10or20 );
 	virtual bool			UploadImage( const char *imageName, const byte *data, int width, int height );
+#if _HH_RENDERDEMO_HACKS	// HUMANHEAD
+	virtual void			LogViewRender( const struct renderView_s *view );
+#endif
 
 public:
 	// internal functions
@@ -782,6 +796,10 @@ public:
 	float					testVideoStartTime;
 
 	idImage *				ambientCubeImage;	// hack for testing dependent ambient lighting
+	// HUMANHEAD: offsets 0x100-0x105 in the Mac binary
+	idMaterial *			entireSceneMaterial;
+	bool					scopeView;
+	bool					shuttleView;
 
 	viewDef_t *				viewDef;
 
@@ -986,6 +1004,33 @@ extern idCVar r_debugPolygonFilled;
 extern idCVar r_materialOverride;		// override all materials
 
 extern idCVar r_debugRenderToTexture;
+// HUMANHEAD: cvars from the Mac binary
+extern idCVar r_inhibitFragmentProgram;
+extern idCVar r_customWidth;
+extern idCVar r_customHeight;
+extern idCVar r_noBufferDword;
+extern idCVar r_lightWholeMesh;
+extern idCVar r_showTextureSize;
+extern idCVar r_skipLights;
+extern idCVar r_skipBeams;
+extern idCVar r_glowAlpha;
+extern idCVar r_glowAlphaChange;
+extern idCVar r_glowSteps;
+extern idCVar r_glowStrength;
+extern idCVar r_skipGlowOverlay;
+extern idCVar r_normalizeBumpmap;
+extern idCVar r_cubemapNormalize;
+extern idCVar r_correctSpecular;
+extern idCVar r_alphaToCoverage;
+extern idCVar r_shaderLevel;
+extern idCVar r_showBatchSize;
+extern idCVar r_useFastSkinning;
+extern idCVar r_lowWorldDetail;
+extern idCVar r_lowParticleDetail;
+extern idCVar r_recalcParticleBounds;
+extern idCVar r_pbufferRender;
+extern idCVar r_pbufferRenderW;
+extern idCVar r_pbufferRenderH;
 
 /*
 ====================================================================

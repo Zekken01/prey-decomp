@@ -440,6 +440,17 @@ int idFile::ReadVec4( idVec4 &vec ) {
 
 /*
  =================
+ idFile::ReadVec5 (MACPORT: in the Mac binary)
+ =================
+ */
+int idFile::ReadVec5( idVec5 &vec ) {
+	int result = Read( &vec, sizeof( vec ) );
+	LittleRevBytes( &vec, sizeof(float), sizeof(vec)/sizeof(float) );
+	return result;
+}
+
+/*
+ =================
  idFile::ReadVec6
  =================
  */
@@ -580,6 +591,17 @@ int idFile::WriteVec3( const idVec3 &vec ) {
  */
 int idFile::WriteVec4( const idVec4 &vec ) {
 	idVec4 v = vec;
+	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
+	return Write( &v, sizeof( v ) );
+}
+
+/*
+ =================
+ idFile::WriteVec5 (MACPORT: in the Mac binary)
+ =================
+ */
+int idFile::WriteVec5( const idVec5 &vec ) {
+	idVec5 v = vec;
 	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
 	return Write( &v, sizeof( v ) );
 }

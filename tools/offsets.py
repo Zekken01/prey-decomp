@@ -1,6 +1,8 @@
 """Print data member offsets of a class as the Mac compiler lays it out.
 
-Usage: python tools/offsets.py <header under src/game> <Class> [Class...]
+Usage: python tools/offsets.py [--engine] <header under src/game> <Class> [Class...]
+
+--engine compiles with the engine defines and flags (no GAME_DLL).
 
 Parses member declarations from the class body (rough, single-line only),
 writes a probe .cpp that stores offsetof() of each into a global, compiles it
@@ -54,6 +56,8 @@ def main(header, classes, skip=()):
     rows = []
     lines = ["#define private public", "#define protected public", '#include "../idlib/precompiled.h"']
     if not header.startswith("idLib/") and "Game_local.h" not in header:
+        if ENGINE:
+            lines.append("#define private public")
         lines.append('#include "' + header.replace("\\", "/") + '"')
     for cls in classes:
         for mem in members(header, cls):
@@ -67,10 +71,11 @@ def main(header, classes, skip=()):
     open(src, "w").write("\n".join(lines) + "\n")
     try:
         wsl_src = "_probe.cpp"
-        flags = open(os.path.join(ROOT, "tools", "flags.txt")).read().split()
+        flags = open(os.path.join(ROOT, "tools", "flags_engine.txt" if ENGINE else "flags.txt")).read().split()
+        defs = "-DMACOS_X -D__DOOM_DLL__ -DID_ENABLE_CURL=1 -DHUMANHEAD -DNDEBUG" if ENGINE else "-DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG"
         cmd = ["wsl", "-d", "prey-decomp", "-u", "root", "--", "bash", "-c",
                f"cd '/mnt/f/fuck around/prey-decomp/src/game' && ../../toolchain/cc.sh _probe.cpp ../../build/probe/probe.s "
-               f"-DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG -I game "
+               f"{defs} -I game "
                f"-I /opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers " + " ".join(flags)]
         p = subprocess.run(cmd, capture_output=True, text=True)
     finally:
@@ -101,5 +106,10 @@ def main(header, classes, skip=()):
         print(f"{cls:20} sizeof {('0x%x' % v) if v is not None else '?'}")
 
 
+ENGINE = False
+
 if __name__ == "__main__":
+    if "--engine" in sys.argv:
+        sys.argv.remove("--engine")
+        ENGINE = True
     main(sys.argv[1], sys.argv[2:])
