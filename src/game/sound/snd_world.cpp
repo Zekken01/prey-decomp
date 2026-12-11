@@ -147,6 +147,9 @@ idSoundEmitterLocal *idSoundWorldLocal::AllocLocalSoundEmitter() {
 	int i, index;
 	idSoundEmitterLocal *def = NULL;
 
+	// HUMANHEAD: hold the async thread off for the whole allocation
+	Sys_EnterCriticalSection();
+
 	index = -1;
 
 	// never use the 0 index spot
@@ -168,10 +171,7 @@ idSoundEmitterLocal *idSoundWorldLocal::AllocLocalSoundEmitter() {
 		// append a brand new one
 		def = new idSoundEmitterLocal;
 
-		// we need to protect this from the async thread
-		Sys_EnterCriticalSection();
 		index = emitters.Append( def );
-		Sys_LeaveCriticalSection();
 
 		if ( idSoundSystemLocal::s_showStartSound.GetInteger() ) {
 			common->Printf( "sound: appended new sound def %d\n", index );
@@ -182,6 +182,8 @@ idSoundEmitterLocal *idSoundWorldLocal::AllocLocalSoundEmitter() {
 	def->index = index;
 	def->removeStatus = REMOVE_STATUS_ALIVE;
 	def->soundWorld = this;
+
+	Sys_LeaveCriticalSection();	// HUMANHEAD
 
 	return def;
 }
@@ -1689,6 +1691,13 @@ void idSoundWorldLocal::PlayShaderDirectly( const char *shaderName, int channel 
 
 	if ( !localSound ) {
 		localSound = AllocLocalSoundEmitter();
+		// HUMANHEAD: record the allocation so demo playback has the emitter
+		if ( writeDemo ) {
+			writeDemo->WriteInt( DS_SOUND );
+			writeDemo->WriteInt( SCMD_ALLOC_EMITTER );
+			writeDemo->WriteInt( localSound->index );
+		}
+		// HUMANHEAD END
 	}
 
 	static idRandom	rnd;
