@@ -335,7 +335,7 @@ public:
 
 	void			MouseState( int *x, int *y, int *button, bool *down );
 
-	int				ButtonState( int key );
+	int				ButtonState( usercmdButton_t key );	// HUMANHEAD: typed, no range check
 
 	// HUMANHEAD: declared in the SDK's UsercmdGen.h; bodies written from the Mac binary
 	void			SetGameSensitivityFactor( float factor ) { gameSensitivityFactor = factor; }
@@ -465,10 +465,7 @@ idUsercmdGenLocal::ButtonState
 Returns (the fraction of the frame) that the key was down
 ===============
 */
-int	idUsercmdGenLocal::ButtonState( int key ) {
-	if ( key<0 || key>=UB_MAX_BUTTONS ) {
-		return -1;
-	}
+int	idUsercmdGenLocal::ButtonState( usercmdButton_t key ) {
 	return ( buttonState[key] > 0 ) ? 1 : 0;
 }
 
@@ -722,11 +719,6 @@ void idUsercmdGenLocal::CmdButtons( void ) {
 		cmd.buttons |= BUTTON_ATTACK;
 	}
 
-	// check the run button
-	if ( toggled_run.on ^ ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ) {
-		cmd.buttons |= BUTTON_RUN;
-	}
-
 	// check the zoom button
 	if ( toggled_zoom.on ) {
 		cmd.buttons |= BUTTON_ZOOM;
@@ -884,6 +876,11 @@ void idUsercmdGenLocal::Clear( void ) {
 	mouseDx = mouseDy = 0;
 	mouseButton = 0;
 	mouseDown = false;
+
+	// HUMANHEAD: also clear the current command
+	memset( &cmd, 0, sizeof( cmd ) );
+	flags = 0;
+	impulse = 0;
 }
 
 /*
