@@ -90,6 +90,7 @@ private:
 	idStr				listName;
 
 	int					clickTime;
+	idVec4				focusColor;		// HUMANHEAD
 
 	int					typedTime;
 	idStr				typed;

@@ -56,6 +56,7 @@ void idListWindow::CommonInit() {
 	horizontal = false;
 	scroller = new idSliderWindow(dc, gui);
 	multipleSel = false;
+	focusColor = colorWhite;	// HUMANHEAD
 }
 
 idListWindow::idListWindow(idDeviceContext *d, idUserInterfaceLocal *g) : idWindow(d, g) {
@@ -277,6 +278,12 @@ bool idListWindow::ParseInternalVar(const char *_name, idParser *src) {
 		ParseString(src, tabIconVOffsetStr);
 		return true;
 	}
+	// HUMANHEAD
+	if(idStr::Icmp(_name, "focusColor") == 0) {
+		ParseVec4(src, focusColor);
+		return true;
+	}
+	// HUMANHEAD END
 	
 	idStr strName = _name;
 	if(idStr::Icmp(strName.Left(4), "mtr_") == 0) {
