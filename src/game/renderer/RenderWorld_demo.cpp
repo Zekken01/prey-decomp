@@ -77,6 +77,461 @@ void idRenderWorldLocal::StopWritingDemo() {
 }
 
 /*
+===============================================================================
+
+	HUMANHEAD: smoke particles for render demo playback.
+
+	Demos record each smoke emission; on playback the engine keeps its own
+	pool of smoke particles and draws them through one world-covering entity
+	with a fixed handle. Written from the Mac binary.
+
+===============================================================================
+*/
+
+static const char *smokeParticle_SnapshotName = "_SmokeParticle_Snapshot_";
+
+const int RENDERDEMO_SMOKE_HANDLE = 9999;
+
+typedef struct demoSmoke_s {
+	struct demoSmoke_s *	next;
+	int						privateStartTime;
+	int						index;
+	idRandom				random;
+	idVec3					origin;
+	idMat3					axis;
+} demoSmoke_t;
+
+typedef struct {
+	const idParticleStage *	stage;
+	demoSmoke_t *			smokes;
+} demoSmokeStage_t;
+
+class hhRenderDemoSmokeParticles {
+public:
+							hhRenderDemoSmokeParticles( void );
+
+	void					Init( void );
+	void					Shutdown( void );
+	void					ForceModelCallback( void );
+	bool					EmitSmoke( const idDeclParticle *smoke, const int systemStartTime, const float diversity,
+										const idVec3 &origin, const idMat3 &axis );
+	void					FreeSmokes( void );
+
+private:
+	bool					initialized;
+	renderEntity_t			renderEntity;
+	int						renderEntityHandle;
+
+	static const int		MAX_SMOKE_PARTICLES = 10000;
+	demoSmoke_t				smokes[MAX_SMOKE_PARTICLES];
+
+	idList<demoSmokeStage_t> activeStages;
+	demoSmoke_t *			freeSmokes;
+	int						numActiveSmokes;
+	int						currentParticleTime;
+
+	bool					UpdateRenderEntity( renderEntity_s *renderEntity, const renderView_t *renderView );
+	static bool				ModelCallback( renderEntity_s *renderEntity, const renderView_t *renderView );
+};
+
+/*
+================
+hhRenderDemoSmokeParticles::Shutdown
+================
+*/
+void hhRenderDemoSmokeParticles::Shutdown( void ) {
+	if ( !session || !session->rw ) {
+		return;
+	}
+	if ( renderEntityHandle != -1 ) {
+		session->rw->FreeEntityDef( renderEntityHandle );
+		renderEntityHandle = -1;
+	}
+	if ( renderEntity.hModel ) {
+		renderModelManager->FreeModel( renderEntity.hModel );
+		renderEntity.hModel = NULL;
+	}
+	initialized = false;
+}
+
+/*
+================
+hhRenderDemoSmokeParticles::ForceModelCallback
+
+Puts the smoke entity into the playback world under its fixed handle.
+================
+*/
+void hhRenderDemoSmokeParticles::ForceModelCallback( void ) {
+	renderEntityHandle = RENDERDEMO_SMOKE_HANDLE;
+	session->rw->UpdateEntityDef( RENDERDEMO_SMOKE_HANDLE, &renderEntity );
+}
+
+static hhRenderDemoSmokeParticles renderDemoSmoke;
+
+/*
+================
+hhRenderDemoSmokeParticles::UpdateRenderEntity
+================
+*/
+bool hhRenderDemoSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	if ( !renderView ) {
+		return false;
+	}
+
+	// only regenerate once per view time
+	if ( renderView->time == currentParticleTime && !renderView->forceUpdate ) {
+		return false;
+	}
+	currentParticleTime = renderView->time;
+
+	renderEntity->hModel->InitEmpty( smokeParticle_SnapshotName );
+
+	particleGen_t g;
+	g.renderEnt = renderEntity;
+	g.renderView = renderView;
+
+	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
+		demoSmokeStage_t *active = &activeStages[stageNum];
+		const idParticleStage *stage = active->stage;
+
+		if ( !stage->material ) {
+			continue;
+		}
+
+		int count = 0;
+		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = smoke->next ) {
+			count++;
+		}
+
+		int quads = count * stage->NumQuadsPerParticle();
+		srfTriangles_t *tri = renderEntity->hModel->AllocSurfaceTriangles( quads * 4, quads * 6 );
+		tri->numIndexes = quads * 6;
+		tri->bounds[0].Set( -200000, -200000, -200000 );
+		tri->bounds[1].Set( 200000, 200000, 200000 );
+		tri->numVerts = 0;
+
+		demoSmoke_t *last = NULL;
+		demoSmoke_t *next;
+		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
+			next = smoke->next;
+
+			g.frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
+			if ( g.frac >= 1.0f ) {
+				// expired: unlink it and return it to the pool
+				if ( last ) {
+					last->next = smoke->next;
+				} else {
+					active->smokes = smoke->next;
+				}
+				smoke->next = freeSmokes;
+				freeSmokes = smoke;
+				numActiveSmokes--;
+				continue;
+			}
+
+			g.index = smoke->index;
+			g.random = smoke->random;
+			g.origin = smoke->origin;
+			g.axis = smoke->axis;
+			g.originalRandom = g.random;
+			g.age = g.frac * stage->particleLife;
+
+			tri->numVerts += stage->CreateParticle( &g, tri->verts + tri->numVerts );
+
+			last = smoke;
+		}
+
+		if ( tri->numVerts > quads * 4 ) {
+			common->Error( "idSmokeParticles::UpdateRenderEntity: miscounted verts" );
+		}
+
+		if ( tri->numVerts == 0 ) {
+			renderEntity->hModel->FreeSurfaceTriangles( tri );
+			if ( !active->smokes ) {
+				activeStages.RemoveIndex( stageNum );
+				stageNum--;
+			}
+			continue;
+		}
+
+		int numIndexes = 0;
+		for ( int i = 0 ; i < tri->numVerts ; i += 4 ) {
+			tri->indexes[numIndexes+0] = i;
+			tri->indexes[numIndexes+1] = i+2;
+			tri->indexes[numIndexes+2] = i+3;
+			tri->indexes[numIndexes+3] = i;
+			tri->indexes[numIndexes+4] = i+3;
+			tri->indexes[numIndexes+5] = i+1;
+			numIndexes += 6;
+		}
+		tri->numIndexes = numIndexes;
+
+		modelSurface_t surf;
+		surf.id = 0;
+		surf.shader = stage->material;
+		surf.geometry = tri;
+		renderEntity->hModel->AddSurface( surf );
+	}
+	return true;
+}
+
+/*
+================
+hhRenderDemoSmokeParticles::ModelCallback
+================
+*/
+bool hhRenderDemoSmokeParticles::ModelCallback( renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	return renderDemoSmoke.UpdateRenderEntity( renderEntity, renderView );
+}
+
+/*
+================
+hhRenderDemoSmokeParticles::FreeSmokes
+================
+*/
+void hhRenderDemoSmokeParticles::FreeSmokes( void ) {
+	if ( !tr.primaryView ) {
+		return;
+	}
+
+	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
+		demoSmokeStage_t *active = &activeStages[stageNum];
+		const idParticleStage *stage = active->stage;
+		demoSmoke_t *last = NULL;
+		demoSmoke_t *next;
+
+		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
+			next = smoke->next;
+
+			float frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
+			if ( frac >= 1.0f ) {
+				if ( last ) {
+					last->next = smoke->next;
+				} else {
+					active->smokes = smoke->next;
+				}
+				smoke->next = freeSmokes;
+				freeSmokes = smoke;
+				numActiveSmokes--;
+				continue;
+			}
+
+			last = smoke;
+		}
+
+		if ( !active->smokes ) {
+			activeStages.RemoveIndex( stageNum );
+			stageNum--;
+		}
+	}
+}
+
+/*
+================
+hhRenderDemoSmokeParticles::hhRenderDemoSmokeParticles
+================
+*/
+hhRenderDemoSmokeParticles::hhRenderDemoSmokeParticles( void ) {
+	initialized = false;
+	memset( &renderEntity, 0, sizeof( renderEntity ) );
+	renderEntityHandle = -1;
+	memset( smokes, 0, sizeof( smokes ) );
+	freeSmokes = NULL;
+	numActiveSmokes = 0;
+	currentParticleTime = -1;
+}
+
+idCVar r_demoAspectHack( "r_demoAspectHack", "0", CVAR_RENDERER | CVAR_INTEGER, "demo aspect ratio hack" );
+
+/*
+================
+RenderDemoSmokeCallback
+================
+*/
+void RenderDemoSmokeCallback( void ) {
+	renderDemoSmoke.ForceModelCallback();
+}
+
+/*
+================
+RenderDemoSmokeFreeSmokes
+================
+*/
+void RenderDemoSmokeFreeSmokes( void ) {
+	renderDemoSmoke.FreeSmokes();
+}
+
+/*
+================
+hhRenderDemoSmokeParticles::EmitSmoke
+
+Spawns the particles a recorded smoke emission has due by now. Returns
+false once the system will never emit again.
+================
+*/
+bool hhRenderDemoSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemStartTime, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
+	bool continues = false;
+
+	if ( !tr.primaryView || !smoke ) {
+		return false;
+	}
+
+	idRandom steppingRandom( 0xffff * diversity );
+
+	for ( int stageNum = 0 ; stageNum < smoke->stages.Num() ; stageNum++ ) {
+		const idParticleStage *stage = smoke->stages[stageNum];
+
+		if ( !stage->cycleMsec || !stage->material || stage->particleLife <= 0 ) {
+			continue;
+		}
+
+		int systemTime = tr.primaryView->renderView.time - systemStartTime - SEC2MS( stage->timeOffset );
+		int cycle = systemTime / stage->cycleMsec;
+		if ( stage->cycles && cycle + 1 > stage->cycles ) {
+			continue;
+		}
+		int inCycleTime = systemTime - cycle * stage->cycleMsec;
+
+		float frac = MS2SEC( inCycleTime ) / stage->particleLife;
+		if ( frac < 0.0f || frac > 1.0f ) {
+			continues = true;
+			continue;
+		}
+
+		// emit at least one frame's worth
+		if ( inCycleTime < 16 ) {
+			inCycleTime = 16;
+		}
+		int bunchMsec = (int)( SEC2MS( stage->particleLife ) * stage->spawnBunching );
+		if ( bunchMsec < 16 ) {
+			bunchMsec = 16;
+		}
+		float bunchSec = MS2SEC( bunchMsec );
+
+		float finalFrac = MS2SEC( inCycleTime ) / bunchSec;
+		int finalParticle = (int)floorf( finalFrac * stage->totalParticles );
+		if ( finalParticle < 0 ) {
+			finalParticle = 0;
+		}
+		if ( finalParticle > stage->totalParticles ) {
+			finalParticle = stage->totalParticles;
+		}
+
+		float prevFrac = finalFrac - MS2SEC( 16 ) / bunchSec;
+		int prevParticle = (int)floorf( prevFrac * stage->totalParticles );
+		if ( prevParticle < -1 ) {
+			prevParticle = -1;
+		}
+		if ( prevParticle > stage->totalParticles ) {
+			prevParticle = stage->totalParticles;
+		}
+
+		if ( finalFrac > 1.0f && prevFrac > 1.0f ) {
+			continues = true;
+			continue;
+		}
+
+		// find or add the active stage
+		demoSmokeStage_t *active = NULL;
+		int i;
+		for ( i = 0 ; i < activeStages.Num() ; i++ ) {
+			active = &activeStages[i];
+			if ( active->stage == stage ) {
+				break;
+			}
+		}
+		if ( i == activeStages.Num() ) {
+			demoSmokeStage_t newActive;
+			newActive.stage = stage;
+			newActive.smokes = NULL;
+			i = activeStages.Append( newActive );
+			active = &activeStages[i];
+		}
+
+		for ( int prevIndex = prevParticle + 1 ; prevIndex <= finalParticle ; prevIndex++ ) {
+			if ( !freeSmokes ) {
+				common->Printf( "idSmokeParticles::EmitSmoke: no free smokes with %d active stages\n", activeStages.Num() );
+				return true;
+			}
+			demoSmoke_t *newSmoke = freeSmokes;
+			freeSmokes = freeSmokes->next;
+			numActiveSmokes++;
+
+			newSmoke->index = prevIndex;
+			newSmoke->axis = axis;
+			newSmoke->origin = origin;
+			newSmoke->random = steppingRandom;
+			newSmoke->privateStartTime = tr.primaryView->renderView.time;
+			newSmoke->next = active->smokes;
+			active->smokes = newSmoke;
+
+			steppingRandom.RandomInt();
+		}
+
+		continues = true;
+	}
+
+	return continues;
+}
+
+/*
+================
+hhRenderDemoSmokeParticles::Init
+================
+*/
+void hhRenderDemoSmokeParticles::Init( void ) {
+	if ( !session || !session->rw ) {
+		return;
+	}
+
+	if ( initialized ) {
+		Shutdown();
+	}
+
+	// link every smoke into the free pool
+	for ( int i = 0 ; i < MAX_SMOKE_PARTICLES - 1 ; i++ ) {
+		smokes[i].next = &smokes[i+1];
+	}
+	smokes[MAX_SMOKE_PARTICLES-1].next = NULL;
+	freeSmokes = &smokes[0];
+	numActiveSmokes = 0;
+
+	activeStages.Clear();
+
+	memset( &renderEntity, 0, sizeof( renderEntity ) );
+
+	renderEntity.bounds.Clear();
+	renderEntity.axis = mat3_identity;
+	renderEntity.shaderParms[ SHADERPARM_RED ] = 1;
+	renderEntity.shaderParms[ SHADERPARM_GREEN ] = 1;
+	renderEntity.shaderParms[ SHADERPARM_BLUE ] = 1;
+	renderEntity.shaderParms[3] = 1;
+
+	renderEntity.hModel = renderModelManager->AllocModel();
+	renderEntity.hModel->InitEmpty( smokeParticle_SnapshotName );
+
+	renderEntity.noShadow = true;
+
+	// cover the whole world, deathwalk included
+	renderEntity.bounds.AddPoint( idVec3( -100000, -100000, -100000 ) );
+	renderEntity.bounds.AddPoint( idVec3( 100000, 100000, 150000 ) );
+
+	renderEntity.callback = hhRenderDemoSmokeParticles::ModelCallback;
+
+	currentParticleTime = -1;
+	initialized = true;
+}
+
+/*
+================
+RenderDemoSmokeShutdown
+================
+*/
+void RenderDemoSmokeShutdown( void ) {
+	renderDemoSmoke.Shutdown();
+}
+
+/*
 ==============
 ProcessDemoCommand
 ==============
