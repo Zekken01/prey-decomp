@@ -159,6 +159,7 @@ const char *idChoiceWindow::HandleEvent(const sysEvent_t *event, bool *updateVis
 
 		key = event->evValue;
 
+		int oldChoice = currentChoice;	// HUMANHEAD
 		int potentialChoice = -1;
 		for ( int i = 0; i < choices.Num(); i++ ) {
 			if ( toupper(key) == toupper(choices[i][0]) ) {
@@ -175,8 +176,11 @@ const char *idChoiceWindow::HandleEvent(const sysEvent_t *event, bool *updateVis
 			currentChoice = potentialChoice;
 		}
 
-		runAction = true;
-		runAction2 = true;
+		// HUMANHEAD: only act when the choice changed
+		if ( currentChoice != oldChoice ) {
+			runAction = true;
+			runAction2 = true;
+		}
 
 	} else {
 		return "";
@@ -286,28 +290,24 @@ void idChoiceWindow::UpdateChoicesAndVals( void ) {
 
 	if ( latchedChoices.Icmp( choicesStr ) ) {
 		choices.Clear();
-		src.FreeSource();
-		src.SetFlags( LEXFL_NOFATALERRORS | LEXFL_ALLOWPATHNAMES | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
-		src.LoadMemory( choicesStr, choicesStr.Length(), "<ChoiceList>" );
-		if ( src.IsLoaded() ) {
-			while( src.ReadToken( &token ) ) {
-				if ( token == ";" ) {
-					if ( str2.Length() ) {
-						str2.StripTrailingWhitespace();
-						str2 = common->GetLanguageDict()->GetString( str2 );
-						choices.Append(str2);
-						str2 = "";
-					}
-					continue;
-				}
-				str2 += token;
-				str2 += " ";
+		// HUMANHEAD: choices are split on ';' by hand and each one is translated
+		const char *p = choicesStr.c_str();
+		idStr str;
+		str.Clear();
+		while ( p && *p ) {
+			if ( *p == ';' ) {
+				str = common->GetLanguageDict()->GetString( str );
+				choices.Append( str );
+				str.Clear();
+			} else {
+				str += *p;
 			}
-			if ( str2.Length() ) {
-				str2.StripTrailingWhitespace();
-				choices.Append( str2 );
-			}
+			p++;
 		}
+		str = common->GetLanguageDict()->GetString( str );
+		choices.Append( str );
+		str.Clear();
+		// HUMANHEAD END
 		latchedChoices = choicesStr.c_str();
 	}
 	if ( choiceVals.Length() && latchedVals.Icmp( choiceVals ) ) {
@@ -367,8 +367,7 @@ void idChoiceWindow::Draw(int time, float x, float y) {
 	UpdateChoicesAndVals();
 	UpdateChoice();
 
-	// FIXME: It'd be really cool if textAlign worked, but a lot of the guis have it set wrong because it used to not work
-	textAlign = 0;
+	// HUMANHEAD: textAlign is honoured, Doom 3 forced it to 0 here
 
 	if ( textShadow ) {
 		idStr shadowText = choices[currentChoice];
