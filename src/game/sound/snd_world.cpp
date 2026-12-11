@@ -1666,6 +1666,7 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 
 			savefile->ReadString( soundShader );
 			chan->soundShader = declManager->FindSound( soundShader );
+			const_cast<idSoundShader *>( chan->soundShader )->MarkPurgable( true );	// HUMANHEAD
 
 			savefile->ReadString( soundShader );
 			// load savegames with s_noSound 1
