@@ -4070,11 +4070,15 @@ bool idSessionLocal::CheckKey( const char *key, bool netConnect, bool offline_va
 	idStr::Copynz( l_chk[1], key + CDKEY_BUF_LEN * 2 + 7, 3 );
 	idStr::ToUpper( l_chk[1] );
 
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
 	if ( fileSystem->HasD3XP() ) {
 		imax = 2;
 	} else {
 		imax = 1;
 	}
+#else
+	imax = 1;
+#endif
 	offline_valid[ 0 ] = offline_valid[ 1 ] = true;
 	for( i_key = 0; i_key < imax; i_key++ ) {
 		// check that the characters are from the valid set
