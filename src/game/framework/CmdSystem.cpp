@@ -568,6 +568,19 @@ Tokenizes, then executes.
 ============
 */
 void idCmdSystemLocal::ExecuteCommandText( const char *text ) {	
+	// HUMANHEAD: PunkBuster commands go to PunkBuster
+	char cmdLine[PB_MAX_CMDLINE + 1];
+	cmdLine[PB_MAX_CMDLINE] = '\0';
+	idStr::snPrintf( cmdLine, PB_MAX_CMDLINE, "%s", text );
+	if ( !idStr::Icmpn( cmdLine, "pb_", 3 ) ) {
+		if ( !idStr::Icmpn( cmdLine + 3, "sv_", 3 ) ) {
+			PbSvAddEvent( PB_EV_CMD, -1, strlen( cmdLine ), cmdLine );
+		} else {
+			PbClAddEvent( PB_EV_CMD, strlen( cmdLine ), cmdLine );
+		}
+		return;
+	}
+	// HUMANHEAD END
 	ExecuteTokenizedString( idCmdArgs( text, false ) );
 }
 
