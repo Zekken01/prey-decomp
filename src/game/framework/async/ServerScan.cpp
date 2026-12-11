@@ -648,6 +648,16 @@ int idServerScan::Cmp( const int *a, const int *b ) {
 			serv1.serverInfo.GetString( "si_mapName", "", s1 );
 			serv2.serverInfo.GetString( "si_mapName", "", s2 );
 			return s1.Icmp( s2 );
+		// HUMANHEAD
+		case SORT_PUNKBUSTER:
+			serv1.serverInfo.GetString( "sv_punkbuster", "", s1 );
+			serv2.serverInfo.GetString( "sv_punkbuster", "", s2 );
+			return s1.Icmp( s2 );
+		case SORT_LOCKED:
+			serv1.serverInfo.GetString( "si_usePass", "", s1 );
+			serv2.serverInfo.GetString( "si_usePass", "", s2 );
+			return s1.Icmp( s2 );
+		// HUMANHEAD END
 		case SORT_GAME:
 			serv1.serverInfo.GetString( "fs_game", "", s1 );
 			serv2.serverInfo.GetString( "fs_game", "", s2 );
