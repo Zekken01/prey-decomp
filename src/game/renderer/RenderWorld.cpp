@@ -1627,7 +1627,7 @@ void idRenderWorldLocal::GenerateAllInteractions() {
 
 	// build the interaction table
 	if ( r_useInteractionTable.GetBool() ) {
-		interactionTableWidth = entityDefs.Num() + 100;
+		interactionTableWidth = entityDefs.Num() + 150;	// HUMANHEAD: more room for entities
 		interactionTableHeight = lightDefs.Num() + 100;
 		int	size =  interactionTableWidth * interactionTableHeight * sizeof( *interactionTable );
 		interactionTable = (idInteraction **)R_ClearedStaticAlloc( size );
