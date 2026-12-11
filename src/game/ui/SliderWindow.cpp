@@ -287,7 +287,8 @@ void idSliderWindow::DrawBackground(const idRectangle &_drawRect) {
 		return;
 	}
 
-	if ( high - low <= 0.0f ) {
+	// HUMANHEAD: tall sliders still draw their background with an empty range
+	if ( high - low <= 0.0f && drawRect.h < 50.0f ) {
 		return;
 	}
 
