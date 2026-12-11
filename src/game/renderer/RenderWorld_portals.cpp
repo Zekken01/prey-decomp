@@ -1290,6 +1290,38 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 }
 
 void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
+	// HUMANHEAD: written from the Mac binary
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( mode >= 0 && mode != i + 1 ) {
+			continue;
+		}
+
+		int c = i % 7 + 1;
+		float r = ( c & 1 ) ? 1.0f : 0.0f;
+		float g = ( c & 2 ) ? 1.0f : 0.0f;
+		float b = ( c & 4 ) ? 1.0f : 0.0f;
+		idVec4 color;
+		color = idVec4( r, g, b, 1.0f );
+
+		DebugWinding( color, gamePortals[i].winding, vec3_origin, mat3_identity, 0, false );
+		if ( !gamePortals[i].portal.blockingBits ) {
+			DebugArrow( color, gamePortals[i].srcPosition, gamePortals[i].dstPosition + idVec3( 0.0f, 0.0f, 10.0f ), 10, 0 );
+		}
+		DrawText( va( "%d -> %d", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1] ), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, 50.0f ), 1.0f, color, viewAxis, 1, 0, false );
+
+		idStr flags;
+		flags = "";
+		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_VIEW ) {
+			flags += " PS_BLOCK_VIEW";
+		}
+		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_LOCATION ) {
+			flags += " PS_BLOCK_LOCATION";
+		}
+		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_SOUND ) {
+			flags += " PS_BLOCK_SOUND";
+		}
+		DrawText( flags.c_str(), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, -50.0f ), 0.5f, color, viewAxis, 1, 0, false );
+	}
 }
 
 void idRenderWorldLocal::PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea ) {
