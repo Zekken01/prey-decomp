@@ -1127,7 +1127,7 @@ defaultDeviceName, as the binary does.
 ===================
 */
 const char *idSoundSystemLocal::GetDefaultDeviceName( void ) {
-	if ( strlen( defaultDeviceName ) ) {
+	if ( idStr::Length( defaultDeviceName ) ) {
 		return defaultDeviceName;
 	}
 	if ( Sys_LoadOpenAL() ) {
@@ -1459,6 +1459,7 @@ void SoundFX_Comb::Initialize() {
 	initialized = true;
 	maxlen = 50000;
 	buffer = new float[maxlen];
+	memset( buffer, 0, maxlen * sizeof( float ) );	// HUMANHEAD
 	currentTime = 0;
 }
 

@@ -31,6 +31,8 @@ If you have questions concerning this license or the applicable additional terms
 
 #include <Carbon/Carbon.h>
 #include <CoreAudio/CoreAudio.h>
+#include <vector>
+#include <string>
 
 idCVar s_device( "s_device", "-1", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_INTEGER, "Sound device to use. -1 for default device" );
 
@@ -437,12 +439,16 @@ int	idAudioHardwareOSX::GetNumberOfSpeakers() {
  Sys_LoadOpenAL
  ===============
  */
+// HUMANHEAD: the iTunes jukebox play list, filled when OpenAL is loaded
+void OSX_GetiTunesMusic( std::vector<std::string> &list );
+static std::vector<std::string> iTunesMusicStringList;
+
 bool Sys_LoadOpenAL( void ) {
-	OSErr	err;
+	OSX_GetiTunesMusic( iTunesMusicStringList );
+	int numSongs = iTunesMusicStringList.size();
+	common->Printf( "%d songs in the Prey iTunes play list\n", numSongs );
+
 	long gestaltOSVersion;
-	err = Gestalt(gestaltSystemVersion, &gestaltOSVersion);
-	if ( err || gestaltOSVersion < 0x1040 ) {
-		return false;
-	}
-	return true;
+	Gestalt( gestaltSystemVersion, &gestaltOSVersion );
+	return gestaltOSVersion > 0x1039;	// HUMANHEAD: OpenAL works from 10.3.9 on
 }
