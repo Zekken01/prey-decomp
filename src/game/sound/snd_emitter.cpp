@@ -475,8 +475,8 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 			// finish when the emitter is waiting to be freed
 			if ( !( chan->parms.soundShaderFlags & SSF_LOOPING ) || removeStatus == REMOVE_STATUS_WAITSAMPLEFINISHED ) {
 				int length = chan->leadinSample->LengthIn44kHzSamples();
-				// HUMANHEAD: ogg samples report twice their playing length here
-				if ( chan->leadinSample->objectInfo.wFormatTag == WAVE_FORMAT_TAG_OGG ) {
+				// HUMANHEAD: stereo samples play in half their length
+				if ( chan->leadinSample->objectInfo.nChannels == 2 ) {
 					length /= 2;
 				}
 				idSlowChannel slow = GetSlowChannel( chan );
