@@ -19,6 +19,9 @@ void hhSuperWindow::CommonInit() {
 	margins = vec4_origin;
 }
 
+hhSuperWindow::~hhSuperWindow() {
+}
+
 void hhSuperWindow::Draw( int time, float x, float y ) {
 	idWindow::Draw( time, x, y );
 }

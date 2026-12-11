@@ -16,6 +16,9 @@ void hhCreditWindow::SetDefaults( void ) {
 	hhSplineWindow::SetDefaults();
 }
 
+hhCreditWindow::~hhCreditWindow() {
+}
+
 void hhCreditWindow::WriteToSaveGame( idFile *savefile ) {
 	hhSplineWindow::WriteToSaveGame( savefile );
 	savefile->Write( &enabled, sizeof( enabled ) );

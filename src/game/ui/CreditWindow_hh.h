@@ -10,7 +10,7 @@ class hhCreditWindow : public hhSplineWindow {
 public:
 						hhCreditWindow( idUserInterfaceLocal *gui );
 						hhCreditWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual				~hhCreditWindow() {}
+	virtual				~hhCreditWindow();
 
 	virtual void		Redraw( float x, float y );
 	virtual void		WriteToSaveGame( idFile *savefile );

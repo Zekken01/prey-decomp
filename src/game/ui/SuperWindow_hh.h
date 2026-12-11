@@ -11,7 +11,7 @@ class hhSuperWindow : public idWindow {
 public:
 						hhSuperWindow( idUserInterfaceLocal *gui );
 						hhSuperWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual				~hhSuperWindow() {}
+	virtual				~hhSuperWindow();
 
 	virtual void		Draw( int time, float x, float y );
 	virtual void		DrawBackground( const idRectangle &drawRect );
