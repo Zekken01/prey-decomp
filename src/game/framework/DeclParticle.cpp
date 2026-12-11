@@ -464,6 +464,13 @@ idParticleStage *idDeclParticle::ParseParticleStage( idLexer &src ) {
 			continue;
 		}
 
+		// HUMANHEAD bjk: stage may be skipped on low particle detail
+		if ( !token.Icmp( "lowSkippable" ) ) {
+			stage->lowSkippable = src.ParseBool();
+			continue;
+		}
+		// HUMANHEAD END
+
 		src.Error( "unknown token %s\n", token.c_str() );
 	}
 
