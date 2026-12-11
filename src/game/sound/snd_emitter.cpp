@@ -188,8 +188,12 @@ void idSoundChannel::Clear( void ) {
 	triggered = false;
 	openalSource = (ALuint)-1;	// HUMANHEAD: -1 in the Mac binary, not NULL
 	openalStreamingOffset = 0;
-	openalStreamingBuffer[0] = openalStreamingBuffer[1] = openalStreamingBuffer[2] = 0;
-	lastopenalStreamingBuffer[0] = lastopenalStreamingBuffer[1] = lastopenalStreamingBuffer[2] = 0;
+	openalStreamingBuffer[0] = 0;	// MACPORT: separate stores, in order
+	openalStreamingBuffer[1] = 0;
+	openalStreamingBuffer[2] = 0;
+	lastopenalStreamingBuffer[0] = 0;	// MACPORT: separate stores, in order
+	lastopenalStreamingBuffer[1] = 0;
+	lastopenalStreamingBuffer[2] = 0;
 }
 
 /*
