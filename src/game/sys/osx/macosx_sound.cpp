@@ -456,12 +456,12 @@ static float					iTunesJukeboxVolume = 1.0f;
 static bool						iTunesHasRun = false;
 static Movie					mMovie = NULL;
 
+static std::vector<std::string> iTunesMusicStringList;
 static iTunesThreadData_t		iTunesThreadData;
 static float					iTunesCurrentAmplitude;
 static bool						iTunesReleaseMovie;
 static bool						iTunesIsPaused;
 static xthreadInfo				iTunesThread;
-static std::vector<std::string> iTunesMusicStringList;
 
 /*
 ===============
