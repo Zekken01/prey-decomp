@@ -243,8 +243,19 @@ void idSliderWindow::Draw(int time, float x, float y) {
 
 	float range = high - low;
 
-	if ( range <= 0.0f ) {
+	// HUMANHEAD: tall sliders still draw with an empty range
+	if ( range <= 0.0f && drawRect.h < 50.0f ) {
 		return;
+	}
+
+	// HUMANHEAD: a scrollbar thumb shrinks as the range grows
+	if ( scrollbar ) {
+		float imageHeight = thumbMat->GetImageHeight();
+		float visible = drawRect.h / 15.0f;
+		float shown = idMath::ClampFloat( 0.0f, visible, range );
+		if ( vertical ) {
+			thumbHeight = imageHeight + ( 1.0f - shown / visible ) * ( drawRect.h - imageHeight );
+		}
 	}
 
 	float thumbPos = (range) ? (value - low) / range : 0.0;
@@ -275,10 +286,7 @@ void idSliderWindow::Draw(int time, float x, float y) {
 		hover = true;
 	}
 
-	dc->DrawMaterial(thumbRect.x, thumbRect.y, thumbRect.w, thumbRect.h, thumbMat, color);
-	if ( flags & WIN_FOCUS ) {
-		dc->DrawRect(thumbRect.x+1.0f, thumbRect.y+1.0f, thumbRect.w-2.0f, thumbRect.h-2.0f, 1.0f, color);
-	}
+	dc->DrawMaterial(thumbRect.x, thumbRect.y, thumbRect.w, thumbRect.h, thumbMat, color);	// HUMANHEAD: no focus rectangle
 }
 
 
