@@ -29,6 +29,10 @@ If you have questions concerning this license or the applicable additional terms
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
+// HUMANHEAD: PunkBuster completion (punkbuster/pbcl.cpp, pbsv.cpp)
+void PbClientCompleteCommand( char *buf, int buflen );
+void PbServerCompleteCommand( char *buf, int buflen );
+
 static autoComplete_t	globalAutoComplete;
 
 /*
@@ -191,6 +195,24 @@ idEditField::AutoComplete
 void idEditField::AutoComplete( void ) {
 	char completionArgString[MAX_EDIT_LINE];
 	idCmdArgs args;
+
+	// HUMANHEAD: PunkBuster commands complete through PunkBuster itself
+	int start = ( buffer[0] == '/' || buffer[0] == '\\' );
+	if ( !idStr::Icmpn( buffer + start, "pb_", 3 ) ) {
+		const char *cmd = buffer + start;
+		char pbCommand[MAX_EDIT_LINE];
+		strncpy( pbCommand, cmd, MAX_EDIT_LINE - 1 );
+		pbCommand[MAX_EDIT_LINE - 1] = '\0';
+		if ( !idStr::Icmpn( pbCommand, "pb_sv_", 6 ) ) {
+			PbServerCompleteCommand( pbCommand, MAX_EDIT_LINE - 1 );
+		} else {
+			PbClientCompleteCommand( pbCommand, MAX_EDIT_LINE - 1 );
+		}
+		idStr::snPrintf( buffer, sizeof( buffer ), "%s", pbCommand );
+		cursor = strlen( buffer );
+		return;
+	}
+	// HUMANHEAD END
 
 	if ( !autoComplete.valid ) {
 		args.TokenizeString( buffer, false );
