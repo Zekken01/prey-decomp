@@ -1076,6 +1076,29 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 			continue;
 		}
 
+		// HUMANHEAD: editor views only draw glow stages
+		if ( backEnd.viewDef && backEnd.viewDef->isEditor && !pStage->isGlow ) {
+			continue;
+		}
+		// scope and shuttle views show their own stages
+		if ( ( !tr.IsScopeView() && pStage->isScopeView ) || ( tr.IsScopeView() && pStage->isNotScopeView ) ) {
+			continue;
+		}
+		if ( !tr.IsShuttleView() && pStage->isShuttleView ) {
+			continue;
+		}
+		// spirit walk stages
+		if ( backEnd.viewDef ) {
+			if ( !backEnd.viewDef->renderView.viewSpiritEntities ) {
+				if ( pStage->isSpiritWalk ) {
+					continue;
+				}
+			} else if ( pStage->isNotSpiritWalk ) {
+				continue;
+			}
+		}
+		// HUMANHEAD END
+
 		// skip if the stage is ( GL_ZERO, GL_ONE ), which is used for some alpha masks
 		if ( ( pStage->drawStateBits & (GLS_SRCBLEND_BITS|GLS_DSTBLEND_BITS) ) == ( GLS_SRCBLEND_ZERO | GLS_DSTBLEND_ONE ) ) {
 			continue;
@@ -1137,6 +1160,17 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 			}
 			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, newStage->fragmentProgram );
 			qglEnable( GL_FRAGMENT_PROGRAM_ARB );
+
+			// HUMANHEAD: fragment program parameters
+			for ( int i = 0 ; i < newStage->numFragmentParms ; i++ ) {
+				float	parm[4];
+				parm[0] = regs[ newStage->fragmentParms[i][0] ];
+				parm[1] = regs[ newStage->fragmentParms[i][1] ];
+				parm[2] = regs[ newStage->fragmentParms[i][2] ];
+				parm[3] = regs[ newStage->fragmentParms[i][3] ];
+				qglProgramLocalParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, i, parm );
+			}
+			// HUMANHEAD END
 
 			// draw it
 			RB_DrawElementsWithCounters( tri );
@@ -1244,6 +1278,12 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 
 		// draw it
 		RB_DrawElementsWithCounters( tri );
+
+		// HUMANHEAD: glow stages draw twice when the glow overlay is skipped
+		if ( pStage->isGlow && r_skipGlowOverlay.GetBool() ) {
+			RB_DrawElementsWithCounters( tri );
+		}
+		// HUMANHEAD END
 
 		RB_FinishStageTexturing( pStage, surf, ac );
 		
