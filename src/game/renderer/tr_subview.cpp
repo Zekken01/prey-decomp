@@ -461,7 +461,7 @@ HUMANHEAD: the view through a portal entity, seen from its remote
 camera. Written from the Mac binary.
 =================
 */
-viewDef_t *R_PortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
+static viewDef_t *R_PortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
 	viewDef_t		*parms;
 	orientation_t	surface, camera;
 	idPlane			plane;
@@ -532,7 +532,7 @@ HUMANHEAD: the current view moved by the skybox entity's offset.
 Written from the Mac binary.
 =================
 */
-viewDef_t *R_SkyboxPortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
+static viewDef_t *R_SkyboxPortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
 	viewDef_t		*parms;
 	orientation_t	surface, camera;
 
@@ -547,8 +547,12 @@ viewDef_t *R_SkyboxPortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *en
 	parms->isMirror = false;
 
 	surface.origin = tr.viewDef->renderView.vieworg + ent->origin;
-	surface.axis = ent->remoteRenderView->viewaxis;
-	camera.axis = ent->remoteRenderView->viewaxis;
+	surface.axis[0] = ent->remoteRenderView->viewaxis[0];
+	surface.axis[1] = ent->remoteRenderView->viewaxis[1];
+	surface.axis[2] = ent->remoteRenderView->viewaxis[2];
+	camera.axis[0] = ent->remoteRenderView->viewaxis[0];
+	camera.axis[1] = ent->remoteRenderView->viewaxis[1];
+	camera.axis[2] = ent->remoteRenderView->viewaxis[2];
 	camera.origin = tr.viewDef->renderView.vieworg + ent->origin;
 
 	R_MirrorPoint( tr.viewDef->renderView.vieworg, &surface, &camera, parms->renderView.vieworg );
