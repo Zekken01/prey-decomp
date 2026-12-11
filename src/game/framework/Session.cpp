@@ -516,10 +516,10 @@ void idSessionLocal::Shutdown() {
 	}
 
 	// HUMANHEAD
-	if ( unknownListGUI != NULL ) {
-		unknownListGUI->Shutdown();
-		uiManager->FreeListGUI( unknownListGUI );
-		unknownListGUI = NULL;
+	if ( profileListGUI != NULL ) {
+		profileListGUI->Shutdown();
+		uiManager->FreeListGUI( profileListGUI );
+		profileListGUI = NULL;
 	}
 	// HUMANHEAD END
 
@@ -3553,8 +3553,8 @@ void idSessionLocal::Init() {
 	whiteMaterial = declManager->FindMaterial( "_white" );
 
 	// HUMANHEAD
-	unknownListGUI = uiManager->AllocListGUI();
-	unknownListGUI->Config( guiMainMenu, "profileList" );
+	profileListGUI = uiManager->AllocListGUI();
+	profileListGUI->Config( guiMainMenu, "profileList" );
 	// HUMANHEAD END
 
 	guiInGame = NULL;

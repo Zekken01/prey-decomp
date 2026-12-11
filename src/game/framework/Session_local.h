@@ -208,7 +208,7 @@ public:
 	bool				deathwalkMapExists;		// UNVERIFIED name; set by EnsureDeathwalkMapExists
 	const char *		deathwalkMap;			// UNVERIFIED name; set by SetDeathwalkMapForMap
 	bool				loadingMusicPlaying;	// UNVERIFIED name; set by PlayLoadingMusic
-	idListGUI *			unknownListGUI;			// UNVERIFIED; uiManager->AllocListGUI() in Init
+	idListGUI *			profileListGUI;			// HUMANHEAD: the main menu's "profileList" of saved binding profiles
 	idStr				loadGameName;			// UNVERIFIED name; assigned in LoadGame
 	// HUMANHEAD END
 

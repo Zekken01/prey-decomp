@@ -630,14 +630,14 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			int wicked = guiMainMenu->State().GetInt( "wicked" );
 			int casino = guiMainMenu->State().GetInt( "casino" );
 			if ( wicked ) {
-				cvarSystem->SetCVarBool( "g_wicked", true );
-				cvarSystem->SetCVarBool( "g_casino", false );
+				cvarSystem->SetCVarInteger( "g_wicked", 1 );
+				cvarSystem->SetCVarInteger( "g_casino", 0 );
 			} else if ( casino && cvarSystem->GetCVarBool( "g_roadhouseCompleted" ) ) {
-				cvarSystem->SetCVarBool( "g_wicked", false );
-				cvarSystem->SetCVarBool( "g_casino", true );
+				cvarSystem->SetCVarInteger( "g_wicked", 0 );
+				cvarSystem->SetCVarInteger( "g_casino", 1 );
 			} else {
-				cvarSystem->SetCVarBool( "g_wicked", false );
-				cvarSystem->SetCVarBool( "g_casino", false );
+				cvarSystem->SetCVarInteger( "g_wicked", 0 );
+				cvarSystem->SetCVarInteger( "g_casino", 0 );
 			}
 			if ( icmd < args.Argc() ) {
 				StartNewGame( args.Argv( icmd++ ), false );
@@ -744,6 +744,49 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			return;
 		}
 
+		// HUMANHEAD: list the multiplayer player models from the tommy def
+		if ( !idStr::Icmp( cmd, "ModelScan" ) ) {
+			idStr unused;
+			idStr text;
+			bool precache = com_precache.GetBool();
+			com_precache.SetBool( false );
+			const idDecl *decl = declManager->FindType( DECL_ENTITYDEF, "player_tommy_mp", false );
+			com_precache.SetBool( precache );
+			if ( decl ) {
+				const idDict &dict = static_cast<const idDeclEntityDef *>( decl )->dict;
+				const idKeyValue *kv = dict.MatchPrefix( "model_mp" );
+				while ( kv ) {
+					idStr numText = kv->GetKey();
+					numText.StripLeading( "model_mp" );
+					int num = atoi( numText );
+					text = dict.GetString( va( "mtr_modelPortrait%d", num ), "guis/assets/menu/questionmark" );
+					guiMainMenu->SetStateString( va( "mp_modelportrait%d", num ), text );
+					text = dict.GetString( va( "text_modelname%d", num ) );
+					text = common->GetLanguageDict()->GetString( text );
+					guiMainMenu->SetStateString( va( "mp_modelname%d", num ), text );
+					kv = dict.MatchPrefix( "model_mp", kv );
+				}
+				int modelNum = cvarSystem->GetCVarInteger( "ui_modelNum" );
+				guiMainMenu->SetStateString( "mp_currentmodelportrait", guiMainMenu->GetStateString( va( "mp_modelportrait%d", modelNum ), "" ) );
+				guiMainMenu->SetStateString( "mp_currentmodelname", guiMainMenu->GetStateString( va( "mp_modelname%d", modelNum ), "" ) );
+				decl->Invalidate();
+			}
+			continue;
+		}
+
+		if ( !idStr::Icmp( cmd, "click_modelList" ) ) {
+			if ( icmd < args.Argc() ) {
+				int num = atoi( args.Argv( icmd++ ) );
+				idStr portrait = guiMainMenu->GetStateString( va( "mp_modelportrait%d", num ), "" );
+				if ( portrait.Length() ) {
+					cvarSystem->SetCVarInteger( "ui_modelNum", num );
+					guiMainMenu->SetStateString( "mp_currentmodelportrait", portrait );
+					guiMainMenu->SetStateString( "mp_currentmodelname", guiMainMenu->GetStateString( va( "mp_modelname%d", num ), "" ) );
+				}
+			}
+			continue;
+		}
+
 		if ( !idStr::Icmp( cmd, "MAPScan" ) ) {
 			const char *gametype = cvarSystem->GetCVarString( "si_gameType" );
 			if ( gametype == NULL || *gametype == 0 || idStr::Icmp( gametype, "singleplayer" ) == 0 ) {
@@ -753,6 +796,10 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			int i, num;
 			idStr si_map = cvarSystem->GetCVarString("si_map");
 			const idDict *dict;
+
+			// HUMANHEAD: reading the map decls must not precache them
+			bool precache = cvarSystem->GetCVarBool( "com_precache" );
+			cvarSystem->SetCVarBool( "com_precache", false );
 
 			guiMainMenu_MapList->Clear();
 			guiMainMenu_MapList->SetSelection( 0 );
@@ -778,6 +825,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				dict = NULL;
 			}
 			cvarSystem->SetCVarString( "si_map", ( dict ? dict->GetString( "path" ) : "" ) );
+			cvarSystem->SetCVarBool( "com_precache", precache );
 
 			// set the current level shot
 			UpdateMPLevelShot();
@@ -853,7 +901,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 
 			if ( !dedicated && !cvarSystem->GetCVarBool( "net_LANServer" ) && cvarSystem->GetCVarInteger("si_maxPlayers") > 4 ) {
 				// "Dedicated server mode is recommended for internet servers with more than 4 players. Continue in listen mode?"
-				if ( !MessageBox( MSG_YESNO, common->GetLanguageDict()->GetString ( "#str_00100625" ), common->GetLanguageDict()->GetString ( "#str_00100626" ), true, "yes" )[ 0 ] ) {
+				if ( !MessageBox( MSG_YESNO, common->GetLanguageDict()->GetString ( "#str_00625" ), common->GetLanguageDict()->GetString ( "#str_00626" ), true, "yes" )[ 0 ] ) {
 					continue;
 				}
 			}
@@ -872,16 +920,6 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			return;
 		}
 
-		if ( !idStr::Icmp( cmd, "mpSkin")) {
-			idStr skin;
-			if ( args.Argc() - icmd >= 1 ) {
-				skin = args.Argv( icmd++ );
-				cvarSystem->SetCVarString( "ui_skin", skin );
-				SetMainMenuSkin();
-			}
-			continue;
-		}
-
 		if ( !idStr::Icmp( cmd, "close" ) ) {
 			// if we aren't in a game, the menu can't be closed
 			if ( mapSpawned ) {
@@ -890,12 +928,56 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			continue;
 		}
 
-		if ( !idStr::Icmp( cmd, "resetdefaults" ) ) {
-			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "exec default.cfg" );
-			guiMainMenu->SetKeyBindingNames();
-			continue;
+		// HUMANHEAD: save the current bindings as a named profile
+		if ( !idStr::Icmp( cmd, "saveProfile" ) ) {
+			idStr name = guiActive->State().GetString( "saveProfileName" );
+			if ( name.Length() ) {
+				name.DefaultFileExtension( ".binds" );
+				sessLocal.ScrubSaveGameFileName( name );
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, va( "writebindings %s", name.c_str() ) );
+				guiActive->SetStateString( "saveProfileName", "" );
+			}
 		}
 
+		if ( !idStr::Icmp( cmd, "deleteProfile" ) ) {
+			char name[40];
+			profileListGUI->GetSelection( name, sizeof( name ) );
+			idStr fileName = name;
+			fileName.DefaultFileExtension( ".binds" );
+			fileSystem->RemoveFile( fileName );
+			guiActive->StateChanged( com_frameTime );
+		}
+
+		if ( !idStr::Icmp( cmd, "loadProfile" ) ) {
+			char name[40];
+			profileListGUI->GetSelection( name, sizeof( name ) );
+			idStr fileName = name;
+			fileName.DefaultFileExtension( ".binds" );
+			cmdSystem->BufferCommandText( CMD_EXEC_NOW, va( "execnow %s", fileName.c_str() ) );
+			guiActive->SetKeyBindingNames();
+		}
+
+		if ( !idStr::Icmp( cmd, "updateProfileInfo" ) ) {
+			char name[40];
+			profileListGUI->GetSelection( name, sizeof( name ) );
+			guiActive->SetStateString( "saveProfileName", name );
+			guiActive->StateChanged( com_frameTime );
+		}
+
+		// HUMANHEAD: fill the profile list with every .binds file
+		if ( !idStr::Icmp( cmd, "scanforprofiles" ) ) {
+			idFileList *files = fileSystem->ListFiles( "", ".binds" );
+			idStrList profiles = files->GetList();
+			fileSystem->FreeFileList( files );
+			idStr name;
+			profileListGUI->Clear();
+			profileListGUI->SetSelection( 0 );
+			for ( int i = 0; i < profiles.Num(); i++ ) {
+				name = profiles[i];
+				name.StripFileExtension();
+				profileListGUI->Add( i, name );
+			}
+		}
 
 		if ( !idStr::Icmp( cmd, "bind" ) ) {
 			if ( args.Argc() - icmd >= 2 ) {
