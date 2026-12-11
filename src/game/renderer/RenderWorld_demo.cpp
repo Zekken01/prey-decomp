@@ -536,9 +536,9 @@ void RenderDemoSmokeShutdown( void ) {
 ProcessDemoCommand
 ==============
 */
+extern bool g_scratchRendering;
+
 bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t *renderView, int *demoTimeOffset ) {
-	bool	newMap = false;
-	
 	if ( !readDemo ) {
 		return false;
 	}
@@ -569,9 +569,30 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		if ( r_showDemo.GetBool() ) {
 			common->Printf( "DC_LOADMAP: %s\n", header.mapname );
 		}
+
+		// HUMANHEAD: deathwalk map, demo smoke and game portals
+		session->SetDeathwalkMapForMap();
+		session->EnsureDeathwalkMapExists();
+		session->AddDeathwalkServerInfo();
+
+		renderDemoSmoke.Init();
+
 		InitFromMap( header.mapname );
 
-		newMap = true;		// we will need to set demoTimeOffset
+		{
+			// the game portals come from the .map file; parse it without precaching
+			bool precache = com_precache.GetBool();
+			com_precache.SetBool( false );
+			idMapFile *mapFile = new idMapFile;
+			if ( !mapFile->Parse( idStr( header.mapname ) + ".map" ) ) {
+				delete mapFile;
+				common->Error( "Couldn't load map: %s\n", header.mapname );
+			}
+			RegisterGamePortals( mapFile );
+			com_precache.SetBool( precache );
+			delete mapFile;
+		}
+		// HUMANHEAD END
 
 		break;
 
@@ -598,15 +619,38 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		if ( !readDemo->ReadInt( (int&)renderView->globalMaterial ) ) {
 			 return false;
 		 }
-												 
+
+		// HUMANHEAD: the scope and shuttle view flags travel with the view
+		bool view;
+		readDemo->Read( &view, 1 );
+		renderSystem->SetScopeView( view );
+		readDemo->Read( &view, 1 );
+		renderSystem->SetShuttleView( view );
+
 		if ( r_showDemo.GetBool() ) {
 			common->Printf( "DC_RENDERVIEW: %i\n", renderView->time );
 		}
 
-		// possibly change the time offset if this is from a new map
-		if ( newMap && demoTimeOffset ) {
-			*demoTimeOffset = renderView->time - eventLoop->Milliseconds();
+		// HUMANHEAD: optionally widen the recorded field of view for other aspect ratios
+		if ( r_demoAspectHack.GetInteger() == 2 ) {
+			float fovX = renderView->fov_y / 9.0f + renderView->fov_y + renderView->fov_x / 16.0f + renderView->fov_x / renderView->fov_y;
+			float x = 640.0f / tan( fovX / 360.0f * idMath::PI );
+			float y = atan2( 480.0f, x );
+			renderView->fov_x = fovX;
+			renderView->fov_y = y * 360.0f / idMath::PI;
+		} else if ( r_demoAspectHack.GetInteger() ) {
+			float fovY = renderView->fov_y;
+			float x = 9.0f / tan( fovY / 360.0f * idMath::PI );
+			float fovX = atan2( 16.0f, x ) * 360.0f / idMath::PI;
+			if ( renderView->fov_x > fovX ) {
+				fovX = renderView->fov_x;
+				x = 16.0f / tan( fovX / 360.0f * idMath::PI );
+				fovY = atan2( 9.0f, x ) * 360.0f / idMath::PI;
+			}
+			renderView->fov_x = fovX;
+			renderView->fov_y = fovY;
 		}
+		// HUMANHEAD END
 		return false;
 
 	case DC_UPDATE_ENTITYDEF:
@@ -695,6 +739,75 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		break;
 	case DC_END_FRAME:
 		return true;
+
+	// HUMANHEAD: Prey demo commands
+	case DC_PROJECT_DECAL: {
+		idFixedWinding	winding;
+		int				entityHandle;
+		int				numPoints;
+		idVec3			projectionOrigin;
+		bool			parallel;
+		float			fadeDepth;
+		int				startTime;
+		bool			hasMaterial;
+		const idMaterial *material;
+
+		readDemo->ReadInt( entityHandle );
+		readDemo->ReadInt( numPoints );
+		for ( int i = 0; i < numPoints; i++ ) {
+			idVec5 point;
+			readDemo->ReadVec5( point );
+			winding.AddPoint( point );
+		}
+		readDemo->ReadVec3( projectionOrigin );
+		readDemo->ReadBool( parallel );
+		readDemo->ReadFloat( fadeDepth );
+		readDemo->ReadInt( startTime );
+		readDemo->ReadBool( hasMaterial );
+		material = NULL;
+		if ( hasMaterial ) {
+			material = declManager->FindMaterial( readDemo->ReadHashString() );
+		}
+		if ( entityHandle == -1 ) {
+			ProjectDecalOntoWorld( winding, projectionOrigin, parallel, fadeDepth, material, renderView->time + startTime );
+		} else {
+			ProjectDecal( entityHandle, winding, projectionOrigin, parallel, fadeDepth, material, renderView->time + startTime );
+		}
+		return false;
+	}
+
+	case DC_LOG_VIEW_RENDER:
+		readDemo->ReadBool( g_scratchRendering );
+		return false;
+
+	case DC_SMOKE_EVENT: {
+		idMat3		axis;
+		idVec3		origin;
+		int			systemTimeOffset;
+		float		diversity;
+
+		const idDeclParticle *smoke = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, readDemo->ReadHashString() ) );
+		readDemo->ReadInt( systemTimeOffset );
+		readDemo->ReadFloat( diversity );
+		readDemo->ReadFloat( origin.x );
+		readDemo->ReadFloat( origin.y );
+		readDemo->ReadFloat( origin.z );
+		readDemo->ReadFloat( axis[0].x );
+		readDemo->ReadFloat( axis[0].y );
+		readDemo->ReadFloat( axis[0].z );
+		readDemo->ReadFloat( axis[1].x );
+		readDemo->ReadFloat( axis[1].y );
+		readDemo->ReadFloat( axis[1].z );
+		readDemo->ReadFloat( axis[2].x );
+		readDemo->ReadFloat( axis[2].y );
+		readDemo->ReadFloat( axis[2].z );
+		if ( !smoke ) {
+			return false;
+		}
+		renderDemoSmoke.EmitSmoke( smoke, renderView->time - systemTimeOffset, diversity, origin, axis );
+		return false;
+	}
+	// HUMANHEAD END
 
 	default:
 		common->Error( "Bad token in demo stream" );
