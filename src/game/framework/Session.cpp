@@ -44,6 +44,13 @@ idCVar	idSessionLocal::com_aviDemoHeight( "com_aviDemoHeight", "256", CVAR_SYSTE
 idCVar	idSessionLocal::com_aviDemoTics( "com_aviDemoTics", "2", CVAR_SYSTEM | CVAR_INTEGER, "", 1, 60 );
 idCVar	idSessionLocal::com_wipeSeconds( "com_wipeSeconds", "1", CVAR_SYSTEM, "" );
 idCVar	idSessionLocal::com_guid( "com_guid", "", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_ROM, "" );
+// HUMANHEAD: from the Mac binary's static initialiser
+idCVar	idSessionLocal::g_subtitles( "g_subtitles", "0", CVAR_GAME | CVAR_ARCHIVE | CVAR_BOOL, "Display subtitles" );
+idCVar	idSessionLocal::com_demoPaused( "com_demoPaused", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
+idCVar	idSessionLocal::g_levelLoadMusic( "g_levelLoadMusic", "1", CVAR_GAME | CVAR_ARCHIVE, "play music during level loads" );
+idCVar	idSessionLocal::g_deathwalk( "g_deathwalk", "1", CVAR_SYSTEM | CVAR_BOOL, "Allow deathwalk map appending" );
+idCVar	e3_demoIndex( "e3_demoIndex", "0", CVAR_INTEGER, "" );
+// HUMANHEAD END
 
 idSessionLocal		sessLocal;
 idSession			*session = &sessLocal;
@@ -2989,12 +2996,117 @@ int idSessionLocal::GetLocalClientNum() {
 idSessionLocal::SetPlayingSoundWorld
 ===============
 */
-void idSessionLocal::SetPlayingSoundWorld() {
+void idSessionLocal::SetPlayingSoundWorld( bool pause ) {
 	if ( guiActive && ( guiActive == guiMainMenu || guiActive == guiIntro || guiActive == guiLoading || ( guiActive == guiMsg && !mapSpawned ) ) ) {
+		soundSystem->SetPlayingSoundWorld( menuSoundWorld );
+	} else if ( insideExecuteMapChange ) {
 		soundSystem->SetPlayingSoundWorld( menuSoundWorld );
 	} else {
 		soundSystem->SetPlayingSoundWorld( sw );
 	}
+	// HUMANHEAD: pause or resume the playing world
+	if ( soundSystem->GetPlayingSoundWorld() ) {
+		if ( pause && !( com_editors & EDITOR_SOUND ) ) {
+			if ( !soundSystem->GetPlayingSoundWorld()->IsPaused() ) {
+				soundSystem->GetPlayingSoundWorld()->Pause();
+			}
+		} else {
+			if ( soundSystem->GetPlayingSoundWorld()->IsPaused() ) {
+				soundSystem->GetPlayingSoundWorld()->UnPause();
+			}
+		}
+	}
+	// HUMANHEAD END
+}
+
+/*
+===============
+idSessionLocal::GetDeathwalkMapName
+
+HUMANHEAD
+===============
+*/
+const char *idSessionLocal::GetDeathwalkMapName( void ) {
+	return deathwalkMap;
+}
+
+/*
+===============
+idSessionLocal::ShouldAppendLevel
+
+HUMANHEAD
+===============
+*/
+bool idSessionLocal::ShouldAppendLevel( void ) {
+	if ( !g_deathwalk.GetBool() || !deathwalkMap ) {
+		return false;
+	}
+	return deathwalkMapExists;
+}
+
+/*
+===============
+idSessionLocal::SetDeathwalkMapForMap
+
+HUMANHEAD: reads the deathwalk map name from the map's mapDef
+===============
+*/
+void idSessionLocal::SetDeathwalkMapForMap( void ) {
+	const char *mapName = mapSpawnData.serverInfo.GetString( "si_map" );
+	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, mapName, false ) );
+	if ( !mapDef ) {
+		mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, "defaultMap", false ) );
+	}
+	if ( mapDef ) {
+		deathwalkMap = mapDef->dict.GetString( "deathwalkmap" );
+	}
+	common->Printf( "Map: %s uses deathwalk map: %s\n", mapName, deathwalkMap );
+	if ( !idStr::Icmp( deathwalkMap, "none" ) ) {
+		deathwalkMap = NULL;
+	}
+	deathwalkMapExists = ( deathwalkMap != NULL );
+}
+
+/*
+===============
+idSessionLocal::EnsureDeathwalkMapExists
+
+HUMANHEAD: the deathwalk map is appended only if its .map and .proc exist
+===============
+*/
+void idSessionLocal::EnsureDeathwalkMapExists( void ) {
+	if ( !ShouldAppendLevel() ) {
+		return;
+	}
+	idStr fileName = GetDeathwalkMapName();
+	fileName.SetFileExtension( "map" );
+	idFile *file = fileSystem->OpenFileRead( fileName );
+	deathwalkMapExists = ( file != NULL );
+	fileSystem->CloseFile( file );
+	if ( !deathwalkMapExists ) {
+		common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
+	}
+	if ( deathwalkMapExists ) {
+		fileName.SetFileExtension( "proc" );
+		file = fileSystem->OpenFileRead( fileName );
+		deathwalkMapExists = ( file != NULL );
+		fileSystem->CloseFile( file );
+		if ( !deathwalkMapExists ) {
+			common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
+		}
+	}
+}
+
+/*
+===============
+idSessionLocal::AddDeathwalkServerInfo
+
+HUMANHEAD
+===============
+*/
+void idSessionLocal::AddDeathwalkServerInfo( void ) {
+	sessLocal.mapSpawnData.serverInfo.Set( "deathwalkmap", deathwalkMap ? deathwalkMap : "" );
+	sessLocal.mapSpawnData.serverInfo.Set( "shouldappendlevel", va( "%i", deathwalkMapExists ) );
 }
 
 /*

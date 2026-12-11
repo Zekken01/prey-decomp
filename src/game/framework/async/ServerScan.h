@@ -139,6 +139,7 @@ private:
 						// won't exceed MAX_PINGREQUESTS elements
 						// holds index of net_servers elements, indexed by 'from' string
 	idDict				net_info;		
+	int					unknown4C[2];	// HUMANHEAD: 8 bytes in the Mac binary; no access found, UNVERIFIED
 
 	idList<inServer_t>	net_servers;
 						// where we are in net_servers list for getInfo emissions ( NET_SCAN only )
@@ -151,6 +152,8 @@ private:
 	serverSort_t		m_sort;
 	bool				m_sortAscending;
 	idList<int>			m_sortedServers;	// use ascending for the walking order
+	bool				unknownGUIDirty;	// HUMANHEAD: UNVERIFIED name; set by GUIAdd, cleared in RunFrame
+	int					unknownGUITime;		// HUMANHEAD: UNVERIFIED name; compared and set in RunFrame
 
 	idStr				screenshot;
 	int					challenge;			// challenge for current scan

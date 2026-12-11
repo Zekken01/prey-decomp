@@ -110,7 +110,12 @@ public:
 	virtual const char *MessageBox( msgBoxType_t type, const char *message, const char *title = NULL, bool wait = false, const char *fire_yes = NULL, const char *fire_no = NULL, bool network = false  );
 	virtual void		StopBox( void );
 	virtual void		DownloadProgressBox( backgroundDownload_t *bgl, const char *title, int progress_start = 0, int progress_end = 100 );
-	virtual void		SetPlayingSoundWorld();
+	virtual void		SetPlayingSoundWorld( bool pause );
+	virtual const char *GetDeathwalkMapName( void );
+	virtual bool		ShouldAppendLevel( void );
+	virtual void		SetDeathwalkMapForMap( void );
+	virtual void		EnsureDeathwalkMapExists( void );
+	virtual void		AddDeathwalkServerInfo( void );
 
 	virtual void		TimeHitch( int msec );
 
@@ -171,6 +176,10 @@ public:
 	static idCVar		com_aviDemoTics;
 	static idCVar		com_wipeSeconds;
 	static idCVar		com_guid;
+	static idCVar		g_subtitles;		// HUMANHEAD
+	static idCVar		com_demoPaused;		// HUMANHEAD
+	static idCVar		g_levelLoadMusic;	// HUMANHEAD
+	static idCVar		g_deathwalk;		// HUMANHEAD
 
 	static idCVar		gui_configServerRate;
 

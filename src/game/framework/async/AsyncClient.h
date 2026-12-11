@@ -95,6 +95,9 @@ public:
 
 	bool				IsActive( void ) const { return active; }
 	int					GetLocalClientNum( void ) const { return clientNum; }
+	clientState_t		GetClientState( void ) const { return clientState; }	// HUMANHEAD: UNVERIFIED, PunkBuster glue reads clientState
+	netadr_t			GetServerAddress( void );						// HUMANHEAD: PunkBuster
+	void				PbSendPacket( netadr_t to, const void *data, int size );	// HUMANHEAD: PunkBuster
 	int					GetPrediction( void ) const;
 	int					GetTimeSinceLastPacket( void ) const;
 	int					GetOutgoingRate( void ) const;

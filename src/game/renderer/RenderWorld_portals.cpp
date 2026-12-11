@@ -1296,7 +1296,50 @@ void idRenderWorldLocal::PrecalculateValidSoundAreas( const idVec3 listenerPosit
 }
 
 void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis ) {
+	// HUMANHEAD: written from the Mac binary
+	PointInArea( source );
+	int numAreas = NumAreas();
+	if ( !validSoundAreas || numAreas <= 0 ) {
+		return;
+	}
+	for ( int i = 0; i < numAreas; i++ ) {
+		if ( !( validSoundAreas[ i >> 3 ] & ( 1 << ( i & 7 ) ) ) ) {
+			continue;
+		}
+		idVec3 center = vec3_origin;
+		int numPortals = NumSoundPortalsInArea( i );
+		if ( numPortals ) {
+			for ( int j = 0; j < numPortals; j++ ) {
+				exitPortal_t portal = GetSoundPortal( i, j );
+				DebugWinding( colorYellow, *portal.w, vec3_origin, mat3_identity, 0, false );
+				center += portal.w->GetCenter();
+			}
+			center *= 1.0f / numPortals;
+		}
+		DrawText( va( "%d", i ), center, 1.0f, colorGreen, viewAxis, 1, 0, false );
+	}
 }
 
 void idRenderWorldLocal::DemoSmokeEvent( const idDeclParticle *smoke, const int systemTimeOffset, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
+	// HUMANHEAD: written from the Mac binary
+	if ( !session->writeDemo ) {
+		return;
+	}
+	session->writeDemo->WriteInt( DS_RENDER );
+	session->writeDemo->WriteInt( DC_SMOKE_EVENT );
+	session->writeDemo->WriteHashString( smoke->GetName() );
+	session->writeDemo->WriteInt( systemTimeOffset );
+	session->writeDemo->WriteFloat( diversity );
+	session->writeDemo->WriteFloat( origin[0] );
+	session->writeDemo->WriteFloat( origin[1] );
+	session->writeDemo->WriteFloat( origin[2] );
+	session->writeDemo->WriteFloat( axis[0][0] );
+	session->writeDemo->WriteFloat( axis[0][1] );
+	session->writeDemo->WriteFloat( axis[0][2] );
+	session->writeDemo->WriteFloat( axis[1][0] );
+	session->writeDemo->WriteFloat( axis[1][1] );
+	session->writeDemo->WriteFloat( axis[1][2] );
+	session->writeDemo->WriteFloat( axis[2][0] );
+	session->writeDemo->WriteFloat( axis[2][1] );
+	session->writeDemo->WriteFloat( axis[2][2] );
 }

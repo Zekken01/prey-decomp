@@ -607,6 +607,20 @@ int idAsyncServer::GetNumIdleClients( void ) const {
 
 /*
 ==================
+idAsyncServer::GetClientInfo
+
+HUMANHEAD: PunkBuster glue
+==================
+*/
+serverClient_t *idAsyncServer::GetClientInfo( int clientNum ) {
+	if ( clientNum < 0 || clientNum > MAX_ASYNC_CLIENTS ) {
+		return NULL;
+	}
+	return &clients[ clientNum ];
+}
+
+/*
+==================
 idAsyncServer::DuplicateUsercmds
 ==================
 */
@@ -2822,4 +2836,20 @@ void idAsyncServer::ProcessDownloadRequestMessage( const netadr_t from, const id
 
 		serverPort.SendPacket( from, outMsg.GetData(), outMsg.GetSize() );
 	}
+}
+
+/*
+==================
+idAsyncServer::PbSendPacket
+
+HUMANHEAD: sends a PunkBuster packet outside the message channel
+==================
+*/
+void idAsyncServer::PbSendPacket( netadr_t to, const void *data, int size ) {
+	idBitMsg	msg;
+	byte		msgBuf[ MAX_MESSAGE_SIZE ];
+
+	msg.Init( msgBuf, sizeof( msgBuf ) );
+	msg.WriteData( data, size );
+	serverPort.SendPacket( to, msg.GetData(), msg.GetSize() );
 }

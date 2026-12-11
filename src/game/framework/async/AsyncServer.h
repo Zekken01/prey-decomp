@@ -157,6 +157,8 @@ public:
 	int					GetNumClients( void ) const;
 	int					GetNumIdleClients( void ) const;
 	int					GetLocalClientNum( void ) const { return localClientNum; }
+	serverClient_t *	GetClientInfo( int clientNum );					// HUMANHEAD: PunkBuster
+	void				PbSendPacket( netadr_t to, const void *data, int size );	// HUMANHEAD: PunkBuster
 
 	void				RunFrame( void );
 	void				ProcessConnectionLessMessages( void );

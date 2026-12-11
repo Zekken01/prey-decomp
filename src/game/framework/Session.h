@@ -113,7 +113,14 @@ public:
 	// monitor this download in a progress box to either abort or completion
 	virtual void	DownloadProgressBox( backgroundDownload_t *bgl, const char *title, int progress_start = 0, int progress_end = 100 ) = 0;
 
-	virtual void	SetPlayingSoundWorld() = 0;
+	virtual void	SetPlayingSoundWorld( bool pause ) = 0;	// HUMANHEAD: pause argument (Mac binary symbol)
+
+	// HUMANHEAD: deathwalk map appending (Mac binary vtable slots 0x44-0x54)
+	virtual const char *GetDeathwalkMapName( void ) = 0;
+	virtual bool	ShouldAppendLevel( void ) = 0;
+	virtual void	SetDeathwalkMapForMap( void ) = 0;
+	virtual void	EnsureDeathwalkMapExists( void ) = 0;
+	virtual void	AddDeathwalkServerInfo( void ) = 0;
 
 	// this is used by the sound system when an OnDemand sound is loaded, so the game action
 	// doesn't advance and get things out of sync

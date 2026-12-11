@@ -1,0 +1,242 @@
+/*
+===========================================================================
+
+PunkBuster SDK glue: shared declarations.
+
+Reconstructed from the Mac PREY binary. Structure layouts are recovered from
+field offsets in the binary; member names are UNVERIFIED unless a string or
+symbol in the binary gives them.
+
+===========================================================================
+*/
+
+#ifndef __PBSDK_H__
+#define __PBSDK_H__
+
+typedef unsigned long UINT4;
+
+typedef struct {
+	UINT4			i[2];			// bit count, low then high
+	UINT4			buf[4];			// state
+	unsigned char	in[64];			// input buffer
+	unsigned char	digest[16];		// result of MD5Final
+} MD5_CTX;
+
+void MD5Init( MD5_CTX *mdContext, unsigned long pseudoRandomNumber );
+void MD5Update( MD5_CTX *mdContext, unsigned char *inBuf, unsigned int inLen );
+void MD5Final( MD5_CTX *mdContext );
+
+
+/*
+================================================================================
+
+PunkBuster instance layout
+
+One global stPbSdk (PbSdkInstance, 0x79c bytes) holds the client half, the
+server half and the table of engine callbacks that PBsdk_SetPointers fills.
+Offsets are checked against the static constructor, ___tcf_0 and the
+PBsdk_* functions in the binary. Member names are UNVERIFIED.
+
+================================================================================
+*/
+
+#include <stdio.h>
+#include <string.h>
+#include <dlfcn.h>
+
+struct stPbSdk;
+extern stPbSdk *pbsdk;
+
+typedef struct {						// filled by PBsdk_GetClientInfo
+	char			name[33];			// 0x00
+	char			guid[33];			// 0x21
+	char			ip[33];				// 0x42
+	int				unknown64;			// 0x64, UNVERIFIED
+} stPbClientInfo;
+
+typedef int		( *tdPbGlQuery )( int queryType );
+
+struct stPbCl {							// 0x3b0 bytes
+	int				m_Magic;			// 0x000
+	int				m_unk004;			// 0x004
+	void *			m_hDll;				// 0x008
+	void *			m_hDllNew;			// 0x00c
+	int				m_unk010;			// 0x010
+	char			m_unk014[33];		// 0x014
+	char			m_Name[308];		// 0x035
+	char			m_HomePath[259];	// 0x169
+	char			m_BasePath[256];	// 0x26c
+	int				m_unk36c[5];		// 0x36c
+	int				m_unk380[4];		// 0x380
+	void *			m_fn390;			// 0x390
+	void *			m_fn394;			// 0x394
+	void *			m_fn398;			// 0x398
+	tdPbGlQuery		m_GlQuery;			// 0x39c
+	void *			m_fn3a0;			// 0x3a0
+	void *			m_fn3a4;			// 0x3a4
+	void *			m_fn3a8;			// 0x3a8
+	int				m_unk3ac;			// 0x3ac
+
+	void init( void ) {
+		memset( this, 0, sizeof( *this ) );
+		m_Magic = 0x264b8bb0;
+		strcpy( m_Name, "PunkBuster Client" );
+		m_hDllNew = NULL;
+		m_hDll = NULL;
+		m_unk010 = 1;
+		m_unk380[0] = 0;
+		m_unk380[1] = 0;
+		m_unk380[2] = 0;
+		m_unk380[3] = 0;
+		m_unk004 = 0;
+		m_fn390 = NULL;
+		m_fn394 = NULL;
+		m_fn398 = NULL;
+		m_GlQuery = NULL;
+		m_fn3a0 = NULL;
+		m_fn3a4 = NULL;
+		m_fn3a8 = NULL;
+	}
+	void unload( void ) {
+		m_fn394 = NULL;
+		m_fn390 = NULL;
+		if ( m_hDll != NULL ) {
+			dlclose( m_hDll );
+			m_hDll = NULL;
+			m_fn3a0 = NULL;
+			m_fn3a4 = NULL;
+			m_fn3a8 = NULL;
+		}
+		if ( m_hDllNew != NULL ) {
+			dlclose( m_hDllNew );
+			m_hDllNew = NULL;
+		}
+		init();
+		pbsdk = NULL;
+	}
+	stPbCl() { init(); }
+	~stPbCl() { unload(); }
+	char *makefn( char *buf, char *fn );
+};
+
+struct stPbSv {							// 0x380 bytes
+	int				m_Magic;			// 0x000
+	int				m_unk004;			// 0x004
+	void *			m_hDll;				// 0x008
+	void *			m_hDllNew;			// 0x00c
+	void *			m_hDllOld;			// 0x010
+	char			m_Name[550];		// 0x014
+	char			m_HomePath[262];	// 0x23a
+	int				m_unk340;			// 0x340
+	int				m_unk344[4];		// 0x344
+	void *			m_fn354;			// 0x354
+	void *			m_fn358;			// 0x358
+	int				m_unk35c;			// 0x35c
+	void			( *m_PassConnectString )( stPbSv *sv, char *fromAddr, char *connectString );	// 0x360
+	int				( *m_AuthClient )( stPbSv *sv, char *fromAddr, int cl_pb, char *cl_guid );		// 0x364
+	void			( *m_CaptureConsoleOutput )( stPbSv *sv, char *msg, int len );				// 0x368
+	void *			m_fn36c;			// 0x36c
+	int				m_unk370[2];		// 0x370
+	char *			m_ConsoleCapture;	// 0x378, UNVERIFIED name
+	int				m_ConsoleCaptureMax;	// 0x37c, UNVERIFIED name
+
+	void init( void ) {
+		m_Magic = 0x357afe25;
+		strcpy( m_Name, "PunkBuster Server" );
+		m_hDll = NULL;
+		m_unk340 = 1;
+		m_unk344[0] = 0;
+		m_unk344[1] = 0;
+		m_unk344[2] = 0;
+		m_unk344[3] = 0;
+		m_unk004 = 0;
+		m_fn354 = NULL;
+		m_fn358 = NULL;
+		m_unk35c = 0;
+		m_PassConnectString = NULL;
+		m_AuthClient = NULL;
+		m_CaptureConsoleOutput = NULL;
+	}
+	void unload( void ) {
+		m_fn358 = NULL;
+		m_fn354 = NULL;
+		if ( m_hDll != NULL ) {
+			dlclose( m_hDll );
+		}
+		m_hDll = NULL;
+		m_PassConnectString = NULL;
+		m_AuthClient = NULL;
+		m_CaptureConsoleOutput = NULL;
+		if ( m_hDllNew != NULL ) {
+			dlclose( m_hDllNew );
+		}
+		m_hDllNew = NULL;
+		m_fn36c = NULL;
+		if ( m_hDllOld != NULL ) {
+			dlclose( m_hDllOld );
+		}
+		m_hDllOld = NULL;
+		init();
+		pbsdk = NULL;
+	}
+	stPbSv() { init(); }
+	~stPbSv() { unload(); }
+	char *makefn( char *buf, char *fn );
+};
+
+struct stPbSdk {						// 0x79c bytes
+	int				m_Magic;			// 0x000
+	stPbCl			cl;					// 0x004
+	stPbSv			sv;					// 0x3b4
+
+	// engine callbacks, set by PBsdk_SetPointers
+	char *			( *m_getBasePath )( char *path, int len );			// 0x734
+	char *			( *m_getHomePath )( char *path, int len );			// 0x738
+	void			( *m_CvarSet )( const char *name, const char *value );	// 0x73c
+	void			( *m_SetClPunkBuster )( char *value );				// 0x740
+	void			( *m_ExecCmd )( const char *cmd );					// 0x744
+	int				( *m_DllHandle )( const char *modname );			// 0x748
+	void			( *m_CvarValidate )( char *buf );					// 0x74c
+	int				( *m_CvarWalk )( char **name, char **string, int *flags, char **resetString );	// 0x750
+	char *			( *m_GetKeyName )( int keynum );					// 0x754
+	char *			( *m_GetKeyBinding )( int keynum );					// 0x758
+	int				( *m_GetMaxKeys )( void );							// 0x75c
+	char *			( *m_GetServerAddr )( void );						// 0x760
+	char *			( *m_GetKeyValue )( char *s, char *k );				// 0x764
+	char *			( *m_GetServerInfo )( void );						// 0x768
+	char *			( *m_GetCvarValue )( char *var_name, int type );	// 0x76c
+	void			( *m_Out )( char *msg, int level );					// 0x770
+	void			( *m_SendClPacket )( int datalen, char *data );		// 0x774
+	void			( *m_SendUdpPacket )( char *addr, unsigned short port, int datalen, char *data, bool isFromClient );	// 0x778
+	tdPbGlQuery		m_GlQuery;											// 0x77c
+	void			( *m_SetSvPunkBuster )( char *value );				// 0x780
+	void			( *m_DropClient )( int clientIndex, char *reason );	// 0x784
+	void			( *m_ForceTeam )( int clientIndex, int team );		// 0x788
+	int				( *m_GetMaxClients )( void );						// 0x78c
+	int				( *m_GetClientInfo )( int index, stPbClientInfo *ci );	// 0x790
+	int				( *m_GetClientStats )( int index, char *data );		// 0x794
+	void			( *m_SendSvPacket )( int datalen, char *data, int index );	// 0x798
+
+	stPbSdk() {
+		memset( this, 0, sizeof( *this ) );
+		m_Magic = 0xff80ff1e;
+		cl.m_GlQuery = m_GlQuery;
+		cl.init();
+		sv.init();
+	}
+	~stPbSdk() {
+		sv.unload();
+		cl.unload();
+	}
+	void pb_Outf( unsigned long level, char *fmt, ... );
+};
+
+#define PB_EV_PACKET		13			// UNVERIFIED name
+#define PB_MAX_PACKET		1100		// UNVERIFIED name
+
+extern "C" {
+void	PbClAddEvent( int event, int datalen, char *data );
+void	PbSvAddEvent( int event, int clientIndex, int datalen, char *data );
+}
+
+#endif /* !__PBSDK_H__ */

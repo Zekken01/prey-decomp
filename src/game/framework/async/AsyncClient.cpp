@@ -556,6 +556,17 @@ float idAsyncClient::GetIncomingPacketLoss( void ) const {
 
 /*
 ==================
+idAsyncClient::GetServerAddress
+
+HUMANHEAD: PunkBuster glue
+==================
+*/
+netadr_t idAsyncClient::GetServerAddress( void ) {
+	return serverAddress;
+}
+
+/*
+==================
 idAsyncClient::DuplicateUsercmds
 ==================
 */
@@ -2330,4 +2341,20 @@ int idAsyncClient::GetDownloadRequest( const int checksums[ MAX_PURE_PAKS ], int
 	}
 	// this is the same dlRequest, we haven't heard from the server. keep the same id
 	return dlRequest;
+}
+
+/*
+==================
+idAsyncClient::PbSendPacket
+
+HUMANHEAD: sends a PunkBuster packet outside the message channel
+==================
+*/
+void idAsyncClient::PbSendPacket( netadr_t to, const void *data, int size ) {
+	idBitMsg	msg;
+	byte		msgBuf[ MAX_MESSAGE_SIZE ];
+
+	msg.Init( msgBuf, sizeof( msgBuf ) );
+	msg.WriteData( data, size );
+	clientPort.SendPacket( to, msg.GetData(), msg.GetSize() );
 }
