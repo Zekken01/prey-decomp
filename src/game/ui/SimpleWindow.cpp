@@ -455,3 +455,171 @@ size_t idSimpleWindow::Size() {
 	sz += backGroundName.Size();
 	return sz;
 }
+
+/*
+================
+idSimpleWindow::WriteToDemoFile
+
+HUMANHEAD: written from the Mac binary. Writes a bitmask of the fields
+that differ from their defaults, then those fields; USE_LAST when the
+state is unchanged since the last frame.
+================
+*/
+void idSimpleWindow::WriteToDemoFile( idDemoFile *f ) {
+	if ( !demoState ) {
+		demoState = new hhDemoState;
+	}
+	hhDemoState state;
+	state.InitFromSimple( this );
+	bool same = ( state == *demoState );
+	*demoState = state;
+
+	int bits;
+	idVec4 color;
+	if ( same ) {
+		f->Log( "State unchanged - Writing USE_LAST\n" );
+		bits = DEMO_USE_LAST;
+	} else {
+		bits = visible ? DEMO_VISIBLE : 0;
+		if ( backGroundName.Length() ) {
+			bits |= DEMO_BACKGROUND;
+		}
+		if ( text.Length() ) {
+			bits |= DEMO_TEXT;
+		}
+		if ( !( rect == idRectangle( 0.0f, 0.0f, 640.0f, 480.0f ) ) ) {
+			bits |= DEMO_RECT;
+		}
+		if ( flags ) {
+			bits |= DEMO_FLAGS;
+		}
+		if ( matScalex != 1.0f || matScaley != 1.0f ) {
+			bits |= DEMO_MATSCALE;
+		}
+		color = borderColor;
+		if ( borderSize != 0.0f || color != idVec4( 0.0f, 0.0f, 0.0f, 0.0f ) ) {
+			bits |= DEMO_BORDER;
+		}
+		color = backColor;
+		if ( color != idVec4( 0.0f, 0.0f, 0.0f, 0.0f ) ) {
+			bits |= DEMO_BACKCOLOR;
+		}
+		color = matColor;
+		if ( color != idVec4( 1.0f, 1.0f, 1.0f, 1.0f ) ) {
+			bits |= DEMO_MATCOLOR;
+		}
+		color = foreColor;
+		if ( color != idVec4( 1.0f, 1.0f, 1.0f, 1.0f ) ) {
+			bits |= DEMO_FORECOLOR;
+		}
+		if ( rotate != 0.0f ) {
+			bits |= DEMO_ROTATE;
+		}
+		if ( shear.x() != 0.0f || shear.y() != 0.0f ) {
+			bits |= DEMO_SHEAR;
+		}
+		if ( fontNum ) {
+			bits |= DEMO_FONTNUM;
+		}
+		if ( textAlign ) {
+			bits |= DEMO_TEXTALIGN;
+		}
+		if ( textAlignx != 0.0f ) {
+			bits |= DEMO_TEXTALIGNX;
+		}
+		if ( textAligny != 0.0f ) {
+			bits |= DEMO_TEXTALIGNY;
+		}
+		if ( textShadow ) {
+			bits |= DEMO_TEXTSHADOW;
+		}
+		if ( textScale != 0.35f ) {
+			bits |= DEMO_TEXTSCALE;
+		}
+		if ( !( bits & DEMO_VISIBLE ) ) {
+			bits = 0;
+		}
+	}
+
+	f->SetLog( true, "bitmask" );
+	f->WriteInt( bits );
+	if ( bits & DEMO_BACKGROUND ) {
+		f->SetLog( true, "background" );
+		f->WriteHashString( backGroundName );
+	}
+	if ( bits & DEMO_TEXT ) {
+		f->SetLog( true, "text" );
+		f->WriteHashString( text );
+	}
+	if ( bits & DEMO_RECT ) {
+		f->SetLog( true, "rect" );
+		idRectangle r = rect;
+		f->WriteFloat( r.x );
+		f->WriteFloat( r.y );
+		f->WriteFloat( r.w );
+		f->WriteFloat( r.h );
+	}
+	if ( bits & DEMO_FLAGS ) {
+		f->SetLog( true, "flags" );
+		f->WriteInt( flags );
+	}
+	if ( bits & DEMO_MATSCALE ) {
+		f->SetLog( true, "matscale" );
+		f->WriteFloat( matScalex );
+		f->WriteFloat( matScaley );
+	}
+	if ( bits & DEMO_BORDER ) {
+		f->SetLog( true, "borderstuff" );
+		f->Write( &borderSize, sizeof( borderSize ) );
+		color = borderColor;
+		f->WriteVec4( color );
+	}
+	if ( bits & DEMO_BACKCOLOR ) {
+		f->SetLog( true, "backcolor" );
+		color = backColor;
+		f->WriteVec4( color );
+	}
+	if ( bits & DEMO_MATCOLOR ) {
+		f->SetLog( true, "matcolor" );
+		color = matColor;
+		f->WriteVec4( color );
+	}
+	if ( bits & DEMO_FORECOLOR ) {
+		f->SetLog( true, "forecolor" );
+		color = foreColor;
+		f->WriteVec4( color );
+	}
+	if ( bits & DEMO_ROTATE ) {
+		f->SetLog( true, "rotate" );
+		f->WriteFloat( rotate );
+	}
+	if ( bits & DEMO_SHEAR ) {
+		f->SetLog( true, "shear" );
+		idVec2 v = shear;
+		f->WriteVec2( v );
+	}
+	if ( bits & DEMO_FONTNUM ) {
+		f->SetLog( true, "fontnum" );
+		f->WriteInt( fontNum );
+	}
+	if ( bits & DEMO_TEXTALIGN ) {
+		f->SetLog( true, "textalign" );
+		f->Write( &textAlign, sizeof( textAlign ) );
+	}
+	if ( bits & DEMO_TEXTALIGNX ) {
+		f->SetLog( true, "textalignx" );
+		f->WriteFloat( textAlignx );
+	}
+	if ( bits & DEMO_TEXTALIGNY ) {
+		f->SetLog( true, "textaligny" );
+		f->WriteFloat( textAligny );
+	}
+	if ( bits & DEMO_TEXTSHADOW ) {
+		f->SetLog( true, "textshadow" );
+		f->Write( &textShadow, sizeof( textShadow ) );
+	}
+	if ( bits & DEMO_TEXTSCALE ) {
+		f->SetLog( true, "textscale" );
+		f->WriteFloat( textScale );
+	}
+}
