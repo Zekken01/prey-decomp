@@ -1297,6 +1297,7 @@ void idSoundWorldLocal::WriteToSaveGameSoundChannel( idFile *saveGame, idSoundCh
 	saveGame->WriteInt( ch->channelFade.fadeEnd44kHz );
 	saveGame->WriteFloat( ch->channelFade.fadeStartVolume );
 	saveGame->WriteFloat( ch->channelFade.fadeEndVolume );
+	saveGame->WriteBool( ch->channelFade.fadeFrom );	// HUMANHEAD
 }
 
 /*
@@ -1479,6 +1480,7 @@ void idSoundWorldLocal::ReadFromSaveGameSoundChannel( idFile *saveGame, idSoundC
 	saveGame->ReadInt( ch->channelFade.fadeEnd44kHz );
 	saveGame->ReadFloat( ch->channelFade.fadeStartVolume );
 	saveGame->ReadFloat( ch->channelFade.fadeEndVolume );
+	saveGame->ReadBool( ch->channelFade.fadeFrom );	// HUMANHEAD
 }
 
 /*
