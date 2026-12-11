@@ -237,6 +237,90 @@ void Script_Transition(idWindow *window, idList<idGSWinVar> *src) {
 	}
 }
 
+/*
+=========================
+Script_ResetCapture
+
+HUMANHEAD: written from the Mac binary
+=========================
+*/
+void Script_ResetCapture(idWindow *window, idList<idGSWinVar> *src) {
+	idWinStr *parm = dynamic_cast<idWinStr*>((*src)[0].var);
+	if (parm) {
+		drawWin_t *win = window->GetGui()->GetDesktop()->FindChildByName(*parm);
+		if (win && win->win) {
+			win->win->ResetCapture();
+		}
+	}
+}
+
+/*
+=========================
+Script_Inc
+
+HUMANHEAD: written from the Mac binary; adds the second value to the first
+=========================
+*/
+void Script_Inc(idWindow *window, idList<idGSWinVar> *src) {
+	idWinStr *parm1 = dynamic_cast<idWinStr*>((*src)[0].var);
+	idWinStr *parm2 = dynamic_cast<idWinStr*>((*src)[1].var);
+	idStr val( atoi( *parm1 ) + atoi( *parm2 ) );
+	(*src)[0].var->Set( val );
+	(*src)[0].var->SetEval( false );
+}
+
+/*
+=========================
+Script_Dec
+
+HUMANHEAD: written from the Mac binary; subtracts the second value from the first
+=========================
+*/
+void Script_Dec(idWindow *window, idList<idGSWinVar> *src) {
+	idWinStr *parm1 = dynamic_cast<idWinStr*>((*src)[0].var);
+	idWinStr *parm2 = dynamic_cast<idWinStr*>((*src)[1].var);
+	idStr val( atoi( *parm1 ) - atoi( *parm2 ) );
+	(*src)[0].var->Set( val );
+	(*src)[0].var->SetEval( false );
+}
+
+/*
+=========================
+Script_NamedEvent
+
+HUMANHEAD: written from the Mac binary. "window::event" runs a named event
+on another window; a plain name is handled by the gui and any command it
+sets is appended to this window's command.
+=========================
+*/
+void Script_NamedEvent(idWindow *window, idList<idGSWinVar> *src) {
+	idWinStr *parm = dynamic_cast<idWinStr*>((*src)[0].var);
+	if (parm) {
+		idStr event = (const idStr &)*parm;
+		int sep = event.Find( "::" );
+		if ( sep > 0 ) {
+			idStr winName = event.Left( sep );
+			idStr eventName = event.Right( event.Length() - sep - 2 );
+			drawWin_t *win = window->GetGui()->GetDesktop()->FindChildByName( winName );
+			if ( win ) {
+				if ( win->win ) {
+					win->win->RunNamedEvent( eventName );
+				}
+			} else {
+				common->Printf( "GUI: %s: unknown window %s for named event %s\n", window->GetName(), winName.c_str(), eventName.c_str() );
+			}
+		} else {
+			idStr oldCmd = window->cmd;
+			window->GetGui()->HandleNamedEvent( *parm );
+			if ( window->cmd.Length() ) {
+				oldCmd += " ; ";
+				oldCmd += window->cmd;
+			}
+			window->cmd = oldCmd;
+		}
+	}
+}
+
 typedef struct {
 	const char *name;
 	void (*handler) (idWindow *window, idList<idGSWinVar> *src);
@@ -247,10 +331,14 @@ typedef struct {
 guiCommandDef_t commandList[] = {
 	{ "set", Script_Set, 2, 999 },
 	{ "setFocus", Script_SetFocus, 1, 1 },
+	{ "resetCapture", Script_ResetCapture, 1, 1 },		// HUMANHEAD
+	{ "inc", Script_Inc, 2, 2 },						// HUMANHEAD
+	{ "dec", Script_Dec, 2, 2 },						// HUMANHEAD
 	{ "endGame", Script_EndGame, 0, 0 },
 	{ "resetTime", Script_ResetTime, 0, 2 },
 	{ "showCursor", Script_ShowCursor, 1, 1 },
 	{ "resetCinematics", Script_ResetCinematics, 0, 2 },
+	{ "namedEvent", Script_NamedEvent, 1, 1 },			// HUMANHEAD
 	{ "transition", Script_Transition, 4, 6 },
 	{ "localSound", Script_LocalSound, 1, 1 },
 	{ "runScript", Script_RunScript, 1, 1 },
