@@ -2541,6 +2541,11 @@ void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		return;
 	}
 
+	// HUMANHEAD: nor for editor views
+	if ( backEnd.viewDef->isEditor ) {
+		return;
+	}
+
 	RB_LogComment( "---------- RB_RenderDebugTools ----------\n" );
 
 	GL_State( GLS_DEFAULT );
