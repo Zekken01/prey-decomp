@@ -108,6 +108,8 @@ ui/SuperWindow_hh.cpp
 ui/TabButtonWindow_hh.cpp
 ui/TabControlWindow_hh.cpp
 ui/TabWindow_hh.cpp
+ui/KeyBindWindow_hh.cpp
+ui/KeyWindow_hh.cpp
 ui/CreditWindow_hh.cpp
 ui/ChoiceWindow.cpp
 ui/DemoState.cpp
