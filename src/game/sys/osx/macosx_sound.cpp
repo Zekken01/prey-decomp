@@ -112,6 +112,38 @@ idAudioHardware *idAudioHardware::Alloc() { return new idAudioHardwareOSX; }
 
 /*
 ==========
+nextSmallerPow2
+
+HUMANHEAD: largest power of two not above n
+==========
+*/
+unsigned long nextSmallerPow2( unsigned long n ) {
+	unsigned long pow2 = 0x80000000;
+	while ( pow2 > n ) {
+		pow2 >>= 1;
+	}
+	return pow2;
+}
+
+/*
+==========
+OSX_ReverseStereoChannels
+
+HUMANHEAD: swaps the left and right channels, for s_reverse
+==========
+*/
+void OSX_ReverseStereoChannels( AudioBufferList *bufferList ) {
+	float *frame = (float*)bufferList->mBuffers[ 0 ].mData;
+	UInt32 numFrames = bufferList->mBuffers[ 0 ].mDataByteSize / ( 2 * sizeof( float ) );
+	for ( UInt32 i = 0; i < numFrames; i++ ) {
+		float left = frame[ i * 2 ];
+		frame[ i * 2 ] = frame[ i * 2 + 1 ];
+		frame[ i * 2 + 1 ] = left;
+	}
+}
+
+/*
+==========
 idAudioHardware::~idAudioHardware
 ==========
 */
@@ -217,13 +249,7 @@ OSStatus idAudioHardwareOSX::DeviceIOProc( AudioDeviceID			inDevice,
 
 	// HUMANHEAD: s_reverse swaps the left and right channels
 	if ( idSoundSystemLocal::s_reverse.GetInteger() ) {
-		float *frame = (float*)outOutputData->mBuffers[ 0 ].mData;
-		UInt32 numFrames = outOutputData->mBuffers[ 0 ].mDataByteSize / ( 2 * sizeof( float ) );
-		for ( UInt32 i = 0; i < numFrames; i++ ) {
-			float left = frame[ i * 2 ];
-			frame[ i * 2 ] = frame[ i * 2 + 1 ];
-			frame[ i * 2 + 1 ] = left;
-		}
+		OSX_ReverseStereoChannels( outOutputData );
 	}
 
 	return kAudioHardwareNoError;
@@ -277,13 +303,7 @@ OSStatus idAudioHardwareOSX::DeviceBufferedIOProc( AudioDeviceID			inDevice,
 
 	// s_reverse swaps the left and right channels
 	if ( idSoundSystemLocal::s_reverse.GetInteger() ) {
-		float *frame = (float*)outOutputData->mBuffers[ 0 ].mData;
-		UInt32 numFrames = outOutputData->mBuffers[ 0 ].mDataByteSize / ( 2 * sizeof( float ) );
-		for ( UInt32 i = 0; i < numFrames; i++ ) {
-			float left = frame[ i * 2 ];
-			frame[ i * 2 ] = frame[ i * 2 + 1 ];
-			frame[ i * 2 + 1 ] = left;
-		}
+		OSX_ReverseStereoChannels( outOutputData );
 	}
 
 	return kAudioHardwareNoError;
@@ -455,11 +475,7 @@ bool idAudioHardwareOSX::Initialize( ) {
 			}
 		}
 	} else {
-		UInt32 maxFrameSize = (UInt32)frameSizeRange.mMaximum;
-		UInt32 bufferedFrameSize = 0x80000000;
-		while ( bufferedFrameSize > maxFrameSize ) {
-			bufferedFrameSize >>= 1;
-		}
+		UInt32 bufferedFrameSize = nextSmallerPow2( (UInt32)frameSizeRange.mMaximum );
 		if ( frameSize != bufferedFrameSize ) {
 			frameSize = bufferedFrameSize;
 			common->Printf( "setting frame size to: %d\n", frameSize );
