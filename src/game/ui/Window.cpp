@@ -2016,6 +2016,14 @@ bool idWindow::ParseInternalVar(const char *_name, idParser *src) {
 		}
 		return true;
 	}
+	// HUMANHEAD
+	if (idStr::Icmp(_name, "notranslation") == 0) {
+		if ( src->ParseBool() ) {
+			flags |= WIN_NOTRANSLATE;
+		}
+		return true;
+	}
+	// HUMANHEAD END
 	if (idStr::Icmp(_name, "shadow") == 0) {
 		textShadow = src->ParseInt();
 		return true;
