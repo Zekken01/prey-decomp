@@ -461,6 +461,11 @@ public:
 
 	// can pass SCHANNEL_ANY
 	virtual	float		CurrentAmplitude( void );
+	// HUMANHEAD: declared in the SDK's sound.h; bodies written from the Mac binary
+	virtual float		CurrentAmplitude( const s_channelType channel );
+	virtual float		CurrentVoiceAmplitude( const s_channelType channel );
+	virtual soundShaderParms_t *GetSoundParms( idSoundShader *shader, const s_channelType channel );
+	virtual void		ModifySound( idSoundShader *shader, const s_channelType channel, const hhSoundShaderParmsModifier &parmModifier );
 
 	// used for save games
 	virtual	int			Index( void ) const;
@@ -620,7 +625,7 @@ public:
 	void					MixLoop( int current44kHz, int numSpeakers, float *finalMixBuffer );
 	void					AVIUpdate( void );
 	void					ResolveOrigin( const int stackDepth, const soundPortalTrace_t *prevStack, const int soundArea, const float dist, const idVec3& soundOrigin, idSoundEmitterLocal *def );
-	float					FindAmplitude( idSoundEmitterLocal *sound, const int localTime, const idVec3 *listenerPosition, const s_channelType channel, bool shakesOnly );
+	float					FindAmplitude( idSoundEmitterLocal *sound, const int localTime, const idVec3 *listenerPosition, const s_channelType channel, bool shakesOnly, bool voiceOnly );	// HUMANHEAD: voiceOnly (mangled name has a second bool)
 
 	//============================================
 
@@ -713,12 +718,19 @@ public:
 	// This can return NULL, so check!
 	virtual idSoundWorld	*GetPlayingSoundWorld( void );
 
-	virtual	void			BeginLevelLoad( void );
+	virtual	void			BeginLevelLoad( bool reloadingSameMap );	// HUMANHEAD: argument, as in the SDK's sound.h
 	virtual	void			EndLevelLoad( const char *mapString );
 
 	virtual void			PrintMemInfo( MemInfo_t *mi );
 
 	virtual int				IsEAXAvailable( void );
+	// HUMANHEAD: declared in the SDK's sound.h; bodies written from the Mac binary
+	virtual const char *	GetDeviceName( int index );
+	virtual const char *	GetDefaultDeviceName( void );
+	virtual int				GetSubtitleIndex( const char *soundName );
+	virtual void			SetSubtitleData( int subIndex, int subNum, const char *subText, float subTime, int subChannel );
+	virtual soundSub_t *	GetSubtitle( int subIndex, int subNum );
+	virtual soundSubtitleList_t *GetSubtitleList( int subIndex );
 
 	//-------------------------
 
@@ -760,6 +772,7 @@ public:
 	float					volumesDB[1200];		// dB to float volume conversion
 
 	idList<SoundFX*>		fxList;
+	byte					unknownHH[128];			// HUMANHEAD: 0x80 bytes in the Mac binary between fxList and openalDevice, never addressed directly; UNVERIFIED
 
 	ALCdevice				*openalDevice;
 	ALCcontext				*openalContext;
@@ -771,10 +784,21 @@ public:
 	EAXGetBufferMode		alEAXGetBufferMode;
 	idEFXFile				EFXDatabase;
 	bool					efxloaded;
+	// HUMANHEAD: members recovered from the Mac binary's offsets (0x1ac01-0x1ac84).  Sizes and
+	// offsets are from the binary; names are UNVERIFIED guesses from how MixLoop and
+	// GetSubtitleIndex use them.
+	bool					efxSlotActive[4];		// 0x1ac01
+	int						efxSlotEnvironment[4];	// 0x1ac08, compared with the listener's area effect
+	ALuint					efxSlotObjects[4][4];	// 0x1ac18, 16 bytes per slot, handed to OpenAL
+	int						efxCurrentSlot;			// 0x1ac58
+	idHashIndex				subtitleHash;			// 0x1ac5c
+	idList<soundSubtitleList_t>	subtitleList;		// 0x1ac78 (list pointer at 0x1ac84)
 							// latches
 	static bool				useOpenAL;
 	static bool				useEAXReverb;
 							// mark available during initialization, or through an explicit test
+	static char				deviceName[1024];		// HUMANHEAD: static members in the Mac binary
+	static char				defaultDeviceName[128];
 	static int				EAXAvailable;
 
 

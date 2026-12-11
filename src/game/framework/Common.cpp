@@ -29,6 +29,8 @@ If you have questions concerning this license or the applicable additional terms
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
+#include "BuildVersion.h"	// HUMANHEAD mdl: no longer in precompiled.h
+
 #include "../renderer/Image.h"
 
 #define	MAX_PRINT_MSG_SIZE	4096
@@ -144,8 +146,13 @@ public:
 	virtual const char *		KeysFromBinding( const char *bind );
 	virtual const char *		BindingFromKey( const char *key );
 
-	virtual int					ButtonState( int key );
-	virtual int					KeyState( int key );
+	// HUMANHEAD: declared in the SDK's Common.h; bodies written from the Mac binary
+	virtual void				APrintf( const char *fmt, ... ) id_attribute((format(printf,2,3)));
+	virtual double				GetAsyncTime( void );
+	virtual void				FixupKeyTranslations( const char *src, char *dst, int lengthAllocated );
+	virtual void				MaterialKeyForBinding( const char *binding, char *keyMaterial, char *key, bool &isBound );
+	virtual void				SetGameSensitivityFactor( float factor );
+	virtual bool				CanUseOpenAL( void ) { return com_canUseOpenAL; }
 
 	void						InitGame( void );
 	void						ShutdownGame( bool reloading );
@@ -180,6 +187,7 @@ private:
 	bool						com_refreshOnPrint;		// update the screen every print for dmap
 	int							com_errorEntered;		// 0, ERP_DROP, etc
 	bool						com_shuttingDown;
+	bool						com_canUseOpenAL;		// HUMANHEAD: set from Sys_LoadOpenAL in Init; name UNVERIFIED
 
 	idFile *					logFile;
 
@@ -216,6 +224,7 @@ idCommonLocal::idCommonLocal( void ) {
 	com_refreshOnPrint = false;
 	com_errorEntered = 0;
 	com_shuttingDown = false;
+	com_canUseOpenAL = false;	// HUMANHEAD
 
 	logFile = NULL;
 
@@ -489,6 +498,31 @@ void idCommonLocal::DPrintf( const char *fmt, ... ) {
 	com_refreshOnPrint = false;
 
 	Printf( S_COLOR_RED"%s", msg );
+
+	com_refreshOnPrint = temp;
+}
+
+/*
+==================
+idCommonLocal::APrintf
+
+HUMANHEAD: print interface for the animation module; prints in green and
+refreshes the screen. Written from the Mac binary.
+==================
+*/
+void idCommonLocal::APrintf( const char *fmt, ... ) {
+	va_list		argptr;
+	char		msg[MAX_PRINT_MSG_SIZE];
+
+	va_start( argptr, fmt );
+	idStr::vsnPrintf( msg, sizeof(msg), fmt, argptr );
+	va_end( argptr );
+	msg[sizeof(msg)-1] = '\0';
+
+	bool temp = com_refreshOnPrint;
+	com_refreshOnPrint = true;
+
+	Printf( S_COLOR_GREEN"%s", msg );
 
 	com_refreshOnPrint = temp;
 }
@@ -1114,25 +1148,6 @@ const char* idCommonLocal::BindingFromKey( const char *key ) {
 	return idKeyInput::BindingFromKey( key );
 }
 
-/*
-===============
-ButtonState()
-Returns the state of the button
-===============
-*/
-int	idCommonLocal::ButtonState( int key ) {
-	return usercmdGen->ButtonState(key);
-}
-
-/*
-===============
-ButtonState()
-Returns the state of the key
-===============
-*/
-int	idCommonLocal::KeyState( int key ) {
-	return usercmdGen->KeyState(key);
-}
 
 //============================================================================
 
@@ -2542,6 +2557,69 @@ typedef struct {
 static const int MAX_ASYNC_STATS = 1024;
 asyncStats_t	com_asyncStats[MAX_ASYNC_STATS];		// indexed by com_ticNumber
 int prevAsyncMsec;
+// HUMANHEAD: async profiling data. Layout from the Mac binary (symbol asyncAccum);
+// member names UNVERIFIED.
+static struct {
+	int		inAsync;
+	double	startTime;
+	double	accumTime;
+} asyncAccum;
+
+/*
+=================
+idCommonLocal::GetAsyncTime
+
+HUMANHEAD: returns the time spent in async tics since the last call.
+Written from the Mac binary.
+=================
+*/
+double idCommonLocal::GetAsyncTime( void ) {
+	Sys_EnterCriticalSection();
+	double time = asyncAccum.accumTime;
+	asyncAccum.accumTime = 0;
+	Sys_LeaveCriticalSection();
+	return time;
+}
+
+/*
+=================
+idCommonLocal::SetGameSensitivityFactor
+
+HUMANHEAD: written from the Mac binary
+=================
+*/
+void idCommonLocal::SetGameSensitivityFactor( float factor ) {
+	if ( usercmdGen ) {
+		usercmdGen->SetGameSensitivityFactor( factor );
+	}
+}
+
+/*
+=================
+idCommonLocal::FixupKeyTranslations
+
+DECOMP-TODO: placeholder. The Mac binary's body (0x5cc bytes) is not yet
+written; this does not match.
+=================
+*/
+void idCommonLocal::FixupKeyTranslations( const char *src, char *dst, int lengthAllocated ) {
+	idStr::Copynz( dst, src, lengthAllocated );
+}
+
+/*
+=================
+idCommonLocal::MaterialKeyForBinding
+
+DECOMP-TODO: placeholder. The Mac binary's body (0x860 bytes) is not yet
+written; this does not match.
+=================
+*/
+void idCommonLocal::MaterialKeyForBinding( const char *binding, char *keyMaterial, char *key, bool &isBound ) {
+	keyMaterial[0] = '\0';
+	key[0] = '\0';
+	isBound = false;
+}
+
 int	lastTicMsec;
 
 void idCommonLocal::SingleAsyncTic( void ) {
@@ -2772,6 +2850,9 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 
 		// initialize idLib
 		idLib::Init();
+
+		// HUMANHEAD: remember whether OpenAL could be loaded
+		com_canUseOpenAL = Sys_LoadOpenAL();
 
 		// clear warning buffer
 		ClearWarnings( GAME_NAME " initialization" );

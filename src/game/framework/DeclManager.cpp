@@ -95,6 +95,7 @@ public:
 	virtual void				Invalidate( void );
 	virtual void				Reload( void );
 	virtual void				EnsureNotPurged( void );
+	virtual void				MarkPurgable( bool purgable );	// HUMANHEAD pdm
 	virtual int					Index( void ) const;
 	virtual int					GetLineNum( void ) const;
 	virtual const char *		GetFileName( void ) const;
@@ -184,7 +185,7 @@ public:
 	virtual void				EndLevelLoad();
 	virtual void				RegisterDeclType( const char *typeName, declType_t type, idDecl *(*allocator)( void ) );
 	virtual void				RegisterDeclFolder( const char *folder, const char *extension, declType_t defaultType );
-	virtual int					GetChecksum( void ) const;
+	virtual unsigned long		GetChecksum( void ) const;	// HUMANHEAD: unsigned long, as in the SDK's DeclManager.h
 	virtual int					GetNumDeclTypes( void ) const;
 	virtual int					GetNumDecls( declType_t type );
 	virtual const char *		GetDeclNameFromType( declType_t type ) const;
@@ -213,6 +214,13 @@ public:
 	virtual const idMaterial *		MaterialByIndex( int index, bool forceParse = true );
 	virtual const idDeclSkin *		SkinByIndex( int index, bool forceParse = true );
 	virtual const idSoundShader *	SoundByIndex( int index, bool forceParse = true );
+	// HUMANHEAD: declared in the SDK's DeclManager.h; bodies written from the Mac binary
+	virtual void				ReloadType( int declType );
+	virtual const hhDeclBeam *		FindBeam( const char *name, bool makeDefault = true );
+	virtual const hhDeclBeam *		BeamByIndex( int index, bool forceParse = true );
+	virtual void				ForceLoadAndParseDeclFile( const char *fileName, declType_t defaultType );
+	virtual void				SetInsideLevelLoad( bool b ) { insideLevelLoad = b; }
+	virtual bool				GetInsideLevelLoad( void ) { return insideLevelLoad; }
 
 public:
 	static void					MakeNameCanonical( const char *name, char *result, int maxLength );
@@ -1026,7 +1034,7 @@ void idDeclManagerLocal::RegisterDeclFolder( const char *folder, const char *ext
 idDeclManagerLocal::GetChecksum
 ===================
 */
-int idDeclManagerLocal::GetChecksum( void ) const {
+unsigned long idDeclManagerLocal::GetChecksum( void ) const {
 	int i, j, total, num;
 	int *checksumData;
 
@@ -1539,6 +1547,67 @@ const idDeclSkin *idDeclManagerLocal::SkinByIndex( int index, bool forceParse ) 
 	return static_cast<const idDeclSkin *>( DeclByIndex( DECL_SKIN, index, forceParse ) );
 }
 
+/*
+===================
+idDeclManagerLocal::FindBeam
+
+HUMANHEAD CJR
+===================
+*/
+const hhDeclBeam *idDeclManagerLocal::FindBeam( const char *name, bool makeDefault ) {
+	return (const hhDeclBeam *)FindType( DECL_BEAM, name, makeDefault );
+}
+
+/*
+===================
+idDeclManagerLocal::BeamByIndex
+
+HUMANHEAD CJR
+===================
+*/
+const hhDeclBeam *idDeclManagerLocal::BeamByIndex( int index, bool forceParse ) {
+	return (const hhDeclBeam *)DeclByIndex( DECL_BEAM, index, forceParse );
+}
+
+/*
+===================
+idDeclManagerLocal::ReloadType
+
+HUMANHEAD: reparses every loaded file whose default type is declType.
+Written from the Mac binary.
+===================
+*/
+void idDeclManagerLocal::ReloadType( int declType ) {
+	for ( int i = 0; i < loadedFiles.Num(); i++ ) {
+		if ( loadedFiles[i]->defaultType == declType ) {
+			loadedFiles[i]->LoadAndParse();
+		}
+	}
+}
+
+/*
+===================
+idDeclManagerLocal::ForceLoadAndParseDeclFile
+
+HUMANHEAD: loads one decl file, adding it to the loaded files if needed.
+Written from the Mac binary.
+===================
+*/
+void idDeclManagerLocal::ForceLoadAndParseDeclFile( const char *fileName, declType_t defaultType ) {
+	idDeclFile *df = NULL;
+	for ( int i = loadedFiles.Num() - 1; i >= 0; i-- ) {
+		if ( loadedFiles[i]->fileName.Icmp( fileName ) == 0 ) {
+			df = loadedFiles[i];
+			break;
+		}
+	}
+	if ( !df ) {
+		df = new idDeclFile( fileName, defaultType );
+		loadedFiles.Append( df );
+	}
+	df->LoadAndParse();
+}
+
 /********************************************************************/
 
 const idSoundShader *idDeclManagerLocal::FindSound( const char *name, bool makeDefault ) {
@@ -1822,6 +1891,18 @@ idDeclLocal::Invalidate
 */
 void idDeclLocal::Invalidate( void ) {
 	declState = DS_UNPARSED;
+}
+
+/*
+=================
+idDeclLocal::MarkPurgable
+
+HUMANHEAD pdm: a decl that is not purgable is treated like one parsed
+outside level load, which is never purged. Written from the Mac binary.
+=================
+*/
+void idDeclLocal::MarkPurgable( bool purgable ) {
+	parsedOutsideLevelLoad = !purgable;
 }
 
 /*

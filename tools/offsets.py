@@ -58,6 +58,8 @@ def main(header, classes, skip=()):
     if not header.startswith("idLib/") and "Game_local.h" not in header:
         if ENGINE:
             lines.append("#define private public")
+        for pre in PRE:
+            lines.append('#include "' + pre + '"')
         lines.append('#include "' + header.replace("\\", "/") + '"')
     for cls in classes:
         for mem in members(header, cls):
@@ -107,9 +109,14 @@ def main(header, classes, skip=()):
 
 
 ENGINE = False
+PRE = []  # --pre a.h,b.h: headers to include before <header>
 
 if __name__ == "__main__":
     if "--engine" in sys.argv:
         sys.argv.remove("--engine")
         ENGINE = True
+    if "--pre" in sys.argv:
+        i = sys.argv.index("--pre")
+        PRE = sys.argv[i + 1].split(",")
+        del sys.argv[i:i + 2]
     main(sys.argv[1], sys.argv[2:])

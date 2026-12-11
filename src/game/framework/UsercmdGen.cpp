@@ -335,7 +335,10 @@ public:
 	void			MouseState( int *x, int *y, int *button, bool *down );
 
 	int				ButtonState( int key );
-	int				KeyState( int key );
+
+	// HUMANHEAD: declared in the SDK's UsercmdGen.h; bodies written from the Mac binary
+	void			SetGameSensitivityFactor( float factor ) { gameSensitivityFactor = factor; }
+	void			SetFromUsercmd( usercmd_t *newCmd );
 
 	usercmd_t		GetDirectUsercmd( void );
 
@@ -381,6 +384,8 @@ private:
 
 	int				mouseDx, mouseDy;	// added to by mouse events
 	int				joystickAxis[MAX_JOYSTICK_AXIS];	// set by joystick events
+
+	float			gameSensitivityFactor;	// HUMANHEAD: set by the game (SetGameSensitivityFactor)
 
 	static idCVar	in_yawSpeed;
 	static idCVar	in_pitchSpeed;
@@ -468,17 +473,18 @@ int	idUsercmdGenLocal::ButtonState( int key ) {
 
 /*
 ===============
-idUsercmdGenLocal::KeyState
+idUsercmdGenLocal::SetFromUsercmd
 
-Returns (the fraction of the frame) that the key was down
-bk20060111
+HUMANHEAD: makes a usercmd the current one. Written from the Mac binary.
 ===============
 */
-int	idUsercmdGenLocal::KeyState( int key ) {
-	if ( key<0 || key>=K_LAST_KEY ) {
-		return -1;
+void idUsercmdGenLocal::SetFromUsercmd( usercmd_t *newCmd ) {
+	for ( int i = 0; i < 3; i++ ) {
+		viewangles[i] = SHORT2ANGLE( newCmd->angles[i] );
 	}
-	return ( keyState[key] ) ? 1 : 0;
+	continuousMouseX = newCmd->mx;
+	continuousMouseY = newCmd->my;
+	cmd = *newCmd;
 }
 
 

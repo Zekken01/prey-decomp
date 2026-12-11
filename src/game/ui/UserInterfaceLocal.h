@@ -70,6 +70,11 @@ public:
 	virtual float				CursorX() { return cursorX; }
 	virtual float				CursorY() { return cursorY; }
 
+	// HUMANHEAD: declared in the SDK's UserInterface.h; bodies written from the Mac binary
+	virtual void				SetDemoGuiSource( const char *sourceName ) { source = sourceName; }
+	virtual void				Translate( const char *fontname );
+	virtual void				CallStartup();
+
 	size_t						Size();
 
 	idDict *					GetStateDict() { return &state; }
@@ -92,6 +97,7 @@ public:
 	idStr						&GetReturnCmd() { return returnCmd; };
 
 private:
+	int							unknown04;		// HUMANHEAD: 4 bytes at 0x4 in the Mac binary, zeroed by the constructor; name and type UNVERIFIED
 	bool						active;
 	bool						loading;
 	bool						interactive;
@@ -136,7 +142,15 @@ public:
 	virtual	idListGUI *			AllocListGUI( void ) const;
 	virtual void				FreeListGUI( idListGUI *listgui );
 
+	// HUMANHEAD: declared in the SDK's UserInterface.h; bodies written from the Mac binary
+	virtual void				GetMouseState( int *x, int *y, int *button, bool *down );
+	virtual void				SetDebuggerInteractive( bool interactive ) { debuggerInteractive = interactive; }
+	virtual bool				DebuggerInteractive() { return debuggerInteractive; }
+	virtual void				StartWritingDemo( idDemoFile *demo );
+	virtual void				StartReadingDemo( idDemoFile *demo );
+
 private:
+	bool						debuggerInteractive;	// HUMANHEAD: byte at 0x4 in the Mac binary
 	idRectangle					screenRect;
 	idDeviceContext				dc;
 

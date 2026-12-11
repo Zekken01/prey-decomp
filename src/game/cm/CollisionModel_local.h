@@ -294,6 +294,10 @@ class idCollisionModelManagerLocal : public idCollisionModelManager {
 public:
 	// load collision models from a map file
 	void			LoadMap( const idMapFile *mapFile );
+	// HUMANHEAD: declared in the SDK's CollisionModel.h; bodies written from the Mac binary
+	const char *	ContentsName( const int contents ) const { return StringFromContents( contents ); }
+	void			AppendMap( const idMapFile *mapFile );
+	bool			WillUseAlreadyLoadedCollisionMap( const idMapFile *mapFile );
 	// frees all the collision models
 	void			FreeMap( void );
 

@@ -1040,6 +1040,56 @@ int	idSoundEmitterLocal::Index( void ) const {
 
 /*
 ===================
+idSoundEmitterLocal::ModifySound
+
+HUMANHEAD: changes the parms of playing channels; written from the Mac binary.
+A NULL shader or SCHANNEL_ANY matches every channel.
+===================
+*/
+void idSoundEmitterLocal::ModifySound( idSoundShader *shader, const s_channelType channel, const hhSoundShaderParmsModifier &parmModifier ) {
+	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
+		idSoundChannel *chan = &channels[i];
+		if ( !chan->triggerState ) {
+			continue;
+		}
+		if ( shader && chan->soundShader != shader ) {
+			continue;
+		}
+		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel ) {
+			continue;
+		}
+		parmModifier.ModifyParms( chan->parms );
+	}
+}
+
+/*
+===================
+idSoundEmitterLocal::GetSoundParms
+
+HUMANHEAD: parms of the first playing channel that matches; written from the Mac binary
+===================
+*/
+soundShaderParms_t *idSoundEmitterLocal::GetSoundParms( idSoundShader *shader, const s_channelType channel ) {
+	if ( channel == SCHANNEL_ANY ) {
+		return NULL;
+	}
+	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
+		idSoundChannel *chan = &channels[i];
+		if ( !chan->triggerState ) {
+			continue;
+		}
+		if ( shader && chan->soundShader != shader ) {
+			continue;
+		}
+		if ( chan->triggerChannel == channel ) {
+			return &chan->parms;
+		}
+	}
+	return NULL;
+}
+
+/*
+===================
 idSoundEmitterLocal::CurrentAmplitude
 
 this is called from the main thread by the material shader system
@@ -1047,6 +1097,17 @@ to allow lights and surface flares to vary with the sound amplitude
 ===================
 */
 float idSoundEmitterLocal::CurrentAmplitude( void ) {
+	return CurrentAmplitude( SCHANNEL_ANY );	// HUMANHEAD: forwards to the per-channel version
+}
+
+/*
+===================
+idSoundEmitterLocal::CurrentAmplitude
+
+HUMANHEAD: per channel; written from the Mac binary
+===================
+*/
+float idSoundEmitterLocal::CurrentAmplitude( const s_channelType channel ) {
 	if ( idSoundSystemLocal::s_constantAmplitude.GetFloat() >= 0.0f ) {
 		return idSoundSystemLocal::s_constantAmplitude.GetFloat();
 	}
@@ -1057,14 +1118,40 @@ float idSoundEmitterLocal::CurrentAmplitude( void ) {
 
 	int localTime = soundSystemLocal.GetCurrent44kHzTime();
 
-	// see if we can use our cached value
 	if ( ampTime == localTime ) {
 		return amplitude;
 	}
 
-	// calculate a new value
 	ampTime = localTime;
-	amplitude = soundWorld->FindAmplitude( this, localTime, NULL, SCHANNEL_ANY, false );
+	amplitude = soundWorld->FindAmplitude( this, localTime, NULL, channel, false, false );
+
+	return amplitude;
+}
+
+/*
+===================
+idSoundEmitterLocal::CurrentVoiceAmplitude
+
+HUMANHEAD: as CurrentAmplitude, counting only voice sounds; written from the Mac binary
+===================
+*/
+float idSoundEmitterLocal::CurrentVoiceAmplitude( const s_channelType channel ) {
+	if ( idSoundSystemLocal::s_constantAmplitude.GetFloat() >= 0.0f ) {
+		return idSoundSystemLocal::s_constantAmplitude.GetFloat();
+	}
+
+	if ( removeStatus > REMOVE_STATUS_WAITSAMPLEFINISHED ) {
+		return 0.0;
+	}
+
+	int localTime = soundSystemLocal.GetCurrent44kHzTime();
+
+	if ( ampTime == localTime ) {
+		return amplitude;
+	}
+
+	ampTime = localTime;
+	amplitude = soundWorld->FindAmplitude( this, localTime, NULL, channel, false, true );
 
 	return amplitude;
 }

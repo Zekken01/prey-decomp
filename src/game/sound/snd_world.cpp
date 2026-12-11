@@ -400,7 +400,7 @@ float idSoundWorldLocal::CurrentShakeAmplitudeForPosition( const int time, const
 		if ( !sound->hasShakes ) {
 			continue;
 		}
-		amp += FindAmplitude( sound, localTime, &listererPosition, SCHANNEL_ANY, true );
+		amp += FindAmplitude( sound, localTime, &listererPosition, SCHANNEL_ANY, true, false );
 	}
 	return amp;
 }
@@ -1924,7 +1924,7 @@ idSoundWorldLocal::FindAmplitude
 ===============
 */
 float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound, const int localTime, const idVec3 *listenerPosition, 
-									   const s_channelType channel, bool shakesOnly ) {
+									   const s_channelType channel, bool shakesOnly, bool voiceOnly ) {	// HUMANHEAD: voiceOnly
 	int		i, j;
 	soundShaderParms_t *parms;
 	float	volume;

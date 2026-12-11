@@ -207,6 +207,70 @@ idUserInterface *idUserInterfaceManagerLocal::FindGui( const char *qpath, bool a
 	return NULL;
 }
 
+/*
+===============
+idUserInterfaceManagerLocal::GetMouseState
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idUserInterfaceManagerLocal::GetMouseState( int *x, int *y, int *button, bool *down ) {
+	usercmdGen->MouseState( x, y, button, down );
+}
+
+/*
+===============
+idUserInterfaceManagerLocal::StartWritingDemo
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idUserInterfaceManagerLocal::StartWritingDemo( idDemoFile *demo ) {
+	int c = guis.Num();
+	for ( int i = 0; i < c; i++ ) {
+		if ( guis[i] ) {
+			guis[i]->desktop->StartWritingDemo( demo );
+		}
+	}
+}
+
+/*
+===============
+idUserInterfaceManagerLocal::StartReadingDemo
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idUserInterfaceManagerLocal::StartReadingDemo( idDemoFile *demo ) {
+	demoGuis.DeleteContents( true );
+}
+
+/*
+===============
+idUserInterfaceLocal::Translate
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idUserInterfaceLocal::Translate( const char *fontname ) {
+	if ( desktop ) {
+		desktop->SetFontForAllChildren( fontname );
+	}
+}
+
+/*
+===============
+idUserInterfaceLocal::CallStartup
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idUserInterfaceLocal::CallStartup() {
+	if ( desktop ) {
+		desktop->CallStartup();
+	}
+}
+
 idUserInterface *idUserInterfaceManagerLocal::FindDemoGui( const char *qpath ) {
 	int c = demoGuis.Num();
 	for ( int i = 0; i < c; i++ ) {
@@ -244,6 +308,7 @@ idUserInterfaceLocal::idUserInterfaceLocal() {
 	//so the reg eval in gui parsing doesn't get bogus values
 	time = 0;
 	refs = 1;
+	unknown04 = 0;	// HUMANHEAD
 }
 
 idUserInterfaceLocal::~idUserInterfaceLocal() {

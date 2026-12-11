@@ -3334,6 +3334,38 @@ void idCollisionModelManagerLocal::BuildModels( const idMapFile *mapFile ) {
 
 
 /*
+==================
+idCollisionModelManagerLocal::AppendMap
+
+HUMANHEAD: builds collision models for an extra map file on top of the loaded one.
+Written from the Mac binary.
+==================
+*/
+void idCollisionModelManagerLocal::AppendMap( const idMapFile *mapFile ) {
+	if ( mapFile ) {
+		BuildModels( mapFile );
+	}
+}
+
+/*
+==================
+idCollisionModelManagerLocal::WillUseAlreadyLoadedCollisionMap
+
+HUMANHEAD: the keep-current-map test from LoadMap. Written from the Mac binary.
+==================
+*/
+bool idCollisionModelManagerLocal::WillUseAlreadyLoadedCollisionMap( const idMapFile *mapFile ) {
+	if ( loaded ) {
+		if ( mapName.Icmp( mapFile->GetName() ) == 0 ) {
+			if ( mapFile->GetFileTime() == mapFileTime ) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+/*
 ================
 idCollisionModelManagerLocal::LoadMap
 ================

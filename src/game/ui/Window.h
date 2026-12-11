@@ -225,10 +225,21 @@ public:
 	idUserInterfaceLocal *GetGui() {return gui;};
 	bool Contains(float x, float y);
 	size_t Size();
+	// HUMANHEAD: virtuals the Mac binary's vtable has ahead of Allocated, in its order;
+	// return types UNVERIFIED (the bodies return nothing in eax)
+	virtual void SetFontForAllChildren( const char *fontName );
+	virtual void TranslateText( idStr &text );
+	virtual void DrawAlienTranslation( float x, bool translated );
+	virtual void PreParse();
+	// HUMANHEAD: non-virtual helpers the Mac binary calls from idUserInterface*Local
+	void CallStartup();
+	void StartWritingDemo( idDemoFile *demo );
+
 	virtual size_t Allocated();
 	idStr* GetStrPtrByName(const char *_name);
 
 	virtual idWinVar *GetWinVarByName	(const char *_name, bool winLookup = false, drawWin_t** owner = NULL);
+	virtual void DrawBorderAndCaption(const idRectangle &drawRect);	// HUMANHEAD: virtual, slot from the Mac binary
 
 	int  GetWinVarOffset( idWinVar *wv, drawWin_t *dw );
 	float GetMaxCharHeight();
@@ -240,7 +251,6 @@ public:
 	void CalcClientRect(float xofs, float yofs);
 	void CommonInit();
 	void CleanUp();
-	void DrawBorderAndCaption(const idRectangle &drawRect);
 	void DrawCaption(int time, float x, float y);
 	void SetupTransforms(float x, float y);
 	bool Contains(const idRectangle &sr, float x, float y);
@@ -297,7 +307,7 @@ public:
 	int NumTransitions();
 
 	bool ParseScript(idParser *src, idGuiScriptList &list, int *timeParm = NULL, bool allowIf = false);
-	bool RunScript(int n);
+	virtual bool RunScript(int n);	// HUMANHEAD: virtual, slot from the Mac binary
 	bool RunScriptList(idGuiScriptList *src);
 	void SetRegs(const char *key, const char *val);
 	int ParseExpression( idParser *src, idWinVar *var = NULL, int component = 0 );
@@ -336,7 +346,7 @@ protected:
 	friend		class rvGEWindowWrapper;
 
 	idWindow*	FindChildByPoint	( float x, float y, idWindow** below );
-	void		SetDefaults			( void );
+	virtual void	SetDefaults		( void );	// HUMANHEAD: virtual, slot from the Mac binary
 
 	friend class idSimpleWindow;
 	friend class idUserInterfaceLocal;
