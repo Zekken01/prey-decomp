@@ -67,6 +67,7 @@ private:
 	idRenderModel *			GetModel( const char *modelName, bool createIfNotFound );
 
 	static void				PrintModel_f( const idCmdArgs &args );
+	static void				PrintAllModels_f( const idCmdArgs &args );	// HUMANHEAD: in the binary, not registered
 	static void				ListModels_f( const idCmdArgs &args );
 	static void				ReloadModels_f( const idCmdArgs &args );
 	static void				TouchModel_f( const idCmdArgs &args );
@@ -109,6 +110,24 @@ void idRenderModelManagerLocal::PrintModel_f( const idCmdArgs &args ) {
 	}
 
 	model->Print();
+}
+
+/*
+==============
+idRenderModelManagerLocal::PrintAllModels_f
+
+HUMANHEAD: prints every loaded model
+==============
+*/
+void idRenderModelManagerLocal::PrintAllModels_f( const idCmdArgs &args ) {
+	for ( int i = 0 ; i < localModelManager.models.Num() ; i++ ) {
+		idRenderModel	*model = localModelManager.models[i];
+
+		if ( !model->IsLoaded() ) {
+			continue;
+		}
+		model->Print();
+	}
 }
 
 /*

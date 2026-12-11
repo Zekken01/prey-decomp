@@ -728,6 +728,18 @@ int Sys_GetSystemRam( void ) {
 
 /*
 ================
+Sys_GetSystemLanguage
+
+HUMANHEAD: the language the app bundle is localized for. The bundle's
+strings files map the key "LANGUAGE" to the language name.
+================
+*/
+const char *Sys_GetSystemLanguage( void ) {
+	return [[[NSBundle mainBundle] localizedStringForKey:@"LANGUAGE" value:@"english" table:nil] cString];
+}
+
+/*
+================
 Sys_GetVideoRam
 returns in megabytes
 ================
