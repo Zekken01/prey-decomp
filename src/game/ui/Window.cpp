@@ -1703,6 +1703,28 @@ void idWindow::DisableRegister(const char *_name) {
 
 /*
 ================
+idWindow::PreParse
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idWindow::PreParse() {
+	SetDefaults();
+}
+
+/*
+================
+idWindow::CallStartup
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idWindow::CallStartup() {
+	RunScript( ON_STARTUP );
+}
+
+/*
+================
 idWindow::PostParse
 ================
 */
