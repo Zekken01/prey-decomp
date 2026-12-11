@@ -77,22 +77,27 @@ RB_DrawElementsWithCounters
 */
 void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 
-	backEnd.pc.c_drawElements++;
-	backEnd.pc.c_drawIndexes += tri->numIndexes;
-	backEnd.pc.c_drawVertexes += tri->numVerts;
-
-	if ( tri->ambientSurface != NULL  ) {
-		if ( tri->indexes == tri->ambientSurface->indexes ) {
-			backEnd.pc.c_drawRefIndexes += tri->numIndexes;
+	// HUMANHEAD: only count when r_showPrimitives wants it, and never for glow views
+	if ( r_showPrimitives.GetInteger() ) {
+		if ( backEnd.viewDef && !backEnd.viewDef->isEditor ) {
+			backEnd.pc.c_drawElements++;
+			backEnd.pc.c_drawIndexes += tri->numIndexes;
+			backEnd.pc.c_drawVertexes += tri->numVerts;
 		}
-		if ( tri->verts == tri->ambientSurface->verts ) {
-			backEnd.pc.c_drawRefVertexes += tri->numVerts;
+
+		if ( tri->ambientSurface != NULL  ) {
+			if ( tri->indexes == tri->ambientSurface->indexes ) {
+				backEnd.pc.c_drawRefIndexes += tri->numIndexes;
+			}
+			if ( tri->verts == tri->ambientSurface->verts ) {
+				backEnd.pc.c_drawRefVertexes += tri->numVerts;
+			}
 		}
 	}
 
 	if ( tri->indexCache && r_useIndexBuffers.GetBool() ) {
 		qglDrawElements( GL_TRIANGLES, 
-						r_singleTriangle.GetBool() ? 3 : tri->numIndexes,
+						tri->numIndexes,
 						GL_INDEX_TYPE,
 						(int *)vertexCache.Position( tri->indexCache ) );
 		backEnd.pc.c_vboIndexes += tri->numIndexes;
@@ -101,7 +106,7 @@ void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 			vertexCache.UnbindIndex();
 		}
 		qglDrawElements( GL_TRIANGLES, 
-						r_singleTriangle.GetBool() ? 3 : tri->numIndexes,
+						tri->numIndexes,
 						GL_INDEX_TYPE,
 						tri->indexes );
 	}
@@ -156,6 +161,35 @@ void RB_RenderTriangleSurface( const srfTriangles_t *tri ) {
 	qglTexCoordPointer( 2, GL_FLOAT, sizeof( idDrawVert ), ac->st.ToFloatPtr() );
 
 	RB_DrawElementsWithCounters( tri );
+}
+
+/*
+================
+RB_T_RenderTriangleSurfaceBatch
+
+HUMANHEAD: debug draw coloured by how many indexes the surface has,
+magenta for the smallest batches through white for the largest.
+Written from the Mac binary.
+================
+*/
+void RB_T_RenderTriangleSurfaceBatch( const drawSurf_t *surf ) {
+	int numIndexes = surf->geo->numIndexes;
+
+	if ( numIndexes < 30 ) {
+		qglColor3f( 1, 0, 1 );
+	} else if ( numIndexes < 150 ) {
+		qglColor3f( 1, 0, 0 );
+	} else if ( numIndexes < 300 ) {
+		qglColor3f( 1, 0.5f, 0 );
+	} else if ( numIndexes < 600 ) {
+		qglColor3f( 1, 1, 0 );
+	} else if ( numIndexes < 1500 ) {
+		qglColor3f( 0, 1, 0 );
+	} else {
+		qglColor3f( 1, 1, 1 );
+	}
+
+	RB_RenderTriangleSurface( surf->geo );
 }
 
 /*
