@@ -2075,9 +2075,6 @@ int LocalizeMap(const char* mapName, idLangDict &langDict, ListHash& listHash, i
 
 				idStr classname = ent->epairs.GetString("classname");
 
-				//Hack: for info_location
-				bool hasLocation = false;
-
 				idStrList* list;
 				listHash.Get(classname, &list);
 				if(list) {
@@ -2085,18 +2082,10 @@ int LocalizeMap(const char* mapName, idLangDict &langDict, ListHash& listHash, i
 					for(int k = 0; k < list->Num(); k++) {
 
 						idStr val = ent->epairs.GetString((*list)[k], "");
-						
-						if(val.Length() && classname == "info_location" && (*list)[k] == "location") {
-							hasLocation = true;
-						}
-
 						if(val.Length() && TestMapVal(val)) {
-							
-							if(!hasLocation || (*list)[k] == "location") {
-								//Localize it!!!
-								strCount++;
-								ent->epairs.Set( (*list)[k], langDict.AddString( val ) );
-							}
+							//Localize it!!!
+							strCount++;
+							ent->epairs.Set( (*list)[k], langDict.AddString( val ) );
 						}
 					}
 				}
@@ -2430,9 +2419,6 @@ void Com_LocalizeMapsTest_f( const idCmdArgs &args ) {
 					}*/
 
 					idStr classname = ent->epairs.GetString("classname");
-					
-					//Hack: for info_location
-					bool hasLocation = false;
 
 					idStrList* list;
 					listHash.Get(classname, &list);
@@ -2441,17 +2427,9 @@ void Com_LocalizeMapsTest_f( const idCmdArgs &args ) {
 						for(int k = 0; k < list->Num(); k++) {
 
 							idStr val = ent->epairs.GetString((*list)[k], "");
-							
-							if(classname == "info_location" && (*list)[k] == "location") {
-								hasLocation = true;
-							}
-
 							if(val.Length() && TestMapVal(val)) {
-								
-								if(!hasLocation || (*list)[k] == "location") {
-									idStr out = va("%s,%s,%s\r\n", val.c_str(), (*list)[k].c_str(), file.c_str());
-									localizeFile->Write( out.c_str(), out.Length() );
-								}
+								idStr out = va("%s,%s,%s\r\n", val.c_str(), (*list)[k].c_str(), file.c_str());
+								localizeFile->Write( out.c_str(), out.Length() );
 							}
 						}
 					}
