@@ -556,7 +556,7 @@ void idRenderWorldLocal::ProjectDecalOntoWorld( const idFixedWinding &winding, c
 			if ( !def->decals ) {
 				def->decals = idRenderModelDecal::Alloc();
 			}
-			def->decals->CreateDecal( model, localInfo );
+			def->decals->CreateDecal( model, localInfo, def->parms.customSkin, def->parms.customShader );
 		}
 	}
 }
@@ -578,6 +578,30 @@ void idRenderWorldLocal::ProjectDecal( qhandle_t entityHandle, const idFixedWind
 	if ( !def ) {
 		return;
 	}
+
+	// HUMANHEAD: record the decal in the render demo. Written from the Mac binary.
+	if ( session->writeDemo ) {
+		int timeOffset = startTime - tr.primaryRenderView.time;
+		int numPoints = winding.GetNumPoints();
+		session->writeDemo->WriteInt( DS_RENDER );
+		session->writeDemo->WriteInt( DC_PROJECT_DECAL );
+		session->writeDemo->WriteInt( entityHandle );
+		session->writeDemo->WriteInt( numPoints );
+		for ( int i = 0; i < numPoints; i++ ) {
+			session->writeDemo->WriteVec5( winding[i] );
+		}
+		session->writeDemo->WriteVec3( projectionOrigin );
+		session->writeDemo->WriteBool( parallel );
+		session->writeDemo->WriteFloat( fadeDepth );
+		session->writeDemo->WriteInt( timeOffset );
+		if ( material ) {
+			session->writeDemo->WriteBool( true );
+			session->writeDemo->WriteHashString( material->GetName() );
+		} else {
+			session->writeDemo->WriteBool( false );
+		}
+	}
+	// HUMANHEAD END
 
 	const idRenderModel *model = def->parms.hModel;
 
@@ -604,7 +628,7 @@ void idRenderWorldLocal::ProjectDecal( qhandle_t entityHandle, const idFixedWind
 	if ( def->decals == NULL ) {
 		def->decals = idRenderModelDecal::Alloc();
 	}
-	def->decals->CreateDecal( model, localInfo );
+	def->decals->CreateDecal( model, localInfo, def->parms.customSkin, def->parms.customShader );
 }
 
 /*
@@ -635,7 +659,7 @@ void idRenderWorldLocal::ProjectOverlay( qhandle_t entityHandle, const idPlane l
 	if ( def->overlay == NULL ) {
 		def->overlay = idRenderModelOverlay::Alloc();
 	}
-	def->overlay->CreateOverlay( model, localTextureAxis, material );
+	def->overlay->CreateOverlay( def->parms.customSkin, def->parms.customShader, model, localTextureAxis, material );
 }
 
 /*

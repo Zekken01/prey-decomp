@@ -101,7 +101,7 @@ The material should be clamped, because entire triangles are added, some of whic
 may extend well past the 0.0 to 1.0 texture range
 =====================
 */
-void idRenderModelOverlay::CreateOverlay( const idRenderModel *model, const idPlane localTextureAxis[2], const idMaterial *mtr ) {
+void idRenderModelOverlay::CreateOverlay( const idDeclSkin *customSkin, const idMaterial *customShader, const idRenderModel *model, const idPlane localTextureAxis[2], const idMaterial *mtr ) {
 	int i, maxVerts, maxIndexes, surfNum;
 	idRenderModelOverlay *overlay = NULL;
 
@@ -131,8 +131,11 @@ void idRenderModelOverlay::CreateOverlay( const idRenderModel *model, const idPl
 			continue;
 		}
 
+		// HUMANHEAD: the skinned shader decides whether overlays are allowed
+		const idMaterial *shader = R_RemapShaderBySkin( surf->shader, customSkin, customShader );
+
 		// some surfaces can explicitly disallow overlays
-		if ( !surf->shader->AllowOverlays() ) {
+		if ( !shader->AllowOverlays() ) {
 			continue;
 		}
 

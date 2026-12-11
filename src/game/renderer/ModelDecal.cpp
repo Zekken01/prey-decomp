@@ -292,7 +292,7 @@ void idRenderModelDecal::AddDepthFadedWinding( const idWinding &w, const idMater
 idRenderModelDecal::CreateDecal
 =================
 */
-void idRenderModelDecal::CreateDecal( const idRenderModel *model, const decalProjectionInfo_t &localInfo ) {
+void idRenderModelDecal::CreateDecal( const idRenderModel *model, const decalProjectionInfo_t &localInfo, const idDeclSkin *customSkin, const idMaterial *customShader ) {
 
 	// check all model surfaces
 	for ( int surfNum = 0; surfNum < model->NumSurfaces(); surfNum++ ) {
@@ -303,8 +303,11 @@ void idRenderModelDecal::CreateDecal( const idRenderModel *model, const decalPro
 			continue;
 		}
 
+		// HUMANHEAD: the skinned shader decides whether decals are allowed
+		const idMaterial *shader = R_RemapShaderBySkin( surf->shader, customSkin, customShader );
+
 		// decals and overlays use the same rules
-		if ( !localInfo.force && !surf->shader->AllowOverlays() ) {
+		if ( !localInfo.force && !shader->AllowOverlays() ) {
 			continue;
 		}
 

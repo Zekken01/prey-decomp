@@ -75,7 +75,7 @@ public:
 	static void					GlobalProjectionInfoToLocal( decalProjectionInfo_t &localInfo, const decalProjectionInfo_t &info, const idVec3 &origin, const idMat3 &axis );
 
 								// Creates a deal on the given model.
-	void						CreateDecal( const idRenderModel *model, const decalProjectionInfo_t &localInfo );
+	void						CreateDecal( const idRenderModel *model, const decalProjectionInfo_t &localInfo, const idDeclSkin *customSkin, const idMaterial *customShader );	// HUMANHEAD: skin and shader
 
 								// Remove decals that are completely faded away.
 	static idRenderModelDecal *	RemoveFadedDecals( idRenderModelDecal *decals, int time );
