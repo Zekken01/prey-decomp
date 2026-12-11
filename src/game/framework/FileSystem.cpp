@@ -3492,6 +3492,12 @@ idFile *idFileSystemLocal::OpenExplicitFileWrite( const char *OSPath ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 
+// HUMANHEAD: work on a copy with the separators fixed
+	idStr path( OSPath );
+	ReplaceSeparators( path );
+	OSPath = path.c_str();
+// HUMANHEAD END
+
 	if ( fs_debug.GetInteger() ) {
 		common->Printf( "idFileSystem::OpenExplicitFileWrite: %s\n", OSPath );
 	}
@@ -3528,24 +3534,25 @@ idFile *idFileSystemLocal::OpenExplicitFileAppend( const char *OSPath, bool sync
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 
-	idStr path = OSPath;
-	path.BackSlashesToSlashes();
+	idStr path( OSPath );
+	ReplaceSeparators( path );
+	OSPath = path.c_str();
 
 	if ( fs_debug.GetInteger() ) {
-		common->Printf( "idFileSystem::OpenExplicitFileAppend: %s\n", path.c_str() );
+		common->Printf( "idFileSystem::OpenExplicitFileAppend: %s\n", OSPath );
 	}
 
-	common->DPrintf( "writing to: %s\n", path.c_str() );
-	CreateOSPath( path );
+	common->DPrintf( "writing to: %s\n", OSPath );
+	CreateOSPath( OSPath );
 
 	f = new idFile_Permanent();
-	f->o = OpenOSFile( path, "ab" );
+	f->o = OpenOSFile( OSPath, "ab" );
 	if ( !f->o ) {
 		delete f;
 		return NULL;
 	}
-	f->name = path;
-	f->fullPath = path;
+	f->name = OSPath;
+	f->fullPath = OSPath;
 	f->mode = ( 1 << FS_WRITE ) | ( 1 << FS_APPEND );
 	f->handleSync = sync;
 	f->fileSize = DirectFileLength( f->o );
