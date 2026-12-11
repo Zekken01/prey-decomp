@@ -91,6 +91,7 @@ private:
 
 	idWinBool			liveUpdate;
 	idWinStr			cvarGroup;
+	idStr				invalidKeys;	// HUMANHEAD: characters the field refuses
 };
 
 #endif /* !__EDITWINDOW_H__ */

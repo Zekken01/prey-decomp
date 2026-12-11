@@ -69,6 +69,12 @@ bool idEditWindow::ParseInternalVar( const char *_name, idParser *src ) {
 		cvarMax = src->ParseInt();
 		return true;
 	}
+	// HUMANHEAD
+	if ( idStr::Icmp( _name, "invalidKeys" ) == 0 ) {
+		ParseString( src, invalidKeys );
+		return true;
+	}
+	// HUMANHEAD END
 
 	return idWindow::ParseInternalVar( _name, src );
 }
