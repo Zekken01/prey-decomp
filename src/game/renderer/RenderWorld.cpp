@@ -131,7 +131,7 @@ idRenderWorldLocal::idRenderWorldLocal() {
 	generateAllInteractionsCalled = false;
 
 	// HUMANHEAD: game portals and sound areas
-	unknownCC = false;
+	loadingDeathwalkMap = false;
 	numGamePortals = 0;
 	gamePortals = NULL;
 	validSoundAreas = NULL;

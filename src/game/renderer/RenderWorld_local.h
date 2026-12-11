@@ -203,13 +203,13 @@ public:
 
 	bool					generateAllInteractionsCalled;
 
-	// HUMANHEAD: offsets 0xb8-0xcc in the Mac binary; unknownCC's name UNVERIFIED
+	// HUMANHEAD: offsets 0xb8-0xcc in the Mac binary; loadingDeathwalkMap's name UNVERIFIED
 	int						numGamePortals;
 	gamePortal_t *			gamePortals;
 	byte *					validSoundAreas;		// one bit per area
 	float *					soundAreaDistances;
 	idBounds *				soundAreaBounds;
-	bool					unknownCC;
+	bool					loadingDeathwalkMap;	// set while InitDeathwalkMap parses
 
 	//-----------------------
 	// RenderWorld_load.cpp
@@ -228,6 +228,7 @@ public:
 	void					AddWorldModelEntities();
 	void					ClearPortalStates();
 	virtual	bool			InitFromMap( const char *mapName );
+	bool					InitDeathwalkMap( const char *mapName );	// HUMANHEAD
 
 	//--------------------------
 	// RenderWorld_portals.cpp

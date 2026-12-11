@@ -492,6 +492,84 @@ void idRenderWorldLocal::FreeDefs() {
 
 /*
 =================
+idRenderWorldLocal::InitDeathwalkMap
+
+HUMANHEAD: appends the models of the deathwalk map's proc file to the
+current world. Area and portal data are not allowed in it.
+=================
+*/
+bool idRenderWorldLocal::InitDeathwalkMap( const char *name ) {
+	idLexer *		src;
+	idToken			token;
+	idStr			filename;
+	idRenderModel *	lastModel;
+
+	if ( !name || !name[0] ) {
+		return false;
+	}
+
+	filename = name;
+	filename.SetFileExtension( PROC_FILE_EXT );
+
+	src = new idLexer( filename, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
+	if ( !src->IsLoaded() ) {
+		common->Printf( "InitDeathwalkMap: %s not found", filename.c_str() );
+		return false;
+	}
+
+	if ( !src->ReadToken( &token ) || token.Icmp( PROC_FILE_ID ) ) {
+		common->Printf( "InitDeathwalkMap: bad id '%s' instead of '%s'\n", token.c_str(), PROC_FILE_ID );
+		delete src;
+		return false;
+	}
+
+	loadingDeathwalkMap = true;
+
+	// parse the file
+	while ( 1 ) {
+		if ( !src->ReadToken( &token ) ) {
+			break;
+		}
+
+		if ( token == "model" ) {
+			lastModel = ParseModel( src );
+
+			// add it to the model manager list
+			renderModelManager->AddModel( lastModel );
+
+			// save it in the list to free when clearing this map
+			localModels.Append( lastModel );
+			continue;
+		}
+
+		if ( token == "shadowModel" ) {
+			lastModel = ParseShadowModel( src );
+
+			// add it to the model manager list
+			renderModelManager->AddModel( lastModel );
+
+			// save it in the list to free when clearing this map
+			localModels.Append( lastModel );
+			continue;
+		}
+
+		if ( token == "interAreaPortals" || token == "nodes" ) {
+			common->Error( "InitDeathwalkMap: areas not allowed in appended map: %s", filename.c_str() );
+			continue;
+		}
+
+		src->Error( "InitDeathwalkMap: bad token \"%s\"", token.c_str() );
+	}
+
+	delete src;
+
+	loadingDeathwalkMap = false;
+
+	return true;
+}
+
+/*
+=================
 idRenderWorldLocal::InitFromMap
 
 A NULL or empty name will make a world without a map model, which
