@@ -52,7 +52,12 @@ idCVar	idSessionLocal::g_deathwalk( "g_deathwalk", "1", CVAR_SYSTEM | CVAR_BOOL,
 idCVar	e3_demoIndex( "e3_demoIndex", "0", CVAR_INTEGER, "" );
 // HUMANHEAD END
 
+int					g_rdRenderCrop[3];	// HUMANHEAD: crop width, height, power of two
 idSessionLocal		sessLocal;
+// HUMANHEAD: render demo capture to image (nothing in the shipped game sets these)
+bool				g_rdRenderUncrop = false;
+const char			*g_rdRenderScratch = NULL;
+// HUMANHEAD END
 idSession			*session = &sessLocal;
 float				e3_rdFadeScreen = 0.0f;		// HUMANHEAD: E3 render-demo fade (Mac binary)
 float				e3_rdFadeSoundLast = -999.0f;	// HUMANHEAD
@@ -2898,6 +2903,18 @@ void idSessionLocal::Draw() {
 
 		guiActive->Redraw( com_frameTime );
 	} else if ( readDemo ) {
+		// HUMANHEAD: optionally capture the demo view to an image first
+		if ( g_rdRenderScratch ) {
+			renderSystem->CropRenderSize( g_rdRenderCrop[0], g_rdRenderCrop[1], g_rdRenderCrop[2] != 0 );
+			rw->RenderScene( &currentDemoRenderView );
+			renderSystem->CaptureRenderToImage( g_rdRenderScratch );
+			if ( g_rdRenderUncrop ) {
+				renderSystem->UnCrop();
+				g_rdRenderUncrop = false;
+			}
+			g_rdRenderScratch = NULL;
+		}
+		// HUMANHEAD END
 		rw->RenderScene( &currentDemoRenderView );
 		renderSystem->DrawDemoPics();
 	} else if ( mapSpawned ) {
@@ -2910,6 +2927,10 @@ void idSessionLocal::Draw() {
 			int end = Sys_Milliseconds();
 			time_gameDraw += ( end - start );	// note time used for com_speeds
 		}
+		// HUMANHEAD
+		DrawSubtitles();
+		DrawSaveGUI();
+		// HUMANHEAD END
 		if ( !gameDraw ) {
 			renderSystem->SetColor( colorBlack );
 			renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, declManager->FindMaterial( "_white" ) );
@@ -2919,26 +2940,13 @@ void idSessionLocal::Draw() {
 		if ( writeDemo ) {
 			renderSystem->WriteDemoPics();
 		}
+	} else if ( unknownStartMenuFlag ) {
+		// HUMANHEAD: black screen instead of the full console
+		renderSystem->SetColor4( 0, 0, 0, 1 );
+		renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, declManager->FindMaterial( "_white" ) );
 	} else {
-#if ID_CONSOLE_LOCK
-		if ( com_allowConsole.GetBool() ) {
-			console->Draw( true );
-		} else {
-			emptyDrawCount++;
-			if ( emptyDrawCount > 5 ) {
-				// it's best if you can avoid triggering the watchgod by doing the right thing somewhere else
-				assert( false );
-				common->Warning( "idSession: triggering mainmenu watchdog" );
-				emptyDrawCount = 0;
-				StartMenu();
-			}
-			renderSystem->SetColor4( 0, 0, 0, 1 );
-			renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, 1, 1, declManager->FindMaterial( "_white" ) );
-		}
-#else
 		// draw the console full screen - this should only ever happen in developer builds
 		console->Draw( true );
-#endif
 		fullConsole = true;
 	}
 
