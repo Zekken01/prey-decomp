@@ -861,6 +861,80 @@ static void AddTriangleToIsland_r( const srfTriangles_t *tri, int triangleNum, b
 
 /*
 =====================
+R_JitterDeform
+
+HUMANHEAD: moves and stretches the model by flag bits packed into the
+deform register. Bit meanings come from the Mac binary; names UNVERIFIED.
+=====================
+*/
+static void R_JitterDeform( drawSurf_t *surf ) {
+	int		i;
+	const srfTriangles_t	*tri;
+	srfTriangles_t	*newTri;
+	idMat3	axis( 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f );
+	idVec3	offset;
+
+	tri = surf->geo;
+
+	// this srfTriangles_t and all its indexes and caches are in frame
+	// memory, and will be automatically disposed of
+	newTri = (srfTriangles_t *)R_ClearedFrameAlloc( sizeof( *newTri ) );
+	newTri->numVerts = tri->numVerts;
+	newTri->numIndexes = tri->numIndexes;
+	newTri->indexes = tri->indexes;
+
+	idDrawVert *ac = (idDrawVert *)_alloca( newTri->numVerts * sizeof( idDrawVert ) );	// HUMANHEAD: not 16-byte aligned
+
+	int flags = surf->shaderRegisters[ surf->material->GetDeformRegister(0) ];
+
+	offset.x = ( flags & 1 ) ? 1.0f : 0.0f;
+	if ( flags & 2 ) {
+		offset.x = -1.0f;
+	}
+	offset.y = 0.0f;
+	if ( flags & 4 ) {
+		offset.y = 1.0f;
+	}
+	if ( flags & 8 ) {
+		offset.y = -1.0f;
+	}
+	offset.z = 0.0f;
+	if ( flags & 16 ) {
+		offset.z = 1.0f;
+	}
+	if ( flags & 32 ) {
+		offset.z = -1.0f;
+	}
+	if ( flags & 64 ) {
+		axis[0] *= 1.1f;
+	}
+	if ( flags & 128 ) {
+		axis[1] *= 1.1f;
+	}
+	if ( flags & 256 ) {
+		axis[2] *= 1.1f;
+	}
+	if ( flags & 4096 ) {
+		offset *= 2.0f;
+	}
+
+	if ( flags & ( 64 | 128 | 256 ) ) {
+		for ( i = 0 ; i < tri->numVerts ; i++ ) {
+			ac[i] = *(idDrawVert *)&tri->verts[i];
+			ac[i].xyz = ac[i].xyz * axis + offset;
+		}
+	} else {
+		for ( i = 0 ; i < tri->numVerts ; i++ ) {
+			ac[i] = *(idDrawVert *)&tri->verts[i];
+			ac[i].xyz += offset;
+		}
+	}
+
+	R_FinishDeform( surf, newTri, ac );
+}
+
+/*
+=====================
 R_EyeballDeform
 
 Each eyeball surface should have an separate upright triangle behind it, long end
@@ -1256,6 +1330,9 @@ void R_DeformDrawSurf( drawSurf_t *drawSurf ) {
 		break;
 	case DFRM_EYEBALL:
 		R_EyeballDeform( drawSurf );
+		break;
+	case DFRM_JITTER:	// HUMANHEAD
+		R_JitterDeform( drawSurf );
 		break;
 	case DFRM_PARTICLE:
 		R_ParticleDeform( drawSurf, true );
