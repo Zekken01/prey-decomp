@@ -1397,6 +1397,10 @@ static void R_AddAmbientDrawsurfs( viewEntity_t *vEntity ) {
 		model = def->parms.hModel;
 	}
 
+	// HUMANHEAD: distance from the view to the entity's bounds center
+	def->parms.eyeDistance = ( def->parms.bounds.GetCenter() * def->parms.axis + def->parms.origin - tr.viewDef->renderView.vieworg ).LengthFast();
+	// HUMANHEAD END
+
 	// add all the surfaces
 	total = model->NumSurfaces();
 	for ( i = 0 ; i < total ; i++ ) {
@@ -1469,6 +1473,12 @@ static void R_AddAmbientDrawsurfs( viewEntity_t *vEntity ) {
 
 			// add the surface for drawing
 			R_AddDrawSurf( tri, vEntity, &vEntity->entityDef->parms, shader, vEntity->scissorRect );
+
+			// HUMANHEAD: draw the surface again with the whole-scene material
+			if ( tr.entireSceneMaterial ) {
+				R_AddDrawSurf( tri, vEntity, &vEntity->entityDef->parms, tr.entireSceneMaterial, vEntity->scissorRect );
+			}
+			// HUMANHEAD END
 
 			// ambientViewCount is used to allow light interactions to be rejected
 			// if the ambient surface isn't visible at all
