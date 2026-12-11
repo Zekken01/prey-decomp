@@ -155,8 +155,12 @@ idSessionLocal::ExitMenu
 void idSessionLocal::ExitMenu( void ) {
 	guiActive = NULL;
 
+	menuSoundWorld->StopAllSounds();	// HUMANHEAD: stop the menu music
+
 	// go back to the game sounds
 	soundSystem->SetPlayingSoundWorld( sw );
+
+	common->UnPauseiTunesTrack();	// HUMANHEAD
 
 	// unpause the game sound world
 	if ( sw != NULL && sw->IsPaused() ) {
