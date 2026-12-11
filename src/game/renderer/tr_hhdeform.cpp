@@ -195,3 +195,36 @@ void HH_DeformTurbulent( const viewDef_t *view, const renderEntity_t *ent, srfTr
 		tri->verts[i].st.y += idMath::Sin( phase + 0.5f ) * amplitude;
 	}
 }
+
+/*
+=================
+HH_DeformAlphaGlow
+
+Pulses the model outward and sets a vertex glow that fades toward the edge
+of the bounds.
+=================
+*/
+void HH_DeformAlphaGlow( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float glow = ent->shaderParms[8];
+	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
+	idVec3 center = ent->bounds.GetCenter();
+	float invRadius = 1.0f / ( ent->bounds[1] - center ).LengthFast();
+	float pulse = ( idMath::Sin( time ) * 0.5f + 0.5f ) * amplitude;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		float f = 1.0f - ( tri->verts[i].xyz - center ).LengthFast() * invRadius;
+		float val = ( idMath::Sin( i + time * 8.0f ) * 0.5f + 0.5f ) * glow * f * ( f * 255.0f );
+		int ic;
+		if ( val < 0.0f ) {
+			ic = 0;
+		} else if ( val > 255.0f ) {
+			ic = -1;
+		} else {
+			ic = (int)val;
+		}
+		byte c = ic;
+		*(dword *)tri->verts[i].color = ( c << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
+		tri->verts[i].xyz += tri->verts[i].normal * pulse;
+	}
+}
