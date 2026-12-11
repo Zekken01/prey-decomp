@@ -1129,7 +1129,15 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 	session->writeDemo->WriteBool( ent->noShadow );
 	session->writeDemo->WriteBool( ent->noDynamicInteractions );
 	session->writeDemo->WriteBool( ent->weaponDepthHack );
-	session->writeDemo->WriteInt( ent->forceUpdate );
+	session->writeDemo->WriteBool( ent->forceUpdate );
+	// HUMANHEAD: Prey's render entity fields
+	session->writeDemo->WriteInt( (int&)ent->declBeam );
+	session->writeDemo->WriteInt( (int&)ent->beamNodes );
+	session->writeDemo->WriteBool( ent->onlyVisibleInSpirit );
+	session->writeDemo->WriteBool( ent->onlyInvisibleInSpirit );
+	session->writeDemo->WriteFloat( ent->eyeDistance );
+	session->writeDemo->WriteBool( ent->notInRenderDemos );
+	session->writeDemo->WriteBool( ent->lowSkippable );
 
 	if ( ent->customShader ) {
 		session->writeDemo->WriteHashString( ent->customShader->GetName() );
@@ -1139,6 +1147,68 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 	}
 	if ( ent->hModel ) {
 		session->writeDemo->WriteHashString( ent->hModel->Name() );
+
+		// HUMANHEAD: a model the game rebuilds itself is written out surface by surface
+		bool present;
+		if ( ent->hModel->IsGameUpdatedModel() ) {
+			idList<modelSurface_t> &surfaces = ent->hModel->GetSurfaces();
+			present = true;
+			session->writeDemo->Write( &present, sizeof( present ) );
+			int numSurfaces = surfaces.Num();
+			session->writeDemo->WriteInt( numSurfaces );
+			for ( int i = 0; i < numSurfaces; i++ ) {
+				session->writeDemo->WriteInt( surfaces[i].id );
+				if ( surfaces[i].shader ) {
+					present = true;
+					session->writeDemo->Write( &present, sizeof( present ) );
+					session->writeDemo->WriteHashString( surfaces[i].shader->GetName() );
+				} else {
+					present = false;
+					session->writeDemo->Write( &present, sizeof( present ) );
+				}
+				if ( surfaces[i].geometry ) {
+					present = true;
+					session->writeDemo->Write( &present, sizeof( present ) );
+					const srfTriangles_t *tri = surfaces[i].geometry;
+					session->writeDemo->WriteVec3( tri->bounds[0] );
+					session->writeDemo->WriteVec3( tri->bounds[1] );
+					session->writeDemo->WriteInt( tri->ambientViewCount );
+					session->writeDemo->WriteBool( tri->generateNormals );
+					session->writeDemo->WriteBool( tri->tangentsCalculated );
+					session->writeDemo->WriteBool( tri->facePlanesCalculated );
+					session->writeDemo->WriteBool( tri->perfectHull );
+					session->writeDemo->WriteBool( tri->deformedSurface );
+					session->writeDemo->WriteInt( tri->numVerts );
+					session->writeDemo->WriteInt( tri->numIndexes );
+					session->writeDemo->WriteInt( tri->numMirroredVerts );
+					session->writeDemo->WriteInt( tri->numDupVerts );
+					session->writeDemo->WriteInt( tri->numSilEdges );
+					session->writeDemo->WriteInt( tri->numShadowIndexesNoFrontCaps );
+					session->writeDemo->WriteInt( tri->numShadowIndexesNoCaps );
+					session->writeDemo->WriteInt( tri->shadowCapPlaneBits );
+					for ( int j = 0; j < tri->numVerts; j++ ) {
+						session->writeDemo->WriteVec3( tri->verts[j].xyz );
+						session->writeDemo->WriteVec2( tri->verts[j].st );
+						session->writeDemo->WriteVec3( tri->verts[j].normal );
+						session->writeDemo->WriteVec3( tri->verts[j].tangents[0] );
+						session->writeDemo->WriteVec3( tri->verts[j].tangents[1] );
+						session->writeDemo->WriteUnsignedChar( tri->verts[j].color[0] );
+						session->writeDemo->WriteUnsignedChar( tri->verts[j].color[1] );
+						session->writeDemo->WriteUnsignedChar( tri->verts[j].color[2] );
+						session->writeDemo->WriteUnsignedChar( tri->verts[j].color[3] );
+					}
+					for ( int j = 0; j < tri->numIndexes; j++ ) {
+						session->writeDemo->WriteInt( tri->indexes[j] );
+					}
+				} else {
+					present = false;
+					session->writeDemo->Write( &present, sizeof( present ) );
+				}
+			}
+		} else {
+			present = false;
+			session->writeDemo->Write( &present, sizeof( present ) );
+		}
 	}
 	if ( ent->referenceShader ) {
 		session->writeDemo->WriteHashString( ent->referenceShader->GetName() );
@@ -1155,26 +1225,47 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 		}
 	}
 
-	/*
-	if ( ent->decals ) {
-		ent->decals->WriteToDemoFile( session->readDemo );
+	// HUMANHEAD: beams, the remote view, the guis and the overlay go into the demo too
+	if ( ent->declBeam ) {
+		session->writeDemo->WriteHashString( ent->declBeam->GetName() );
+		if ( ent->beamNodes ) {
+			for ( int i = 0; i < ent->declBeam->numBeams; i++ ) {
+				for ( int j = 0; j < MAX_BEAM_NODES; j++ ) {
+					session->writeDemo->WriteVec3( ent->beamNodes[i].nodes[j] );
+				}
+			}
+		}
 	}
-	if ( ent->overlay ) {
-		ent->overlay->WriteToDemoFile( session->writeDemo );
-	}
-	*/
 
-#ifdef WRITE_GUIS
-	if ( ent->gui ) {
-		ent->gui->WriteToDemoFile( session->writeDemo );
+	if ( ent->remoteRenderView ) {
+		session->writeDemo->WriteInt( ent->remoteRenderView->viewID );
+		session->writeDemo->WriteInt( ent->remoteRenderView->x );
+		session->writeDemo->WriteInt( ent->remoteRenderView->y );
+		session->writeDemo->WriteInt( ent->remoteRenderView->width );
+		session->writeDemo->WriteInt( ent->remoteRenderView->height );
+		session->writeDemo->WriteFloat( ent->remoteRenderView->fov_x );
+		session->writeDemo->WriteFloat( ent->remoteRenderView->fov_y );
+		session->writeDemo->WriteVec3( ent->remoteRenderView->vieworg );
+		session->writeDemo->WriteMat3( ent->remoteRenderView->viewaxis );
+		session->writeDemo->WriteInt( ent->remoteRenderView->time );
+		for ( int i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
+			session->writeDemo->WriteFloat( ent->remoteRenderView->shaderParms[i] );
+		}
 	}
-	if ( ent->gui2 ) {
-		ent->gui2->WriteToDemoFile( session->writeDemo );
+
+	for ( int i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
+		if ( ent->gui[i] ) {
+			session->writeDemo->WriteHashString( ent->gui[i]->Name() );
+			ent->gui[i]->WriteToDemoFile( session->writeDemo );
+		}
 	}
-	if ( ent->gui3 ) {
-		ent->gui3->WriteToDemoFile( session->writeDemo );
+
+	idRenderEntityLocal *def = entityDefs[handle];
+	bool hasOverlay = ( def->overlay != NULL );
+	session->writeDemo->Write( &hasOverlay, sizeof( hasOverlay ) );
+	if ( def->overlay ) {
+		def->overlay->WriteToDemoFile( session->writeDemo );
 	}
-#endif
 
 	// RENDERDEMO_VERSION >= 2 ( Doom3 1.2 )
 	session->writeDemo->WriteInt( ent->timeGroup );
