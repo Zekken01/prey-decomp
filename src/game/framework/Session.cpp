@@ -2530,6 +2530,8 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 		savegameFile = NULL;
 	}
 
+	loadGameName = saveName;	// HUMANHEAD
+
 	return true;
 #endif
 }
