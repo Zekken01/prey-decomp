@@ -763,6 +763,11 @@ void RB_CreateSingleDrawInteractions( const drawSurf_t *surf, void (*DrawInterac
 		inter.diffuseImage = NULL;
 		inter.diffuseColor[0] = inter.diffuseColor[1] = inter.diffuseColor[2] = inter.diffuseColor[3] = 0;
 		inter.specularColor[0] = inter.specularColor[1] = inter.specularColor[2] = inter.specularColor[3] = 0;
+// HUMANHEAD: default specular exponent and brightness
+		inter.specularParms[0] = 22.0f;
+		inter.specularParms[1] = 1.4f;
+		inter.specularParms[2] = inter.specularParms[3] = 0;
+// HUMANHEAD END
 
 		float lightColor[4];
 
@@ -826,8 +831,29 @@ void RB_CreateSingleDrawInteractions( const drawSurf_t *surf, void (*DrawInterac
 					inter.specularColor[2] *= lightColor[2];
 					inter.specularColor[3] *= lightColor[3];
 					inter.vertexColor = surfaceStage->vertexColor;
+// HUMANHEAD
+					inter.specularParms[0] = surfaceStage->specular.exponent;
+					inter.specularParms[1] = surfaceStage->specular.brightness;
+					inter.specularParms[2] = inter.specularParms[3] = 0;
+// HUMANHEAD END
 					break;
 				}
+// HUMANHEAD: program based stages draw on their own
+				case SL_SHADER: {
+					// ignore stage that fails the condition
+					if ( !surfaceRegs[ surfaceStage->conditionRegister ] ) {
+						break;
+					}
+					inter.customStage = surfaceStage->newStage;
+					inter.diffuseColor[0] = lightColor[0];
+					inter.diffuseColor[1] = lightColor[1];
+					inter.diffuseColor[2] = lightColor[2];
+					inter.diffuseColor[3] = lightColor[3];
+					inter.vertexColor = surfaceStage->vertexColor;
+					RB_ARB2_CustomDrawInteraction( &inter );
+					break;
+				}
+// HUMANHEAD END
 			}
 		}
 

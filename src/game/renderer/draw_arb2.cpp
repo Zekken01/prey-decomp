@@ -101,7 +101,7 @@ void	RB_ARB2_DrawInteraction( const drawInteraction_t *din ) {
 	qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 0, din->diffuseColor.ToFloatPtr() );
 	qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 1, din->specularColor.ToFloatPtr() );
 // HUMANHEAD
-	qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 2, din->unknownColor.ToFloatPtr() );
+	qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 2, din->specularParms.ToFloatPtr() );
 // HUMANHEAD END
 
 	// set the textures
@@ -130,6 +130,123 @@ void	RB_ARB2_DrawInteraction( const drawInteraction_t *din ) {
 	RB_DrawElementsWithCounters( din->surf->geo );
 }
 
+
+/*
+==================
+RB_ARB2_CustomDrawInteraction
+
+HUMANHEAD: draws an interaction with a material stage's own vertex and
+fragment programs, then restores the standard interaction state.
+Written from the Mac binary.
+==================
+*/
+void	RB_ARB2_CustomDrawInteraction( const drawInteraction_t *din ) {
+	int i;
+	float parm[4];
+
+	if ( tr.backEndRenderer != BE_ARB2 ) {
+		return;
+	}
+
+	// load the vertex program parameters
+	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_LIGHT_ORIGIN, din->localLightOrigin.ToFloatPtr() );
+	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_VIEW_ORIGIN, din->localViewOrigin.ToFloatPtr() );
+	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_LIGHT_PROJECT_S, din->lightProjection[0].ToFloatPtr() );
+	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_LIGHT_PROJECT_T, din->lightProjection[1].ToFloatPtr() );
+	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_LIGHT_PROJECT_Q, din->lightProjection[2].ToFloatPtr() );
+	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_LIGHT_FALLOFF_S, din->lightProjection[3].ToFloatPtr() );
+
+	static const float ignoreColor[4] = { 0, 1, 0, 0 };
+	static const float modulateColor[4] = { 1, 0, 0, 0 };
+	static const float inverseModulateColor[4] = { -1, 1, 0, 0 };
+
+	switch ( din->vertexColor ) {
+	case SVC_IGNORE:
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, ignoreColor );
+		break;
+	case SVC_MODULATE:
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, modulateColor );
+		break;
+	case SVC_INVERSE_MODULATE:
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, inverseModulateColor );
+		break;
+	}
+
+	qglProgramEnvParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 0, din->diffuseColor.ToFloatPtr() );
+
+	qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, din->customStage->vertexProgram );
+	qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, din->customStage->fragmentProgram );
+
+	for ( i = 0; i < din->customStage->numVertexParms; i++ ) {
+		const float *regs = din->surf->shaderRegisters;
+		parm[0] = regs[ din->customStage->vertexParms[i][0] ];
+		parm[1] = regs[ din->customStage->vertexParms[i][1] ];
+		parm[2] = regs[ din->customStage->vertexParms[i][2] ];
+		parm[3] = regs[ din->customStage->vertexParms[i][3] ];
+		qglProgramLocalParameter4fvARB( GL_VERTEX_PROGRAM_ARB, i, parm );
+	}
+	for ( i = 0; i < din->customStage->numFragmentParms; i++ ) {
+		const float *regs = din->surf->shaderRegisters;
+		parm[0] = regs[ din->customStage->fragmentParms[i][0] ];
+		parm[1] = regs[ din->customStage->fragmentParms[i][1] ];
+		parm[2] = regs[ din->customStage->fragmentParms[i][2] ];
+		parm[3] = regs[ din->customStage->fragmentParms[i][3] ];
+		qglProgramLocalParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, i, parm );
+	}
+
+	GL_SelectTextureNoClient( 2 );
+	din->lightFalloffImage->Bind();
+	GL_SelectTextureNoClient( 3 );
+	din->lightImage->Bind();
+
+	for ( i = 0; i < din->customStage->numFragmentProgramImages; i++ ) {
+		if ( din->customStage->fragmentProgramImages[i] ) {
+			GL_SelectTexture( i );
+			din->customStage->fragmentProgramImages[i]->Bind();
+		}
+	}
+
+	RB_DrawElementsWithCounters( din->surf->geo );
+
+	for ( i = 7; i < din->customStage->numFragmentProgramImages; i++ ) {
+		if ( din->customStage->fragmentProgramImages[i] ) {
+			GL_SelectTexture( i );
+			globalImages->BindNull();
+		}
+	}
+
+	// restore the standard interaction state
+	GL_SelectTextureNoClient( 0 );
+	if ( backEnd.vLight->lightShader->IsAmbientLight() ) {
+		globalImages->ambientNormalMap->Bind();
+	} else {
+		globalImages->normalCubeMapImage->Bind();
+	}
+	GL_SelectTextureNoClient( 6 );
+	globalImages->specularTableImage->Bind();
+
+	if ( r_normalizeBumpmap.GetBool() ) {
+		if ( !r_correctSpecular.GetBool() ) {
+			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMP );
+			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMP );
+		} else if ( r_cubemapNormalize.GetBool() ) {
+			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_ALL );
+			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_ALL );
+		} else {
+			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMPH );
+			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMPH );
+		}
+	} else if ( !r_correctSpecular.GetBool() ) {
+		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION );
+		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION );
+	} else if ( r_cubemapNormalize.GetBool() ) {
+		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_CUBEMAPS );
+		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_CUBEMAPS );
+	} else {
+		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_UPDATE );
+		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_UPDATE );
+	}
+}
 
 /*
 =============

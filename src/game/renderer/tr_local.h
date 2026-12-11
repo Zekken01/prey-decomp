@@ -451,8 +451,8 @@ typedef struct {
 
 	idVec4				diffuseColor;	// may have a light color baked into it, will be < tr.backEndRendererMaxLight
 	idVec4				specularColor;	// may have a light color baked into it, will be < tr.backEndRendererMaxLight
-// HUMANHEAD: third fragment program constant (env param 2); name UNVERIFIED
-	idVec4				unknownColor;
+// HUMANHEAD: specular exponent and brightness, fragment env param 2; name UNVERIFIED
+	idVec4				specularParms;
 // HUMANHEAD END
 	stageVertexColor_t	vertexColor;	// applies to both diffuse and specular
 
@@ -466,6 +466,9 @@ typedef struct {
 	idVec4				bumpMatrix[2];
 	idVec4				diffuseMatrix[2];
 	idVec4				specularMatrix[2];
+// HUMANHEAD: program stage drawn by RB_ARB2_CustomDrawInteraction; name UNVERIFIED
+	const newShaderStage_t *	customStage;
+// HUMANHEAD END
 } drawInteraction_t;
 
 
@@ -1362,6 +1365,7 @@ void	RB_NV20_DrawInteractions( void );
 
 void	R_ARB2_Init( void );
 void	RB_ARB2_DrawInteractions( void );
+void	RB_ARB2_CustomDrawInteraction( const drawInteraction_t *din );	// HUMANHEAD
 void	R_ReloadARBPrograms_f( const idCmdArgs &args );
 int		R_FindARBProgram( GLenum target, const char *program );
 
