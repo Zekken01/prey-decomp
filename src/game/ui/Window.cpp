@@ -4258,7 +4258,8 @@ void idWindow::StartWritingDemo( idDemoFile *demo ) {
 		delete demoState;
 		demoState = NULL;
 	}
-	for ( int i = 0; i < drawWindows.Num(); i++ ) {
+	int c = drawWindows.Num();
+	for ( int i = 0; i < c; i++ ) {
 		if ( drawWindows[i].win ) {
 			drawWindows[i].win->StartWritingDemo( demo );
 		} else {
