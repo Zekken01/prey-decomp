@@ -102,8 +102,6 @@ the potential for time wasting lock waits is very low
 */
 
 pthread_cond_t	event_cond[ MAX_TRIGGER_EVENTS ];
-bool			signaled[ MAX_TRIGGER_EVENTS ];
-bool			waiting[ MAX_TRIGGER_EVENTS ];
 
 /*
 ==================
@@ -111,17 +109,9 @@ Sys_WaitForEvent
 ==================
 */
 void Sys_WaitForEvent( int index ) {
-	assert( index >= 0 && index < MAX_TRIGGER_EVENTS );
+	// HUMANHEAD: Prey has the older version without signaled/waiting emulation
 	Sys_EnterCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
-	assert( !waiting[ index ] );	// WaitForEvent from multiple threads? that wouldn't be good
-	if ( signaled[ index ] ) {
-		// emulate windows behaviour: signal has been raised already. clear and keep going
-		signaled[ index ] = false;
-	} else {
-		waiting[ index ] = true;
-		pthread_cond_wait( &event_cond[ index ], &global_lock[ MAX_LOCAL_CRITICAL_SECTIONS - 1 ] );
-		waiting[ index ] = false;
-	}
+	pthread_cond_wait( &event_cond[ index ], &global_lock[ MAX_LOCAL_CRITICAL_SECTIONS - 1 ] );
 	Sys_LeaveCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
 }
 
@@ -131,14 +121,8 @@ Sys_TriggerEvent
 ==================
 */
 void Sys_TriggerEvent( int index ) {
-	assert( index >= 0 && index < MAX_TRIGGER_EVENTS );
 	Sys_EnterCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
-	if ( waiting[ index ] ) {		
-		pthread_cond_signal( &event_cond[ index ] );
-	} else {
-		// emulate windows behaviour: if no thread is waiting, leave the signal on so next wait keeps going
-		signaled[ index ] = true;
-	}
+	pthread_cond_signal( &event_cond[ index ] );
 	Sys_LeaveCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
 }
 
@@ -280,8 +264,6 @@ void Posix_InitPThreads( ) {
 	// init event sleep/triggers
 	for ( i = 0; i < MAX_TRIGGER_EVENTS; i++ ) {
 		pthread_cond_init( &event_cond[ i ], NULL );
-		signaled[i] = false;
-		waiting[i] = false;
 	}
 
 	// init threads table
