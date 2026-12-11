@@ -326,7 +326,7 @@ void hhSecurityEye::LookAtLinear(idVec3 &pos) {
 	durationPitch = SEC2MS(delta / m_fPathScanRate);
 
 	// Both converge together at the same time
-	duration = Max(durationYaw, durationPitch);	// MACPORT: windows.h max() macro replaced with idLib Max()
+	duration = ( ( durationYaw > durationPitch ) ? durationYaw : durationPitch );	// MACOS_X: the windows.h max() macro, written out
 	currentYaw.Init(gameLocal.time, duration, curYaw, localAngles.yaw);
 	currentPitch.Init(gameLocal.time, duration, curPitch, localAngles.pitch);
 }

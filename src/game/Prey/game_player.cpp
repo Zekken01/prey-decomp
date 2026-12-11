@@ -7724,7 +7724,7 @@ void hhPlayer::SetupWeaponInfo() {
 
 					ammoName = idWeapon::GetAmmoNameForNum( weaponInfo[ix].ammoType );
 					maxAmmo = inventory.MaxAmmoForAmmoClass( this, ammoName );
-					weaponInfo[ix].ammoMax = Max(1.0f, maxAmmo);	// MACPORT: windows.h max() macro replaced with idLib Max()
+					weaponInfo[ix].ammoMax = ( ( 1.0f > maxAmmo ) ? 1.0f : maxAmmo );	// MACOS_X: the windows.h max() macro, written out
 				}
 
 				fireInfoName = weaponObjDecl->dict.GetString("def_altFireInfo");
@@ -7736,7 +7736,7 @@ void hhPlayer::SetupWeaponInfo() {
 
 					ammoName = idWeapon::GetAmmoNameForNum( altWeaponInfo[ix].ammoType );
 					maxAmmo = inventory.MaxAmmoForAmmoClass( this, ammoName );
-					altWeaponInfo[ix].ammoMax = Max(1.0f, maxAmmo);	// MACPORT: windows.h max() macro replaced with idLib Max()
+					altWeaponInfo[ix].ammoMax = ( ( 1.0f > maxAmmo ) ? 1.0f : maxAmmo );	// MACOS_X: the windows.h max() macro, written out
 				}
 			}
 		}

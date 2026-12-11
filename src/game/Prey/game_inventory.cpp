@@ -528,7 +528,7 @@ float hhInventory::AmmoPercentage(idPlayer *player, ammo_t type) {
 	float amount = ammo[type];
 	const char *ammoName = idWeapon::GetAmmoNameForNum( type );
 	float max = MaxAmmoForAmmoClass( player, ammoName );
-	max = Max(1.0f, max);	// MACPORT: windows.h max() macro replaced with idLib Max()
+	max = ( ( 1.0f > max ) ? 1.0f : max );	// MACOS_X: the windows.h max() macro, written out
 	return amount / max;
 }
 
