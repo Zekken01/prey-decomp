@@ -611,6 +611,12 @@ void idListWindow::UpdateList() {
 		}
 	}
 	float vert = GetMaxCharHeight();
+	// HUMANHEAD: rows are at least as tall as the tallest tab icon
+	for ( int i = 0; i < tabInfo.Num(); i++ ) {
+		if ( tabInfo[i].iconSize.y > vert ) {
+			vert = tabInfo[i].iconSize.y;
+		}
+	}
 	int fit = textRect.h / vert;
 	if ( listItems.Num() < fit ) {
 		scroller->SetRange(0.0f, 0.0f, 1.0f);
