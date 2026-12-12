@@ -426,6 +426,17 @@ helper function that takes the current width/height and might make them smaller
 ================
 */
 void idImage::GetDownsize( int &scaled_width, int &scaled_height ) const {
+	// HUMANHEAD: very long or tall images are not downsized
+	float aspect = (float)scaled_width / scaled_height;
+	if ( aspect < 1.0f ) {
+		aspect = 1.0f / aspect;
+	}
+
+	// HUMANHEAD: offline compression wants the full size image
+	if ( globalImages->image_useOffLineCompression.GetInteger() ) {
+		return;
+	}
+
 	int size = 0;
 
 	// perform optional picmip operation to save texture memory
@@ -446,7 +457,23 @@ void idImage::GetDownsize( int &scaled_width, int &scaled_height ) const {
 		}
 	}
 
-	if ( size > 0 ) {
+	// HUMANHEAD: one step down for images over the soft limit
+	int softLimit = globalImages->image_downSizeSoftLimit.GetInteger();
+	if ( softLimit && allowDownSize ) {
+		if ( scaled_width > softLimit || scaled_height > softLimit ) {
+			scaled_width >>= 1;
+			scaled_height >>= 1;
+		}
+	}
+
+	// HUMANHEAD: high resolution images are halved unless image_useHighRes is set
+	if ( highRes && !globalImages->image_useHighRes.GetInteger() ) {
+		scaled_width >>= 1;
+		scaled_height >>= 1;
+	}
+	// HUMANHEAD END
+
+	if ( size > 0 && aspect < 16.0f ) {
 		while ( scaled_width > size || scaled_height > size ) {
 			if ( scaled_width > 1 ) {
 				scaled_width >>= 1;
