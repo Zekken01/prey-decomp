@@ -351,3 +351,4 @@ curl/lib/timeval.c
 curl/lib/transfer.c
 curl/lib/url.c
 curl/lib/version.c
+runtime/darwin-crt3.c
