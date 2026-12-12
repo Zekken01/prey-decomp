@@ -906,6 +906,7 @@ void idCollisionModelManagerLocal::Translation( trace_t *results, const idVec3 &
 			session->rw->DebugArrow( colorRed, start, end, 1 );
 		}
 		common->Printf( "idCollisionModelManagerLocal::Translation: huge translation\n" );
+		common->Printf( " of entity: %s\n", tw.model->name.c_str() );	// HUMANHEAD
 		return;
 	}
 

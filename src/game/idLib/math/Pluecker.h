@@ -222,10 +222,11 @@ ID_INLINE void idPluecker::Zero( void ) {
 }
 
 ID_INLINE void idPluecker::FromLine( const idVec3 &start, const idVec3 &end ) {
-	p[0] = start[0] * end[1] - end[0] * start[1];
-	p[1] = start[0] * end[2] - end[0] * start[2];
+	// HUMANHEAD: products in double precision
+	p[0] = (double)start[0] * end[1] - (double)end[0] * start[1];
+	p[1] = (double)start[0] * end[2] - (double)end[0] * start[2];
 	p[2] = start[0] - end[0];
-	p[3] = start[1] * end[2] - end[1] * start[2];
+	p[3] = (double)start[1] * end[2] - (double)end[1] * start[2];
 	p[4] = start[2] - end[2];
 	p[5] = end[1] - start[1];
 }
