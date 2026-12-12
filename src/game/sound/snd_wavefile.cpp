@@ -89,6 +89,13 @@ int idWaveFile::Open( const char* strFileName, waveformatex_t* pwfx ) {
 
 	mhmmio = fileSystem->OpenFileRead( strFileName );
 	if ( !mhmmio ) {
+		// HUMANHEAD: when making a build, fall back to the ogg version
+		if ( com_makingBuild.GetBool() ) {
+			name.SetFileExtension( ".ogg" );
+			if ( fileSystem->ReadFile( name, NULL, NULL ) != -1 ) {
+				return OpenOGG( name, pwfx );
+			}
+		}
 		mdwSize = 0;
 		return -1;
 	}
