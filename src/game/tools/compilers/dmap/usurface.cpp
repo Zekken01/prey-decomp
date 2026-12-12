@@ -629,20 +629,33 @@ void PutPrimitivesInAreas( uEntity_t *e ) {
 
 		for ( int eNum = 1 ; eNum < dmapGlobals.num_entities ; eNum++ ) {
 			uEntity_t *entity = &dmapGlobals.uEntities[eNum];
+			const char *entityName = entity->mapEntity->epairs.GetString( "name" );
 			const char *className = entity->mapEntity->epairs.GetString( "classname" );
 			if ( idStr::Icmp( className, "func_static" ) ) {
 				continue;
 			}
-			if ( !entity->mapEntity->epairs.GetBool( "inline" ) && !inlineAll ) {
+			// HUMANHEAD: inline 2 forces inlining, neverInline blocks it
+			bool inlineThis = ( entity->mapEntity->epairs.GetInt( "inline" ) == 2 );
+			if ( entity->mapEntity->epairs.GetBool( "neverInline" ) ) {
+				if ( inlineThis ) {
+					common->Warning( "%s has both inline and neverInline set.  Not inlining.\n", entityName );
+				}
+				continue;
+			}
+			if ( !inlineThis && !inlineAll ) {
 				continue;
 			}
 			const char *modelName = entity->mapEntity->epairs.GetString( "model" );
-			if ( !modelName ) {
+			if ( !modelName || !modelName[0] ) {
+				continue;
+			}
+			// brush models carry the entity's own name and can't be inlined
+			if ( !idStr::Icmp( modelName, entityName ) ) {
 				continue;
 			}
 			idRenderModel	*model = renderModelManager->FindModel( modelName );
 
-			common->Printf( "inlining %s.\n", entity->mapEntity->epairs.GetString( "name" ) );
+			common->Printf( "inlining %s.\n", entityName );
 
 			idMat3	axis;
 			// get the rotation matrix in either full form, or single angle form
