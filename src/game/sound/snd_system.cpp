@@ -1209,7 +1209,7 @@ int idSoundSystemLocal::GetSubtitleIndex( const char *soundName ) {
 	}
 
 	int key = subtitleHash.GenerateKey( name, false );
-	for ( i = subtitleHash.First( key ); i != -1; i = subtitleHash.Next( i ) ) {
+	for ( i = subtitleHash.First( key ); i >= 0; i = subtitleHash.Next( i ) ) {
 		if ( !idStr::Icmp( subtitleList[i].soundName, name ) ) {
 			return i + 1;
 		}
