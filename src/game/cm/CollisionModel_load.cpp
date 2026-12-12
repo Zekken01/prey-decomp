@@ -2619,6 +2619,9 @@ void idCollisionModelManagerLocal::ConvertPatch( cm_model_t *model, const idMapP
 	if ( !( material->GetContentFlags() & CONTENTS_REMOVE_UTIL ) ) {
 		return;
 	}
+	if ( material->TestMaterialFlag( MF_SKIPCLIP ) ) {	// HUMANHEAD
+		return;
+	}
 
 	// copy the patch
 	cp = new idSurface_Patch( *patch );
