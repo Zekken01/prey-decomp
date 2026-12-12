@@ -212,8 +212,8 @@ bool hhRenderDemoSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntit
 		int quads = count * stage->NumQuadsPerParticle();
 		srfTriangles_t *tri = renderEntity->hModel->AllocSurfaceTriangles( quads * 4, quads * 6 );
 		tri->numIndexes = quads * 6;
-		tri->bounds[0].Set( -200000, -200000, -200000 );
-		tri->bounds[1].Set( 200000, 200000, 200000 );
+		tri->bounds[0][0] = tri->bounds[0][1] = tri->bounds[0][2] = -199999;
+		tri->bounds[1][0] = tri->bounds[1][1] = tri->bounds[1][2] = 199999;
 		tri->numVerts = 0;
 
 		demoSmoke_t *last = NULL;
