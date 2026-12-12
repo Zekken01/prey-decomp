@@ -119,6 +119,19 @@ void idBindWindow::Draw(int time, float x, float y) {
 		hover = false;
 	}
 
+	// HUMANHEAD
+	if ( textShadow ) {
+		idStr shadowText = str;
+		idRectangle shadowRect = textRect;
+
+		shadowText.RemoveColors();
+		shadowRect.x += textShadow;
+		shadowRect.y += textShadow;
+
+		dc->DrawText( shadowText, textScale, textAlign, colorBlack, shadowRect, !( flags & WIN_NOWRAP ), -1 );
+	}
+	// HUMANHEAD END
+
 	dc->DrawText(str, textScale, textAlign, color, textRect, false, -1);
 }
 
