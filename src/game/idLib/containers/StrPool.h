@@ -133,6 +133,9 @@ ID_INLINE void idStrPool::FreeString( const idPoolStr *poolStr ) {
 			}
 		}
 		assert( i != -1 );
+		if ( i < 0 ) {	// HUMANHEAD: not in the pool
+			return;
+		}
 		assert( pool[i] == poolStr );
 		delete pool[i];
 		pool.RemoveIndex( i );
