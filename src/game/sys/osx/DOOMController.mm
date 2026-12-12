@@ -1024,26 +1024,5 @@ void Sys_FPU_SetFTZ( bool enable ) {
 }
 
 
-#elif defined(__i386__)
-
-#include <xmmintrin.h>
-
-/*
- ================
- Sys_FPU_SetDAZ
- ================
- */
-// MACOS_X: empty in Prey's Intel build
-void Sys_FPU_SetDAZ( bool enable ) {
-}
-
-/*
- ================
- Sys_FPU_SetFTZ
- ================
- */
-// MACOS_X: empty in Prey's Intel build
-void Sys_FPU_SetFTZ( bool enable ) {
-}
-
 #endif
+// MACOS_X: the Intel build defines empty Sys_FPU_SetDAZ/SetFTZ in posix_main.cpp

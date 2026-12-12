@@ -532,6 +532,15 @@ bool Sys_AlreadyRunning( void ) {
 	return false;
 }
 
+#if defined( MACOS_X ) && defined( __i386__ )
+// MACOS_X: Prey's Intel build has these empty, here rather than in DOOMController.mm
+void Sys_FPU_SetDAZ( bool enable ) {
+}
+
+void Sys_FPU_SetFTZ( bool enable ) {
+}
+#endif
+
 /*
 ===============
 Posix_EarlyInit
