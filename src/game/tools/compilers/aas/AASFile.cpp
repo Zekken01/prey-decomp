@@ -525,12 +525,17 @@ bool idAASSettings::ValidEntity( const char *classname ) const {
 	idBounds		bounds;
 
 	if ( playerFlood ) {
-		if ( !strcmp( classname, "info_player_start" ) || !strcmp( classname , "info_player_deathmatch" ) || !strcmp( classname, "func_teleporter" ) ) {
+		if ( !idStr::Cmp( classname, "info_player_start" ) || !idStr::Cmp( classname , "info_player_deathmatch" ) || !idStr::Cmp( classname, "func_teleporter" ) ) {
 			return true;
 		}
 	}
 
 	const idDeclEntityDef *decl = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_ENTITYDEF, classname, false ) );
+	// HUMANHEAD: an entity can name an AAS file it only helps build
+	if ( decl && decl->dict.GetString( "build_aas", NULL, use_aas ) && !fileExtension.Icmp( use_aas ) ) {
+		return true;
+	}
+
 	if ( decl && decl->dict.GetString( "use_aas", NULL, use_aas ) && !fileExtension.Icmp( use_aas ) ) {
 		if ( decl->dict.GetVector( "mins", NULL, bounds[0] ) ) {
 			decl->dict.GetVector( "maxs", NULL, bounds[1] );
