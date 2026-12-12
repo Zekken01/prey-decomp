@@ -3,7 +3,7 @@
 
 PunkBuster client glue (pbcl).
 
-Written from the disassembly of the Mac PREY binary (functions 0x32f0 to
+Written from the disassembly of the Mac PREY binary (functions 0x30e8 to
 0x5d26). No PunkBuster source was used. The file name is UNVERIFIED; the
 static initialiser is __GLOBAL__I__Z15PbClGameCommandPcS_, so
 PbClGameCommand is the first global the unit defines that needs one.
@@ -18,6 +18,34 @@ binary has no names for them.
 #pragma hdrstop
 
 #include "pbsdk.h"
+
+/*
+================
+PbClCallbackOrder
+
+UNVERIFIED reconstruction. In the binary the callbacks below PbClGameCommand
+come before it, yet the unit's static initialiser is named after
+PbClGameCommand, so it was the first global defined. GCC emits functions in
+the order it first sees them, so something ahead of PbClGameCommand named the
+callbacks without being compiled. This unused function does the same.
+================
+*/
+extern "C" {
+int PbTrapPreExecCmd( char *cmd );
+void PbClientTrapConsole( char *msg, int len );
+void PbClientConnecting( int status, char *pbmsg, int *len );
+void md5Digest2text( MD5_CTX *ctx, char *text );
+}
+
+static void PbClCallbackOrder( void ) {
+	PbClGameMsg( NULL, 0 );
+	PbClSendToServer( 0, NULL );
+	PbClSendToAddrPort( NULL, 0, 0, NULL );
+	PbTrapPreExecCmd( NULL );
+	PbClientTrapConsole( NULL, 0 );
+	PbClientConnecting( 0, NULL, NULL );
+	md5Digest2text( NULL, NULL );
+}
 
 /*
 ================
@@ -55,6 +83,96 @@ int PbClGameCommand( char *cmd, char *arg ) {
 	}
 	return 0;
 }
+
+/*
+================
+PbClGameMsg
+================
+*/
+int PbClGameMsg( char *msg, int flags ) {
+	if ( pbsdk == NULL || !( flags & 1 ) ) {
+		return 0;
+	}
+	pbsdk->pb_Outf( 0xff00ffff, "%s: %s\n", pbsdk->cl.m_Name, msg );
+	return 0;
+}
+
+/*
+================
+PbClSendToServer
+================
+*/
+int PbClSendToServer( int datalen, char *data ) {
+	if ( pbsdk != NULL && pbsdk->m_SendClPacket != NULL ) {
+		pbsdk->m_SendClPacket( datalen, data );
+	}
+	return 0;
+}
+
+/*
+================
+PbClSendToAddrPort
+================
+*/
+int PbClSendToAddrPort( char *addr, unsigned short port, int datalen, char *data ) {
+	if ( pbsdk != NULL && pbsdk->m_SendUdpPacket != NULL ) {
+		pbsdk->m_SendUdpPacket( addr, port, datalen, data, false );
+	}
+	return 0;
+}
+
+extern "C" {
+
+/*
+================
+PbTrapPreExecCmd
+================
+*/
+int PbTrapPreExecCmd( char *cmd ) {
+	if ( pbsdk == NULL || pbsdk->cl.m_fn3a4 == NULL ) {
+		return 0;
+	}
+	return ( ( int ( * )( stPbCl *, char * ) )pbsdk->cl.m_fn3a4 )( &pbsdk->cl, cmd );
+}
+
+/*
+================
+PbClientTrapConsole
+================
+*/
+void PbClientTrapConsole( char *msg, int len ) {
+	if ( pbsdk == NULL || pbsdk->cl.m_fn3a8 == NULL ) {
+		return;
+	}
+	( ( void ( * )( stPbCl *, char *, int ) )pbsdk->cl.m_fn3a8 )( &pbsdk->cl, msg, len );
+}
+
+/*
+================
+PbClientConnecting
+================
+*/
+void PbClientConnecting( int status, char *pbmsg, int *len ) {
+	if ( pbsdk == NULL || pbsdk->cl.m_fn3a0 == NULL ) {
+		return;
+	}
+	( ( void ( * )( stPbCl *, int, char *, int * ) )pbsdk->cl.m_fn3a0 )( &pbsdk->cl, status, pbmsg, len );
+}
+
+/*
+================
+md5Digest2text
+================
+*/
+void md5Digest2text( MD5_CTX *ctx, char *text ) {
+	sprintf( text, "%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
+		ctx->digest[0], ctx->digest[1], ctx->digest[2], ctx->digest[3],
+		ctx->digest[4], ctx->digest[5], ctx->digest[6], ctx->digest[7],
+		ctx->digest[8], ctx->digest[9], ctx->digest[10], ctx->digest[11],
+		ctx->digest[12], ctx->digest[13], ctx->digest[14], ctx->digest[15] );
+}
+
+}	// extern "C"
 
 extern "C" {
 
