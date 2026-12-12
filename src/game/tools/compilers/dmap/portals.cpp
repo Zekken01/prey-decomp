@@ -471,11 +471,13 @@ void MakeTreePortals_r (node_t *node)
 
 	if ( node->bounds[0][0] >= node->bounds[1][0]) {
 		common->Warning( "node without a volume" );
+		common->Warning( "  area: %d, nodenumber: %d", node->area, node->nodeNumber );	// HUMANHEAD
 	}
 
 	for ( i = 0; i < 3; i++ ) {
 		if ( node->bounds[0][i] < MIN_WORLD_COORD || node->bounds[1][i] > MAX_WORLD_COORD ) {
 			common->Warning( "node with unbounded volume");
+			common->Warning( "  area: %d, nodenumber: %d", node->area, node->nodeNumber );	// HUMANHEAD
 			break;
 		}
 	}
