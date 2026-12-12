@@ -676,36 +676,6 @@ int idFileSystemLocal::DirectFileLength( FILE *o ) {
 }
 
 /*
-============
-idFileSystemLocal::CreateOSPath
-
-Creates any directories needed to store the given filename
-============
-*/
-void idFileSystemLocal::CreateOSPath( const char *OSPath ) {
-	char	*ofs;
-	
-	// make absolutely sure that it can't back up the path
-	// FIXME: what about c: ?
-	if ( strstr( OSPath, ".." ) || strstr( OSPath, "::" ) ) {
-#ifdef _DEBUG		
-		common->DPrintf( "refusing to create relative path \"%s\"\n", OSPath );
-#endif
-		return;
-	}
-
-	idStr path( OSPath );
-	for( ofs = &path[ 1 ]; *ofs ; ofs++ ) {
-		if ( *ofs == PATHSEPERATOR_CHAR ) {	
-			// create the directory
-			*ofs = 0;
-			Sys_Mkdir( path );
-			*ofs = PATHSEPERATOR_CHAR;
-		}
-	}
-}
-
-/*
 =================
 idFileSystemLocal::CopyFile
 
@@ -1813,6 +1783,37 @@ bool idDEntry::Matches(const char *directory, const char *extension) const {
 		return true;
 	}
 	return false;
+}
+
+
+/*
+============
+idFileSystemLocal::CreateOSPath
+
+Creates any directories needed to store the given filename
+============
+*/
+void idFileSystemLocal::CreateOSPath( const char *OSPath ) {
+	char	*ofs;
+	
+	// make absolutely sure that it can't back up the path
+	// FIXME: what about c: ?
+	if ( strstr( OSPath, ".." ) || strstr( OSPath, "::" ) ) {
+#ifdef _DEBUG		
+		common->DPrintf( "refusing to create relative path \"%s\"\n", OSPath );
+#endif
+		return;
+	}
+
+	idStr path( OSPath );
+	for( ofs = &path[ 1 ]; *ofs ; ofs++ ) {
+		if ( *ofs == PATHSEPERATOR_CHAR ) {	
+			// create the directory
+			*ofs = 0;
+			Sys_Mkdir( path );
+			*ofs = PATHSEPERATOR_CHAR;
+		}
+	}
 }
 
 /*

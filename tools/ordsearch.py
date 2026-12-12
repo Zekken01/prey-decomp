@@ -122,7 +122,10 @@ def score(mod, rel, cfg, orig, sym):
     order = emission(o + ".s", sym)
     a = [sym[n] for n in order]
     inv = sum(1 for i in range(len(a) - 1) if a[i] > a[i + 1])
-    return (int(m.group(1)) if m else -1, -inv), order
+    srt = sorted(a)
+    rank = {v: i for i, v in enumerate(srt)}
+    disp = sum(abs(i - rank[v]) for i, v in enumerate(a))
+    return (int(m.group(1)) if m else -1, -inv, -disp), order
 
 
 def main():

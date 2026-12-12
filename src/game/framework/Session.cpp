@@ -706,6 +706,136 @@ void idSessionLocal::TestGUI( const char *guiName ) {
 	}
 }
 
+
+/*
+================
+Session_ExitCmdDemo_f
+================
+*/
+static void Session_ExitCmdDemo_f( const idCmdArgs &args ) {
+	if ( !sessLocal.cmdDemoFile ) {
+		common->Printf( "not reading from a cmdDemo\n" );
+		return;
+	}
+	fileSystem->CloseFile( sessLocal.cmdDemoFile );
+	common->Printf( "Command demo exited at logIndex %i\n", sessLocal.logIndex );
+	sessLocal.cmdDemoFile = NULL;
+}
+
+
+/*
+================
+idSessionLocal::StopRecordingRenderDemo
+================
+*/
+void idSessionLocal::StopRecordingRenderDemo() {
+	if ( !writeDemo ) {
+		common->Printf( "idSessionLocal::StopRecordingRenderDemo: not recording\n" );
+		return;
+	}
+	sw->StopWritingDemo();
+	rw->StopWritingDemo();
+
+	common->Printf( "stopped recording %s.\n", writeDemo->GetName() );
+	writeDemo->Close();	// HUMANHEAD: after the print
+	delete writeDemo;
+	writeDemo = NULL;
+}
+
+
+/*
+==============
+SaveCmdDemoFromFile
+==============
+*/
+void idSessionLocal::SaveCmdDemoToFile( idFile *file ) {
+
+	mapSpawnData.serverInfo.WriteToFileHandle( file );
+
+	for ( int i = 0 ; i < MAX_ASYNC_CLIENTS ; i++ ) {
+		mapSpawnData.userInfo[i].WriteToFileHandle( file );
+		mapSpawnData.persistentPlayerInfo[i].WriteToFileHandle( file );
+	}
+
+	file->Write( &mapSpawnData.mapSpawnUsercmd, sizeof( mapSpawnData.mapSpawnUsercmd ) );
+
+	if ( numClients < 1 ) {
+		numClients = 1;
+	}
+	file->Write( loggedUsercmds, numClients * logIndex * sizeof( loggedUsercmds[0] ) );
+}
+
+
+/*
+==============
+idSessionLocal::LoadCmdDemoFromFile
+==============
+*/
+void idSessionLocal::LoadCmdDemoFromFile( idFile *file ) {
+
+	mapSpawnData.serverInfo.ReadFromFileHandle( file );
+
+	for ( int i = 0 ; i < MAX_ASYNC_CLIENTS ; i++ ) {
+		mapSpawnData.userInfo[i].ReadFromFileHandle( file );
+		mapSpawnData.persistentPlayerInfo[i].ReadFromFileHandle( file );
+	}
+	file->Read( &mapSpawnData.mapSpawnUsercmd, sizeof( mapSpawnData.mapSpawnUsercmd ) );
+}
+
+
+/*
+===============
+idSessionLocal::FinishCmdLoad
+===============
+*/
+void idSessionLocal::FinishCmdLoad() {
+}
+
+
+/*
+===============
+idSessionLocal::SaveGUI
+HUMANHEAD: written from the Mac binary. Shows guis/save.gui for 'time' msec.
+===============
+*/
+void idSessionLocal::SaveGUI( int time ) {
+	if ( guiSave ) {
+		guiSave->SetStateInt( "messagetype", 1 );
+		guiSave->Redraw( com_frameTime );
+		saveGuiEndTime = time + com_frameTime;
+	}
+}
+
+
+/*
+===============
+idSessionLocal::LoadGUI
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::LoadGUI( const char *saveKey, const char *keyMaterial, bool keyWide, int time ) {
+	if ( guiSave ) {
+		guiSave->SetStateInt( "messagetype", 2 );
+		guiSave->SetStateString( "saveKey", saveKey ? saveKey : "" );
+		guiSave->SetStateString( "keyMaterial", keyMaterial ? keyMaterial : "" );
+		guiSave->SetStateBool( "keywide", keyWide );
+		guiSave->Redraw( com_frameTime );
+		saveGuiEndTime = time + com_frameTime;
+	}
+}
+
+
+/*
+===============
+idSessionLocal::ClearSaveGui
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::ClearSaveGui( void ) {
+	saveGuiEndTime = 0;
+	guiSave->SetStateInt( "messagetype", 0 );
+}
+
 /*
 ================
 FindUnusedFileName
@@ -944,21 +1074,6 @@ static void Session_EndOfDemo_f( const idCmdArgs &args ) {
 
 /*
 ================
-Session_ExitCmdDemo_f
-================
-*/
-static void Session_ExitCmdDemo_f( const idCmdArgs &args ) {
-	if ( !sessLocal.cmdDemoFile ) {
-		common->Printf( "not reading from a cmdDemo\n" );
-		return;
-	}
-	fileSystem->CloseFile( sessLocal.cmdDemoFile );
-	common->Printf( "Command demo exited at logIndex %i\n", sessLocal.logIndex );
-	sessLocal.cmdDemoFile = NULL;
-}
-
-/*
-================
 idSessionLocal::StartRecordingRenderDemo
 ================
 */
@@ -993,25 +1108,6 @@ void idSessionLocal::StartRecordingRenderDemo( const char *demoName ) {
 	sw->StartWritingDemo( writeDemo );
 	rw->StartWritingDemo( writeDemo );
 	uiManager->StartWritingDemo( writeDemo );	// HUMANHEAD
-}
-
-/*
-================
-idSessionLocal::StopRecordingRenderDemo
-================
-*/
-void idSessionLocal::StopRecordingRenderDemo() {
-	if ( !writeDemo ) {
-		common->Printf( "idSessionLocal::StopRecordingRenderDemo: not recording\n" );
-		return;
-	}
-	sw->StopWritingDemo();
-	rw->StopWritingDemo();
-
-	common->Printf( "stopped recording %s.\n", writeDemo->GetName() );
-	writeDemo->Close();	// HUMANHEAD: after the print
-	delete writeDemo;
-	writeDemo = NULL;
 }
 
 /*
@@ -1436,44 +1532,6 @@ void idSessionLocal::MoveToNewMap( const char *mapName ) {
 
 /*
 ==============
-SaveCmdDemoFromFile
-==============
-*/
-void idSessionLocal::SaveCmdDemoToFile( idFile *file ) {
-
-	mapSpawnData.serverInfo.WriteToFileHandle( file );
-
-	for ( int i = 0 ; i < MAX_ASYNC_CLIENTS ; i++ ) {
-		mapSpawnData.userInfo[i].WriteToFileHandle( file );
-		mapSpawnData.persistentPlayerInfo[i].WriteToFileHandle( file );
-	}
-
-	file->Write( &mapSpawnData.mapSpawnUsercmd, sizeof( mapSpawnData.mapSpawnUsercmd ) );
-
-	if ( numClients < 1 ) {
-		numClients = 1;
-	}
-	file->Write( loggedUsercmds, numClients * logIndex * sizeof( loggedUsercmds[0] ) );
-}
-
-/*
-==============
-idSessionLocal::LoadCmdDemoFromFile
-==============
-*/
-void idSessionLocal::LoadCmdDemoFromFile( idFile *file ) {
-
-	mapSpawnData.serverInfo.ReadFromFileHandle( file );
-
-	for ( int i = 0 ; i < MAX_ASYNC_CLIENTS ; i++ ) {
-		mapSpawnData.userInfo[i].ReadFromFileHandle( file );
-		mapSpawnData.persistentPlayerInfo[i].ReadFromFileHandle( file );
-	}
-	file->Read( &mapSpawnData.mapSpawnUsercmd, sizeof( mapSpawnData.mapSpawnUsercmd ) );
-}
-
-/*
-==============
 idSessionLocal::WriteCmdDemo
 
 Dumps the accumulated commands for the current level.
@@ -1518,56 +1576,6 @@ void idSessionLocal::WriteCmdDemo( const char *demoName, bool save ) {
 	}
 
 	fileSystem->CloseFile( cmdDemoFile );
-}
-
-/*
-===============
-idSessionLocal::FinishCmdLoad
-===============
-*/
-void idSessionLocal::FinishCmdLoad() {
-}
-
-/*
-===============
-idSessionLocal::SaveGUI
-HUMANHEAD: written from the Mac binary. Shows guis/save.gui for 'time' msec.
-===============
-*/
-void idSessionLocal::SaveGUI( int time ) {
-	if ( guiSave ) {
-		guiSave->SetStateInt( "messagetype", 1 );
-		guiSave->Redraw( com_frameTime );
-		saveGuiEndTime = time + com_frameTime;
-	}
-}
-
-/*
-===============
-idSessionLocal::LoadGUI
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idSessionLocal::LoadGUI( const char *saveKey, const char *keyMaterial, bool keyWide, int time ) {
-	if ( guiSave ) {
-		guiSave->SetStateInt( "messagetype", 2 );
-		guiSave->SetStateString( "saveKey", saveKey ? saveKey : "" );
-		guiSave->SetStateString( "keyMaterial", keyMaterial ? keyMaterial : "" );
-		guiSave->SetStateBool( "keywide", keyWide );
-		guiSave->Redraw( com_frameTime );
-		saveGuiEndTime = time + com_frameTime;
-	}
-}
-
-/*
-===============
-idSessionLocal::ClearSaveGui
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idSessionLocal::ClearSaveGui( void ) {
-	saveGuiEndTime = 0;
-	guiSave->SetStateInt( "messagetype", 0 );
 }
 
 /*
@@ -3717,20 +3725,6 @@ void idSessionLocal::StopLoadingMusic( void ) {
 
 /*
 ===============
-idSessionLocal::ShouldAppendLevel
-
-HUMANHEAD
-===============
-*/
-bool idSessionLocal::ShouldAppendLevel( void ) {
-	if ( !g_deathwalk.GetBool() || !deathwalkMap ) {
-		return false;
-	}
-	return deathwalkMapExists;
-}
-
-/*
-===============
 idSessionLocal::SetDeathwalkMapForMap
 
 HUMANHEAD: reads the deathwalk map name from the map's mapDef
@@ -4274,4 +4268,19 @@ idSessionLocal::GetAuthMsg
 */
 const char *idSessionLocal::GetAuthMsg( void ) {
 	return authMsg.c_str();
+}
+
+
+/*
+===============
+idSessionLocal::ShouldAppendLevel
+
+HUMANHEAD
+===============
+*/
+bool idSessionLocal::ShouldAppendLevel( void ) {
+	if ( !g_deathwalk.GetBool() || !deathwalkMap ) {
+		return false;
+	}
+	return deathwalkMapExists;
 }

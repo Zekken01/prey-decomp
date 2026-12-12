@@ -920,64 +920,6 @@ void idCVarSystemLocal::SetCVarsFromDict( const idDict &dict ) {
 
 /*
 ============
-idCVarSystemLocal::Inc_f
-
-HUMANHEAD: written from the Mac binary
-============
-*/
-void idCVarSystemLocal::Inc_f( const idCmdArgs &args ) {
-	int argc = args.Argc();
-	if ( argc != 2 && argc != 3 ) {
-		common->Printf( "usage:\n   inc <variable> [amount]  - increment a variable\n" );
-		return;
-	}
-
-	idInternalCVar *cvar = localCVarSystem.FindInternal( args.Argv( 1 ) );
-	if ( cvar == NULL ) {
-		common->Warning( "Inc_f: cvar \"%s\" not found", args.Argv( 1 ) );
-		return;
-	}
-
-	float amount = 1.0f;
-	if ( argc == 3 ) {
-		amount = atof( args.Argv( 2 ) );
-	}
-	float value = cvar->GetFloat() + amount;
-	common->Printf( "inc %s = %f\n", cvar->GetName(), value );
-	cvar->SetFloat( value );
-}
-
-/*
-============
-idCVarSystemLocal::Dec_f
-
-HUMANHEAD: written from the Mac binary; prints the inc message too
-============
-*/
-void idCVarSystemLocal::Dec_f( const idCmdArgs &args ) {
-	int argc = args.Argc();
-	if ( argc != 2 && argc != 3 ) {
-		common->Printf( "usage:\n   dec <variable> [amount]  - decrement a variable\n" );
-		return;
-	}
-
-	idInternalCVar *cvar = localCVarSystem.FindInternal( args.Argv( 1 ) );
-	if ( cvar == NULL ) {
-		common->Warning( "Dec_f: cvar \"%s\" not found", args.Argv( 1 ) );
-		return;
-	}
-
-	float amount = 1.0f;
-	if ( argc == 3 ) {
-		amount = atof( args.Argv( 2 ) );
-	}
-	float value = cvar->GetFloat() - amount;
-	common->Printf( "inc %s = %f\n", cvar->GetName(), value );
-	cvar->SetFloat( value );
-}
-
-/*
-============
 idCVarSystemLocal::Toggle_f
 ============
 */
@@ -1134,6 +1076,66 @@ void idCVarSystemLocal::Reset_f( const idCmdArgs &args ) {
 	}
 
 	cvar->Reset();
+}
+
+
+/*
+============
+idCVarSystemLocal::Inc_f
+
+HUMANHEAD: written from the Mac binary
+============
+*/
+void idCVarSystemLocal::Inc_f( const idCmdArgs &args ) {
+	int argc = args.Argc();
+	if ( argc != 2 && argc != 3 ) {
+		common->Printf( "usage:\n   inc <variable> [amount]  - increment a variable\n" );
+		return;
+	}
+
+	idInternalCVar *cvar = localCVarSystem.FindInternal( args.Argv( 1 ) );
+	if ( cvar == NULL ) {
+		common->Warning( "Inc_f: cvar \"%s\" not found", args.Argv( 1 ) );
+		return;
+	}
+
+	float amount = 1.0f;
+	if ( argc == 3 ) {
+		amount = atof( args.Argv( 2 ) );
+	}
+	float value = cvar->GetFloat() + amount;
+	common->Printf( "inc %s = %f\n", cvar->GetName(), value );
+	cvar->SetFloat( value );
+}
+
+
+/*
+============
+idCVarSystemLocal::Dec_f
+
+HUMANHEAD: written from the Mac binary; prints the inc message too
+============
+*/
+void idCVarSystemLocal::Dec_f( const idCmdArgs &args ) {
+	int argc = args.Argc();
+	if ( argc != 2 && argc != 3 ) {
+		common->Printf( "usage:\n   dec <variable> [amount]  - decrement a variable\n" );
+		return;
+	}
+
+	idInternalCVar *cvar = localCVarSystem.FindInternal( args.Argv( 1 ) );
+	if ( cvar == NULL ) {
+		common->Warning( "Dec_f: cvar \"%s\" not found", args.Argv( 1 ) );
+		return;
+	}
+
+	float amount = 1.0f;
+	if ( argc == 3 ) {
+		amount = atof( args.Argv( 2 ) );
+	}
+	float value = cvar->GetFloat() - amount;
+	common->Printf( "inc %s = %f\n", cvar->GetName(), value );
+	cvar->SetFloat( value );
 }
 
 /*

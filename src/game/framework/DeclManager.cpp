@@ -1579,6 +1579,24 @@ const idDeclSkin *idDeclManagerLocal::SkinByIndex( int index, bool forceParse ) 
 	return static_cast<const idDeclSkin *>( DeclByIndex( DECL_SKIN, index, forceParse ) );
 }
 
+
+const idSoundShader *idDeclManagerLocal::FindSound( const char *name, bool makeDefault ) {
+	// HUMANHEAD: with g_nogore set, prefer the "<name>_nogore" variant when one exists
+	if ( cvarSystem->GetCVarBool( "g_nogore" ) ) {
+		const idDecl *decl = FindType( DECL_SOUND, va( "%s_nogore", name ), false );
+		if ( decl ) {
+			return static_cast<const idSoundShader *>( decl );
+		}
+	}
+	// HUMANHEAD END
+	return static_cast<const idSoundShader *>( FindType( DECL_SOUND, name, makeDefault ) );
+}
+
+
+const idSoundShader *idDeclManagerLocal::SoundByIndex( int index, bool forceParse ) {
+	return static_cast<const idSoundShader *>( DeclByIndex( DECL_SOUND, index, forceParse ) );
+}
+
 /*
 ===================
 idDeclManagerLocal::FindBeam
@@ -1625,22 +1643,6 @@ void idDeclManagerLocal::ForceLoadAndParseDeclFile( const char *fileName, declTy
 }
 
 /********************************************************************/
-
-const idSoundShader *idDeclManagerLocal::FindSound( const char *name, bool makeDefault ) {
-	// HUMANHEAD: with g_nogore set, prefer the "<name>_nogore" variant when one exists
-	if ( cvarSystem->GetCVarBool( "g_nogore" ) ) {
-		const idDecl *decl = FindType( DECL_SOUND, va( "%s_nogore", name ), false );
-		if ( decl ) {
-			return static_cast<const idSoundShader *>( decl );
-		}
-	}
-	// HUMANHEAD END
-	return static_cast<const idSoundShader *>( FindType( DECL_SOUND, name, makeDefault ) );
-}
-
-const idSoundShader *idDeclManagerLocal::SoundByIndex( int index, bool forceParse ) {
-	return static_cast<const idSoundShader *>( DeclByIndex( DECL_SOUND, index, forceParse ) );
-}
 
 /*
 ===================

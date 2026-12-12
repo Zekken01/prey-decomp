@@ -1146,36 +1146,6 @@ idSoundWorld *idSoundSystemLocal::GetPlayingSoundWorld( void ) {
 
 /*
 ===================
-idSoundSystemLocal::GetDeviceName
-
-HUMANHEAD: written from the Mac binary
-===================
-*/
-const char *idSoundSystemLocal::GetDeviceName( int index ) {
-	return GetDefaultDeviceName();
-}
-
-/*
-===================
-idSoundSystemLocal::GetDefaultDeviceName
-
-HUMANHEAD: written from the Mac binary. It fills deviceName but returns
-defaultDeviceName, as the binary does.
-===================
-*/
-const char *idSoundSystemLocal::GetDefaultDeviceName( void ) {
-	if ( idStr::Length( defaultDeviceName ) ) {
-		return defaultDeviceName;
-	}
-	if ( Sys_LoadOpenAL() ) {
-		idStr::Copynz( deviceName, "Apple OpenAL", 128 );
-		Sys_FreeOpenAL();
-	}
-	return defaultDeviceName;
-}
-
-/*
-===================
 idSoundSystemLocal::GetSubtitleIndex
 
 HUMANHEAD: written from the Mac binary. Returns the 1-based index of the
@@ -1240,17 +1210,6 @@ void idSoundSystemLocal::SetSubtitleData( int subIndex, int subNum, const char *
 	subs[subNum].subText = subText;
 	subs[subNum].subTime = subTime;
 	subs[subNum].subChannel = subChannel;
-}
-
-/*
-===================
-idSoundSystemLocal::GetSubtitleList
-
-HUMANHEAD: written from the Mac binary; subIndex is 1-based
-===================
-*/
-soundSubtitleList_t *idSoundSystemLocal::GetSubtitleList( int subIndex ) {
-	return &subtitleList[subIndex-1];
 }
 
 /*
@@ -1638,4 +1597,48 @@ int idSoundSystemLocal::IsEAXAvailable( void ) {
 	EAXAvailable = 0;
 	return 0;
 #endif
+}
+
+
+/*
+===================
+idSoundSystemLocal::GetDeviceName
+
+HUMANHEAD: written from the Mac binary
+===================
+*/
+const char *idSoundSystemLocal::GetDeviceName( int index ) {
+	return GetDefaultDeviceName();
+}
+
+
+/*
+===================
+idSoundSystemLocal::GetDefaultDeviceName
+
+HUMANHEAD: written from the Mac binary. It fills deviceName but returns
+defaultDeviceName, as the binary does.
+===================
+*/
+const char *idSoundSystemLocal::GetDefaultDeviceName( void ) {
+	if ( idStr::Length( defaultDeviceName ) ) {
+		return defaultDeviceName;
+	}
+	if ( Sys_LoadOpenAL() ) {
+		idStr::Copynz( deviceName, "Apple OpenAL", 128 );
+		Sys_FreeOpenAL();
+	}
+	return defaultDeviceName;
+}
+
+
+/*
+===================
+idSoundSystemLocal::GetSubtitleList
+
+HUMANHEAD: written from the Mac binary; subIndex is 1-based
+===================
+*/
+soundSubtitleList_t *idSoundSystemLocal::GetSubtitleList( int subIndex ) {
+	return &subtitleList[subIndex-1];
 }

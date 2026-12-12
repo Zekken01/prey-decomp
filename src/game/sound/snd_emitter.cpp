@@ -1321,24 +1321,6 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 
 /*
 ===================
-idSoundEmitterLocal::CurrentlyPlaying
-===================
-*/
-bool idSoundEmitterLocal::CurrentlyPlaying( void ) const {
-	return playing;
-}
-
-/*
-===================
-idSoundEmitterLocal::Index
-===================
-*/
-int	idSoundEmitterLocal::Index( void ) const {
-	return index;
-}
-
-/*
-===================
 idSoundEmitterLocal::ModifySound
 
 HUMANHEAD: changes the parms of playing channels; written from the Mac binary.
@@ -1385,6 +1367,26 @@ soundShaderParms_t *idSoundEmitterLocal::GetSoundParms( idSoundShader *shader, c
 		}
 	}
 	return NULL;
+}
+
+
+/*
+===================
+idSoundEmitterLocal::CurrentlyPlaying
+===================
+*/
+bool idSoundEmitterLocal::CurrentlyPlaying( void ) const {
+	return playing;
+}
+
+
+/*
+===================
+idSoundEmitterLocal::Index
+===================
+*/
+int	idSoundEmitterLocal::Index( void ) const {
+	return index;
 }
 
 /*

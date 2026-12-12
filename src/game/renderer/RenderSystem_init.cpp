@@ -845,6 +845,35 @@ void R_PBufferInit_f( const idCmdArgs &args ) {
 
 
 /*
+=================
+R_InitMaterials
+=================
+*/
+void R_InitMaterials( void ) {
+	tr.defaultMaterial = declManager->FindMaterial( "_default", false );
+	if ( !tr.defaultMaterial ) {
+		common->FatalError( "_default material not found" );
+	}
+	declManager->FindMaterial( "_default", false );
+
+	// needed by R_DeriveLightData
+	declManager->FindMaterial( "lights/defaultPointLight" );
+	declManager->FindMaterial( "lights/defaultProjectedLight" );
+}
+
+
+/*
+=================
+R_InitCvars
+=================
+*/
+void R_InitCvars( void ) {
+	// update latched cvars here
+}
+
+
+
+/*
 =============
 R_TestImage_f
 
@@ -2031,24 +2060,6 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 
 /*
 =================
-R_InitMaterials
-=================
-*/
-void R_InitMaterials( void ) {
-	tr.defaultMaterial = declManager->FindMaterial( "_default", false );
-	if ( !tr.defaultMaterial ) {
-		common->FatalError( "_default material not found" );
-	}
-	declManager->FindMaterial( "_default", false );
-
-	// needed by R_DeriveLightData
-	declManager->FindMaterial( "lights/defaultPointLight" );
-	declManager->FindMaterial( "lights/defaultProjectedLight" );
-}
-
-
-/*
-=================
 R_SizeUp_f
 
 Keybinding command
@@ -2130,15 +2141,6 @@ void R_TestMaterial_f( const idCmdArgs &args ) {
 		return;
 	}
 	tr.testMaterial = declManager->FindMaterial( args.Argv( 1 ) );
-}
-
-/*
-=================
-R_InitCvars
-=================
-*/
-void R_InitCvars( void ) {
-	// update latched cvars here
 }
 
 /*
