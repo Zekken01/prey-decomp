@@ -14,7 +14,7 @@ if ($Module -eq "game") {
 }
 $out = Join-Path $root "build\$Module"
 $env:WSLENV = "OUTDIR/p:DEFS:CCBUILD:FLAGDIRS/p"
-$env:FLAGDIRS = if ($Module -eq "engine") { Join-Path $root "config\PREY\flags_dirs.txt" } else { "" }
+$env:FLAGDIRS = Join-Path $root "$cfg\flags_dirs.txt"
 $env:OUTDIR = $out
 $a = @("-d", "prey-decomp", "-u", "root", "--", "bash", "/mnt/f/fuck around/prey-decomp/tools/compile_all.sh", $list) + ((Get-Content $flags) -split ' ')
 & wsl @a 2>&1 | Select-Object -First 1

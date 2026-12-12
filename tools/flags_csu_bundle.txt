@@ -1,0 +1,1 @@
+-Os -fPIC -march=prescott -D__DYNAMIC__ -DMACH_HEADER_SYMBOL_NAME=__mh_bundle_header

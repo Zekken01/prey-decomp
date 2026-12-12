@@ -286,3 +286,5 @@ Prey/game_events.cpp
 Prey/game_monster_ai.cpp
 Prey/game_monster_ai_events.cpp
 Prey/prey_weapon.cpp
+runtime/csu/dyld_glue.s
+runtime/darwin-crt3.c
