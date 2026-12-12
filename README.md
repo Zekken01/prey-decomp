@@ -149,6 +149,16 @@ used in the source text, not by definition order.
 - `tools/peep2.py` counts DIFF functions that match once these registers are
   masked, per object.
 
-## Licences
+## Credits
 
-Doom 3 code is GPLv3. The Prey SDK is under its own EULA (`upstream/prey-sdk/EULA.Development Kit.rtf`), which is not GPL-compatible. Human Head's engine changes and PunkBuster were never released. Keep this repository private.
+This project builds on the work of others. All trademarks and copyrights belong to their owners.
+
+- **Prey** (2006): developed by Human Head Studios, published by 2K Games and 3D Realms. Mac OS X version by Aspyr Media.
+- **Prey SDK**: Human Head Studios. Its code is used under the SDK's own licence (`upstream/prey-sdk/EULA.Development Kit.rtf`).
+- **Doom 3 GPL source**: id Software, released under the GNU GPL v3 (`github.com/id-Software/DOOM-3`).
+- **PunkBuster**: Even Balance, Inc.
+- **libcurl**: Daniel Stenberg and contributors.
+- **Ogg Vorbis** (libogg, libvorbis): Xiph.Org Foundation.
+- **libjpeg**: the Independent JPEG Group.
+- **zlib**: Jean-loup Gailly and Mark Adler.
+- **Apple GCC 4.0.1 and the Mac OS X 10.4 SDK**: Apple Inc.
