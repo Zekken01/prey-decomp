@@ -79,6 +79,31 @@ void RandomizeStack( void ) {
 	}
 }
 
+
+/*
+===============
+idSessionLocal::AddDeathwalkServerInfo
+
+HUMANHEAD
+===============
+*/
+void idSessionLocal::AddDeathwalkServerInfo( void ) {
+	sessLocal.mapSpawnData.serverInfo.Set( "deathwalkmap", deathwalkMap ? deathwalkMap : "" );
+	sessLocal.mapSpawnData.serverInfo.Set( "shouldappendlevel", va( "%i", deathwalkMapExists ) );
+}
+
+
+/*
+===============
+idSessionLocal::GetDeathwalkMapName
+
+HUMANHEAD
+===============
+*/
+const char *idSessionLocal::GetDeathwalkMapName( void ) {
+	return deathwalkMap;
+}
+
 /*
 =================
 Session_RescanSI_f
@@ -533,6 +558,37 @@ idSessionLocal::IsMultiplayer
 */
 bool	idSessionLocal::IsMultiplayer() {
 	return idAsyncNetwork::IsActive();
+}
+
+
+/*
+===============
+idSessionLocal::EnsureDeathwalkMapExists
+
+HUMANHEAD: the deathwalk map is appended only if its .map and .proc exist
+===============
+*/
+void idSessionLocal::EnsureDeathwalkMapExists( void ) {
+	if ( !ShouldAppendLevel() ) {
+		return;
+	}
+	idStr fileName = GetDeathwalkMapName();
+	fileName.SetFileExtension( "map" );
+	idFile *file = fileSystem->OpenFileRead( fileName );
+	deathwalkMapExists = ( file != NULL );
+	fileSystem->CloseFile( file );
+	if ( !deathwalkMapExists ) {
+		common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
+	}
+	if ( deathwalkMapExists ) {
+		fileName.SetFileExtension( "proc" );
+		file = fileSystem->OpenFileRead( fileName );
+		deathwalkMapExists = ( file != NULL );
+		fileSystem->CloseFile( file );
+		if ( !deathwalkMapExists ) {
+			common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
+		}
+	}
 }
 
 /*
@@ -1360,21 +1416,6 @@ void idSessionLocal::StartNewGame( const char *mapName, bool devmap ) {
 
 /*
 ===============
-idSessionLocal::GetAutoSaveName
-===============
-*/
-idStr idSessionLocal::GetAutoSaveName( const char *mapName ) const {
-	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
-	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
-	if ( mapDef ) {
-		mapName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name", mapName ) );
-	}
-	// HUMANHEAD: localized format
-	return va( common->GetLanguageDict()->GetString( "#str_00838" ), mapName );
-}
-
-/*
-===============
 idSessionLocal::MoveToNewMap
 
 Leaves the existing userinfo and serverinfo
@@ -1702,6 +1743,39 @@ int idSessionLocal::GetBytesNeededForMapLoad( const char *mapName ) {
 			return 400 * 1024 * 1024;
 		}
 	}
+}
+
+
+/*
+===============
+idSessionLocal::EmitGameAuth
+we toggled some key state to CDKEY_CHECKING. send a standalone auth packet to validate
+===============
+*/
+void idSessionLocal::EmitGameAuth( void ) {
+	// make sure the auth reply is empty, we use it to indicate an auth reply
+	authMsg.Empty();
+	if ( idAsyncNetwork::client.SendAuthCheck( cdkey_state == CDKEY_CHECKING ? cdkey : NULL,
+#ifdef HUMANHEAD_XP
+		xpkey_state == CDKEY_CHECKING ? xpkey : NULL
+#else
+		NULL	// HUMANHEAD: no expansion key in Prey
+#endif
+		) ) {		
+		authEmitTimeout = Sys_Milliseconds() + CDKEY_AUTH_TIMEOUT;
+		common->DPrintf( "authing with the master..\n" );
+	} else {
+		// net is not available
+		common->DPrintf( "sendAuthCheck failed\n" );
+		if ( cdkey_state == CDKEY_CHECKING ) {
+			cdkey_state = CDKEY_OK;
+		}
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
+		if ( xpkey_state == CDKEY_CHECKING ) {
+			xpkey_state = CDKEY_OK;
+		}
+#endif
+	}	
 }
 
 /*
@@ -3630,17 +3704,6 @@ void idSessionLocal::SetPlayingSoundWorld( bool pause ) {
 
 /*
 ===============
-idSessionLocal::GetDeathwalkMapName
-
-HUMANHEAD
-===============
-*/
-const char *idSessionLocal::GetDeathwalkMapName( void ) {
-	return deathwalkMap;
-}
-
-/*
-===============
 idSessionLocal::StopLoadingMusic
 HUMANHEAD: written from the Mac binary
 ===============
@@ -3721,46 +3784,20 @@ void idSessionLocal::PlayLoadingMusic( void ) {
 	common->Printf( "Map: %s plays music: %s\n", mapName, music.c_str() );
 }
 
-/*
-===============
-idSessionLocal::EnsureDeathwalkMapExists
-
-HUMANHEAD: the deathwalk map is appended only if its .map and .proc exist
-===============
-*/
-void idSessionLocal::EnsureDeathwalkMapExists( void ) {
-	if ( !ShouldAppendLevel() ) {
-		return;
-	}
-	idStr fileName = GetDeathwalkMapName();
-	fileName.SetFileExtension( "map" );
-	idFile *file = fileSystem->OpenFileRead( fileName );
-	deathwalkMapExists = ( file != NULL );
-	fileSystem->CloseFile( file );
-	if ( !deathwalkMapExists ) {
-		common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
-	}
-	if ( deathwalkMapExists ) {
-		fileName.SetFileExtension( "proc" );
-		file = fileSystem->OpenFileRead( fileName );
-		deathwalkMapExists = ( file != NULL );
-		fileSystem->CloseFile( file );
-		if ( !deathwalkMapExists ) {
-			common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
-		}
-	}
-}
 
 /*
 ===============
-idSessionLocal::AddDeathwalkServerInfo
-
-HUMANHEAD
+idSessionLocal::GetAutoSaveName
 ===============
 */
-void idSessionLocal::AddDeathwalkServerInfo( void ) {
-	sessLocal.mapSpawnData.serverInfo.Set( "deathwalkmap", deathwalkMap ? deathwalkMap : "" );
-	sessLocal.mapSpawnData.serverInfo.Set( "shouldappendlevel", va( "%i", deathwalkMapExists ) );
+idStr idSessionLocal::GetAutoSaveName( const char *mapName ) const {
+	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
+	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
+	if ( mapDef ) {
+		mapName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name", mapName ) );
+	}
+	// HUMANHEAD: localized format
+	return va( common->GetLanguageDict()->GetString( "#str_00838" ), mapName );
 }
 
 /*
@@ -4008,38 +4045,6 @@ void idSessionLocal::EmitClientAuth( void ) {
 
 // digits to letters table
 #define CDKEY_DIGITS "TWSBJCGD7PA23RLH"
-
-/*
-===============
-idSessionLocal::EmitGameAuth
-we toggled some key state to CDKEY_CHECKING. send a standalone auth packet to validate
-===============
-*/
-void idSessionLocal::EmitGameAuth( void ) {
-	// make sure the auth reply is empty, we use it to indicate an auth reply
-	authMsg.Empty();
-	if ( idAsyncNetwork::client.SendAuthCheck( cdkey_state == CDKEY_CHECKING ? cdkey : NULL,
-#ifdef HUMANHEAD_XP
-		xpkey_state == CDKEY_CHECKING ? xpkey : NULL
-#else
-		NULL	// HUMANHEAD: no expansion key in Prey
-#endif
-		) ) {		
-		authEmitTimeout = Sys_Milliseconds() + CDKEY_AUTH_TIMEOUT;
-		common->DPrintf( "authing with the master..\n" );
-	} else {
-		// net is not available
-		common->DPrintf( "sendAuthCheck failed\n" );
-		if ( cdkey_state == CDKEY_CHECKING ) {
-			cdkey_state = CDKEY_OK;
-		}
-#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
-		if ( xpkey_state == CDKEY_CHECKING ) {
-			xpkey_state = CDKEY_OK;
-		}
-#endif
-	}	
-}
 
 /*
 ================
