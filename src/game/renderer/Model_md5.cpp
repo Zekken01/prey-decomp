@@ -1084,7 +1084,10 @@ int	idRenderModelMD5::Memory() const {
 		const idMD5Mesh *mesh = &meshes[i];
 
 		// HUMANHEAD bjk: NEW_MESH_TRANSFORM arrays
-		total += mesh->texCoords.MemoryUsed() + mesh->numWeights * sizeof( mesh->scaledBaseVectors[0] ) + mesh->numWeights * sizeof( mesh->weights[0] ) + mesh->numWeights * sizeof( mesh->baseVectors[0] ) * 4;
+		total += mesh->texCoords.MemoryUsed();
+		total += mesh->numWeights * sizeof( mesh->scaledBaseVectors[0] );
+		total += mesh->numWeights * sizeof( mesh->weights[0] );
+		total += mesh->numWeights * sizeof( mesh->baseVectors[0] ) * 4;
 
 		// sum up deform info
 		total += sizeof( mesh->deformInfo );
