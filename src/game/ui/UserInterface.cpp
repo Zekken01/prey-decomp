@@ -53,12 +53,6 @@ void idUserInterfaceManagerLocal::Init() {
 	dc.Init();
 }
 
-void idUserInterfaceManagerLocal::Shutdown() {
-	guis.DeleteContents( true );
-	demoGuis.DeleteContents( true );
-	dc.Shutdown();
-}
-
 void idUserInterfaceManagerLocal::Touch( const char *name ) {
 	idUserInterface *gui = Alloc();
 	gui->InitFromFile( name );
@@ -156,6 +150,48 @@ void idUserInterfaceManagerLocal::ListGuis() const {
 	common->Printf( "===========\n  %i total Guis ( %i copies, %i unique ), %.2f total Mbytes", c, copies, unique, total / ( 1024.0f * 1024.0f ) );
 }
 
+
+void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
+	// HUMANHEAD: no state dict; logs each gui and reads the active flag
+	idStr work;
+	f->Log( "*******************************************************************\n" );
+
+	if ( desktop == NULL ) {
+		sprintf( work, "%s (created)\n", source.c_str() );
+		f->Log( work );
+		desktop = new idWindow(this);
+	   	desktop->SetFlag( WIN_DESKTOP );
+	   	desktop->SetDC( &uiManagerLocal.dc );
+		desktop->ReadFromDemoFile(f);
+	} else {
+		sprintf( work, "%s (re-used)\n", source.c_str() );
+		f->Log( work );
+		desktop->ReadFromDemoFile(f, false);
+	}
+
+	f->SetLog( true, "cursorx" );
+	f->ReadFloat( cursorX );
+	f->SetLog( true, "cursory" );
+	f->ReadFloat( cursorY );
+	f->SetLog( true, "active" );
+	f->Read( &active, sizeof( active ) );
+	time = 0;
+
+	bool add = true;
+	int c = uiManagerLocal.demoGuis.Num();
+	for ( int i = 0; i < c; i++ ) {
+		if ( uiManagerLocal.demoGuis[i] == this ) {
+			add = false;
+			break;
+		}
+	}
+
+	if (add) {
+		uiManagerLocal.demoGuis.Append(this);
+	}
+	f->SetLog( false, "" );
+}
+
 bool idUserInterfaceManagerLocal::CheckGui( const char *qpath ) const {
 	idFile *file = fileSystem->OpenFileRead( qpath );
 	if ( file ) {
@@ -246,20 +282,14 @@ void idUserInterfaceManagerLocal::StartReadingDemo( idDemoFile *demo ) {
 	demoGuis.DeleteContents( true );
 }
 
-// HUMANHEAD: idUserInterfaceLocal::Translate lives in Translation.cpp
 
-/*
-===============
-idUserInterfaceLocal::CallStartup
-
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idUserInterfaceLocal::CallStartup() {
-	if ( desktop ) {
-		desktop->CallStartup();
-	}
+void idUserInterfaceManagerLocal::Shutdown() {
+	guis.DeleteContents( true );
+	demoGuis.DeleteContents( true );
+	dc.Shutdown();
 }
+
+// HUMANHEAD: idUserInterfaceLocal::Translate lives in Translation.cpp
 
 idUserInterface *idUserInterfaceManagerLocal::FindDemoGui( const char *qpath ) {
 	int c = demoGuis.Num();
@@ -323,6 +353,20 @@ bool idUserInterfaceLocal::IsInteractive() const {
 		return false;
 	}
 	return interactive;
+}
+
+
+/*
+===============
+idUserInterfaceLocal::CallStartup
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idUserInterfaceLocal::CallStartup() {
+	if ( desktop ) {
+		desktop->CallStartup();
+	}
 }
 
 bool idUserInterfaceLocal::InitFromFile( const char *qpath, bool rebuild, bool cache ) { 
@@ -424,19 +468,6 @@ void idUserInterfaceLocal::HandleNamedEvent ( const char* eventName ) {
 	desktop->RunNamedEvent( eventName );
 }
 
-void idUserInterfaceLocal::Redraw( int _time ) {
-	if ( r_skipGuiShaders.GetInteger() > 5 ) {
-		return;
-	}
-	if ( !loading && desktop ) {
-		time = _time;
-		translation = atof( State().GetString( "translationAlpha" ) );	// HUMANHEAD
-		uiManagerLocal.dc.PushClipRect( uiManagerLocal.screenRect );
-		desktop->Redraw( 0, 0 );
-		uiManagerLocal.dc.PopClipRect();
-	}
-}
-
 void idUserInterfaceLocal::DrawCursor() {
 	if ( !desktop || desktop->GetFlags() & WIN_MENUGUI ) {
 		uiManagerLocal.dc.DrawCursor(&cursorX, &cursorY, 16.0f );
@@ -502,6 +533,20 @@ void idUserInterfaceLocal::StateChanged( int _time, bool redraw ) {
 	}
 }
 
+
+void idUserInterfaceLocal::Redraw( int _time ) {
+	if ( r_skipGuiShaders.GetInteger() > 5 ) {
+		return;
+	}
+	if ( !loading && desktop ) {
+		time = _time;
+		translation = atof( State().GetString( "translationAlpha" ) );	// HUMANHEAD
+		uiManagerLocal.dc.PushClipRect( uiManagerLocal.screenRect );
+		desktop->Redraw( 0, 0 );
+		uiManagerLocal.dc.PopClipRect();
+	}
+}
+
 const char *idUserInterfaceLocal::Activate(bool activate, int _time) {
 	time = _time;
 	active = activate;
@@ -518,47 +563,6 @@ void idUserInterfaceLocal::Trigger(int _time) {
 	if ( desktop ) {
 		desktop->Trigger();
 	}
-}
-
-void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
-	// HUMANHEAD: no state dict; logs each gui and reads the active flag
-	idStr work;
-	f->Log( "*******************************************************************\n" );
-
-	if ( desktop == NULL ) {
-		sprintf( work, "%s (created)\n", source.c_str() );
-		f->Log( work );
-		desktop = new idWindow(this);
-	   	desktop->SetFlag( WIN_DESKTOP );
-	   	desktop->SetDC( &uiManagerLocal.dc );
-		desktop->ReadFromDemoFile(f);
-	} else {
-		sprintf( work, "%s (re-used)\n", source.c_str() );
-		f->Log( work );
-		desktop->ReadFromDemoFile(f, false);
-	}
-
-	f->SetLog( true, "cursorx" );
-	f->ReadFloat( cursorX );
-	f->SetLog( true, "cursory" );
-	f->ReadFloat( cursorY );
-	f->SetLog( true, "active" );
-	f->Read( &active, sizeof( active ) );
-	time = 0;
-
-	bool add = true;
-	int c = uiManagerLocal.demoGuis.Num();
-	for ( int i = 0; i < c; i++ ) {
-		if ( uiManagerLocal.demoGuis[i] == this ) {
-			add = false;
-			break;
-		}
-	}
-
-	if (add) {
-		uiManagerLocal.demoGuis.Append(this);
-	}
-	f->SetLog( false, "" );
 }
 
 void idUserInterfaceLocal::WriteToDemoFile( class idDemoFile *f ) {

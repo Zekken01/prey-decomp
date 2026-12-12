@@ -1779,6 +1779,32 @@ void R_CombineCubeImages_f( const idCmdArgs &args ) {
 }
 
 
+
+/*
+===============
+idImageManager::AddDDSCommand
+===============
+*/
+void idImageManager::AddDDSCommand( const char *cmd ) {
+	int i, key;
+
+	if ( !( cmd && *cmd ) ) {
+		return;
+	}
+
+	key = ddsHash.GenerateKey( cmd, false );
+	for ( i = ddsHash.First( key ); i != -1; i = ddsHash.Next( i ) ) {
+		if ( ddsList[i].Icmp( cmd ) == 0 ) {
+			break;
+		}
+	}
+
+	if ( i == -1 ) {
+		ddsList.Append( cmd );
+	}
+}
+
+
 /*
 ==================
 idImage::StartBackgroundImageLoad
@@ -2218,31 +2244,6 @@ void idImageManager::AddCompressedImage( const char *imageName, bool compressed 
 		unknownDDSList.AddUnique( name );
 	} else if ( unknownDDSList.FindIndex( name ) == -1 ) {
 		removeTGAList.AddUnique( name );
-	}
-}
-
-
-/*
-===============
-idImageManager::AddDDSCommand
-===============
-*/
-void idImageManager::AddDDSCommand( const char *cmd ) {
-	int i, key;
-
-	if ( !( cmd && *cmd ) ) {
-		return;
-	}
-
-	key = ddsHash.GenerateKey( cmd, false );
-	for ( i = ddsHash.First( key ); i != -1; i = ddsHash.Next( i ) ) {
-		if ( ddsList[i].Icmp( cmd ) == 0 ) {
-			break;
-		}
-	}
-
-	if ( i == -1 ) {
-		ddsList.Append( cmd );
 	}
 }
 

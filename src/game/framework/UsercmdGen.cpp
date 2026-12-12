@@ -461,22 +461,6 @@ int	idUsercmdGenLocal::ButtonState( usercmdButton_t key ) {
 	return ( buttonState[key] > 0 ) ? 1 : 0;
 }
 
-/*
-===============
-idUsercmdGenLocal::SetFromUsercmd
-
-HUMANHEAD: makes a usercmd the current one. Written from the Mac binary.
-===============
-*/
-void idUsercmdGenLocal::SetFromUsercmd( usercmd_t *newCmd ) {
-	for ( int i = 0; i < 3; i++ ) {
-		viewangles[i] = SHORT2ANGLE( newCmd->angles[i] );
-	}
-	continuousMouseX = newCmd->mx;
-	continuousMouseY = newCmd->my;
-	cmd = *newCmd;
-}
-
 
 //=====================================================================
 
@@ -1068,6 +1052,23 @@ void idUsercmdGenLocal::MouseState( int *x, int *y, int *button, bool *down ) {
 	*y = continuousMouseY;
 	*button = mouseButton;
 	*down = mouseDown;
+}
+
+
+/*
+===============
+idUsercmdGenLocal::SetFromUsercmd
+
+HUMANHEAD: makes a usercmd the current one. Written from the Mac binary.
+===============
+*/
+void idUsercmdGenLocal::SetFromUsercmd( usercmd_t *newCmd ) {
+	for ( int i = 0; i < 3; i++ ) {
+		viewangles[i] = SHORT2ANGLE( newCmd->angles[i] );
+	}
+	continuousMouseX = newCmd->mx;
+	continuousMouseY = newCmd->my;
+	cmd = *newCmd;
 }
 
 /*

@@ -214,20 +214,6 @@ void idAudioHardwareOSX::InitFailed() {
 
 /*
 ==========
-idAudioHardwareOSX::DeviceListener
-==========
-*/
-OSStatus idAudioHardwareOSX::DeviceListener(	AudioDeviceID			inDevice,
-												UInt32					inChannel,
-												Boolean					isInput,
-												AudioDevicePropertyID	inPropertyID,
-												void*					inClientData) {
-	common->Printf( "DeviceListener\n" );
-	return kAudioHardwareNoError;
-}
-
-/*
-==========
 idAudioHardwareOSX::DeviceIOProc
 ==========
 */
@@ -319,6 +305,21 @@ const char*	idAudioHardwareOSX::ExtractStatus( OSStatus status ) {
 	strncpy( buf, (const char *)&status, sizeof( OSStatus ) );
 	buf[ sizeof( OSStatus ) ] = '\0';
 	return buf;
+}
+
+
+/*
+==========
+idAudioHardwareOSX::DeviceListener
+==========
+*/
+OSStatus idAudioHardwareOSX::DeviceListener(	AudioDeviceID			inDevice,
+												UInt32					inChannel,
+												Boolean					isInput,
+												AudioDevicePropertyID	inPropertyID,
+												void*					inClientData) {
+	common->Printf( "DeviceListener\n" );
+	return kAudioHardwareNoError;
 }
 
 /*

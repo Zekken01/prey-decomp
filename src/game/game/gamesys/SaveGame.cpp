@@ -620,6 +620,30 @@ void idSaveGame::WriteRefSound( const refSound_t &refSound ) {
 }
 
 /*
+===================
+idSaveGame::WriteUsercmd
+===================
+*/
+void idSaveGame::WriteUsercmd( const usercmd_t &usercmd ) {
+	WriteInt( usercmd.gameFrame );
+	WriteInt( usercmd.gameTime );
+	WriteInt( usercmd.duplicateCount );
+	WriteByte( usercmd.buttons );
+	WriteSignedChar( usercmd.forwardmove );
+	WriteSignedChar( usercmd.rightmove );
+	WriteSignedChar( usercmd.upmove );
+	WriteShort( usercmd.angles[0] );
+	WriteShort( usercmd.angles[1] );
+	WriteShort( usercmd.angles[2] );
+	WriteShort( usercmd.mx );
+	WriteShort( usercmd.my );
+	WriteSignedChar( usercmd.impulse );
+	WriteByte( usercmd.flags );
+	WriteInt( usercmd.sequence );
+}
+
+
+/*
 ================
 idSaveGame::WriteRenderView
 ================
@@ -649,29 +673,6 @@ void idSaveGame::WriteRenderView( const renderView_t &view ) {
 	for( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
 		WriteFloat( view.shaderParms[ i ] );
 	}
-}
-
-/*
-===================
-idSaveGame::WriteUsercmd
-===================
-*/
-void idSaveGame::WriteUsercmd( const usercmd_t &usercmd ) {
-	WriteInt( usercmd.gameFrame );
-	WriteInt( usercmd.gameTime );
-	WriteInt( usercmd.duplicateCount );
-	WriteByte( usercmd.buttons );
-	WriteSignedChar( usercmd.forwardmove );
-	WriteSignedChar( usercmd.rightmove );
-	WriteSignedChar( usercmd.upmove );
-	WriteShort( usercmd.angles[0] );
-	WriteShort( usercmd.angles[1] );
-	WriteShort( usercmd.angles[2] );
-	WriteShort( usercmd.mx );
-	WriteShort( usercmd.my );
-	WriteSignedChar( usercmd.impulse );
-	WriteByte( usercmd.flags );
-	WriteInt( usercmd.sequence );
 }
 
 /*

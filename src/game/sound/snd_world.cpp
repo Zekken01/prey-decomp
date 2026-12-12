@@ -217,40 +217,6 @@ idSoundEmitter *idSoundWorldLocal::AllocSoundEmitter() {
 
 /*
 ===================
-idSoundWorldLocal::SetVoiceDucker
-
-HUMANHEAD pdm: lowers sound classes 0 and 2 while voices play. Written from the Mac binary.
-===================
-*/
-void idSoundWorldLocal::SetVoiceDucker( bool active ) {
-	float to, over;
-
-	if ( active && idSoundSystemLocal::s_voiceDucking.GetBool() ) {
-		over = idSoundSystemLocal::s_voiceDuckFadeTimeOut.GetFloat();
-		to = idSoundSystemLocal::s_voiceDuckVolume.GetFloat();
-	} else {
-		over = idSoundSystemLocal::s_voiceDuckFadeTimeIn.GetFloat();
-		to = 0.0f;
-	}
-	FadeSoundClasses( 0, to, over );
-	FadeSoundClasses( 2, to, over );
-}
-
-/*
-===================
-idSoundWorldLocal::RegisterLocation
-
-HUMANHEAD: written from the Mac binary
-===================
-*/
-void idSoundWorldLocal::RegisterLocation( int area, const char *locationName ) {
-	areaLocations.SetGranularity( 32 );
-	areaLocations.AssureSize( area + 1 );
-	areaLocations[area] = locationName;
-}
-
-/*
-===================
 idSoundWorldLocal::ClearAreaLocations
 
 HUMANHEAD: written from the Mac binary
@@ -1520,6 +1486,99 @@ void idSoundWorldLocal::WriteToSaveGame( idFile *savefile ) {
 	// HUMANHEAD END
 }
 
+
+/*
+ ===================
+ idSoundWorldLocal::ReadFromSaveGameSoundShaderParams
+ ===================
+ */
+void idSoundWorldLocal::ReadFromSaveGameSoundShaderParams( idFile *saveGame, soundShaderParms_t *params ) {
+	saveGame->ReadFloat(params->minDistance);
+	saveGame->ReadFloat(params->maxDistance);
+	saveGame->ReadFloat(params->volume);
+	saveGame->ReadFloat(params->shakes);
+	saveGame->ReadInt(params->soundShaderFlags);
+	saveGame->ReadInt(params->soundClass);
+	// HUMANHEAD: subtitles are saved by sound name
+	bool hasSub = false;
+	saveGame->ReadBool( hasSub );
+	if ( hasSub ) {
+		idStr subName;
+		saveGame->ReadString( subName );
+		params->subIndex = soundSystemLocal.GetSubtitleIndex( subName.c_str() );
+	}
+	saveGame->ReadInt(params->profanityIndex);
+	saveGame->ReadFloat(params->profanityDelay);
+	saveGame->ReadFloat(params->profanityDuration);
+}
+
+
+/*
+===============
+idSoundWorldLocal::CalcEars
+
+Determine the volumes from each speaker for a given sound emitter
+===============
+*/
+void idSoundWorldLocal::CalcEars( int numSpeakers, idVec3 spatializedOrigin, idVec3 listenerPos,
+								 idMat3 listenerAxis, float ears[6], float spatialize ) {
+	idVec3 svec = spatializedOrigin - listenerPos;
+	idVec3 ovec;
+
+	ovec[0] = svec * listenerAxis[0];
+	ovec[1] = svec * listenerAxis[1];
+	ovec[2] = svec * listenerAxis[2];
+
+	// HUMANHEAD: leave a zero vector alone
+	if ( ovec.LengthSqr() != 0.0f ) {
+		ovec.Normalize();
+	}
+
+	if ( numSpeakers == 6 ) {
+		static idVec3	speakerVector[6] = {
+			idVec3(  0.707f,  0.707f, 0.0f ),	// front left
+			idVec3(  0.707f, -0.707f, 0.0f ),	// front right
+			idVec3(  0.707f,  0.0f,   0.0f ),	// front center
+			idVec3(  0.0f,    0.0f,   0.0f ),	// sub
+			idVec3( -0.707f,  0.707f, 0.0f ),	// rear left
+			idVec3( -0.707f, -0.707f, 0.0f )	// rear right
+		};
+		for ( int i = 0 ; i < 6 ; i++ ) {
+			if ( i == 3 ) {
+				ears[i] = idSoundSystemLocal::s_subFraction.GetFloat();		// subwoofer
+				continue;
+			}
+			float dot = ovec * speakerVector[i];
+			ears[i] = (idSoundSystemLocal::s_dotbias6.GetFloat() + dot) / ( 1.0f + idSoundSystemLocal::s_dotbias6.GetFloat() );
+			if ( ears[i] < idSoundSystemLocal::s_minVolume6.GetFloat() ) {
+				ears[i] = idSoundSystemLocal::s_minVolume6.GetFloat();
+			}
+		}
+	} else {
+		float dot = ovec.y;
+		float dotBias = idSoundSystemLocal::s_dotbias2.GetFloat();
+
+		// when we are inside the minDistance, start reducing the amount of spatialization
+		// so NPC voices right in front of us aren't quieter that off to the side
+		dotBias += ( idSoundSystemLocal::s_spatializationDecay.GetFloat() - dotBias ) * ( 1.0f - spatialize );
+
+		ears[0] = (idSoundSystemLocal::s_dotbias2.GetFloat() + dot) / ( 1.0f + dotBias );
+		ears[1] = (idSoundSystemLocal::s_dotbias2.GetFloat() - dot) / ( 1.0f + dotBias );
+
+		if ( ears[0] < idSoundSystemLocal::s_minVolume2.GetFloat() ) {
+			ears[0] = idSoundSystemLocal::s_minVolume2.GetFloat();
+		}
+		if ( ears[1] < idSoundSystemLocal::s_minVolume2.GetFloat() ) {
+			ears[1] = idSoundSystemLocal::s_minVolume2.GetFloat();
+		}
+
+		ears[2] = 
+		ears[3] = 
+		ears[4] = 
+		ears[5] = 0.0f;
+	}
+}
+
 /*
  ===================
  idSoundWorldLocal::WriteToSaveGameSoundShaderParams
@@ -1716,29 +1775,18 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 	// HUMANHEAD END
 }
 
+
 /*
- ===================
- idSoundWorldLocal::ReadFromSaveGameSoundShaderParams
- ===================
- */
-void idSoundWorldLocal::ReadFromSaveGameSoundShaderParams( idFile *saveGame, soundShaderParms_t *params ) {
-	saveGame->ReadFloat(params->minDistance);
-	saveGame->ReadFloat(params->maxDistance);
-	saveGame->ReadFloat(params->volume);
-	saveGame->ReadFloat(params->shakes);
-	saveGame->ReadInt(params->soundShaderFlags);
-	saveGame->ReadInt(params->soundClass);
-	// HUMANHEAD: subtitles are saved by sound name
-	bool hasSub = false;
-	saveGame->ReadBool( hasSub );
-	if ( hasSub ) {
-		idStr subName;
-		saveGame->ReadString( subName );
-		params->subIndex = soundSystemLocal.GetSubtitleIndex( subName.c_str() );
-	}
-	saveGame->ReadInt(params->profanityIndex);
-	saveGame->ReadFloat(params->profanityDelay);
-	saveGame->ReadFloat(params->profanityDuration);
+===================
+idSoundWorldLocal::RegisterLocation
+
+HUMANHEAD: written from the Mac binary
+===================
+*/
+void idSoundWorldLocal::RegisterLocation( int area, const char *locationName ) {
+	areaLocations.SetGranularity( 32 );
+	areaLocations.AssureSize( area + 1 );
+	areaLocations[area] = locationName;
 }
 
 /*
@@ -1833,6 +1881,179 @@ void idSoundWorldLocal::Pause( void ) {
 		}
 		Sys_LeaveCriticalSection();
 	}
+}
+
+
+/*
+===============
+idSoundWorldLocal::FindAmplitude
+
+  this is called from the main thread
+
+  if listenerPosition is NULL, this is being used for shader parameters,
+  like flashing lights and glows based on sound level.  Otherwise, it is being used for
+  the screen-shake on a player.
+
+  This doesn't do the portal-occlusion currently, because it would have to reset all the defs
+  which would be problematic in multiplayer
+===============
+*/
+float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound, const int localTime, const idVec3 *listenerPosition, 
+									   const s_channelType channel, bool shakesOnly, bool voiceOnly ) {	// HUMANHEAD: voiceOnly
+	int		i, j;
+	soundShaderParms_t *parms;
+	float	volume;
+	int		activeChannelCount;
+	static const int AMPLITUDE_SAMPLES = MIXBUFFER_SAMPLES/8;
+	float	sourceBuffer[AMPLITUDE_SAMPLES];
+	float	sumBuffer[AMPLITUDE_SAMPLES];
+	// work out the distance from the listener to the emitter
+	float	dlen;
+
+	if ( !sound->playing ) {
+		return 0;
+	}
+
+	if ( listenerPosition ) {
+		// this doesn't do the portal spatialization
+		idVec3 dist = sound->origin - *listenerPosition;
+		dlen = dist.Length();
+		dlen *= DOOM_TO_METERS;
+	} else {
+		dlen = 1;
+	}
+
+	activeChannelCount = 0;
+
+	for ( i = 0; i < SOUND_MAX_CHANNELS ; i++ ) {
+		idSoundChannel	*chan = &sound->channels[ i ];
+
+		if ( !chan->triggerState ) {
+			continue;
+		}
+
+		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel) {
+			continue;
+		}
+
+		parms = &chan->parms;
+
+		// HUMANHEAD pdm: voice amplitude counts only sounds flagged for it
+		if ( voiceOnly && !( parms->soundShaderFlags & SSF_VOICEAMPLITUDE ) ) {
+			continue;
+		}
+
+		int	localTriggerTimes = chan->trigger44kHzTime;
+
+		bool looping = ( parms->soundShaderFlags & SSF_LOOPING ) != 0;
+
+		// check for screen shakes
+		float shakes = parms->shakes;
+		if ( shakesOnly && shakes <= 0.0f ) {
+			continue;
+		}
+
+		//
+		// calculate volume
+		//
+		if ( !listenerPosition ) {
+			// just look at the raw wav data for light shader evaluation
+			volume = 1.0;
+		} else {
+			volume = parms->volume;
+			volume = soundSystemLocal.dB2Scale( volume );
+			if ( shakesOnly ) {
+				volume *= shakes;
+			}
+
+			if ( listenerPosition && !( parms->soundShaderFlags & SSF_GLOBAL )  ) {			
+				// check for overrides
+				float maxd = parms->maxDistance;
+				float mind = parms->minDistance;
+
+				if ( dlen >= maxd ) {
+					volume = 0.0f;
+				} else if ( dlen > mind ) {
+					float frac = idMath::ClampFloat( 0, 1, 1.0f - ((dlen - mind) / (maxd - mind)));
+					if ( idSoundSystemLocal::s_quadraticFalloff.GetBool() ) {
+						frac *= frac;
+					}
+					volume *= frac;
+				}
+			}
+		}
+
+		if ( volume <= 0 ) {
+			continue;
+		}
+
+		//
+		// fetch the sound from the cache
+		// this doesn't handle stereo samples correctly...
+		//
+		if ( !listenerPosition && chan->parms.soundShaderFlags & SSF_NO_FLICKER ) {
+			// the NO_FLICKER option is to allow a light to still play a sound, but
+			// not have it effect the intensity
+			for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
+				sourceBuffer[j] = j & 1 ? 32767.0f : -32767.0f;
+			}
+		} else {
+			int offset = (localTime - localTriggerTimes);	// offset in samples
+			int size = ( looping ? chan->soundShader->entries[0]->LengthIn44kHzSamples() : chan->leadinSample->LengthIn44kHzSamples() );
+			short *amplitudeData = (short *)( looping ? chan->soundShader->entries[0]->amplitudeData : chan->leadinSample->amplitudeData );
+	
+			if ( amplitudeData ) {
+				// when the amplitudeData is present use that fill a dummy sourceBuffer
+				// this is to allow for amplitude based effect on hardware audio solutions
+				if ( looping ) offset %= size;
+				// HUMANHEAD: no amplitude outside the sample
+				if ( offset < 0 || offset >= size ) {
+					return 0.0f;
+				}
+				for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
+					sourceBuffer[j] = j & 1 ? amplitudeData[ ( offset / 512 ) * 2 ] : amplitudeData[ ( offset / 512 ) * 2 + 1 ];
+				}
+			} else {
+				// get actual sample data
+				chan->GatherChannelSamples( offset, AMPLITUDE_SAMPLES, sourceBuffer );
+			}
+		}
+		activeChannelCount++;
+		if ( activeChannelCount == 1 ) {
+			// store to the buffer
+			for( j = 0; j < AMPLITUDE_SAMPLES; j++ ) {
+				sumBuffer[ j ] = volume * sourceBuffer[ j ];
+			}
+		} else {
+			// add to the buffer
+			for( j = 0; j < AMPLITUDE_SAMPLES; j++ ) {
+				sumBuffer[ j ] += volume * sourceBuffer[ j ];
+			}
+		}
+	}
+
+	if ( activeChannelCount == 0 ) {
+		return 0.0;
+	}
+
+	float high = -32767.0f;
+	float low = 32767.0f;
+
+	// use a 20th of a second
+	for( i = 0; i < (AMPLITUDE_SAMPLES); i++ ) {
+		float fabval = sumBuffer[i];
+		if ( high < fabval ) {
+			high = fabval;
+		}
+		if ( low > fabval ) {
+			low = fabval;
+		}
+	}
+
+	float sout;
+	sout = atanf( (high - low) / 32767.0f) / DEG2RAD(45);	// HUMANHEAD: float atan
+
+	return sout;
 }
 
 /*
@@ -1990,72 +2211,6 @@ void idSoundWorldLocal::PlayShaderDirectly( const char *shaderName, int channel 
 
 	// in case we are at the console without a game doing updates, force an update
 	ForegroundUpdate( soundSystemLocal.GetCurrent44kHzTime() );
-}
-
-/*
-===============
-idSoundWorldLocal::CalcEars
-
-Determine the volumes from each speaker for a given sound emitter
-===============
-*/
-void idSoundWorldLocal::CalcEars( int numSpeakers, idVec3 spatializedOrigin, idVec3 listenerPos,
-								 idMat3 listenerAxis, float ears[6], float spatialize ) {
-	idVec3 svec = spatializedOrigin - listenerPos;
-	idVec3 ovec;
-
-	ovec[0] = svec * listenerAxis[0];
-	ovec[1] = svec * listenerAxis[1];
-	ovec[2] = svec * listenerAxis[2];
-
-	// HUMANHEAD: leave a zero vector alone
-	if ( ovec.LengthSqr() != 0.0f ) {
-		ovec.Normalize();
-	}
-
-	if ( numSpeakers == 6 ) {
-		static idVec3	speakerVector[6] = {
-			idVec3(  0.707f,  0.707f, 0.0f ),	// front left
-			idVec3(  0.707f, -0.707f, 0.0f ),	// front right
-			idVec3(  0.707f,  0.0f,   0.0f ),	// front center
-			idVec3(  0.0f,    0.0f,   0.0f ),	// sub
-			idVec3( -0.707f,  0.707f, 0.0f ),	// rear left
-			idVec3( -0.707f, -0.707f, 0.0f )	// rear right
-		};
-		for ( int i = 0 ; i < 6 ; i++ ) {
-			if ( i == 3 ) {
-				ears[i] = idSoundSystemLocal::s_subFraction.GetFloat();		// subwoofer
-				continue;
-			}
-			float dot = ovec * speakerVector[i];
-			ears[i] = (idSoundSystemLocal::s_dotbias6.GetFloat() + dot) / ( 1.0f + idSoundSystemLocal::s_dotbias6.GetFloat() );
-			if ( ears[i] < idSoundSystemLocal::s_minVolume6.GetFloat() ) {
-				ears[i] = idSoundSystemLocal::s_minVolume6.GetFloat();
-			}
-		}
-	} else {
-		float dot = ovec.y;
-		float dotBias = idSoundSystemLocal::s_dotbias2.GetFloat();
-
-		// when we are inside the minDistance, start reducing the amount of spatialization
-		// so NPC voices right in front of us aren't quieter that off to the side
-		dotBias += ( idSoundSystemLocal::s_spatializationDecay.GetFloat() - dotBias ) * ( 1.0f - spatialize );
-
-		ears[0] = (idSoundSystemLocal::s_dotbias2.GetFloat() + dot) / ( 1.0f + dotBias );
-		ears[1] = (idSoundSystemLocal::s_dotbias2.GetFloat() - dot) / ( 1.0f + dotBias );
-
-		if ( ears[0] < idSoundSystemLocal::s_minVolume2.GetFloat() ) {
-			ears[0] = idSoundSystemLocal::s_minVolume2.GetFloat();
-		}
-		if ( ears[1] < idSoundSystemLocal::s_minVolume2.GetFloat() ) {
-			ears[1] = idSoundSystemLocal::s_minVolume2.GetFloat();
-		}
-
-		ears[2] = 
-		ears[3] = 
-		ears[4] = 
-		ears[5] = 0.0f;
-	}
 }
 
 /*
@@ -2511,178 +2666,6 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 }
 
 /*
-===============
-idSoundWorldLocal::FindAmplitude
-
-  this is called from the main thread
-
-  if listenerPosition is NULL, this is being used for shader parameters,
-  like flashing lights and glows based on sound level.  Otherwise, it is being used for
-  the screen-shake on a player.
-
-  This doesn't do the portal-occlusion currently, because it would have to reset all the defs
-  which would be problematic in multiplayer
-===============
-*/
-float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound, const int localTime, const idVec3 *listenerPosition, 
-									   const s_channelType channel, bool shakesOnly, bool voiceOnly ) {	// HUMANHEAD: voiceOnly
-	int		i, j;
-	soundShaderParms_t *parms;
-	float	volume;
-	int		activeChannelCount;
-	static const int AMPLITUDE_SAMPLES = MIXBUFFER_SAMPLES/8;
-	float	sourceBuffer[AMPLITUDE_SAMPLES];
-	float	sumBuffer[AMPLITUDE_SAMPLES];
-	// work out the distance from the listener to the emitter
-	float	dlen;
-
-	if ( !sound->playing ) {
-		return 0;
-	}
-
-	if ( listenerPosition ) {
-		// this doesn't do the portal spatialization
-		idVec3 dist = sound->origin - *listenerPosition;
-		dlen = dist.Length();
-		dlen *= DOOM_TO_METERS;
-	} else {
-		dlen = 1;
-	}
-
-	activeChannelCount = 0;
-
-	for ( i = 0; i < SOUND_MAX_CHANNELS ; i++ ) {
-		idSoundChannel	*chan = &sound->channels[ i ];
-
-		if ( !chan->triggerState ) {
-			continue;
-		}
-
-		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel) {
-			continue;
-		}
-
-		parms = &chan->parms;
-
-		// HUMANHEAD pdm: voice amplitude counts only sounds flagged for it
-		if ( voiceOnly && !( parms->soundShaderFlags & SSF_VOICEAMPLITUDE ) ) {
-			continue;
-		}
-
-		int	localTriggerTimes = chan->trigger44kHzTime;
-
-		bool looping = ( parms->soundShaderFlags & SSF_LOOPING ) != 0;
-
-		// check for screen shakes
-		float shakes = parms->shakes;
-		if ( shakesOnly && shakes <= 0.0f ) {
-			continue;
-		}
-
-		//
-		// calculate volume
-		//
-		if ( !listenerPosition ) {
-			// just look at the raw wav data for light shader evaluation
-			volume = 1.0;
-		} else {
-			volume = parms->volume;
-			volume = soundSystemLocal.dB2Scale( volume );
-			if ( shakesOnly ) {
-				volume *= shakes;
-			}
-
-			if ( listenerPosition && !( parms->soundShaderFlags & SSF_GLOBAL )  ) {			
-				// check for overrides
-				float maxd = parms->maxDistance;
-				float mind = parms->minDistance;
-
-				if ( dlen >= maxd ) {
-					volume = 0.0f;
-				} else if ( dlen > mind ) {
-					float frac = idMath::ClampFloat( 0, 1, 1.0f - ((dlen - mind) / (maxd - mind)));
-					if ( idSoundSystemLocal::s_quadraticFalloff.GetBool() ) {
-						frac *= frac;
-					}
-					volume *= frac;
-				}
-			}
-		}
-
-		if ( volume <= 0 ) {
-			continue;
-		}
-
-		//
-		// fetch the sound from the cache
-		// this doesn't handle stereo samples correctly...
-		//
-		if ( !listenerPosition && chan->parms.soundShaderFlags & SSF_NO_FLICKER ) {
-			// the NO_FLICKER option is to allow a light to still play a sound, but
-			// not have it effect the intensity
-			for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
-				sourceBuffer[j] = j & 1 ? 32767.0f : -32767.0f;
-			}
-		} else {
-			int offset = (localTime - localTriggerTimes);	// offset in samples
-			int size = ( looping ? chan->soundShader->entries[0]->LengthIn44kHzSamples() : chan->leadinSample->LengthIn44kHzSamples() );
-			short *amplitudeData = (short *)( looping ? chan->soundShader->entries[0]->amplitudeData : chan->leadinSample->amplitudeData );
-	
-			if ( amplitudeData ) {
-				// when the amplitudeData is present use that fill a dummy sourceBuffer
-				// this is to allow for amplitude based effect on hardware audio solutions
-				if ( looping ) offset %= size;
-				// HUMANHEAD: no amplitude outside the sample
-				if ( offset < 0 || offset >= size ) {
-					return 0.0f;
-				}
-				for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
-					sourceBuffer[j] = j & 1 ? amplitudeData[ ( offset / 512 ) * 2 ] : amplitudeData[ ( offset / 512 ) * 2 + 1 ];
-				}
-			} else {
-				// get actual sample data
-				chan->GatherChannelSamples( offset, AMPLITUDE_SAMPLES, sourceBuffer );
-			}
-		}
-		activeChannelCount++;
-		if ( activeChannelCount == 1 ) {
-			// store to the buffer
-			for( j = 0; j < AMPLITUDE_SAMPLES; j++ ) {
-				sumBuffer[ j ] = volume * sourceBuffer[ j ];
-			}
-		} else {
-			// add to the buffer
-			for( j = 0; j < AMPLITUDE_SAMPLES; j++ ) {
-				sumBuffer[ j ] += volume * sourceBuffer[ j ];
-			}
-		}
-	}
-
-	if ( activeChannelCount == 0 ) {
-		return 0.0;
-	}
-
-	float high = -32767.0f;
-	float low = 32767.0f;
-
-	// use a 20th of a second
-	for( i = 0; i < (AMPLITUDE_SAMPLES); i++ ) {
-		float fabval = sumBuffer[i];
-		if ( high < fabval ) {
-			high = fabval;
-		}
-		if ( low > fabval ) {
-			low = fabval;
-		}
-	}
-
-	float sout;
-	sout = atanf( (high - low) / 32767.0f) / DEG2RAD(45);	// HUMANHEAD: float atan
-
-	return sout;
-}
-
-/*
 =================
 idSoundWorldLocal::FadeSoundClasses
 
@@ -2746,4 +2729,26 @@ idSoundWorldLocal::SetEnviroSuit
 */
 void idSoundWorldLocal::SetEnviroSuit( bool active ) {
 	enviroSuitActive = active;
+}
+
+
+/*
+===================
+idSoundWorldLocal::SetVoiceDucker
+
+HUMANHEAD pdm: lowers sound classes 0 and 2 while voices play. Written from the Mac binary.
+===================
+*/
+void idSoundWorldLocal::SetVoiceDucker( bool active ) {
+	float to, over;
+
+	if ( active && idSoundSystemLocal::s_voiceDucking.GetBool() ) {
+		over = idSoundSystemLocal::s_voiceDuckFadeTimeOut.GetFloat();
+		to = idSoundSystemLocal::s_voiceDuckVolume.GetFloat();
+	} else {
+		over = idSoundSystemLocal::s_voiceDuckFadeTimeIn.GetFloat();
+		to = 0.0f;
+	}
+	FadeSoundClasses( 0, to, over );
+	FadeSoundClasses( 2, to, over );
 }

@@ -3362,24 +3362,6 @@ void idCollisionModelManagerLocal::AppendMap( const idMapFile *mapFile ) {
 }
 
 /*
-==================
-idCollisionModelManagerLocal::WillUseAlreadyLoadedCollisionMap
-
-HUMANHEAD: the keep-current-map test from LoadMap. Written from the Mac binary.
-==================
-*/
-bool idCollisionModelManagerLocal::WillUseAlreadyLoadedCollisionMap( const idMapFile *mapFile ) {
-	if ( loaded ) {
-		if ( mapName.Icmp( mapFile->GetName() ) == 0 ) {
-			if ( mapFile->GetFileTime() == mapFileTime ) {
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-/*
 ================
 idCollisionModelManagerLocal::LoadMap
 ================
@@ -3539,6 +3521,25 @@ bool idCollisionModelManagerLocal::GetModelPolygon( cmHandle_t model, int polygo
 	}
 
 	return true;
+}
+
+
+/*
+==================
+idCollisionModelManagerLocal::WillUseAlreadyLoadedCollisionMap
+
+HUMANHEAD: the keep-current-map test from LoadMap. Written from the Mac binary.
+==================
+*/
+bool idCollisionModelManagerLocal::WillUseAlreadyLoadedCollisionMap( const idMapFile *mapFile ) {
+	if ( loaded ) {
+		if ( mapName.Icmp( mapFile->GetName() ) == 0 ) {
+			if ( mapFile->GetFileTime() == mapFileTime ) {
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 /*

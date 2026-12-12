@@ -555,32 +555,6 @@ R_FindViewLightsAndEntities
 */
 
 /*
-================
-CullEntityByPortals
-
-Return true if the entity reference bounds do not intersect the current portal chain.
-================
-*/
-bool idRenderWorldLocal::CullEntityByPortals( const idRenderEntityLocal *entity, const portalStack_t *ps ) {
-
-	if ( !r_useEntityCulling.GetBool() ) {
-		return false;
-	}
-
-	// try to cull the entire thing using the reference bounds.
-	// we do not yet do callbacks or dynamic model creation,
-	// because we want to do all touching of the model after
-	// we have determined all the lights that may effect it,
-	// which optimizes cache usage
-	if ( R_CullLocalBox( entity->referenceBounds, entity->modelMatrix,
-							ps->numPortalPlanes, ps->portalPlanes ) ) {
-		return true;
-	}
-
-	return false;
-}
-
-/*
 ===================
 AddAreaEntityRefs
 
@@ -1115,6 +1089,33 @@ void idRenderWorldLocal::ShowPortals() {
 	}
 }
 
+
+/*
+================
+CullEntityByPortals
+
+Return true if the entity reference bounds do not intersect the current portal chain.
+================
+*/
+bool idRenderWorldLocal::CullEntityByPortals( const idRenderEntityLocal *entity, const portalStack_t *ps ) {
+
+	if ( !r_useEntityCulling.GetBool() ) {
+		return false;
+	}
+
+	// try to cull the entire thing using the reference bounds.
+	// we do not yet do callbacks or dynamic model creation,
+	// because we want to do all touching of the model after
+	// we have determined all the lights that may effect it,
+	// which optimizes cache usage
+	if ( R_CullLocalBox( entity->referenceBounds, entity->modelMatrix,
+							ps->numPortalPlanes, ps->portalPlanes ) ) {
+		return true;
+	}
+
+	return false;
+}
+
 /*
 ===============================================================================
 
@@ -1294,18 +1295,6 @@ void idRenderWorldLocal::LevelInitSoundAreas() {
 
 /*
 ===================
-idRenderWorldLocal::ValidSoundArea
-===================
-*/
-bool idRenderWorldLocal::ValidSoundArea( const int area ) {
-	if ( validSoundAreas && area >= 0 && area < numPortalAreas ) {
-		return ( validSoundAreas[area >> 3] >> ( area & 7 ) ) & 1;
-	}
-	return false;
-}
-
-/*
-===================
 idRenderWorldLocal::DistanceToSoundArea
 ===================
 */
@@ -1354,6 +1343,19 @@ idVec4 ColorForIndex( int i ) {
 	color.z = ( c & 4 ) ? 1.0f : 0.0f;
 	color.w = 1.0f;
 	return color;
+}
+
+
+/*
+===================
+idRenderWorldLocal::ValidSoundArea
+===================
+*/
+bool idRenderWorldLocal::ValidSoundArea( const int area ) {
+	if ( validSoundAreas && area >= 0 && area < numPortalAreas ) {
+		return ( validSoundAreas[area >> 3] >> ( area & 7 ) ) & 1;
+	}
+	return false;
 }
 
 /*

@@ -65,8 +65,11 @@ def demangle(names):
 
 def split_lines(path):
     raw = open(path, encoding="latin1", newline="").read()
-    crlf = "\r\n" in raw
-    return raw.replace("\r\n", "\n").split("\n"), crlf
+    # convert only when every line ends in CRLF; mixed files are edited as is
+    crlf = "\r\n" in raw and raw.count("\n") == raw.count("\r\n")
+    if crlf:
+        raw = raw.replace("\r\n", "\n")
+    return raw.split("\n"), crlf
 
 
 def write_lines(path, L, crlf):

@@ -647,49 +647,6 @@ bool idDeclAF::Save( void ) {
 
 /*
 ================
-idDeclAF::ContentsFromString
-================
-*/
-int idDeclAF::ContentsFromString( const char *str ) {
-	int c;
-	idToken token;
-	idLexer src( str, idStr::Length( str ), "idDeclAF::ContentsFromString" );
-
-	c = 0;
-	while( src.ReadToken( &token ) ) {
-		if ( token.Icmp( "none" ) == 0 ) {
-			c = 0;
-		}
-		else if ( token.Icmp( "solid" ) == 0 ) {
-			c |= CONTENTS_SOLID;
-		}
-		else if ( token.Icmp( "body" ) == 0 ) {
-			c |= CONTENTS_BODY;
-		}
-		else if ( token.Icmp( "corpse" ) == 0 ) {
-			c |= CONTENTS_CORPSE;
-		}
-		else if ( token.Icmp( "playerclip" ) == 0 ) {
-			c |= CONTENTS_PLAYERCLIP;
-		}
-		else if ( token.Icmp( "monsterclip" ) == 0 ) {
-			c |= CONTENTS_MONSTERCLIP;
-		}
-		else if ( token.Icmp( "shootable" ) == 0 ) {	// HUMANHEAD
-			c |= CONTENTS_SHOOTABLE;
-		}
-		else if ( token == "," ) {
-			continue;
-		}
-		else {
-			return c;
-		}
-	}
-	return c;
-}
-
-/*
-================
 idDeclAF::ClipMaskFromString
 
 HUMANHEAD: written from the Mac binary; solid also blocks on forcefields
@@ -721,6 +678,50 @@ int idDeclAF::ClipMaskFromString( const char *str ) {
 			c |= CONTENTS_MONSTERCLIP;
 		}
 		else if ( token.Icmp( "shootable" ) == 0 ) {
+			c |= CONTENTS_SHOOTABLE;
+		}
+		else if ( token == "," ) {
+			continue;
+		}
+		else {
+			return c;
+		}
+	}
+	return c;
+}
+
+
+/*
+================
+idDeclAF::ContentsFromString
+================
+*/
+int idDeclAF::ContentsFromString( const char *str ) {
+	int c;
+	idToken token;
+	idLexer src( str, idStr::Length( str ), "idDeclAF::ContentsFromString" );
+
+	c = 0;
+	while( src.ReadToken( &token ) ) {
+		if ( token.Icmp( "none" ) == 0 ) {
+			c = 0;
+		}
+		else if ( token.Icmp( "solid" ) == 0 ) {
+			c |= CONTENTS_SOLID;
+		}
+		else if ( token.Icmp( "body" ) == 0 ) {
+			c |= CONTENTS_BODY;
+		}
+		else if ( token.Icmp( "corpse" ) == 0 ) {
+			c |= CONTENTS_CORPSE;
+		}
+		else if ( token.Icmp( "playerclip" ) == 0 ) {
+			c |= CONTENTS_PLAYERCLIP;
+		}
+		else if ( token.Icmp( "monsterclip" ) == 0 ) {
+			c |= CONTENTS_MONSTERCLIP;
+		}
+		else if ( token.Icmp( "shootable" ) == 0 ) {	// HUMANHEAD
 			c |= CONTENTS_SHOOTABLE;
 		}
 		else if ( token == "," ) {

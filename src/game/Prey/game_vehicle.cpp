@@ -238,12 +238,6 @@ void hhPilotVehicleInterface::Restore( idRestoreGame *savefile ) {
 		savefile->ReadBool(underScriptControl);
 }
 
-void hhPilotVehicleInterface::RetrievePilotInput( usercmd_t& cmds, idAngles& viewAngles ) {
-	if( pilot.IsValid() ) {
-		pilot->GetPilotInput( cmds, viewAngles );
-	}
-}
-
 void hhPilotVehicleInterface::TakeControl( hhVehicle* theVehicle, idActor* thePilot ) {
 	vehicle = theVehicle;
 	pilot = thePilot;
@@ -283,6 +277,13 @@ hhVehicle* hhPilotVehicleInterface::GetVehicle() const {
 
 idActor* hhPilotVehicleInterface::GetPilot() const {
 	return pilot.GetEntity();
+}
+
+
+void hhPilotVehicleInterface::RetrievePilotInput( usercmd_t& cmds, idAngles& viewAngles ) {
+	if( pilot.IsValid() ) {
+		pilot->GetPilotInput( cmds, viewAngles );
+	}
 }
 
 bool hhPilotVehicleInterface::InvalidVehicleImpulse( int impulse ) {
@@ -504,12 +505,6 @@ void hhPlayerVehicleInterface::Restore( idRestoreGame *savefile ) {
 	translationAlpha.SetEndValue( set );
 }
 
-void hhPlayerVehicleInterface::UpdateControlHand( const usercmd_t& cmds ) {
-	if( controlHand.IsValid() ) {
-		controlHand->UpdateControlDirection( MP_TEMP(idVec3(Sign(cmds.forwardmove), Sign(cmds.rightmove), Sign(cmds.upmove))) );	// MACPORT: MP_TEMP, see sys/osx/macport.h
-	}
-}
-
 void hhPlayerVehicleInterface::CreateControlHand( hhPlayer* pilot, const char* handName ) {
 	//RemoveHand();
 	
@@ -709,52 +704,6 @@ void hhVehicle::Spawn() {
 	else {
 		physicsObj.DropToFloor();
 	}
-}
-
-void hhVehicle::Save(idSaveGame *savefile) const {
-	savefile->WriteStaticObject(physicsObj);
-	savefile->WriteMat3(modelAxis);
-
-	if( fireController ) {
-		savefile->WriteBool(true);
-        savefile->WriteStaticObject(*fireController);
-	} else {
-		savefile->WriteBool(false);
-	}
-
-	savefile->WriteUsercmd(oldCmds);
-
-	headlight.Save(savefile);
-	domelight.Save(savefile);
-
-	savefile->WriteBool(bHeadlightOn);
-	savefile->WriteInt(currentPower);
-	savefile->WriteFloat(thrustFactor);
-	savefile->WriteFloat(thrustMin);
-	savefile->WriteFloat(thrustMax);
-	savefile->WriteFloat(thrustAccel);
-	savefile->WriteFloat(thrustScale);
-	savefile->WriteFloat(dockBoostFactor);
-
-	dock.Save(savefile);
-	lastAttacker.Save(savefile);
-
-	savefile->WriteInt(lastAttackTime);
-	savefile->WriteInt(vehicleClipMask);
-	savefile->WriteInt(vehicleContents);
-	savefile->WriteBool(bDamageSelfOnCollision);
-	savefile->WriteBool(bDamageOtherOnCollision);
-	savefile->WriteBool(bDisallowAttackUntilRelease);
-	savefile->WriteBool(bDisallowAltAttackUntilRelease);
-	savefile->WriteInt(thrusterCost);
-	savefile->WriteInt(validThrustTime);
-
-	savefile->WriteEventDef(attackFunc);
-	savefile->WriteEventDef(finishedAttackingFunc);
-	savefile->WriteEventDef(altAttackFunc);
-	savefile->WriteEventDef(finishedAltAttackingFunc);
-
-	savefile->WriteBool(noDamage);
 }
 
 void hhVehicle::Restore( idRestoreGame *savefile ) {
@@ -1363,6 +1312,53 @@ void hhVehicle::FreeHeadLight() {
 	SAFE_REMOVE( headlight );
 }
 
+
+void hhVehicle::Save(idSaveGame *savefile) const {
+	savefile->WriteStaticObject(physicsObj);
+	savefile->WriteMat3(modelAxis);
+
+	if( fireController ) {
+		savefile->WriteBool(true);
+        savefile->WriteStaticObject(*fireController);
+	} else {
+		savefile->WriteBool(false);
+	}
+
+	savefile->WriteUsercmd(oldCmds);
+
+	headlight.Save(savefile);
+	domelight.Save(savefile);
+
+	savefile->WriteBool(bHeadlightOn);
+	savefile->WriteInt(currentPower);
+	savefile->WriteFloat(thrustFactor);
+	savefile->WriteFloat(thrustMin);
+	savefile->WriteFloat(thrustMax);
+	savefile->WriteFloat(thrustAccel);
+	savefile->WriteFloat(thrustScale);
+	savefile->WriteFloat(dockBoostFactor);
+
+	dock.Save(savefile);
+	lastAttacker.Save(savefile);
+
+	savefile->WriteInt(lastAttackTime);
+	savefile->WriteInt(vehicleClipMask);
+	savefile->WriteInt(vehicleContents);
+	savefile->WriteBool(bDamageSelfOnCollision);
+	savefile->WriteBool(bDamageOtherOnCollision);
+	savefile->WriteBool(bDisallowAttackUntilRelease);
+	savefile->WriteBool(bDisallowAltAttackUntilRelease);
+	savefile->WriteInt(thrusterCost);
+	savefile->WriteInt(validThrustTime);
+
+	savefile->WriteEventDef(attackFunc);
+	savefile->WriteEventDef(finishedAttackingFunc);
+	savefile->WriteEventDef(altAttackFunc);
+	savefile->WriteEventDef(finishedAltAttackingFunc);
+
+	savefile->WriteBool(noDamage);
+}
+
 void hhVehicle::Headlight( bool on ) {
 	bHeadlightOn = on;
 	float timeOffset = -MS2SEC(gameLocal.time);
@@ -1379,6 +1375,13 @@ void hhVehicle::Headlight( bool on ) {
 			headlight->SetLightParm(6, 0.0f);	// Fade out
 			SetShaderParm(6, 0.0f);				// Fade out
 		}
+	}
+}
+
+
+void hhPlayerVehicleInterface::UpdateControlHand( const usercmd_t& cmds ) {
+	if( controlHand.IsValid() ) {
+		controlHand->UpdateControlDirection( MP_TEMP(idVec3(Sign(cmds.forwardmove), Sign(cmds.rightmove), Sign(cmds.upmove))) );	// MACPORT: MP_TEMP, see sys/osx/macport.h
 	}
 }
 

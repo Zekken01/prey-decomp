@@ -936,6 +936,23 @@ void idDeclManagerLocal::Reload( bool force ) {
 	}
 }
 
+
+/*
+===================
+idDeclManagerLocal::ReloadType
+
+HUMANHEAD: reparses every loaded file whose default type is declType.
+Written from the Mac binary.
+===================
+*/
+void idDeclManagerLocal::ReloadType( int declType ) {
+	for ( int i = 0; i < loadedFiles.Num(); i++ ) {
+		if ( loadedFiles[i]->defaultType == declType ) {
+			loadedFiles[i]->LoadAndParse();
+		}
+	}
+}
+
 /*
 ===================
 idDeclManagerLocal::BeginLevelLoad
@@ -1586,22 +1603,6 @@ const hhDeclBeam *idDeclManagerLocal::BeamByIndex( int index, bool forceParse ) 
 
 /*
 ===================
-idDeclManagerLocal::ReloadType
-
-HUMANHEAD: reparses every loaded file whose default type is declType.
-Written from the Mac binary.
-===================
-*/
-void idDeclManagerLocal::ReloadType( int declType ) {
-	for ( int i = 0; i < loadedFiles.Num(); i++ ) {
-		if ( loadedFiles[i]->defaultType == declType ) {
-			loadedFiles[i]->LoadAndParse();
-		}
-	}
-}
-
-/*
-===================
 idDeclManagerLocal::ForceLoadAndParseDeclFile
 
 HUMANHEAD: loads one decl file, adding it to the loaded files if needed.
@@ -1918,18 +1919,6 @@ void idDeclLocal::Invalidate( void ) {
 
 /*
 =================
-idDeclLocal::MarkPurgable
-
-HUMANHEAD pdm: a decl that is not purgable is treated like one parsed
-outside level load, which is never purged. Written from the Mac binary.
-=================
-*/
-void idDeclLocal::MarkPurgable( bool purgable ) {
-	parsedOutsideLevelLoad = !purgable;
-}
-
-/*
-=================
 idDeclLocal::EnsureNotPurged
 =================
 */
@@ -2235,6 +2224,19 @@ idDeclLocal::Print
 =================
 */
 void idDeclLocal::Print() const {
+}
+
+
+/*
+=================
+idDeclLocal::MarkPurgable
+
+HUMANHEAD pdm: a decl that is not purgable is treated like one parsed
+outside level load, which is never purged. Written from the Mac binary.
+=================
+*/
+void idDeclLocal::MarkPurgable( bool purgable ) {
+	parsedOutsideLevelLoad = !purgable;
 }
 
 /*

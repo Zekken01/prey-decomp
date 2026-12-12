@@ -825,6 +825,24 @@ static void R_ListModes_f( const idCmdArgs &args ) {
 }
 
 
+/*
+=================
+R_PBufferInit_f
+
+HUMANHEAD: creates the pbuffer once, ahead of the first pbuffershot.
+Written from the Mac binary.
+=================
+*/
+void R_PBufferInit_f( const idCmdArgs &args ) {
+	if ( GLW_PBufferValid() ) {
+		common->Printf( "pbuffer has already been initialized.\nYou only need to use this command once.\n" );
+		return;
+	}
+	GLW_PBufferBegin();
+	GLW_PBufferEnd();
+}
+
+
 
 /*
 =============
@@ -2112,23 +2130,6 @@ void R_TestMaterial_f( const idCmdArgs &args ) {
 		return;
 	}
 	tr.testMaterial = declManager->FindMaterial( args.Argv( 1 ) );
-}
-
-/*
-=================
-R_PBufferInit_f
-
-HUMANHEAD: creates the pbuffer once, ahead of the first pbuffershot.
-Written from the Mac binary.
-=================
-*/
-void R_PBufferInit_f( const idCmdArgs &args ) {
-	if ( GLW_PBufferValid() ) {
-		common->Printf( "pbuffer has already been initialized.\nYou only need to use this command once.\n" );
-		return;
-	}
-	GLW_PBufferBegin();
-	GLW_PBufferEnd();
 }
 
 /*
