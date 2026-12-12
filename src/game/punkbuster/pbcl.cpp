@@ -35,7 +35,7 @@ int PbTrapPreExecCmd( char *cmd );
 void PbClientTrapConsole( char *msg, int len );
 void PbClientConnecting( int status, char *pbmsg, int *len );
 void md5Digest2text( MD5_CTX *ctx, char *text );
-}
+}	// extern "C"
 
 static void PbClCallbackOrder( void ) {
 	PbClGameMsg( NULL, 0 );

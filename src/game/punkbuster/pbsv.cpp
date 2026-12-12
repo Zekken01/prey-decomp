@@ -11,9 +11,11 @@ Event numbers passed to the server library are kept as plain numbers: the
 binary has no names for them.
 
 DECOMP-TODO: most remaining differences here and in pbcl.cpp are register
-choices only. The binary allocates registers differently in functions with
-identical structure (DisablePbSv vs EnablePbSv), so the cause is likely
-source order or inlining order, not the function bodies.
+choices only. GCC emits the C-linkage functions here in an order set by its
+inlining clones (EnablePbSv, isPbSvEnabled and PbServerCompleteCommand come
+out right after PbSvSendToAddrPort), while the binary has them in source
+order. Register choice follows compile order, so fixing the order should
+fix most of the rest.
 
 ===========================================================================
 */
@@ -150,6 +152,54 @@ static void pbitoa( int val, char *str ) {
 	}
 	strcpy( str, &buf[i] );
 }
+
+/*
+================
+PbSvCallbackOrder
+
+UNVERIFIED reconstruction. The unit's static initialiser is named after
+PbSvAddEvent, so it was the first global defined, but the functions below
+are emitted ahead of it. GCC emits functions in the order it first sees
+them; this unused function names them first, as pbcl's does.
+================
+*/
+char *PbSvGameQuery( int queryType, char *query );
+int PbSvGameMsg( char *msg, int flags );
+int PbSvSendToClient( int datalen, char *data, int index );
+int PbSvSendToAddrPort( char *addr, unsigned short port, int datalen, char *data );
+int PbSvGameCommand( char *cmd, char *arg );
+extern "C" {
+void DisablePbSv( void );
+void PbServerProcessEvents( void );
+void PbServerInitialize( void );
+}	// extern "C"
+
+static void PbSvCallbackOrder( void ) {
+	PbSvGameQuery( 0, NULL );
+	PbSvGameMsg( NULL, 0 );
+	PbSvSendToClient( 0, NULL, 0 );
+	PbSvSendToAddrPort( NULL, 0, 0, NULL );
+	DisablePbSv();
+	PbServerProcessEvents();
+	PbSvGameCommand( NULL, NULL );
+	PbServerInitialize();
+}
+
+extern "C" {
+
+/*
+================
+PbSvAddEvent
+================
+*/
+void PbSvAddEvent( int event, int clientIndex, int datalen, char *data ) {
+	if ( pbsdk == NULL ) {
+		return;
+	}
+	pbsdk->sv.AddEvent( event, clientIndex, datalen, data );
+}
+
+}	// extern "C"
 
 /*
 ================
@@ -377,18 +427,6 @@ void PbServerInitialize( void ) {
 	if ( pbsdk->sv.m_AddEvent == NULL && pbsdk->m_SetSvPunkBuster != NULL ) {
 		pbsdk->m_SetSvPunkBuster( "0" );
 	}
-}
-
-/*
-================
-PbSvAddEvent
-================
-*/
-void PbSvAddEvent( int event, int clientIndex, int datalen, char *data ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->sv.AddEvent( event, clientIndex, datalen, data );
 }
 
 /*
