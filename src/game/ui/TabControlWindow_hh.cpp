@@ -11,6 +11,20 @@
 #include "TabControlWindow_hh.h"
 #include "TabWindow_hh.h"
 
+// Defined first, as in the original: its static initializer is named after
+// CommonInit. ActivateTab, PostParse and RegisterTab still differ in peephole
+// scratch registers only (see README, search_ofs).
+void hhTabControlWindow::CommonInit() {
+	tabMargins.Zero();
+	tabWidth = 10.0f;
+	tabHeight = 20;
+	activeTab = 0;
+	tabs.Clear();
+	buttons.Clear();
+	sepColor = colorWhite;
+	horizontal = false;
+}
+
 void hhTabControlWindow::SetDefaults( void ) {
 	idWindow::SetDefaults();
 }
@@ -128,19 +142,6 @@ void hhTabControlWindow::RegisterTab( idWindow *tab ) {
 	button->UpdateFromDictionary( dict );
 }
 
-// DECOMP-TODO: the original defines CommonInit first (its static init is
-// __GLOBAL__I_..CommonInit), but placing it first here shifts peephole state
-// in ActivateTab/PostParse. Emission order not yet reproduced.
-void hhTabControlWindow::CommonInit() {
-	tabMargins.Zero();
-	tabWidth = 10.0f;
-	tabHeight = 20;
-	activeTab = 0;
-	tabs.Clear();
-	buttons.Clear();
-	sepColor = colorWhite;
-	horizontal = false;
-}
 
 hhTabControlWindow::~hhTabControlWindow() {
 	tabs.Clear();
