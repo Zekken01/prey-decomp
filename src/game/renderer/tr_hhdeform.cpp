@@ -424,7 +424,10 @@ void HH_DeformFlatten( const viewDef_t *view, const renderEntity_t *ent, srfTria
 	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v = tri->verts[i].xyz;
+		idVec3 v;
+		v.x = tri->verts[i].xyz.x;
+		v.y = tri->verts[i].xyz.y;
+		v.z = tri->verts[i].xyz.z;
 		float len = v.LengthFast();
 		v.z = amount * v.z;
 		float sqrLen = v.LengthSqr();
@@ -434,7 +437,8 @@ void HH_DeformFlatten( const viewDef_t *view, const renderEntity_t *ent, srfTria
 			v.y *= invLen;
 			v.z *= invLen;
 		}
-		tri->verts[i].xyz = v * len;
+		v *= len;
+		tri->verts[i].xyz = v;
 	}
 }
 
