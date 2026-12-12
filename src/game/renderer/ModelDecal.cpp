@@ -445,7 +445,7 @@ idRenderModelDecal *idRenderModelDecal::RemoveFadedDecals( idRenderModelDecal *d
 		if ( !inUse[i] ) {
 			continue;
 		}
-		decals->tri.verts[newNumVerts] = decals->tri.verts[i];
+		SIMDProcessor->Memcpy( &decals->tri.verts[newNumVerts], &decals->tri.verts[i], sizeof( idDrawVert ) );	// HUMANHEAD
 		decals->vertDepthFade[newNumVerts] = decals->vertDepthFade[i];
 		inUse[i] = newNumVerts;
 		newNumVerts++;
