@@ -81,7 +81,11 @@ uBrush_t *AllocBrush (int numsides)
 
 	c = BrushSizeForSides( numsides );
 
-	bb = (uBrush_t *)Mem_Alloc(c);
+	// HUMANHEAD: plain malloc, with a failure check
+	bb = (uBrush_t *)malloc(c);
+	if ( !bb ) {
+		common->Error( "malloc failure in AllocBrush for %i bytes.\n", c );
+	}
 	memset (bb, 0, c);
 	c_active_brushes++;
 	return bb;
