@@ -138,6 +138,24 @@ def main():
     if best is None:
         sys.exit("baseline compile failed")
     print("baseline", best, flush=True)
+    # whole-file candidate: every definition in original address order
+    names = demangle(order)
+    srt = [n for n in sorted(order, key=lambda n: sym[n]) if n in names]
+    L0, crlf = split_lines(path)
+    L = L0
+    for a, b in zip(srt, srt[1:]):
+        N = move_after(L, names[b], names[a])
+        if N is not None:
+            L = N
+    if L is not L0:
+        write_lines(path, L, crlf)
+        sc, o2 = score(mod, rel, cfg, orig, sym)
+        if sc is not None and sc > best:
+            print("keep full sort", sc, flush=True)
+            best, order = sc, o2
+        else:
+            print("reject full sort", sc, flush=True)
+            write_lines(path, L0, crlf)
     tried = set(); moves = 0
     while moves < limit:
         names = demangle(order)
