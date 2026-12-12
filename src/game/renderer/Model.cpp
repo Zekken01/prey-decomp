@@ -62,6 +62,7 @@ idRenderModelStatic::idRenderModelStatic() {
 	reloadable = true;
 	levelLoadReferenced = false;
 	timeStamp = 0;
+	bIsGUM = false;	// HUMANHEAD
 }
 
 /*
@@ -521,7 +522,14 @@ float idRenderModelStatic::DepthHack() const {
 idRenderModelStatic::InstantiateDynamicModel
 ================
 */
+int HH_EntityWantsDynamicModel( const renderEntity_t *ent );	// HUMANHEAD: tr_hhdeform.cpp
+
 idRenderModel *idRenderModelStatic::InstantiateDynamicModel( const struct renderEntity_s *ent, const struct viewDef_s *view, idRenderModel *cachedModel ) {
+	// HUMANHEAD: deformed static models are built by the HH deform path
+	if ( HH_EntityWantsDynamicModel( ent ) ) {
+		return HH_InstantiateDynamicModel( ent, view, cachedModel );
+	}
+	// HUMANHEAD END
 	if ( cachedModel ) {
 		delete cachedModel;
 		cachedModel = NULL;
