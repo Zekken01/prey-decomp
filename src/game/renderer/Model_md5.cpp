@@ -476,14 +476,14 @@ int idMD5Mesh::NearestJoint( int a, int b, int c ) const {
 
 	// get the joint for the largest weight
 	bestWeight = weights[i].weight;
-	bestJoint = weights[i].jointMatOffset / sizeof( idJointMat );
+	bestJoint = weights[i].jointMatOffset;
 	for( ; weights[i].nextVertexOffset != JOINTWEIGHT_SIZE; i++ ) {
 		if ( weights[i].weight > bestWeight ) {
 			bestWeight = weights[i].weight;
-			bestJoint = weights[i].jointMatOffset / sizeof( idJointMat );
+			bestJoint = weights[i].jointMatOffset;
 		}
 	}
-	return bestJoint;
+	return bestJoint / sizeof( idJointMat );
 }
 
 /*
