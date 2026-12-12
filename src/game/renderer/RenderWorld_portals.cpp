@@ -1612,10 +1612,10 @@ void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3
 			continue;
 		}
 		idVec3 center = vec3_origin;
-		int numPortals = NumSoundPortalsInArea( i );
+		int numPortals = NumPortalsInArea( i );
 		if ( numPortals ) {
 			for ( int j = 0; j < numPortals; j++ ) {
-				exitPortal_t portal = GetSoundPortal( i, j );
+				exitPortal_t portal = GetPortal( i, j );
 				DebugWinding( colorYellow, *portal.w, vec3_origin, mat3_identity, 0, false );
 				center += portal.w->GetCenter();
 			}
