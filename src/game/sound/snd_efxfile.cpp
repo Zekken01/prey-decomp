@@ -64,7 +64,7 @@ bool idEFXFile::FindEffect( idStr &name, idSoundEffect **effect, int *index ) {
 	int i;
 
 	for ( i = 0; i < effects.Num(); i++ ) {
-		if ( ( effects[i] ) && ( effects[i]->name == name ) ) {
+		if ( ( effects[i] ) && ( !idStr::Icmp( name, effects[i]->name ) ) ) {	// HUMANHEAD: case-insensitive
 			*effect = effects[i];
 			*index = i;
 			return true;

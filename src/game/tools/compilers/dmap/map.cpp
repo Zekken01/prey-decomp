@@ -497,7 +497,9 @@ static void CreateMapLights( const idMapFile *dmapFile ) {
 	for ( i = 0 ; i < dmapFile->GetNumEntities() ; i++ ) {
 		mapEnt = dmapFile->GetEntity(i);
 		mapEnt->epairs.GetString( "classname", "", &value);
-		if ( !idStr::Icmp( value, "light" ) ) {
+		// HUMANHEAD: any class whose name starts with "light"
+		char lightClass[] = "light";
+		if ( !idStr::Icmpn( value, lightClass, strlen( lightClass ) ) ) {
 			CreateMapLight( mapEnt );
 		}
 

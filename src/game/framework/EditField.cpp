@@ -30,8 +30,8 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 // HUMANHEAD: PunkBuster completion (punkbuster/pbcl.cpp, pbsv.cpp)
-void PbClientCompleteCommand( char *buf, int buflen );
-void PbServerCompleteCommand( char *buf, int buflen );
+extern "C" void PbClientCompleteCommand( char *buf, int buflen );
+extern "C" void PbServerCompleteCommand( char *buf, int buflen );
 
 static autoComplete_t	globalAutoComplete;
 
