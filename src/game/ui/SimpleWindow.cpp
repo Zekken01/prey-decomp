@@ -238,6 +238,29 @@ void idSimpleWindow::Redraw(float x, float y) {
 	}
 	DrawBackground(drawRect);
 	DrawBorderAndCaption(drawRect);
+
+	// HUMANHEAD: alien text fades out as the gui's translation amount grows
+	float translation = gui->GetTranslation();
+	idVec4 color = foreColor;
+	bool alien;
+	bool translated;
+	if ( translation > 0.0f ) {
+		alien = ( fontNum == dc->FindFont( "fonts/alien" ) );
+		if ( alien ) {
+			translated = gui->State().GetBool( "translationProject", "1" );
+			float minAlpha = 0.0f;
+			float alphaScale = 1.0f;
+			if ( translated ) {
+				minAlpha = 0.2f;
+				alphaScale = 0.8f;
+			}
+			color.w *= minAlpha + alphaScale * ( 1.0f - translation );
+		}
+	} else {
+		alien = false;
+	}
+	// HUMANHEAD END
+
 	if ( textShadow ) {
 		idStr shadowText = text;
 		idRectangle shadowRect = textRect;
@@ -246,13 +269,27 @@ void idSimpleWindow::Redraw(float x, float y) {
 		shadowRect.x += textShadow;
 		shadowRect.y += textShadow;
 
-		dc->DrawText( shadowText, textScale, textAlign, colorBlack, shadowRect, !( flags & WIN_NOWRAP ), -1 );
+		idVec4 shadowColor = colorBlack;	// HUMANHEAD: shadow takes the text alpha
+		shadowColor.w = color.w;
+		dc->DrawText( shadowText, textScale, textAlign, shadowColor, shadowRect, !( flags & WIN_NOWRAP ), -1 );
 	}
-	dc->DrawText(text, textScale, textAlign, foreColor, textRect, !( flags & WIN_NOWRAP ), -1);
+	dc->DrawText(text, textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ), -1);
 	dc->SetTransformInfo(vec3_origin, mat3_identity);
 	if ( flags & WIN_NOCLIP ) {
 		dc->EnableClipping( true );
 	}
+
+	// HUMANHEAD
+	if ( translation > 0.0f && alien ) {
+		DrawAlienTranslation( translation, translated );
+	}
+	if ( idWindow::gui_debug.GetInteger() ) {
+		dc->EnableClipping( false );
+		dc->DrawRect( drawRect.x, drawRect.y, drawRect.w, drawRect.h, 1, idDeviceContext::colorBlue );
+		dc->EnableClipping( true );
+	}
+	// HUMANHEAD END
+
 	drawRect.Offset(-x, -y);
 	clientRect.Offset(-x, -y);
 	textRect.Offset(-x, -y);
