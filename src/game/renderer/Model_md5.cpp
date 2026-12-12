@@ -884,6 +884,15 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel( const struct renderEnt
 		}
 	}
 
+	// HUMANHEAD: fast skinning works from joints already moved into skinning space
+	const idJointMat *skinJoints = ent->joints;
+	if ( r_useFastSkinning.GetInteger() > 0 && ent->shaderParms[ SHADERPARM_ANY_DEFORM ] == 0.0f ) {
+		idJointMat *mats = (idJointMat *) _alloca16( joints.Num() * sizeof( idJointMat ) );
+		SIMDProcessor->MultiplyJoints( mats, ent->joints, skinSpaceToLocalMats, joints.Num() );
+		skinJoints = mats;
+	}
+	// HUMANHEAD END
+
 	// create all the surfaces
 	for( mesh = meshes.Ptr(), i = 0; i < meshes.Num(); i++, mesh++ ) {
 		// avoid deforming the surface if it will be a nodraw due to a skin remapping
@@ -915,8 +924,7 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel( const struct renderEnt
 			surf->id = i;
 		}
 
-		// DECOMP-TODO: the Mac binary's InstantiateDynamicModel is Human Head's; tangent request not yet recovered
-		mesh->UpdateSurface( view, ent, ent->joints, surf, true );
+		mesh->UpdateSurface( view, ent, skinJoints, surf, true );
 
 		staticModel->bounds.AddPoint( surf->geometry->bounds[0] );
 		staticModel->bounds.AddPoint( surf->geometry->bounds[1] );
