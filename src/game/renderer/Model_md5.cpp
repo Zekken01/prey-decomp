@@ -636,7 +636,7 @@ void idRenderModelMD5::LoadModel() {
 	joints.SetNum( num );
 	defaultPose.SetGranularity( 1 );
 	defaultPose.SetNum( num );
-	poseMat3 = ( idJointMat * )_alloca16( num * sizeof( *poseMat3 ) );
+	poseMat3 = ( idJointMat * )Mem_Alloc16( num * sizeof( *poseMat3 ) );	// HUMANHEAD: kept as skinSpaceToLocalMats
 
 	// parse num meshes
 	parser.ExpectTokenString( "numMeshes" );
@@ -675,6 +675,13 @@ void idRenderModelMD5::LoadModel() {
 	// calculate the bounds of the model
 	//
 	CalculateBounds( poseMat3 );
+
+	// HUMANHEAD: keep the inverted bind pose, the transform from skinning space to each joint
+	skinSpaceToLocalMats = poseMat3;
+	for( i = 0; i < joints.Num(); i++ ) {
+		skinSpaceToLocalMats[ i ].Invert();
+	}
+	// HUMANHEAD END
 
 	// set the timestamp for reloadmodels
 	fileSystem->ReadFile( name, NULL, &timeStamp );
