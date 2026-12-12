@@ -1861,7 +1861,7 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 		const char *severity = NULL;
 		const char *p = guiTakeNotes->State().GetString( "notefile" );
 		if ( p == NULL || *p == '\0' ) {
-			p = cvarSystem->GetCVarString( "ui_name" );
+			p = "comments";	// HUMANHEAD
 		}
 
 		bool extended = guiTakeNotes->State().GetBool( "extended" );
@@ -1930,7 +1930,7 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 		noteNumber++;
 
 		for ( int tries = 0; tries < 10; tries++ ) {
-			file = fileSystem->OpenExplicitFileWrite( "p:/viewnotes/notenumber.dat" );
+			file = fileSystem->OpenExplicitFileWrite( "p:/base/viewnotes/notenumber.dat" );
 			if ( file != NULL ) {
 				break;
 			}
