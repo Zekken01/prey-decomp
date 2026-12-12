@@ -871,7 +871,7 @@ void	idRenderWorldLocal::WriteVisibleDefs( const viewDef_t *viewDef ) {
 	for ( viewEntity_t *viewEnt = viewDef->viewEntitys ; viewEnt ; viewEnt = viewEnt->next ) {
 		idRenderEntityLocal *ent = viewEnt->entityDef;
 
-		if ( ent->archived ) {
+		if ( ent->archived && !ent->callbackChanged ) {	// HUMANHEAD: callbackChanged
 			// still up to date
 			continue;
 		}
@@ -879,6 +879,7 @@ void	idRenderWorldLocal::WriteVisibleDefs( const viewDef_t *viewDef ) {
 		// write it out
 		WriteRenderEntity( ent->index, &ent->parms );
 		ent->archived = true;
+		ent->callbackChanged = false;	// HUMANHEAD
 	}
 
 	for ( viewLight_t *viewLight = viewDef->viewLights ; viewLight ; viewLight = viewLight->next ) {

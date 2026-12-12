@@ -1120,7 +1120,7 @@ bool R_IssueEntityDefCallback( idRenderEntityLocal *def ) {
 		oldBounds = def->referenceBounds;
 	}
 
-	def->archived = false;		// will need to be written to the demo file
+	def->callbackChanged = true;	// HUMANHEAD: will need to be written to the demo file again
 	tr.pc.c_entityDefCallbacks++;
 	if ( tr.viewDef ) {
 		update = def->parms.callback( &def->parms, &tr.viewDef->renderView );

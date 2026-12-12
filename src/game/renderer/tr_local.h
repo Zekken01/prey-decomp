@@ -262,6 +262,7 @@ public:
 													// and should go in the dynamic frame memory, or kept
 													// in the cached memory
 	bool					archived;				// for demo writing
+	bool					callbackChanged;		// HUMANHEAD: set when a callback changes the entity, so demos write it again; name UNVERIFIED
 
 	idRenderModel *			dynamicModel;			// if parms.model->IsDynamicModel(), this is the generated data
 	int						dynamicModelFrameCount;	// continuously animating dynamic models will recreate
