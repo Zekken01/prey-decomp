@@ -25,6 +25,8 @@ void PbPassConnectString( char *fromAddr, char *connectString ) {
 
 // DECOMP-TODO: the binary keeps the buffer, the cursor and the next byte in
 // esi/edi/ebx (three saved registers, 0x150 frame); this compiles to two.
+// The binary also puts the first early return inline and the upper-case
+// conversion out of line; nested or combined checks do not reproduce that.
 int PbAuthClient( char *fromAddr, int cl_pb, char *cl_guid ) {
 	if ( pbsdk == NULL ) {
 		return 0;
@@ -33,7 +35,8 @@ int PbAuthClient( char *fromAddr, int cl_pb, char *cl_guid ) {
 		return 0;
 	}
 
-	char hash[33] = { 0 };
+	char hash[33];
+	memset( hash, 0, sizeof( hash ) );
 	strncpy( hash, cl_guid, 32 );
 	for ( int i = 0; hash[i]; i++ ) {
 		int c = ( unsigned char )hash[i];
