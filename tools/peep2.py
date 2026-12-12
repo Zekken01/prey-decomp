@@ -82,9 +82,12 @@ def main_list(build, orig, listing):
             jobs.append((obj, orig, f[2]))
     counts = collections.Counter()
     per = collections.Counter()
+    dump = open(os.environ["PEEP2_DUMP"], "w") if os.environ.get("PEEP2_DUMP") else None
     with ThreadPoolExecutor(16) as ex:
         for sym, obj, k in ex.map(classify, jobs):
             counts[k] += 1
+            if dump:
+                dump.write(f"{k} {obj} {sym}\n")
             if k == "peep2":
                 per[obj] += 1
     print(dict(counts))
