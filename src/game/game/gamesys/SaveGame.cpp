@@ -1614,12 +1614,12 @@ void idSaveGame::WriteEventDef( const idEventDef *event ) {
 	if (event != NULL) {
 		value = event->GetEventNum();
 	}
-	file->Write( &value, sizeof( value ) );
+	WriteInt( value );
 }
 
 void idRestoreGame::ReadEventDef( const idEventDef *&event ) {
 	int value;
-	file->Read( &value, sizeof( value ) );
+	ReadInt( value );
 	if (value == -1) {
 		event = NULL;
 	}
