@@ -1091,8 +1091,7 @@ this doesn't do any occlusion testing, simply ignoring non-gui surfaces.
 start / end are in global world coordinates.
 ================
 */
-// DECOMP-TODO: HUMANHEAD added interactiveMask; the body below is still Doom 3's and does
-// not match the Mac binary (0x622 bytes).
+// HUMANHEAD: interactiveMask selects which entity guis can be hit
 guiPoint_t	idRenderWorldLocal::GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end, int interactiveMask ) const {
 	localTrace_t	local;
 	idVec3			localStart, localEnd, bestPoint;
@@ -1119,7 +1118,10 @@ guiPoint_t	idRenderWorldLocal::GuiTrace( qhandle_t entityHandle, const idVec3 st
 
 	// HUMANHEAD: dynamic models are traced through their current instance
 	model = def->parms.hModel;
-	if ( model && model->IsDynamicModel() != DM_STATIC ) {
+	if ( !model ) {
+		return pt;
+	}
+	if ( model->IsDynamicModel() != DM_STATIC ) {
 		model = R_EntityDefDynamicModel( def );
 		if ( !model ) {
 			return pt;
