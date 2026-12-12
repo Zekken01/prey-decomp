@@ -20,6 +20,23 @@ static const char PPM_VERSION = 1;
 
 /*
 ================
+PPM_GetPrecomputedFilename
+
+"models/foo.lwo" becomes "ppm/models/foo_lwo.ppm"
+================
+*/
+void PPM_GetPrecomputedFilename( const char *fileName, idStr &ppmName ) {
+	ppmName = va( "ppm/%s", fileName );
+	idStr ext;
+	ppmName.ExtractFileExtension( ext );
+	ppmName.StripFileExtension();
+	ppmName += "_";
+	ppmName += ext;
+	ppmName.SetFileExtension( "ppm" );
+}
+
+/*
+================
 PPM_WriteString
 ================
 */
@@ -34,23 +51,6 @@ PPM_GetString
 */
 void PPM_GetString( idFile *f, idStr &string ) {
 	f->ReadString( string );
-}
-
-/*
-================
-PPM_GetPrecomputedFilename
-
-"models/foo.lwo" becomes "ppm/models/foo_lwo.ppm"
-================
-*/
-void PPM_GetPrecomputedFilename( const char *fileName, idStr &ppmName ) {
-	ppmName = va( "ppm/%s", fileName );
-	idStr ext;
-	ppmName.ExtractFileExtension( ext );
-	ppmName.StripFileExtension();
-	ppmName += "_";
-	ppmName += ext;
-	ppmName.SetFileExtension( "ppm" );
 }
 
 /*
