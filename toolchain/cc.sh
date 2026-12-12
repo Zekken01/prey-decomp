@@ -17,7 +17,9 @@ if [ "${1:-}" = "-b" ]; then BUILD="$2"; shift 2; fi
 IN="$1"; OUT="$2"; shift 2
 GCC=/opt/build/gcc-$BUILD/gcc
 SDK=/opt/sdk/MacOSX10.4u.sdk
+ASM=""
 case "$IN" in
+    *.s) CC1=cc1; ASM=1 ;;	# assembler source: preprocess only
     *.c) CC1=cc1 ;;
     *.m) CC1=cc1obj ;;
     *.mm) CC1=cc1objplus ;;
@@ -44,4 +46,5 @@ fi
 # qsort and no tie-break, so the host qsort decides equal-size slot order.
 QS=/opt/bsdqsort.so
 if [ -f "$QS" ] && [ -z "${NO_BSDQSORT:-}" ]; then export LD_PRELOAD="$QS"; fi
+if [ -n "$ASM" ]; then exec "$GCC/$CC1" -E -lang-asm -quiet "${ARGS[@]}" "$@" "$IN" -o "$OUT"; fi
 exec "$GCC/$CC1" -quiet "${ARGS[@]}" "$@" "$IN" -o "$OUT"

@@ -1,0 +1,1 @@
+-Os -mdynamic-no-pic -march=prescott -D__DYNAMIC__ -DMACH_HEADER_SYMBOL_NAME=__mh_execute_header

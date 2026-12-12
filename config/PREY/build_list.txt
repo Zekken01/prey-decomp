@@ -352,3 +352,6 @@ curl/lib/transfer.c
 curl/lib/url.c
 curl/lib/version.c
 runtime/darwin-crt3.c
+runtime/csu/start.s
+runtime/csu/crt.c
+runtime/csu/dyld_glue.s

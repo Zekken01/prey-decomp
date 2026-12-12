@@ -4,3 +4,4 @@ ui/Translation.cpp tools/flags_engine_gamedll.txt
 framework/DeclAF.cpp tools/flags_engine_gamedll.txt
 sound/OggVorbis/ tools/flags_vorbis.txt
 runtime/ tools/flags_runtime.txt
+runtime/csu/ tools/flags_csu.txt
