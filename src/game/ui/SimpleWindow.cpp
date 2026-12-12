@@ -122,7 +122,12 @@ idSimpleWindow::idSimpleWindow(idWindow *win) {
 }
 
 idSimpleWindow::~idSimpleWindow() {
-
+	// HUMANHEAD
+	if ( demoState ) {
+		delete demoState;
+		demoState = NULL;
+	}
+	// HUMANHEAD END
 }
 
 void idSimpleWindow::StateChanged( bool redraw ) {
