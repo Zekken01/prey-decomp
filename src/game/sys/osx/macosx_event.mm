@@ -116,6 +116,46 @@ int	vkeyToDoom3Key_German[256] = {
 	/*0x78*/	K_F2, K_PGDN, K_F1, K_LEFTARROW, K_RIGHTARROW, K_DOWNARROW, K_UPARROW, K_POWER
 };
 
+// HUMANHEAD: key table read from the Mac binary's data; codes past 0x7f are zero
+int	vkeyToDoom3Key_Spanish[256] = {
+	/*0x00*/	'a', 's', 'd', 'f', 'h', 'g', 'z', 'x',
+	/*0x08*/	'c', 'v', '?', 'b', 'q', 'w', 'e', 'r',
+	/*0x10*/	'y', 't', '1', '2', '3', '4', '6', '5',
+	/*0x18*/	'=', '9', '7', '-', '8', '0', '`', 'o',
+	/*0x20*/	'u', -85, 'i', 'p', 13, 'l', 'j', ';',
+	/*0x28*/	'k', '?', '\'', ',', '?', 'n', 'm', '.',
+	/*0x30*/	9, 32, '<', 127, '?', 27, '?', 128,
+	/*0x38*/	142, 129, 140, 141, '?', '?', '?', '?',
+	/*0x40*/	'?', 176, '?', 183, '?', 181, '?', 182,
+	/*0x48*/	'?', '?', '?', 177, 174, '?', 179, '?',
+	/*0x50*/	'?', 184, 175, 171, 172, 173, 168, 169,
+	/*0x58*/	170, 165, '?', 166, 167, '?', '?', '?',
+	/*0x60*/	153, 154, 155, 151, 156, 157, '?', 159,
+	/*0x68*/	'?', 252, '?', 163, '?', 158, '?', 160,
+	/*0x70*/	'?', 164, 143, 147, 146, 144, 152, 148,
+	/*0x78*/	150, 145, 149, 135, 136, 134, 133, 131
+};
+
+// HUMANHEAD: key table read from the Mac binary's data; codes past 0x7f are zero
+int	vkeyToDoom3Key_Italian[256] = {
+	/*0x00*/	'a', 's', 'd', 'f', 'h', 'g', 'w', 'x',
+	/*0x08*/	'c', 'v', '?', 'b', 'q', 'z', 'e', 'r',
+	/*0x10*/	'y', 't', '1', '2', '3', '4', '6', '5',
+	/*0x18*/	'+', '9', '7', '-', '8', '0', '?', 'o',
+	/*0x20*/	'u', '^', 'i', 'p', 13, 'l', 'j', '\'',
+	/*0x28*/	'k', 'm', '?', '.', '!', 'n', '?', '/',
+	/*0x30*/	9, 32, '>', 127, '?', 27, '?', 128,
+	/*0x38*/	142, 129, 140, 141, '?', '?', '?', '?',
+	/*0x40*/	'?', 176, '?', 183, '?', 181, '?', 182,
+	/*0x48*/	'?', '?', '?', 177, 174, '?', 179, '?',
+	/*0x50*/	'?', 184, 175, 171, 172, 173, 168, 169,
+	/*0x58*/	170, 165, '?', 166, 167, '?', '?', '?',
+	/*0x60*/	153, 154, 155, 151, 156, 157, '?', 159,
+	/*0x68*/	'?', 252, '?', 163, '?', 158, '?', 160,
+	/*0x70*/	'?', 164, 143, 147, 146, 144, 152, 148,
+	/*0x78*/	150, 145, 149, 135, 136, 134, 133, 131
+};
+
 static const int *vkeyTable = vkeyToDoom3Key;	
 
 /*
@@ -126,7 +166,7 @@ static const int *vkeyTable = vkeyToDoom3Key;
 void Sys_InitScanTable( void ) {
 	KeyboardLayoutRef kbLayout;
 	
-	idStr lang = cvarSystem->GetCVarString( "sys_lang" );
+	idStr lang = Sys_GetSystemLanguage();	// HUMANHEAD: the system language, not sys_lang
 	if ( lang.Length() == 0 ) {
 		lang = "english";
 	}
@@ -137,6 +177,10 @@ void Sys_InitScanTable( void ) {
 		vkeyTable = vkeyToDoom3Key_French;
 	} else if ( lang.Icmp( "german" ) == 0 ) {
 		vkeyTable = vkeyToDoom3Key_German;
+	} else if ( lang.Icmp( "spanish" ) == 0 ) {	// HUMANHEAD
+		vkeyTable = vkeyToDoom3Key_Spanish;
+	} else if ( lang.Icmp( "italian" ) == 0 ) {	// HUMANHEAD
+		vkeyTable = vkeyToDoom3Key_Italian;
 	}
 
 	if ( KLGetCurrentKeyboardLayout( &kbLayout )  == 0 ) {
@@ -431,10 +475,19 @@ void processEvent( NSEvent *event ) {
     [NSApp sendEvent:event];
 }
 
+#import <objc/objc-runtime.h>
+@class ConsoleController;
+extern ConsoleController *sController;	// HUMANHEAD: the console window controller, macosx_console.mm
+
 void Posix_PollInput( void ) {
     NSEvent *event;
     unsigned int eventMask;
-    
+
+	// HUMANHEAD: the console window runs its own event loop while it is up
+	if ( sController && objc_msgSend( sController, @selector( isActive ) ) ) {
+		return;
+	}
+
     eventMask = NSAnyEventMask;
      
     while ( ( event = [ NSApp nextEventMatchingMask: eventMask
