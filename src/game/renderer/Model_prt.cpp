@@ -128,6 +128,10 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 			staticModel->DeleteSurfaceWithId( stageNum );
 			continue;
 		}
+		if ( stage->lowSkippable && r_lowParticleDetail.GetInteger() ) {	// HUMANHEAD
+			staticModel->DeleteSurfaceWithId( stageNum );
+			continue;
+		}
 
 		idRandom steppingRandom, steppingRandom2;
 
@@ -164,8 +168,9 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 			g.index = index;
 
 			// bump the random
-			steppingRandom.RandomInt();
-			steppingRandom2.RandomInt();
+			// HUMANHEAD: the Mac binary advances the seeds by 69069 * seed + 2
+			steppingRandom.SetSeed( steppingRandom.GetSeed() * 69069 + 2 );
+			steppingRandom2.SetSeed( steppingRandom2.GetSeed() * 69069 + 2 );
 
 			// calculate local age for this index 
 			int	bunchOffset = stage->particleLife * 1000 * stage->spawnBunching * index / stage->totalParticles;
