@@ -66,9 +66,7 @@ void HH_DeformMelt( const viewDef_t *view, const renderEntity_t *ent, srfTriangl
 		idDrawVert *v = &tri->verts[i];
 		float z = v->xyz.z;
 		float newZ = ( (float)( ( sin( ( time + v->xyz.x ) * 0.2f ) + cos( ( time + v->xyz.y ) * 0.2f ) ) * wave ) * ( 1.0f - amount ) + height ) * amount;
-		if ( newZ < 0.0f ) {
-			newZ = 0.0f;
-		}
+		newZ = newZ < 0.0f ? 0.0f : newZ;
 		if ( z > newZ ) {
 			v->xyz.z = newZ;
 		}
