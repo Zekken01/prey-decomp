@@ -314,7 +314,7 @@ protected:
 
 public:
 						SoundFX()										{ param = 0.0f; channel = 0; buffer = NULL; initialized = false; maxlen = 0; memset( continuitySamples, 0, sizeof( float ) * 4 ); };	// HUMANHEAD: param cleared
-	virtual				~SoundFX()										{ if ( buffer ) delete buffer; };
+	virtual				~SoundFX()										{ if ( buffer ) Mem_Free( buffer ); };	// HUMANHEAD: Mem_Free
 
 	virtual void		Initialize()									{ };
 	virtual void		ProcessSample( float* in, float* out ) = 0;

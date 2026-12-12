@@ -108,7 +108,7 @@ void FreeBrush (uBrush_t *brushes)
 			delete brushes->sides[i].visibleHull;
 		}
 	}
-	Mem_Free (brushes);
+	free (brushes);	// HUMANHEAD: AllocBrush uses malloc
 	c_active_brushes--;
 }
 
