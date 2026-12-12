@@ -405,8 +405,10 @@ void idMD5Mesh::UpdateSurface( const struct viewDef_s *view, const struct render
 	}
 
 	// HUMANHEAD bjk/pdm: written from the Mac binary
-	if ( ( ent && ( ent->shaderParms[ SHADERPARM_MD5_SKINSCALE ] != 0.0f || ent->shaderParms[ SHADERPARM_ANY_DEFORM ] != 0.0f ) ) ||
-		!r_useFastSkinning.GetInteger() || !calculateTangents ) {
+	if ( ent && ent->shaderParms[ SHADERPARM_MD5_SKINSCALE ] != 0.0f ) {
+		TransformVertsNew( tri->verts, deformInfo->numOutputVerts, tri->bounds, entJoints );
+		tri->tangentsCalculated = false;
+	} else if ( ( ent && ent->shaderParms[ SHADERPARM_ANY_DEFORM ] != 0.0f ) || !r_useFastSkinning.GetInteger() || !calculateTangents ) {
 		TransformVertsNew( tri->verts, deformInfo->numOutputVerts, tri->bounds, entJoints );
 		tri->tangentsCalculated = false;
 	} else if ( r_useFastSkinning.GetInteger() == 2 ) {
