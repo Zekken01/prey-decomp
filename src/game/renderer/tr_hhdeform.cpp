@@ -279,7 +279,10 @@ void HH_DeformSphere( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 	float radius = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 dir = tri->verts[i].xyz;
+		idVec3 dir;
+		dir.x = tri->verts[i].xyz.x;
+		dir.y = tri->verts[i].xyz.y;
+		dir.z = tri->verts[i].xyz.z;
 		float len = 0.0f;
 		float sqrLen = dir.LengthSqr();
 		if ( sqrLen != 0.0f ) {
