@@ -2,3 +2,4 @@
 curl/ tools/flags_curl.txt
 ui/Translation.cpp tools/flags_engine_gamedll.txt
 framework/DeclAF.cpp tools/flags_engine_gamedll.txt
+sound/OggVorbis/ tools/flags_vorbis.txt
