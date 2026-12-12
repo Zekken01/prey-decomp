@@ -1466,25 +1466,28 @@ has completed
 void idImage::UploadPrecompressedImage( byte *data, int len ) {
 	ddsFileHeader_t	*header = (ddsFileHeader_t *)(data + 4);
 
-	// ( not byte swapping dwReserved1 dwReserved2 )
-	header->dwSize = LittleLong( header->dwSize );
-	header->dwFlags = LittleLong( header->dwFlags );
-	header->dwHeight = LittleLong( header->dwHeight );
-	header->dwWidth = LittleLong( header->dwWidth );
-	header->dwPitchOrLinearSize = LittleLong( header->dwPitchOrLinearSize );
-	header->dwDepth = LittleLong( header->dwDepth );
-	header->dwMipMapCount = LittleLong( header->dwMipMapCount );
-	header->dwCaps1 = LittleLong( header->dwCaps1 );
-	header->dwCaps2 = LittleLong( header->dwCaps2 );
+	// HUMANHEAD: a header that is already swapped has a sane height
+	if ( header->dwHeight > glConfig.maxTextureSize ) {
+		// ( not byte swapping dwReserved1 dwReserved2 )
+		header->dwSize = LittleLong( header->dwSize );
+		header->dwFlags = LittleLong( header->dwFlags );
+		header->dwHeight = LittleLong( header->dwHeight );
+		header->dwWidth = LittleLong( header->dwWidth );
+		header->dwPitchOrLinearSize = LittleLong( header->dwPitchOrLinearSize );
+		header->dwDepth = LittleLong( header->dwDepth );
+		header->dwMipMapCount = LittleLong( header->dwMipMapCount );
+		header->dwCaps1 = LittleLong( header->dwCaps1 );
+		header->dwCaps2 = LittleLong( header->dwCaps2 );
 
-	header->ddspf.dwSize = LittleLong( header->ddspf.dwSize );
-	header->ddspf.dwFlags = LittleLong( header->ddspf.dwFlags );
-	header->ddspf.dwFourCC = LittleLong( header->ddspf.dwFourCC );
-	header->ddspf.dwRGBBitCount = LittleLong( header->ddspf.dwRGBBitCount );
-	header->ddspf.dwRBitMask = LittleLong( header->ddspf.dwRBitMask );
-	header->ddspf.dwGBitMask = LittleLong( header->ddspf.dwGBitMask );
-	header->ddspf.dwBBitMask = LittleLong( header->ddspf.dwBBitMask );
-	header->ddspf.dwABitMask = LittleLong( header->ddspf.dwABitMask );
+		header->ddspf.dwSize = LittleLong( header->ddspf.dwSize );
+		header->ddspf.dwFlags = LittleLong( header->ddspf.dwFlags );
+		header->ddspf.dwFourCC = LittleLong( header->ddspf.dwFourCC );
+		header->ddspf.dwRGBBitCount = LittleLong( header->ddspf.dwRGBBitCount );
+		header->ddspf.dwRBitMask = LittleLong( header->ddspf.dwRBitMask );
+		header->ddspf.dwGBitMask = LittleLong( header->ddspf.dwGBitMask );
+		header->ddspf.dwBBitMask = LittleLong( header->ddspf.dwBBitMask );
+		header->ddspf.dwABitMask = LittleLong( header->ddspf.dwABitMask );
+	}
 
 	// generate the texture number
 	qglGenTextures( 1, &texnum );
@@ -1562,6 +1565,9 @@ void idImage::UploadPrecompressedImage( byte *data, int len ) {
 
 	byte *imagedata = data + sizeof(ddsFileHeader_t) + 4;
 
+	int dataSize = 0;		// HUMANHEAD
+	int numUploaded = 0;	// HUMANHEAD
+
 	for ( int i = 0 ; i < numMipmaps; i++ ) {
 		int size = 0;
 		if ( FormatIsDXT( internalFormat ) ) {
@@ -1569,6 +1575,12 @@ void idImage::UploadPrecompressedImage( byte *data, int len ) {
 				(internalFormat <= GL_COMPRESSED_RGBA_S3TC_DXT1_EXT ? 8 : 16);
 		} else {
 			size = uw * uh * (header->ddspf.dwRGBBitCount / 8);
+		}
+
+		// HUMANHEAD: a cached file may hold fewer mips than its header claims
+		if ( globalImages->image_useCache.GetInteger() && size > len ) {
+			MakeDefault();
+			return;
 		}
 
 		if ( uw > uploadWidth || uh > uploadHeight ) {
@@ -1579,7 +1591,20 @@ void idImage::UploadPrecompressedImage( byte *data, int len ) {
 			} else {
 				qglTexImage2D( GL_TEXTURE_2D, i - skipMip, internalFormat, uw, uh, 0, externalFormat, GL_UNSIGNED_BYTE, imagedata );
 			}
+			numUploaded++;
 		}
+
+		if ( globalImages->image_useCache.GetInteger() ) {
+			dataSize += size;
+			if ( dataSize > len ) {
+				if ( numUploaded > 0 ) {
+					break;
+				}
+				MakeDefault();
+				return;
+			}
+		}
+		// HUMANHEAD END
 
 		imagedata += size;
 		uw /= 2;
