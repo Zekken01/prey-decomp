@@ -56,11 +56,11 @@ Scoreboard from the last full rescore (`config/<binary>/status.txt`). Fixes comm
 | | functions byte-identical | by bytes |
 |---|---|---|
 | `game.so` | 12,089 / 12,169 (99.3%) | 98.0% |
-| `PREY` (engine) | 6,933 / 7,688 (90.2%) | 79.8% |
+| `PREY` (engine) | 6,943 / 7,688 (90.3%) | 80.0% |
 
 Not yet matching:
 - `game.so`: 68 functions differ, 12 have no source.
-- `PREY`: 455 functions differ, 300 have no source. Nearly all of the 300 are libcurl, vorbisfile, Apple `Csu` start code and libc `atexit`. Their source needs downloads that have not been approved yet.
+- `PREY`: 445 functions differ, 300 have no source. Nearly all of the 300 are libcurl, vorbisfile, Apple `Csu` start code and libc `atexit`. Their source needs downloads that have not been approved yet.
 - Many of the remaining differences are register choice only (see "Peephole scratch registers" below) or stack-slot order.
 
 - **Compiler:** Apple GCC 4.0.1 **build 5363** (Xcode 2.4), not 5367: 5363 matches `ShortSwap`, 5341 does not, 5367 matches 4% fewer `idLib` functions.
