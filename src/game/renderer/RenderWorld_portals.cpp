@@ -1444,17 +1444,20 @@ the reverse portal.
 ===================
 */
 void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
+	// HUMANHEAD: written from the Mac binary
 	idVec3 origin, dstOrigin;
 	idMat3 axis, dstAxis;
 	idDict args;
 	idDict targetArgs;
+	idMapEntity *targetEnt;
+	int i;
 
 	if ( !mapFile ) {
 		return;
 	}
 
 	idList<portalInfo_t> portals;
-	for ( int i = 0; i < mapFile->GetNumEntities(); i++ ) {
+	for ( i = 0; i < mapFile->GetNumEntities(); i++ ) {
 		idMapEntity *mapEnt = mapFile->GetEntity( i );
 		DictionaryForMapEnt( mapEnt, args );
 
@@ -1468,7 +1471,7 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 		const char *targetName = args.GetString( "cameraTarget", NULL );
 		targetName = args.GetString( "portal_buddy", targetName );
 		targetName = args.GetString( "portalTarget", targetName );
-		idMapEntity *targetEnt = mapFile->FindEntity( targetName );
+		targetEnt = mapFile->FindEntity( targetName );
 		DictionaryForMapEnt( targetEnt, targetArgs );
 
 		dstOrigin = targetArgs.GetVector( "origin" );
@@ -1523,14 +1526,15 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 
 	common->Printf( "%d total game portals ++++++++++++++++++++++\n", numGamePortals );
 
-	for ( int i = 0; i < numGamePortals; i++ ) {
-		portalInfo_t &info = portals[i];
+	for ( i = 0; i < numGamePortals; i++ ) {
+		const portalInfo_t &info = portals[i];
 		DictionaryForMapEnt( info.entity, args );
 
 		dstOrigin = info.dstOrigin;
 		dstAxis = info.dstAxis;
 		origin = info.origin;
 		axis = info.axis;
+		bool offset = info.offset;
 
 		const float size = 32.0f;
 
@@ -1550,12 +1554,12 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 		gamePortals[i].dstPosition = dstOrigin;
 		gamePortals[i].portal.areas[0] = PointInArea( origin );
 		gamePortals[i].portal.areas[1] = PointInArea( dstOrigin );
-		gamePortals[i].portal.blockingBits = info.offset ? PS_BLOCK_ALL : PS_BLOCK_NONE;
+		gamePortals[i].portal.blockingBits = offset ? PS_BLOCK_ALL : PS_BLOCK_NONE;
 		gamePortals[i].portal.w = &gamePortals[i].winding;
 		gamePortals[i].portal.portalHandle = GamePortalIndexToHandle( i );
 		gamePortals[i].name = args.GetString( "name" );
 
-		common->Printf( " GamePortal: area %d -> %d (%s)\n", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1], gamePortals[i].name.c_str() );
+		common->Printf( "  GamePortal: area %d -> %d (%s)\n", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1], gamePortals[i].name.c_str() );
 	}
 }
 
