@@ -993,8 +993,11 @@ void idImage::ImageProgramStringToCompressedFileName( const char *imageProg, cha
 	for ( s = imageProg ; *s ; s++ ) {
 		if ( *s == '/' || *s == '\\' || *s == '(') {
 			if ( depth < 4 ) {
-				*f = '/';
-				depth ++;
+				// HUMANHEAD: no double slashes; the skipped byte is still stepped over
+				if ( *(f-1) != '/' ) {
+					*f = '/';
+					depth ++;
+				}
 			} else {
 				*f = ' ';
 			}
@@ -1350,7 +1353,7 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 	}
 
 	// god i love last minute hacks :-)
-	if ( com_imageQuality.GetInteger() >= 1 && com_videoRam.GetInteger() >= 128 && imgName.Icmpn( "lights/", 7 ) == 0 ) {
+	if ( com_imageQuality.GetInteger() >= 1 && imgName.Icmpn( "lights/", 7 ) == 0 ) {	// HUMANHEAD: no video ram check
 		return false;
 	}
 
