@@ -320,15 +320,7 @@ extern void CL_Quit_f(void);
 
 	Posix_EarlyInit( );
 
-#ifndef _DEBUG
-	if ( [self checkOS] == FALSE) {
-		common->Quit();
-	}
-	
-	if ( [self checkDVD] == FALSE) {
-		common->Quit();
-	}
-#endif
+	// HUMANHEAD: Prey's Mac build does not call checkOS or checkDVD here
 	
 	// need strncmp, can't use idlib before init
 #undef strncmp
@@ -354,6 +346,7 @@ extern void CL_Quit_f(void);
 		//Sys_FPU_EnableExceptions( TEST_FPU_EXCEPTIONS );
 
 		common->Frame();
+		Sys_UpdateConsole();	// HUMANHEAD
 
         // We should think about doing this less frequently than every frame
         [pool release];
