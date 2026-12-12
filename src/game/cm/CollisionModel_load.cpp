@@ -3292,6 +3292,8 @@ void idCollisionModelManagerLocal::BuildModels( const idMapFile *mapFile ) {
 
 	if ( !LoadCollisionModelFile( mapFile->GetName(), mapFile->GetGeometryCRC() ) ) {
 
+		int startModel = numModels;	// HUMANHEAD: the deathwalk map is appended after the level's models
+
 		if ( !mapFile->GetNumEntities() ) {
 			return;
 		}
@@ -3317,8 +3319,17 @@ void idCollisionModelManagerLocal::BuildModels( const idMapFile *mapFile ) {
 		Mem_Free( procNodes );
 		procNodes = NULL;
 
+		// HUMANHEAD: name the appended deathwalk world model
+		if ( session->ShouldAppendLevel() && idStr::Icmp( mapFile->GetName(), session->GetDeathwalkMapName() ) == 0 ) {
+			common->Printf( "Appending collision data\n" );
+			if ( models[ startModel ] ) {
+				models[ startModel ]->name = "dw_worldMap";
+			}
+		}
+		// HUMANHEAD END
+
 		// write the collision models to a file
-		WriteCollisionModelsToFile( mapFile->GetName(), 0, numModels, mapFile->GetGeometryCRC() );
+		WriteCollisionModelsToFile( mapFile->GetName(), startModel, numModels, mapFile->GetGeometryCRC() );
 	}
 
 	timer.Stop();
