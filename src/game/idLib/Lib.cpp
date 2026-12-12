@@ -392,9 +392,9 @@ void RevBitFieldSwap( void *bp, int elsize) {
 		t = v;
 		for (i = 7; i; i--)
 		{
-			t |= v & 1;
 			t <<= 1;
 			v >>= 1;
+			t |= v & 1;
 		}
 		*p++ = t;
 	}
