@@ -508,10 +508,10 @@ fields missing from the mask get their defaults.
 */
 void idSimpleWindow::ReadFromDemoFile( idDemoFile *f, bool rebuild ) {
 	idRectangle r;
-	idStr str;
 	idVec4 v;
-	idVec2 v2;
 	float fl;
+	idVec2 v2;
+	idStr str;
 
 	f->Log( "--------------------------------------------\n" );
 	str = "";
