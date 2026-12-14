@@ -132,8 +132,8 @@ void hhTabControlWindow::RegisterTab( idWindow *tab ) {
 	AddChild( button );
 	button->SetParent( this );
 	drawWin_t dw;
-	dw.win = button;
 	dw.simp = NULL;
+	dw.win = button;
 	drawWindows.Append( dw );
 	buttons.Append( button );
 
