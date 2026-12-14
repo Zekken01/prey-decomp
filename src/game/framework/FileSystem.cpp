@@ -3268,11 +3268,11 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath, int sear
 							sourcepath = BuildOSPath( fs_cdpath.GetString(), dir->gamedir, relativePath );
 							FILE *f1 = OpenOSFile( sourcepath, "r" );
 							if ( f1 ) {
-								ID_TIME_T t1 = Sys_FileTimeStamp( f1 );
+								long t1 = Sys_FileTimeStamp( f1 );	// HUMANHEAD: signed compare in the Mac binary
 								fclose( f1 );
 								FILE *f2 = OpenOSFile( copypath, "r" );
 								if ( f2 ) {
-									ID_TIME_T t2 = Sys_FileTimeStamp( f2 );
+									long t2 = Sys_FileTimeStamp( f2 );
 									fclose( f2 );
 									if ( t1 > t2 ) {
 										CopyFile( sourcepath, copypath );
