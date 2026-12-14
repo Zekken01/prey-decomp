@@ -636,7 +636,9 @@ int hhHand::HandleWeapon( hhPlayer *player, hhHand *hand, int weaponDelay, bool 
 	// If we have a hand to compare to
 	if ( hand ) {
 		// If the hand wants the weapon lowered
-		if ( hand->lowerWeapon || ( hand->handedness & player->weapon->GetHandedness() ) ) {		
+		// DECOMP: the call is written in both arms so its result reaches the AND
+		// through a PHI, which orders the test operands as in the Mac build.
+		if ( hand->lowerWeapon || ( hand->handedness & ( player->weapon.IsValid() ? player->weapon->GetHandedness() : player->weapon->GetHandedness() ) ) ) {		
 			player->weapon->PutAway();
 			if ( doNow ) {
 				player->weapon->SetState( "Down", 0 );
