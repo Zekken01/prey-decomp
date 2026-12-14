@@ -67,6 +67,106 @@ idMD5Mesh::idMD5Mesh() {
 	baseVectors		= NULL;
 }
 
+idRenderModel *idRenderModelMD5::InstantiateDynamicModel( const struct renderEntity_s *ent, const struct viewDef_s *view, idRenderModel *cachedModel ) {
+	int					i, surfaceNum;
+	idMD5Mesh			*mesh;
+	idRenderModelStatic	*staticModel;
+
+	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
+		delete cachedModel;
+		cachedModel = NULL;
+	}
+
+	if ( purged ) {
+		common->DWarning( "model %s instantiated while purged", Name() );
+		LoadModel();
+	}
+
+	if ( !ent->joints ) {
+		common->Printf( "idRenderModelMD5::InstantiateDynamicModel: NULL joints on renderEntity for '%s'\n", Name() );
+		delete cachedModel;
+		return NULL;
+	} else if ( ent->numJoints != joints.Num() ) {
+		common->Printf( "idRenderModelMD5::InstantiateDynamicModel: renderEntity has different number of joints than model for '%s'\n", Name() );
+		delete cachedModel;
+		return NULL;
+	}
+
+	tr.pc.c_generateMd5++;
+
+	if ( cachedModel ) {
+		assert( dynamic_cast<idRenderModelStatic *>(cachedModel) != NULL );
+		assert( idStr::Icmp( cachedModel->Name(), MD5_SnapshotName ) == 0 );
+		staticModel = static_cast<idRenderModelStatic *>(cachedModel);
+	} else {
+		staticModel = new idRenderModelStatic;
+		staticModel->InitEmpty( MD5_SnapshotName );
+	}
+
+	staticModel->bounds.Clear();
+
+	if ( r_showSkel.GetInteger() ) {
+		if ( ( view != NULL ) && ( !r_skipSuppress.GetBool() || !ent->suppressSurfaceInViewID || ( ent->suppressSurfaceInViewID != view->renderView.viewID ) ) ) {
+			// only draw the skeleton
+			DrawJoints( ent, view );
+		}
+
+		if ( r_showSkel.GetInteger() > 1 ) {
+			// turn off the model when showing the skeleton
+			staticModel->InitEmpty( MD5_SnapshotName );
+			return staticModel;
+		}
+	}
+
+	// HUMANHEAD: fast skinning works from joints already moved into skinning space
+	const idJointMat *skinJoints = ent->joints;
+	if ( r_useFastSkinning.GetInteger() > 0 && ent->shaderParms[ SHADERPARM_ANY_DEFORM ] == 0.0f ) {
+		idJointMat *mats = (idJointMat *) _alloca16( joints.Num() * sizeof( idJointMat ) );
+		SIMDProcessor->MultiplyJoints( mats, ent->joints, skinSpaceToLocalMats, joints.Num() );
+		skinJoints = mats;
+	}
+	// HUMANHEAD END
+
+	// create all the surfaces
+	for( mesh = meshes.Ptr(), i = 0; i < meshes.Num(); i++, mesh++ ) {
+		// avoid deforming the surface if it will be a nodraw due to a skin remapping
+		// FIXME: may have to still deform clipping hulls
+		const idMaterial *shader = mesh->shader;
+		
+		shader = R_RemapShaderBySkin( shader, ent->customSkin, ent->customShader );
+		
+		if ( !shader || ( !shader->IsDrawn() && !shader->SurfaceCastsShadow() ) ) {
+			staticModel->DeleteSurfaceWithId( i );
+			mesh->surfaceNum = -1;
+			continue;
+		}
+
+		modelSurface_t *surf;
+
+		if ( staticModel->FindSurfaceWithId( i, surfaceNum ) ) {
+			mesh->surfaceNum = surfaceNum;
+			surf = &staticModel->surfaces[surfaceNum];
+		} else {
+
+			// Remove Overlays before adding new surfaces
+			idRenderModelOverlay::RemoveOverlaySurfacesFromModel( staticModel );
+
+			mesh->surfaceNum = staticModel->NumSurfaces();
+			surf = &staticModel->surfaces.Alloc();
+			surf->geometry = NULL;
+			surf->shader = NULL;
+			surf->id = i;
+		}
+
+		mesh->UpdateSurface( view, ent, skinJoints, surf, true );
+
+		staticModel->bounds.AddPoint( surf->geometry->bounds[0] );
+		staticModel->bounds.AddPoint( surf->geometry->bounds[1] );
+	}
+
+	return staticModel;
+}
+
 /*
 ====================
 idMD5Mesh::~idMD5Mesh
@@ -835,105 +935,6 @@ void idRenderModelMD5::DrawJoints( const renderEntity_t *ent, const struct viewD
 idRenderModelMD5::InstantiateDynamicModel
 ====================
 */
-idRenderModel *idRenderModelMD5::InstantiateDynamicModel( const struct renderEntity_s *ent, const struct viewDef_s *view, idRenderModel *cachedModel ) {
-	int					i, surfaceNum;
-	idMD5Mesh			*mesh;
-	idRenderModelStatic	*staticModel;
-
-	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
-		delete cachedModel;
-		cachedModel = NULL;
-	}
-
-	if ( purged ) {
-		common->DWarning( "model %s instantiated while purged", Name() );
-		LoadModel();
-	}
-
-	if ( !ent->joints ) {
-		common->Printf( "idRenderModelMD5::InstantiateDynamicModel: NULL joints on renderEntity for '%s'\n", Name() );
-		delete cachedModel;
-		return NULL;
-	} else if ( ent->numJoints != joints.Num() ) {
-		common->Printf( "idRenderModelMD5::InstantiateDynamicModel: renderEntity has different number of joints than model for '%s'\n", Name() );
-		delete cachedModel;
-		return NULL;
-	}
-
-	tr.pc.c_generateMd5++;
-
-	if ( cachedModel ) {
-		assert( dynamic_cast<idRenderModelStatic *>(cachedModel) != NULL );
-		assert( idStr::Icmp( cachedModel->Name(), MD5_SnapshotName ) == 0 );
-		staticModel = static_cast<idRenderModelStatic *>(cachedModel);
-	} else {
-		staticModel = new idRenderModelStatic;
-		staticModel->InitEmpty( MD5_SnapshotName );
-	}
-
-	staticModel->bounds.Clear();
-
-	if ( r_showSkel.GetInteger() ) {
-		if ( ( view != NULL ) && ( !r_skipSuppress.GetBool() || !ent->suppressSurfaceInViewID || ( ent->suppressSurfaceInViewID != view->renderView.viewID ) ) ) {
-			// only draw the skeleton
-			DrawJoints( ent, view );
-		}
-
-		if ( r_showSkel.GetInteger() > 1 ) {
-			// turn off the model when showing the skeleton
-			staticModel->InitEmpty( MD5_SnapshotName );
-			return staticModel;
-		}
-	}
-
-	// HUMANHEAD: fast skinning works from joints already moved into skinning space
-	const idJointMat *skinJoints = ent->joints;
-	if ( r_useFastSkinning.GetInteger() > 0 && ent->shaderParms[ SHADERPARM_ANY_DEFORM ] == 0.0f ) {
-		idJointMat *mats = (idJointMat *) _alloca16( joints.Num() * sizeof( idJointMat ) );
-		SIMDProcessor->MultiplyJoints( mats, ent->joints, skinSpaceToLocalMats, joints.Num() );
-		skinJoints = mats;
-	}
-	// HUMANHEAD END
-
-	// create all the surfaces
-	for( mesh = meshes.Ptr(), i = 0; i < meshes.Num(); i++, mesh++ ) {
-		// avoid deforming the surface if it will be a nodraw due to a skin remapping
-		// FIXME: may have to still deform clipping hulls
-		const idMaterial *shader = mesh->shader;
-		
-		shader = R_RemapShaderBySkin( shader, ent->customSkin, ent->customShader );
-		
-		if ( !shader || ( !shader->IsDrawn() && !shader->SurfaceCastsShadow() ) ) {
-			staticModel->DeleteSurfaceWithId( i );
-			mesh->surfaceNum = -1;
-			continue;
-		}
-
-		modelSurface_t *surf;
-
-		if ( staticModel->FindSurfaceWithId( i, surfaceNum ) ) {
-			mesh->surfaceNum = surfaceNum;
-			surf = &staticModel->surfaces[surfaceNum];
-		} else {
-
-			// Remove Overlays before adding new surfaces
-			idRenderModelOverlay::RemoveOverlaySurfacesFromModel( staticModel );
-
-			mesh->surfaceNum = staticModel->NumSurfaces();
-			surf = &staticModel->surfaces.Alloc();
-			surf->geometry = NULL;
-			surf->shader = NULL;
-			surf->id = i;
-		}
-
-		mesh->UpdateSurface( view, ent, skinJoints, surf, true );
-
-		staticModel->bounds.AddPoint( surf->geometry->bounds[0] );
-		staticModel->bounds.AddPoint( surf->geometry->bounds[1] );
-	}
-
-	return staticModel;
-}
 
 /*
 ====================
