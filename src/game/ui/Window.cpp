@@ -4628,7 +4628,7 @@ bool idWindow::UpdateFromDictionary ( idDict& dict ) {
 		}
 
 		idParser src( kv->GetValue().c_str(), kv->GetValue().Length(), "",
-					  LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+					  LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWPATHNAMES | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );	// HUMANHEAD: path names allowed (Mac binary)
 		if ( !ParseInternalVar ( kv->GetKey(), &src ) ) {
 			// Kill the old register since the parse reg entry will add a new one
 			if ( !ParseRegEntry ( kv->GetKey(), &src ) ) {
