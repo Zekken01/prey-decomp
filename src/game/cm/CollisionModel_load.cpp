@@ -775,6 +775,7 @@ void idCollisionModelManagerLocal::SetupTrmModelStructure( void ) {
 	trmBrushes[0]->b->bounds.Clear();
 	trmBrushes[0]->b->checkcount = 0;
 	trmBrushes[0]->b->contents = -1;		// all contents
+	trmBrushes[0]->b->material = trmMaterial;	// HUMANHEAD: set in the Mac binary
 	trmBrushes[0]->b->numPlanes = 0;
 }
 
