@@ -117,7 +117,7 @@ DefaultDefinition
 const char *idSoundShader::DefaultDefinition() const {
 	return
 		"{\n"
-	"\t"	"_default.wav\n"
+	"\t"	"sound/_default.wav\n"
 		"}";
 }
 

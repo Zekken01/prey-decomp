@@ -1142,7 +1142,7 @@ void idImage::WritePrecompressedImage() {
 	}
 
 	if ( globalImages->image_useOffLineCompression.GetBool() && FormatIsDXT( altInternalFormat ) ) {
-		idStr outFile = fileSystem->RelativePathToOSPath( filename, "fs_basepath" );
+		idStr outFile = fileSystem->RelativePathToOSPath( filename, "fs_savepath" );
 		idStr inFile = outFile;
 		inFile.StripFileExtension();
 		inFile.SetFileExtension( "tga" );
@@ -1165,7 +1165,7 @@ void idImage::WritePrecompressedImage() {
 					break;
 			}
 		}
-		globalImages->AddDDSCommand( va( "z:/d3xp/compressonator/thecompressonator -convert \"%s\" \"%s\" %s -mipmaps\n", inFile.c_str(), outFile.c_str(), format.c_str() ) );
+		globalImages->AddDDSCommand( va( "p:/tools/compressonator/thecompressonator -convert \"%s\" \"%s\" %s -mipmaps\n", inFile.c_str(), outFile.c_str(), format.c_str() ) );
 		return;
 	}
 

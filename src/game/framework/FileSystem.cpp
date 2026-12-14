@@ -1757,7 +1757,7 @@ idModList *idFileSystemLocal::ListMods( void ) {
 	}
 
 	list->mods.Insert( "" );
-	list->descriptions.Insert( "Doom 3" );
+	list->descriptions.Insert( "PREY" );
 
 	assert( list->mods.Num() == list->descriptions.Num() );
 

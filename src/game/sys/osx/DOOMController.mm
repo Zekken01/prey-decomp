@@ -423,7 +423,7 @@ const char *Sys_DefaultSavePath(void) {
 #if defined( ID_DEMO_BUILD )
 	sprintf( savepath, "%s/Library/Application Support/Doom 3 Demo", [NSHomeDirectory() cString] );
 #else
-	sprintf( savepath, "%s/Library/Application Support/Doom 3", [NSHomeDirectory() cString] );
+	sprintf( savepath, "%s/Library/Application Support/Prey", [NSHomeDirectory() cString] );
 #endif
 	return savepath.c_str();
 }

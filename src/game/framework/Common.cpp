@@ -1189,7 +1189,7 @@ void Com_Help_f( const idCmdArgs &args ) {
 	common->Printf( "\nCommonly used variables:\n" );
 	common->Printf( "  si_name          - server name (change requires a restart to see)\n" );
 	common->Printf( "  si_gametype      - type of game.\n" );
-	common->Printf( "  si_fragLimit     - max kills to win (or lives in Last Man Standing).\n" );
+	common->Printf( "  si_fragLimit     - max kills to win.\n" );
 	common->Printf( "  si_timeLimit     - maximum time a game will last.\n" );
 	common->Printf( "  si_warmup        - do pre-game warmup.\n" );
 	common->Printf( "  si_pure          - pure server.\n" );
@@ -2231,7 +2231,7 @@ void Com_LocalizeMaps_f( const idCmdArgs &args ) {
 		strCount += LocalizeMap(args.Argv(2), strTable, listHash, excludeList, write);
 	} else {
 		idStrList files;
-		GetFileList("z:/d3xp/d3xp/maps/game", "*.map", files);
+		GetFileList("c:/prey/base/maps/game", "*.map", files);
 		for ( int i = 0; i < files.Num(); i++ ) {
 			idStr file =  fileSystem->OSPathToRelativePath(files[i]);
 			strCount += LocalizeMap(file, strTable, listHash, excludeList, write);		
@@ -2395,7 +2395,7 @@ void Com_LocalizeGuiParmsTest_f( const idCmdArgs &args ) {
 	LoadGuiParmExcludeList(excludeList);
 
 	idStrList files;
-	GetFileList("z:/d3xp/d3xp/maps/game", "*.map", files);
+	GetFileList("c:/prey/base/maps/game", "*.map", files);
 
 	for ( int i = 0; i < files.Num(); i++ ) {
 		
@@ -2442,7 +2442,7 @@ void Com_LocalizeMapsTest_f( const idCmdArgs &args ) {
 	idFile *localizeFile = fileSystem->OpenFileWrite( "map_localize.csv" ); 
 	
 	idStrList files;
-	GetFileList("z:/d3xp/d3xp/maps/game", "*.map", files);
+	GetFileList("c:/prey/base/maps/game", "*.map", files);
 
 	for ( int i = 0; i < files.Num(); i++ ) {
 
@@ -2694,7 +2694,7 @@ idCommonLocal::InitSIMD
 =================
 */
 void idCommonLocal::InitSIMD( void ) {
-	idSIMD::InitProcessor( "doom", com_forceGenericSIMD.GetBool() );
+	idSIMD::InitProcessor( "prey", com_forceGenericSIMD.GetBool() );
 	com_forceGenericSIMD.ClearModified();
 }
 
@@ -3367,7 +3367,7 @@ void idCommonLocal::Shutdown( void ) {
 	languageDict.Clear();
 
 	// enable leak test
-	Mem_EnableLeakTest( "doom" );
+	Mem_EnableLeakTest( "prey" );
 
 	// shutdown idLib
 	idLib::ShutDown();

@@ -88,9 +88,69 @@ def forgive_local_calls(bad, ours, theirs, n, ostart, tstart, ours_at, orig_at):
     return sorted(left)
 
 
+LITERAL = {"__cstring": None, "__literal4": 4, "__literal8": 8}
+
+
+def _lit(m, addr):
+    """(kind, bytes) of the literal at addr, or None."""
+    for s_ in m.sections:
+        if s_.sectname in LITERAL and s_.addr <= addr < s_.end and s_.offset:
+            k = LITERAL[s_.sectname]
+            if k is None:
+                raw = m.data[s_.offset + addr - s_.addr:s_.offset + s_.size]
+                return ("str", raw.split(b"\0", 1)[0])
+            return ("lit", m.data[s_.offset + addr - s_.addr:s_.offset + addr - s_.addr + k])
+    return None
+
+
+def data_diff(o, b, sect, start, oaddr, n):
+    """Compare the string and float literals a function refers to. Absolute
+    references (non-PIC) read the address in place; PIC references are
+    SECTDIFF pairs (literal - picbase), resolved through the pic base's
+    offset in the function. Returns a description or None."""
+    import struct
+    rs = relocations(o, sect)
+    base = start - sect.addr
+    k = 0
+    while k < len(rs):
+        r = rs[k]
+        k += 1
+        if r.scattered and r.type in (2, 4) and k < len(rs) and rs[k].type == 1:
+            pair = rs[k]
+            k += 1
+            a = r.address - base
+            if not 0 <= a <= n - 4 or r.length != 4:
+                continue
+            if _lit(o, r.value) is None:
+                continue
+            disp = struct.unpack("<i", o.data[sect.offset + r.address:sect.offset + r.address + 4])[0]
+            lo = _lit(o, pair.value + disp)   # disp = literal (+ addend) - pic base
+            if lo is None:
+                continue
+            pb = oaddr + (pair.value - start)
+            tdisp = struct.unpack("<i", bytes(b.read(oaddr + a, 4)))[0]
+            lt = _lit(b, pb + tdisp)
+        elif not r.pcrel and r.length == 4 and not r.extern and not r.scattered:
+            a = r.address - base
+            if not 0 <= a <= n - 4:
+                continue
+            ov = struct.unpack("<I", o.data[sect.offset + r.address:sect.offset + r.address + 4])[0]
+            lo = _lit(o, ov)
+            if lo is None:
+                continue
+            tv = struct.unpack("<I", bytes(b.read(oaddr + a, 4)))[0]
+            lt = _lit(b, tv)
+        else:
+            continue
+        if lt != lo:
+            return f"at +{a:#x}: ours {lo[1][:40]!r} original {lt[1][:40] if lt else None!r}"
+    return None
+
+
 def main(argv):
     verbose = "-v" in argv
-    args = [a for a in argv if a != "-v"]
+    check_data = os.environ.get("CHECK_DATA", "1") != "0"
+    args = [a for a in argv if a not in ("-v", "-d")]
     obj, orig = args[0], args[1]
     wanted = set(args[2:])
     o = MachO(obj)
@@ -199,7 +259,11 @@ def main(argv):
         if bad:
             results.append((name, "DIFF", f"first byte diff at +{bad[0]:#x} ({len(bad)} bytes)"))
         else:
-            results.append((name, "MATCH", f"{n:#x} bytes"))
+            dd = data_diff(o, b, sect, start, of.addr, n) if check_data else None
+            if dd:
+                results.append((name, "DIFF", "data " + dd))
+            else:
+                results.append((name, "MATCH", f"{n:#x} bytes"))
 
     for name, status, info in results:
         if status != "MATCH" or verbose:

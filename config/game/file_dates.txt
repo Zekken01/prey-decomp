@@ -1,0 +1,3 @@
+# rel path<TAB>__DATE__<TAB>__TIME__ of the original build of that file
+game/gamesys/SysCvar.cpp	Dec  7 2006	14:48:31
+game/Game_local.cpp	Dec 11 2006	00:00:00

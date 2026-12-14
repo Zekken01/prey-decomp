@@ -571,6 +571,7 @@ idDeclParticle::DefaultDefinition
 const char *idDeclParticle::DefaultDefinition( void ) const {
 	return
 		"{\n"
+	"\t"	"bounds -1 -1 -1 1 1 1\n"
 	"\t"	"{\n"
 	"\t\t"		"material\t_default\n"
 	"\t\t"		"count\t20\n"

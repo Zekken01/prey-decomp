@@ -29,7 +29,18 @@ one() {
     d="${DEFS:--DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG}"
     # game.so's idLib was built without GAME_DLL: its static inits hold only sound.h constants
     case "$rel" in idLib/*) d="${d//-DGAME_DLL/}" ;; esac
-    "$ROOT/toolchain/cc.sh" -b "${CCBUILD:-5363}" "$rel" "$o.s" $d \
+    # per-file __DATE__/__TIME__ (config/<module>/file_dates.txt, next to FLAGDIRS)
+    inc=""
+    fd="$(dirname "${FLAGDIRS:-/nonexistent}")/file_dates.txt"
+    if [ -f "$fd" ]; then
+        line=$(tr -d '\r' < "$fd" | awk -F'\t' -v r="$rel" '$1==r {print; exit}')
+        if [ -n "$line" ]; then
+            h="/tmp/pdd/$(echo "$rel" | tr '/.' '__').h"; mkdir -p /tmp/pdd
+            echo "$line" | awk -F'\t' '{printf "#undef __DATE__\n#define __DATE__ \"%s\"\n#undef __TIME__\n#define __TIME__ \"%s\"\n", $2, $3}' > "$h"
+            inc="-include $h"
+        fi
+    fi
+    "$ROOT/toolchain/cc.sh" -b "${CCBUILD:-5363}" "$rel" "$o.s" $d $inc \
         -I"$SRC/game" -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers \
         $f 2> "$o.err"
     rc=$?

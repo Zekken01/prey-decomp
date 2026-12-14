@@ -19,6 +19,16 @@ fi
 # game.so's idLib was built without GAME_DLL: its static inits hold only sound.h constants
 case "$rel" in idLib/*) defs="${defs//-DGAME_DLL/}" ;; esac
 defs="${DEFS_OVERRIDE:-$defs}"
+# per-file __DATE__/__TIME__ of the original build
+if [ -f "$ROOT/config/$cfgd/file_dates.txt" ]; then
+    line=$(tr -d '\r' < "$ROOT/config/$cfgd/file_dates.txt" | awk -F'\t' -v r="$rel" '$1==r {print; exit}')
+    if [ -n "$line" ]; then
+        h="/tmp/pdd/$(echo "$rel" | tr '/.' '__').h"
+        hdr=$(echo "$line" | awk -F'\t' '{printf "#undef __DATE__\\n#define __DATE__ \\\"%s\\\"\\n#undef __TIME__\\n#define __TIME__ \\\"%s\\\"\\n", $2, $3}')
+        wsl -d prey-decomp -u root -- bash -c "mkdir -p /tmp/pdd && printf '$hdr' > '$h'"
+        defs="$defs -include $h"
+    fi
+fi
 out="$ROOT/build/$mod/${rel%.*}"
 mkdir -p "$(dirname "$out")"
 WSLENV="DEFS" DEFS="$defs" wsl -d prey-decomp -u root -- bash -c \

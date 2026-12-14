@@ -1,0 +1,2 @@
+# rel path<TAB>__DATE__<TAB>__TIME__ of the original build of that file
+framework/Common.cpp	Dec  7 2006	15:18:41

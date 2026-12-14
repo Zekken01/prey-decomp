@@ -2116,7 +2116,7 @@ void SaveGame_f( const idCmdArgs &args ) {
 		// HUMANHEAD: rotating quick save slots
 		idStr saveName = sessLocal.GetCurrentQuickSave();
 		if ( !idStr::Cmp( saveName, "" ) ) {
-			common->Warning( "SaveGame_f was given an empty quicksave filename" );
+			common->Warning( "SaveGame_f was given an empty quicksave filename.  Not saving.\n" );
 		} else if ( sessLocal.SaveGame( saveName ) ) {
 			common->Printf( "%s\n", saveName.c_str() );
 		}

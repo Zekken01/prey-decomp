@@ -1176,7 +1176,7 @@ void R_ListImages_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	const char *header = "       -w-- -h-- filt -fmt-- wrap  size --name-------\n";
+	const char *header = "       -w-- -h-- hr-- filt -fmt-- wrap  size --name-------\n";
 	common->Printf( "\n%s", header );
 
 	totalSize = 0;

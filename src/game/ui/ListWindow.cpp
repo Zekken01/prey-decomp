@@ -38,7 +38,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "ListWindow.h"
 
 // Number of pixels above the text that the rect starts
-static const int pixelOffset = 3;
+static const int pixelOffset = 2;
 
 // number of pixels between columns
 static const int tabBorder = 4;
