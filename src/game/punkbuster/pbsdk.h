@@ -164,7 +164,7 @@ struct stPbCl {							// 0x3b0 bytes
 		m_ReloadDll = 0;
 		return 1;
 	}
-	int AddEvent( int event, int datalen, char *data ) {
+	unsigned int AddEvent( int event, int datalen, char *data ) {	// return type UNVERIFIED, see stPbSv::AddEvent
 		if ( m_GameCommand == NULL ) {
 			return 0;
 		}
@@ -323,7 +323,7 @@ struct stPbSv {							// 0x380 bytes
 		m_ReloadDll = 0;
 		return 1;
 	}
-	int AddEvent( int event, int clientIndex, int datalen, char *data ) {
+	unsigned int AddEvent( int event, int clientIndex, int datalen, char *data ) {	// return type UNVERIFIED: a signed int does not reproduce isPbSvEnabled
 		if ( m_GameCommand == NULL ) {
 			return 0;
 		}
