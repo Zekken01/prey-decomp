@@ -37,17 +37,39 @@ Toolchain (see `toolchain/README.md`):
 
 ## Sources
 
-The code starts from published source wherever it exists. Everything else was written from the disassembly.
+Code starts from published source wherever it exists. Everything else is written from the disassembly.
 
-| Source | Used for |
-|---|---|
-| Prey SDK, 2006-10-13 release (same files as the first commit of `themuffinator/OpenPrey-GameLibs`) | All game code, `idLib`, and Prey's engine interface headers. Its `licensee.h` says `Prey 1.2`, the same version as the binaries. |
-| Prey SDK, 2006-10-09 release | `cm/`, Human Head's collision-model source. This release shipped it by mistake; the 10-13 release removed it. |
-| Doom 3 GPL source (`id-Software/DOOM-3`) | The rest of the engine: `framework/`, `renderer/`, `sound/`, `ui/`, `sys/`, `tools/`. Prey forked from an earlier Doom 3, so these files were changed back where the binary shows it. |
-| libcurl, libvorbis/libogg, libjpeg, Apple Csu | Statically linked third-party code, at the versions the binary contains. |
-| Disassembly only | Human Head's engine additions (GUI window classes, portals, deforms, render demos, sound areas), the Mac system layer, and PunkBuster. PunkBuster's SDK was not used. |
+### Prey SDK
 
-The pristine trees live under `upstream/` and are not committed.
+Human Head released two SDK builds in October 2006. Both are archived on duke4ever.altervista.org (Prey files page).
+
+| Release | Archive | Used for |
+|---|---|---|
+| 2006-10-13 | `PREY_SDK_2006-10-13.zip` | All game code (`game/`, `Prey/`), `idLib`, and Prey's engine interface headers. Its `framework/licensee.h` says `ENGINE_VERSION "Prey 1.2"`, the same version as the binaries. |
+| 2006-10-09 | `COLLISIONS_prey_sdk_2006-10-09.zip` | `cm/` only: Human Head's collision-model source. This first release shipped it by mistake; the 10-13 release removed it. The two releases have no other differences. |
+
+### Doom 3 GPL source
+
+id Software's `DOOM-3` release (GPL v3) is the base for the rest of the engine: `framework/`, `renderer/`, `sound/`, `ui/`, `sys/` and `tools/`. Prey forked from an earlier Doom 3, so these files were changed back wherever the binary shows Prey's older or Human Head's modified code. `config/PREY/doom3_copied.txt` lists the files taken from it.
+
+### Third-party code
+
+The engine links these libraries statically. They are built from their own source, at the versions the binary contains:
+
+- libcurl
+- libogg and libvorbis
+- libjpeg
+- Apple's C runtime start files (Csu)
+
+### Written from the disassembly
+
+These have no public source, so they were written from the disassembly:
+
+- Human Head's engine additions: GUI window classes, game portals, mesh deforms, render demos and sound areas.
+- The Mac system layer that Aspyr added.
+- PunkBuster. Its SDK was not used.
+
+The untouched source trees live under `upstream/` and are not committed.
 
 ## Layout
 
