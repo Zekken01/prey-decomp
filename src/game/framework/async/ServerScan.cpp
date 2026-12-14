@@ -32,7 +32,7 @@ If you have questions concerning this license or the applicable additional terms
 idCVar gui_filter_password( "gui_filter_password", "0", CVAR_GUI | CVAR_INTEGER | CVAR_ARCHIVE, "Password filter" );
 idCVar gui_filter_players( "gui_filter_players", "0", CVAR_GUI | CVAR_INTEGER | CVAR_ARCHIVE, "Players filter" );
 idCVar gui_filter_gameType( "gui_filter_gameType", "0", CVAR_GUI | CVAR_INTEGER | CVAR_ARCHIVE, "Gametype filter" );
-idCVar gui_filter_idle( "gui_filter_idle", "0", CVAR_GUI | CVAR_INTEGER | CVAR_ARCHIVE, "Idle servers filter" );
+idCVar gui_filter_idle( "gui_filter_idle", "1", CVAR_INTEGER | CVAR_GUI | CVAR_ARCHIVE, "Idle servers filter" );
 idCVar gui_filter_game( "gui_filter_game", "0", CVAR_GUI | CVAR_INTEGER | CVAR_ARCHIVE, "Game filter" );
 idCVar gui_filter_pb( "gui_filter_pb", "0", CVAR_GUI | CVAR_INTEGER | CVAR_ARCHIVE, "Punkbuster filter" );	// HUMANHEAD
 
