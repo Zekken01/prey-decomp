@@ -775,6 +775,7 @@ ProcessDemoCommand
 ==============
 */
 extern bool g_scratchRendering;
+extern const char *g_rdRenderScratch;	// HUMANHEAD
 
 bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t *renderView, int *demoTimeOffset ) {
 	if ( !readDemo ) {
@@ -822,7 +823,8 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 			bool precache = com_precache.GetBool();
 			com_precache.SetBool( false );
 			idMapFile *mapFile = new idMapFile;
-			if ( !mapFile->Parse( idStr( header.mapname ) + ".map" ) ) {
+			idStr mapName( header.mapname );
+			if ( !mapFile->Parse( mapName + ".map" ) ) {
 				delete mapFile;
 				common->Error( "Couldn't load map: %s\n", header.mapname );
 			}
@@ -830,6 +832,8 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 			com_precache.SetBool( precache );
 			delete mapFile;
 		}
+		LevelInitSoundAreas();
+		uiManager->StartReadingDemo( readDemo );
 		// HUMANHEAD END
 
 		break;
@@ -920,7 +924,12 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		if ( r_showDemo.GetBool() ) {
 			common->Printf( "DC_CAPTURE_RENDER\n" );
 		}
-		renderSystem->CaptureRenderToImage( readDemo->ReadHashString() );
+		// HUMANHEAD: while scratch rendering, the session captures after the frame
+		g_rdRenderScratch = readDemo->ReadHashString();
+		if ( !g_scratchRendering ) {
+			renderSystem->CaptureRenderToImage( g_rdRenderScratch );
+			g_rdRenderScratch = NULL;
+		}
 		break;
 
 	case DC_CROP_RENDER:
