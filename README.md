@@ -55,12 +55,13 @@ Scoreboard from the last full rescore (`config/<binary>/status.txt`). Fixes comm
 
 | | functions byte-identical | by bytes |
 |---|---|---|
-| `game.so` | 12,129 / 12,169 (99.7%) | 98.8% |
-| `PREY` (engine) | 7,377 / 7,688 (96.0%) | 86.0% |
+| `game.so` | 12,147 / 12,169 (99.8%) | 99.4% |
+| `PREY` (engine) | 7,404 / 7,688 (96.3%) | 87.1% |
 
 Not yet matching:
-- `game.so`: 63 functions differ; every function has source.
-- `PREY`: 392 functions differ; every function has source.
+- `game.so`: 22 functions differ; every function has source.
+- `PREY`: 284 functions differ; every function has source.
+- `tools/compare.py` also checks the string and float literals each matching function refers to (absolute references and PIC pairs); set `CHECK_DATA=0` to skip.
 - Many of the remaining differences are register choice only (see "Peephole scratch registers" below) or stack-slot order.
 
 - **Compiler:** Apple GCC 4.0.1 **build 5363** (Xcode 2.4), not 5367: 5363 matches `ShortSwap`, 5341 does not, 5367 matches 4% fewer `idLib` functions.
