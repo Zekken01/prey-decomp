@@ -343,7 +343,10 @@ char *PbClGameQuery( int queryType, char *query ) {
 					*query = 0;
 					return NULL;
 				}
-				if ( name != NULL && str != NULL && *name != 0 && *str != 0 && pbstristr( str, query ) != NULL ) {
+				if ( name == NULL || str == NULL || *name == 0 || *str == 0 ) {
+					continue;
+				}
+				if ( pbstristr( str, query ) != NULL ) {
 					strncpy( query, name, 255 );
 					return NULL;
 				}
@@ -352,7 +355,9 @@ char *PbClGameQuery( int queryType, char *query ) {
 			if ( !PbSdkCvarWalk( &name, &str, &flags, &reset ) ) {
 				return NULL;
 			}
-			name = name != NULL ? name : "";
+			if ( name == NULL ) {
+				name = "";
+			}
 			pbitoa( flags, query );
 			return name;
 		case 0x6f:
