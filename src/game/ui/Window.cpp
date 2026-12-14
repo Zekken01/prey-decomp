@@ -3369,14 +3369,11 @@ void idWindow::ReadFromDemoFile( class idDemoFile *f, bool rebuild ) {
 	// HUMANHEAD: written from the Mac binary. Reads what WriteToDemoFile
 	// wrote: the same fields as idSimpleWindow::ReadFromDemoFile plus the
 	// cursor, then the draw windows.
-	// DECOMP-TODO: the original calls idList<drawWin_t>::Append out of line here;
-	// we inline both calls. Window.cpp sits at GCC's inline-unit-growth limit
-	// (Append drops out at 42-45%), so the original spent that budget elsewhere.
 	idRectangle r;
-	idStr str;
 	idVec4 v;
 	idVec2 v2;
 	float fl;
+	idStr str;
 
 	f->Log( "============================================\n" );
 	str = "";
@@ -3398,7 +3395,8 @@ void idWindow::ReadFromDemoFile( class idDemoFile *f, bool rebuild ) {
 		}
 		if ( bits & DEMO_BACKGROUND ) {
 			f->SetLog( true, "background" );
-			backGroundName = f->ReadHashString();
+			idStr name = f->ReadHashString();
+			backGroundName = name;
 			SetupBackground();
 			sprintf( str, "  background=%s\n", backGroundName.c_str() );
 			f->Log( str );
