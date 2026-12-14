@@ -128,12 +128,13 @@ idCollisionModelManagerLocal::StringFromContents
 */
 const char *idCollisionModelManagerLocal::StringFromContents( const int contents ) const {
 	int i, length = 0;
+	int c = contents;	// DECOMP: read before the loop; gives the original's test operand order
 	static char contentsString[MAX_STRING_CHARS];
 
 	contentsString[0] = '\0';
 
 	for ( i = 1; cm_contentsFlagByIndex[i] != 0; i++ ) {
-		if ( contents & cm_contentsFlagByIndex[i] ) {
+		if ( c & cm_contentsFlagByIndex[i] ) {
 			if ( length != 0 ) {
 				length += idStr::snPrintf( contentsString + length, sizeof( contentsString ) - length, "," );
 			}
