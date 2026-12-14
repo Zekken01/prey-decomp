@@ -306,13 +306,16 @@ void idRenderModelStatic::InitFromFile( const char *fileName ) {
 				converted = LoadLWO( name );
 			}
 			if ( converted ) {
-				bool written = WritePPM( name );
-				PurgeModel();
-				if ( written && LoadPPM( name ) ) {
-					reloadable = true;
-					purged = false;
-					FinishSurfaces();
-					return;
+				if ( WritePPM( name ) ) {
+					PurgeModel();
+					if ( LoadPPM( name ) ) {
+						reloadable = true;
+						purged = false;
+						FinishSurfaces();
+						return;
+					}
+				} else {
+					PurgeModel();
 				}
 			}
 		}
