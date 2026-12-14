@@ -140,6 +140,43 @@ private:
 	static bool				ModelCallback( renderEntity_s *renderEntity, const renderView_t *renderView );
 };
 
+void hhRenderDemoSmokeParticles::FreeSmokes( void ) {
+	if ( !tr.primaryView ) {
+		return;
+	}
+
+	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
+		demoSmokeStage_t *active = &activeStages[stageNum];
+		const idParticleStage *stage = active->stage;
+		demoSmoke_t *last = NULL;
+		demoSmoke_t *next;
+
+		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
+			next = smoke->next;
+
+			float frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
+			if ( frac >= 1.0f ) {
+				if ( last ) {
+					last->next = smoke->next;
+				} else {
+					active->smokes = smoke->next;
+				}
+				smoke->next = freeSmokes;
+				freeSmokes = smoke;
+				numActiveSmokes--;
+				continue;
+			}
+
+			last = smoke;
+		}
+
+		if ( !active->smokes ) {
+			activeStages.RemoveIndex( stageNum );
+			stageNum--;
+		}
+	}
+}
+
 /*
 ================
 hhRenderDemoSmokeParticles::Shutdown
@@ -527,42 +564,6 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 hhRenderDemoSmokeParticles::FreeSmokes
 ================
 */
-void hhRenderDemoSmokeParticles::FreeSmokes( void ) {
-	if ( !tr.primaryView ) {
-		return;
-	}
-
-	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
-		demoSmokeStage_t *active = &activeStages[stageNum];
-		const idParticleStage *stage = active->stage;
-		demoSmoke_t *last = NULL;
-		demoSmoke_t *next;
-
-		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
-			next = smoke->next;
-
-			float frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
-			if ( frac >= 1.0f ) {
-				if ( last ) {
-					last->next = smoke->next;
-				} else {
-					active->smokes = smoke->next;
-				}
-				smoke->next = freeSmokes;
-				freeSmokes = smoke;
-				numActiveSmokes--;
-				continue;
-			}
-
-			last = smoke;
-		}
-
-		if ( !active->smokes ) {
-			activeStages.RemoveIndex( stageNum );
-			stageNum--;
-		}
-	}
-}
 
 /*
 ================
