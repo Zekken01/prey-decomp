@@ -328,9 +328,10 @@ char *PBsdk_GetCvarValue( char *var_name, int type ) {
 			idStr::Copynz( port, pbsdk->m_GetCvarValue ? pbsdk->m_GetCvarValue( "net_port", 1 ) : "", sizeof( port ) );
 			if ( !idStr::Icmp( port, "0" ) ) {
 				idStr::snPrintf( result, 255, "%s:%d", cvarSystem->GetCVarString( "net_ip" ), PORT_SERVER );
-			} else {
-				idStr::snPrintf( result, 255, "%s:%d", cvarSystem->GetCVarString( "net_ip" ), cvarSystem->GetCVarString( "net_port" ) );
+				result[255] = 0;
+				return result;
 			}
+			idStr::snPrintf( result, 255, "%s:%d", cvarSystem->GetCVarString( "net_ip" ), cvarSystem->GetCVarString( "net_port" ) );
 			result[255] = 0;
 			return result;
 		}
