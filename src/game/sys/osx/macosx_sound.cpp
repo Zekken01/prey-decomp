@@ -793,8 +793,10 @@ public:
 		if ( lastSample >= 10 ) {
 			lastSample = 0;
 		}
-		float sum = 0.0f;
-		for ( int i = 0; i < 10; i++ ) {
+		float zero = 0.0f;
+		float sum = zero;
+		int start = 0;
+		for ( int i = start; i < 10; i++ ) {
 			sum += fakeSamples[i];
 		}
 		return sum * 0.1;
