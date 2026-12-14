@@ -526,7 +526,9 @@ static viewDef_t *R_PortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *e
 
 	// clip everything behind the remote camera
 	parms->numClipPlanes = 1;
-	parms->clipPlanes[0].SetNormal( vec3_origin - camera.axis[0] );
+	parms->clipPlanes[0][0] = vec3_origin[0] - camera.axis[0][0];
+	parms->clipPlanes[0][1] = vec3_origin[1] - camera.axis[0][1];
+	parms->clipPlanes[0][2] = vec3_origin[2] - camera.axis[0][2];
 	parms->clipPlanes[0][3] = -( camera.origin * parms->clipPlanes[0].Normal() );
 
 	return parms;
