@@ -555,7 +555,7 @@ void FloodPortals_r (node_t *node, int dist) {
 PlaceOccupant
 =============
 */
-bool PlaceOccupant( node_t *headnode, idVec3 origin, uEntity_t *occupant ) {
+__attribute__((noinline)) bool PlaceOccupant( node_t *headnode, idVec3 origin, uEntity_t *occupant ) {
 	node_t	*node;
 	float	d;
 	idPlane	*plane;
