@@ -54,10 +54,10 @@ float idSoundFade::FadeDbAt44kHz( int current44kHz ) {
 	float	fadeDb;
 
 	if ( fadeFrom ) {
-		if ( current44kHz >= fadeStart44kHz && current44kHz <= fadeEnd44kHz ) {
-			fadeDb = fadeEndVolume;
-		} else {
+		if ( current44kHz < fadeStart44kHz || current44kHz > fadeEnd44kHz ) {
 			fadeDb = fadeStartVolume;
+		} else {
+			fadeDb = fadeEndVolume;
 		}
 	} else if ( current44kHz >= fadeEnd44kHz ) {
 		fadeDb = fadeEndVolume;
