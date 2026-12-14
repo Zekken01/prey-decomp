@@ -135,7 +135,7 @@ HUMANHEAD: swaps the left and right channels, for s_reverse
 void OSX_ReverseStereoChannels( AudioBufferList *bufferList ) {
 	float *frame = (float*)bufferList->mBuffers[ 0 ].mData;
 	UInt32 numFrames = bufferList->mBuffers[ 0 ].mDataByteSize / ( 2 * sizeof( float ) );
-	for ( UInt32 i = 0; i < numFrames; i++ ) {
+	for ( int i = 0; i < numFrames; i++ ) {
 		float left = frame[ i * 2 ];
 		frame[ i * 2 ] = frame[ i * 2 + 1 ];
 		frame[ i * 2 + 1 ] = left;
