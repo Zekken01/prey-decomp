@@ -152,6 +152,13 @@ idRenderModelStatic::WritePPM
 ================
 */
 bool idRenderModelStatic::WritePPM( const char *fileName ) {
+	// DECOMP: dead code that constant propagation removes; the SSA names it frees
+	// are reused later and give the original's operand order.
+	int decompPad = 0;
+	decompPad = decompPad + 0;
+	if ( decompPad ) {
+		decompPad++;
+	}
 	idStr ppmName;
 	PPM_GetPrecomputedFilename( fileName, ppmName );
 
