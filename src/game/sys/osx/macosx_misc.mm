@@ -175,8 +175,9 @@ OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
 					if ( CFURLGetFSRef( fileURL, libraryRef ) ) {
 						Boolean isFolder = false;
 						Boolean wasAliased = false;
-						err = FSResolveAliasFile( libraryRef, true, &isFolder, &wasAliased );
-						found = ( err == noErr );
+						OSErr e = FSResolveAliasFile( libraryRef, true, &isFolder, &wasAliased );
+						err = e;
+						found = ( e == noErr );
 					}
 					CFRelease( fileURL );
 				}
