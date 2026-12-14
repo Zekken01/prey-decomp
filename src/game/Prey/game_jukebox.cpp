@@ -104,15 +104,15 @@ idList<idVec3> hhJukeBox::iTunesGetSpeakerLocations() {
 	idList<idVec3> speakerLocations;
 	int num = targets.Num();
 
-	if ( num > 0 ) {
+	if ( num <= 0 ) {
+		common->Printf( "Warn: no speakers defined for the jukebox\n" );
+		speakerLocations.Append( GetOrigin() );
+	} else {
 		for ( int ix = 0; ix < num; ix++ ) {
 			if ( targets[ix].IsValid() && targets[ix]->IsType( hhSound::Type ) ) {
 				speakerLocations.Append( targets[ix]->GetOrigin() );
 			}
 		}
-	} else {
-		common->Printf( "Warn: no speakers defined for the jukebox\n" );
-		speakerLocations.Append( GetOrigin() );
 	}
 	return speakerLocations;
 }
