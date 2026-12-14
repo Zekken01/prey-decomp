@@ -1233,9 +1233,10 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 		return;
 	}
 
+	soundSub_t &sub = list->subList[best];
 	int slot = subtitleLast[ch];
 	if ( slot == -1 ) {
-		slot = list->subList[best].subChannel;
+		slot = sub.subChannel;
 	}
 
 	if ( !inRange ) {
@@ -1265,13 +1266,10 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 	float length = chan->leadinSample->LengthIn44kHzSamples() / channels;
 	current44kHz -= chan->trigger44kHzTime;
 	float remaining = ( length - current44kHz ) / 44100.0f;
-	float ms;
 	if ( remaining <= 0.0f ) {
-		ms = 20.0f;
-	} else {
-		ms = remaining * 1000.0f;
+		remaining = 0.02f;
 	}
-	session->subtitles[slot].endTime = com_frameTime + (int)ms;
+	session->subtitles[slot].endTime = com_frameTime + (int)( remaining * 1000.0f );
 	session->subtitles[slot].unknown00 = listenerId;
 }
 
