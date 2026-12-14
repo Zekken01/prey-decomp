@@ -1235,9 +1235,10 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 	}
 
 	soundSub_t &sub = subs[best];
+	int subChannel = sub.subChannel;
 	int slot = subtitleLast[ch];
 	if ( slot == -1 ) {
-		slot = sub.subChannel;
+		slot = subChannel;
 	}
 
 	if ( !inRange ) {
