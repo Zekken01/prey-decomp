@@ -880,7 +880,7 @@ void idDeclManagerLocal::Init( void ) {
 	cmdSystem->AddCommand( "listHuffmanFrequencies", ListHuffmanFrequencies_f, CMD_FL_SYSTEM, "lists decl text character frequencies" );
 #ifdef HUMANHEAD
 	cmdSystem->AddCommand( "listBeams", idListDecls_f<DECL_BEAM>, CMD_FL_SYSTEM, "lists beams", idCmdSystem::ArgCompletion_String<listDeclStrings> );	// HUMANHEAD CJR
-	cmdSystem->AddCommand( "printBeam", idPrintDecls_f<DECL_BEAM>, CMD_FL_SYSTEM, "prints a beam", idCmdSystem::ArgCompletion_Decl<DECL_BEAM> );	// HUMANHEAD CJR
+	cmdSystem->AddCommand( "printBeam", idPrintDecls_f<DECL_BEAM>, CMD_FL_SYSTEM, "prints a beam" );	// HUMANHEAD CJR
 #endif
 
 	common->Printf( "------------------------------\n" );
