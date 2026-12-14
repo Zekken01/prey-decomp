@@ -329,10 +329,10 @@ TestAdd
 void TestAdd( void ) {
 	int i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fdst0[COUNT]; )
-	ALIGN16( float fdst1[COUNT]; )
-	ALIGN16( float fsrc0[COUNT]; )
-	ALIGN16( float fsrc1[COUNT]; )
+	ALIGN16( float fdst0[COUNT] );
+	ALIGN16( float fdst1[COUNT] );
+	ALIGN16( float fsrc0[COUNT] );
+	ALIGN16( float fsrc1[COUNT] );
 	const char *result;
 
 	idRandom srnd( RANDOM_SEED );
@@ -750,7 +750,7 @@ void TestDot( void ) {
 	ALIGN16( idVec3 v3src1[COUNT]; )
 	ALIGN16( idVec3 v3constant( 1.0f, 2.0f, 3.0f ); )
 	ALIGN16( idPlane v4src0[COUNT]; )
-	ALIGN16( idPlane v4constant(1.0f, 2.0f, 3.0f, 4.0f) );
+	ALIGN16( idPlane v4constant(1.0f, 2.0f, 3.0f, 4.0f); )
 	ALIGN16( idDrawVert drawVerts[COUNT]; )
 	const char *result;
 
@@ -2962,7 +2962,7 @@ void TestDeriveUnsmoothedTangents( void ) {
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idDrawVert drawVerts1[COUNT]; )
 	ALIGN16( idDrawVert drawVerts2[COUNT]; )
-	ALIGN16( dominantTri_s dominantTris[COUNT]; )
+	ALIGN16( dominantTri_s dominantTris[COUNT] );
 	const char *result;
 
 	idRandom srnd( RANDOM_SEED );
