@@ -383,7 +383,11 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 
 		float frac2 = frac * frac;
 		float frac3 = frac * frac2;
-		idVec3 offset = p0 * ( 2.0f * frac3 - 3.0f * frac2 + 1.0f ) + p1 * ( -2.0f * frac3 + 3.0f * frac2 ) + t0 * ( frac3 - 2.0f * frac2 + frac ) + t1 * ( frac3 - frac2 );
+		float b0 = 2.0f * frac3 - 3.0f * frac2 + 1.0f;
+		float b1 = -2.0f * frac3 + 3.0f * frac2;
+		float b2 = frac3 - 2.0f * frac2 + frac;
+		float b3 = frac3 - frac2;
+		idVec3 offset = p0 * b0 + p1 * b1 + t0 * b2 + t1 * b3;
 
 		verts[0].xyz += offset;
 		verts[1].xyz += offset;
