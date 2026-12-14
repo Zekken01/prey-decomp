@@ -79,7 +79,11 @@ void hhMountedGun::Spawn( void ) {
 	prevIdealLookAngle.Zero();
 
 	pitchController.Clear();
-	pitchController.Setup( this, spawnArgs.GetString("bone_Hub"), MP_TEMP(idAngles(-90, 0, 0)), MP_TEMP(idAngles(90, 0, 0)), MP_TEMP(idAngles(90, 0, 0)), MP_TEMP(idAngles(1,0,0)) );	// MACPORT: MP_TEMP, see sys/osx/macport.h
+	idAngles angles[3];	// MACPORT: Setup takes non-const references
+	angles[0] = idAngles( -90, 0, 0 );
+	angles[1] = idAngles( 90, 0, 0 );
+	angles[2] = idAngles( 1, 0, 0 );
+	pitchController.Setup( this, spawnArgs.GetString("bone_Hub"), angles[0], angles[1], angles[1], angles[2] );
 
 	channelBody	= ChannelName2Num( "body" );
 	channelBarrel = ChannelName2Num( "barrel" );
