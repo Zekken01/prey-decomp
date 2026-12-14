@@ -301,7 +301,7 @@ GLenum idImage::SelectInternalFormat( const byte **dataPtrs, int numDataPtrs, in
 			if ( !needAlpha ) {
 				return GL_COMPRESSED_RGB_S3TC_DXT1_EXT;
 			} else {
-				return GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
+				return GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;	// HUMANHEAD: DXT5
 			}
 		} else if ( ( aAnd == 255 || aOr == 0 ) ) {
 			return GL_RGB5;
@@ -335,7 +335,7 @@ GLenum idImage::SelectInternalFormat( const byte **dataPtrs, int numDataPtrs, in
 	// cases with alpha
 	if ( !rgbaDiffer ) {
 		if ( minimumDepth != TD_HIGH_QUALITY && glConfig.textureCompressionAvailable ) {
-			return GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;	// one byte
+			return GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;	// one byte	// HUMANHEAD: DXT5
 		}
 		return GL_INTENSITY8;	// single byte for all channels
 	}
@@ -354,7 +354,7 @@ GLenum idImage::SelectInternalFormat( const byte **dataPtrs, int numDataPtrs, in
 		return GL_RGBA8;	// four bytes
 	}
 	if ( glConfig.textureCompressionAvailable ) {
-		return GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;	// one byte
+		return GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;	// one byte	// HUMANHEAD: DXT5
 	}
 	if ( !rgbDiffer ) {
 		return GL_LUMINANCE8_ALPHA8;	// two bytes, max quality
