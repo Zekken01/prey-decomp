@@ -28,11 +28,11 @@ The original binaries are not in this repository. Take the i386 slices of `PREY`
 
 Toolchain (see `toolchain/README.md`):
 
-- **Compiler:** Apple GCC 4.0.1, **build 5363** (Xcode 2.4), built from Apple's published source as an `i686-apple-darwin8` cross compiler. It runs in a WSL distro named `prey-decomp`.
+- **Compiler:** Apple GCC 4.0.1, **build 5363** (Xcode 2.4), built from [Apple's published source](https://github.com/apple-oss-distributions/gcc) (tag `gcc-5363`) as an `i686-apple-darwin8` cross compiler. It runs in a WSL distro named `prey-decomp`.
   - Build 5363 matches functions that build 5341 does not.
   - Build 5367 matches about 4% fewer functions.
 - **System headers:** the Mac OS X 10.4u SDK and GCC headers from the Xcode 2.4.1 image.
-- **Assembler:** LLVM (`clang --target=i386-apple-darwin8`).
+- **Assembler:** [LLVM](https://llvm.org/) (`clang --target=i386-apple-darwin8`).
 - **Python 3 and `llvm-cxxfilt`** on Windows, for the tools.
 
 ## Sources
@@ -41,7 +41,7 @@ Code starts from published source wherever it exists. Everything else is written
 
 ### Prey SDK
 
-Human Head released two SDK builds in October 2006. Both are archived on duke4ever.altervista.org (Prey files page).
+Human Head released two SDK builds in October 2006. Both are archived on the [duke4ever Prey files page](https://duke4ever.altervista.org/prey/files.html).
 
 | Release | Archive | Used for |
 |---|---|---|
@@ -50,16 +50,16 @@ Human Head released two SDK builds in October 2006. Both are archived on duke4ev
 
 ### Doom 3 GPL source
 
-id Software's `DOOM-3` release (GPL v3) is the base for the rest of the engine: `framework/`, `renderer/`, `sound/`, `ui/`, `sys/` and `tools/`. Prey forked from an earlier Doom 3, so these files were changed back wherever the binary shows Prey's older or Human Head's modified code. `config/PREY/doom3_copied.txt` lists the files taken from it.
+id Software's [`DOOM-3`](https://github.com/id-Software/DOOM-3) release (GPL v3) is the base for the rest of the engine: `framework/`, `renderer/`, `sound/`, `ui/`, `sys/` and `tools/`. Prey forked from an earlier Doom 3, so these files were changed back wherever the binary shows Prey's older or Human Head's modified code. `config/PREY/doom3_copied.txt` lists the files taken from it.
 
 ### Third-party code
 
 The engine links these libraries statically. They are built from their own source, at the versions the binary contains:
 
-- libcurl
-- libogg and libvorbis
-- libjpeg
-- Apple's C runtime start files (Csu)
+- [libcurl](https://curl.se/)
+- [libogg and libvorbis](https://xiph.org/vorbis/)
+- [libjpeg](https://ijg.org/)
+- Apple's C runtime start files ([Csu](https://github.com/apple-oss-distributions/Csu))
 
 ### Written from the disassembly
 
@@ -201,11 +201,11 @@ This project builds on the work of others. All trademarks and copyrights belong 
 
 - **Prey** (2006): developed by Human Head Studios, published by 2K Games and 3D Realms. The Mac OS X version is by Aspyr Media.
 - **Prey SDK**: Human Head Studios. Its code is used under the SDK's own licence (`EULA.Development Kit.rtf` in the SDK).
-- **Doom 3 GPL source**: id Software, released under the GNU GPL v3.
+- **Doom 3 GPL source**: id Software, released under the [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html) ([github.com/id-Software/DOOM-3](https://github.com/id-Software/DOOM-3)).
 - **PunkBuster**: Even Balance, Inc.
-- **libcurl**: Daniel Stenberg and contributors.
-- **Ogg Vorbis** (libogg, libvorbis): Xiph.Org Foundation.
-- **libjpeg**: the Independent JPEG Group.
-- **zlib**: Jean-loup Gailly and Mark Adler.
-- **Apple GCC 4.0.1 and the Mac OS X 10.4 SDK**: Apple Inc.
-- **SDK archive**: the Prey SDK releases were obtained from duke4ever.altervista.org.
+- **[libcurl](https://curl.se/)**: Daniel Stenberg and contributors.
+- **[Ogg Vorbis](https://xiph.org/vorbis/)** (libogg, libvorbis): Xiph.Org Foundation.
+- **[libjpeg](https://ijg.org/)**: the Independent JPEG Group.
+- **[zlib](https://zlib.net/)**: Jean-loup Gailly and Mark Adler.
+- **Apple GCC 4.0.1** ([source](https://github.com/apple-oss-distributions/gcc)) **and the Mac OS X 10.4 SDK**: Apple Inc.
+- **SDK archive**: the Prey SDK releases come from the [duke4ever Prey files page](https://duke4ever.altervista.org/prey/files.html).
