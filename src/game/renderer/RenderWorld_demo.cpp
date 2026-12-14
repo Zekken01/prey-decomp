@@ -197,6 +197,7 @@ bool hhRenderDemoSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntit
 	g.renderView = renderView;
 
 	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
+		demoSmoke_t *next;
 		demoSmokeStage_t *active = &activeStages[stageNum];
 		const idParticleStage *stage = active->stage;
 
@@ -217,7 +218,6 @@ bool hhRenderDemoSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntit
 		tri->numVerts = 0;
 
 		demoSmoke_t *last = NULL;
-		demoSmoke_t *next;
 		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
 			next = smoke->next;
 
@@ -273,9 +273,9 @@ bool hhRenderDemoSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntit
 		tri->numIndexes = numIndexes;
 
 		modelSurface_t surf;
-		surf.id = 0;
-		surf.shader = stage->material;
 		surf.geometry = tri;
+		surf.shader = stage->material;
+		surf.id = 0;
 		renderEntity->hModel->AddSurface( surf );
 	}
 	return true;
