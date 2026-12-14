@@ -393,13 +393,14 @@ void HH_DeformWindBlast( const viewDef_t *view, const renderEntity_t *ent, srfTr
 	float height = ent->bounds[1].LengthFast();
 
 	mat = mat3_identity;
+	float freq = amount * 7.5f;
 	for ( int i = 0; i < 3; i++ ) {
 		for ( int j = 0; j < 3; j++ ) {
 			mat[i][j] += randomMac.CRandomFloat() * 0.035 * amount;
 		}
 	}
 
-	float gust = ( idMath::Sin( amount * 7.5f * tr.frameShaderTime ) + strength ) * 5.5f;
+	float gust = ( idMath::Sin( freq * tr.frameShaderTime ) + strength ) * 5.5f;
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		float len = 0.0f;
