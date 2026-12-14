@@ -146,6 +146,9 @@ ID_INLINE float idVec2::Normalize( void ) {
 	float sqrLength, invLength;
 
 	sqrLength = x * x + y * y;
+	if ( sqrLength == 0.0f ) {
+		return 0.0f;
+	}
 	invLength = idMath::InvSqrt( sqrLength );
 	x *= invLength;
 	y *= invLength;
