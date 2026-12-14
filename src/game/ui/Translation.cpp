@@ -310,15 +310,16 @@ idWindow::ClearDuplicateTransitions
 ===============
 */
 void idWindow::ClearDuplicateTransitions( idWinVar *var ) {
+	int i;
 	int c = transitions.Num();
-	for ( int i = 0; i < c; i++ ) {
+	for ( i = 0; i < c; i++ ) {
 		if ( transitions[i].data == var ) {
 			transitions.RemoveIndex( i );
 			i--;
 			c--;
 		}
 	}
-	for ( int i = 0; i < children.Num(); i++ ) {
+	for ( i = 0; i < children.Num(); i++ ) {
 		children[i]->ClearDuplicateTransitions( var );
 	}
 }
