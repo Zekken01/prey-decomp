@@ -168,12 +168,14 @@ struct stPbCl {							// 0x3b0 bytes
 		if ( m_GameCommand == NULL ) {
 			return 0;
 		}
-		if ( m_ReloadDll && m_hDll != NULL ) {
-			unloadDll();
-			return 0;
-		}
-		if ( m_hDll == NULL && !loadDll() ) {
-			return 0;
+		if ( m_ReloadDll || m_hDll == NULL ) {
+			if ( m_hDll != NULL ) {
+				unloadDll();
+				return 0;
+			}
+			if ( !loadDll() ) {
+				return 0;
+			}
 		}
 		return m_AddEvent( this, event, datalen, data, 0 );
 	}
@@ -182,8 +184,8 @@ struct stPbCl {							// 0x3b0 bytes
 			return 0;
 		}
 		if ( m_hDll == NULL ) {
-			if ( m_ReloadDll && loadDll() ) {
-				return m_AddEvent( this, 16, 0, "", 0 );
+			if ( m_ReloadDll ) {
+				return AddEvent( 16, 0, "" );
 			}
 			return 0;
 		}

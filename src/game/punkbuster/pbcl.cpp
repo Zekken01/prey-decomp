@@ -202,18 +202,6 @@ char *PbSetGuid( char *nums, int len ) {
 	return pbsdk->cl.m_Guid;
 }
 
-/*
-================
-DisablePbCl
-================
-*/
-void DisablePbCl( void ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->cl.AddEvent( 0x76, 0, NULL );
-}
-
 }	// extern "C"
 
 /*
@@ -540,6 +528,18 @@ void EnablePbCl( void ) {
 		return;
 	}
 	pbsdk->cl.AddEvent( 0x75, 0, NULL );
+}
+
+/*
+================
+DisablePbCl
+================
+*/
+void DisablePbCl( void ) {
+	if ( pbsdk == NULL ) {
+		return;
+	}
+	pbsdk->cl.AddEvent( 0x76, 0, NULL );
 }
 
 }	// extern "C"
