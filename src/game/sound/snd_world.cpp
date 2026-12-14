@@ -2024,9 +2024,10 @@ void idSoundWorldLocal::PlayShaderDirectly( const char *shaderName, int channel 
 		localSound = AllocLocalSoundEmitter();
 		// HUMANHEAD: record the allocation so demo playback has the emitter
 		if ( writeDemo ) {
+			int index = localSound->index;
 			writeDemo->WriteInt( DS_SOUND );
 			writeDemo->WriteInt( SCMD_ALLOC_EMITTER );
-			writeDemo->WriteInt( localSound->index );
+			writeDemo->WriteInt( index );
 		}
 		// HUMANHEAD END
 	}
