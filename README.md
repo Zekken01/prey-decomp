@@ -55,12 +55,12 @@ Scoreboard from the last full rescore (`config/<binary>/status.txt`). Fixes comm
 
 | | functions byte-identical | by bytes |
 |---|---|---|
-| `game.so` | 12,147 / 12,169 (99.8%) | 99.4% |
-| `PREY` (engine) | 7,404 / 7,688 (96.3%) | 87.1% |
+| `game.so` | 12,148 / 12,169 (99.8%) | 99.4% |
+| `PREY` (engine) | 7,409 / 7,688 (96.4%) | 87.1% |
 
 Not yet matching:
-- `game.so`: 22 functions differ; every function has source.
-- `PREY`: 284 functions differ; every function has source.
+- `game.so`: 21 functions differ; every function has source.
+- `PREY`: 279 functions differ; every function has source.
 - `tools/compare.py` also checks the string and float literals each matching function refers to (absolute references and PIC pairs); set `CHECK_DATA=0` to skip.
 - Many of the remaining differences are register choice only (see "Peephole scratch registers" below) or stack-slot order.
 
