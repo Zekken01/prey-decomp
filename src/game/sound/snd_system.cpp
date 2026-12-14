@@ -1159,10 +1159,10 @@ int idSoundSystemLocal::GetSubtitleIndex( const char *soundName ) {
 	int		i;
 
 	for ( i = 0; i < 1024; i++ ) {
-		char c = soundName[i];
-		if ( !c ) {
+		if ( !soundName[i] ) {
 			break;
 		}
+		int c = soundName[i];
 		if ( c == '\\' ) {
 			name[i] = '/';
 		} else if ( c == '.' ) {
