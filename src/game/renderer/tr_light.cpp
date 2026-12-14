@@ -972,7 +972,7 @@ void R_AddLightSurfaces( void ) {
 				}
 
 				// HUMANHEAD: glow stages only light the glow view (view flag at 0x183, name UNVERIFIED)
-				if ( lightStage->isGlow != tr.viewDef->isEditor ) {
+				if ( lightStage->isGlow != tr.viewDef->isGlowView ) {
 					continue;
 				}
 

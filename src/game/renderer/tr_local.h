@@ -394,10 +394,11 @@ typedef struct viewDef_s {
 	bool				isMirror;				// the portal is a mirror, invert the face culling
 	bool				isXraySubview;
 
+	// HUMANHEAD: Doom 3's isEditor slot is Prey's glow-view flag: R_RenderSceneGlow sets it on the
+	// glow view, and only glow stages draw while it is set.
+	bool				isGlowView;
+// HUMANHEAD: the editor flag moved to 0x184; EmitFullScreen and the glow pass test it here.
 	bool				isEditor;
-// HUMANHEAD: extra flag at 0x184; only copied between viewDefs and tested in R_RenderView and
-// R_RenderSceneGlow, never set to a constant. Name and meaning UNVERIFIED.
-	bool				unknown184;
 // HUMANHEAD END
 
 	int					numClipPlanes;			// mirrors will often use a single clip plane

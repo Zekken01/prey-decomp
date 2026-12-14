@@ -1012,7 +1012,7 @@ Written from the Mac binary.
 ==================
 */
 void RB_DrawGlowOverlay( void ) {
-	if ( !backEnd.viewDef->viewEntitys || backEnd.viewDef->unknown184 || backEnd.viewDef->isSubview ) {
+	if ( !backEnd.viewDef->viewEntitys || backEnd.viewDef->isEditor || backEnd.viewDef->isSubview ) {
 		return;
 	}
 	if ( r_skipGlowOverlay.GetBool() || !globalImages->glowCompositeImage ) {
@@ -1146,7 +1146,7 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 		}
 
 		// HUMANHEAD: editor views only draw glow stages
-		if ( backEnd.viewDef && backEnd.viewDef->isEditor && !pStage->isGlow ) {
+		if ( backEnd.viewDef && backEnd.viewDef->isGlowView && !pStage->isGlow ) {
 			continue;
 		}
 		// scope and shuttle views show their own stages
@@ -2003,7 +2003,7 @@ void RB_STD_FogAllLights( void ) {
 
 	if ( r_skipFogLights.GetBool() || r_showOverDraw.GetInteger() != 0 
 		 || backEnd.viewDef->isXraySubview /* dont fog in xray mode*/
-		 || backEnd.viewDef->isEditor	// HUMANHEAD
+		 || backEnd.viewDef->isGlowView	// HUMANHEAD
 		 ) {
 		return;
 	}

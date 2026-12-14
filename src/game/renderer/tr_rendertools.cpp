@@ -2546,7 +2546,7 @@ void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	}
 
 	// HUMANHEAD: nor for editor views
-	if ( backEnd.viewDef->isEditor ) {
+	if ( backEnd.viewDef->isGlowView ) {
 		return;
 	}
 

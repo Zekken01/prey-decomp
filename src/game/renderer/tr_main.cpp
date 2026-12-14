@@ -81,7 +81,7 @@ HUMANHEAD: the main view queues the glow image pass
 =================
 */
 void R_AddRenderGlowCmd( viewDef_t *parms ) {
-	if ( parms->isSubview || parms->isEditor || r_skipGlowOverlay.GetBool() ) {
+	if ( parms->isSubview || parms->isGlowView || r_skipGlowOverlay.GetBool() ) {
 		return;
 	}
 
@@ -1110,7 +1110,7 @@ Written from the Mac binary.
 ================
 */
 void R_RenderSceneGlow( viewDef_t *parms ) {
-	if ( r_skipGlowOverlay.GetBool() || parms->unknown184 ) {
+	if ( r_skipGlowOverlay.GetBool() || parms->isEditor ) {
 		return;
 	}
 
@@ -1118,7 +1118,7 @@ void R_RenderSceneGlow( viewDef_t *parms ) {
 	*glowView = *parms;
 	glowView->isSubview = true;
 	glowView->isMirror = false;
-	glowView->isEditor = true;		// the glow view flag
+	glowView->isGlowView = true;		// the glow view flag
 	glowView->renderView = parms->renderView;
 	glowView->initialViewAreaOrigin = parms->initialViewAreaOrigin;
 

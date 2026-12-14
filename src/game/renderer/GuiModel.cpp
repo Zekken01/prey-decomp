@@ -190,6 +190,8 @@ void idGuiModel::EmitSurface( guiModelSurface_t *surf, float modelMatrix[16], fl
 	renderEntity_t renderEntity;
 	memset( &renderEntity, 0, sizeof( renderEntity ) );
 	memcpy( renderEntity.shaderParms, surf->color, sizeof( surf->color ) );
+	// HUMANHEAD: diversity from the gui's position, so guis can vary their effects
+	renderEntity.shaderParms[ SHADERPARM_DIVERSITY ] = ( (int)( modelMatrix[12] + modelMatrix[13] + modelMatrix[14] ) & 127 ) / 127.0f;
 
 	viewEntity_t *guiSpace = (viewEntity_t *)R_ClearedFrameAlloc( sizeof( *guiSpace ) );
 	memcpy( guiSpace->modelMatrix, modelMatrix, sizeof( guiSpace->modelMatrix ) );

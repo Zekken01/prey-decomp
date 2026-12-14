@@ -79,7 +79,7 @@ void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 
 	// HUMANHEAD: only count when r_showPrimitives wants it, and never for glow views
 	if ( r_showPrimitives.GetInteger() ) {
-		if ( backEnd.viewDef && !backEnd.viewDef->isEditor ) {
+		if ( backEnd.viewDef && !backEnd.viewDef->isGlowView ) {
 			backEnd.pc.c_drawElements++;
 			backEnd.pc.c_drawIndexes += tri->numIndexes;
 			backEnd.pc.c_drawVertexes += tri->numVerts;
@@ -121,7 +121,7 @@ May not use all the indexes in the surface if caps are skipped
 */
 void RB_DrawShadowElementsWithCounters( const srfTriangles_t *tri, int numIndexes ) {
 	// HUMANHEAD: editor views don't count shadows
-	if ( backEnd.viewDef && !backEnd.viewDef->isEditor ) {
+	if ( backEnd.viewDef && !backEnd.viewDef->isGlowView ) {
 		backEnd.pc.c_shadowElements++;
 		backEnd.pc.c_shadowIndexes += numIndexes;
 		backEnd.pc.c_shadowVertexes += tri->numVerts;
@@ -951,7 +951,7 @@ void RB_DrawView( const void *data ) {
 
 	// render the scene, jumping to the hardware specific interaction renderers
 	// HUMANHEAD: glow views draw only the glow stages
-	if ( !backEnd.viewDef->isEditor ) {
+	if ( !backEnd.viewDef->isGlowView ) {
 		RB_STD_DrawView();
 	} else {
 		RB_STD_DrawGlowView();
