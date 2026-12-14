@@ -100,6 +100,7 @@ void idMD5Mesh::ParseMesh( idLexer &parser, int numJoints, const idJointMat *joi
 	idList<int>	numWeightsForVertex;
 	int			maxweight;
 	idList<vertexWeight_t> tempWeights;
+	idBounds	bounds;
 
 	parser.ExpectTokenString( "{" );
 
@@ -249,7 +250,6 @@ void idMD5Mesh::ParseMesh( idLexer &parser, int numJoints, const idJointMat *joi
 		verts[i].Clear();
 		verts[i].st = texCoords[i];
 	}
-	idBounds bounds;
 	TransformVertsNew( verts, texCoords.Num(), bounds, joints );
 	deformInfo = R_BuildDeformInfo( texCoords.Num(), verts, tris.Num(), tris.Ptr(), shader->UseUnsmoothedTangents() );
 
