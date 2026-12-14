@@ -56,7 +56,7 @@ Scoreboard from the last full rescore (`config/<binary>/status.txt`). Fixes comm
 | | functions byte-identical | by bytes |
 |---|---|---|
 | `game.so` | 12,148 / 12,169 (99.8%) | 99.4% |
-| `PREY` (engine) | 7,409 / 7,688 (96.4%) | 87.1% |
+| `PREY` (engine) | 7,416 / 7,688 (96.5%) | 87.2% |
 
 Not yet matching:
 - `game.so`: 21 functions differ; every function has source.
