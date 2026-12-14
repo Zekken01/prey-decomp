@@ -376,8 +376,10 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 
 		idVec3 p0 = SplinePoint( points, last, index );
 		idVec3 p1 = SplinePoint( points, last, index + 1 );
-		idVec3 t0 = ( SplinePoint( points, last, index + 1 ) - SplinePoint( points, last, index ) ) * 0.5f + ( SplinePoint( points, last, index ) - SplinePoint( points, last, index - 1 ) ) * 0.5f;
-		idVec3 t1 = ( SplinePoint( points, last, index + 2 ) - SplinePoint( points, last, index + 1 ) ) * 0.5f + ( SplinePoint( points, last, index + 1 ) - SplinePoint( points, last, index ) ) * 0.5f;
+		idVec3 t0 = ( SplinePoint( points, last, index + 1 ) - SplinePoint( points, last, index ) ) * 0.5f;
+		t0 += ( SplinePoint( points, last, index ) - SplinePoint( points, last, index - 1 ) ) * 0.5f;
+		idVec3 t1 = ( SplinePoint( points, last, index + 2 ) - SplinePoint( points, last, index + 1 ) ) * 0.5f;
+		t1 += ( SplinePoint( points, last, index + 1 ) - SplinePoint( points, last, index ) ) * 0.5f;
 
 		float frac2 = frac * frac;
 		float frac3 = frac * frac2;
