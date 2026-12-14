@@ -1492,12 +1492,12 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 	idDict targetArgs;
 	idMapEntity *targetEnt;
 	int i;
+	idList<portalInfo_t> portals;
 
 	if ( !mapFile ) {
 		return;
 	}
 
-	idList<portalInfo_t> portals;
 	for ( i = 0; i < mapFile->GetNumEntities(); i++ ) {
 		idMapEntity *mapEnt = mapFile->GetEntity( i );
 		DictionaryForMapEnt( mapEnt, args );
