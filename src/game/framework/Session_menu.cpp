@@ -914,7 +914,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			if ( gui_configServerRate.GetInteger() > 0 ) {
 				// guess the best rate for upstream, number of internet clients
 				if ( gui_configServerRate.GetInteger() == 5 || cvarSystem->GetCVarBool( "net_LANServer" ) ) {
-					cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 25600 );
+					cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 32000 );	// HUMANHEAD: Prey's rates, from the Mac binary
 				} else {
 					// internet players
 					int n_clients = cvarSystem->GetCVarInteger( "si_maxPlayers" );
@@ -924,24 +924,24 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 					int maxclients = 0;
 					switch ( gui_configServerRate.GetInteger() ) {
 						case 1:
-							// 128 kbits
-							cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 8000 );
+							cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 12000 );
 							maxclients = 2;
 							break;
 						case 2:
-							// 256 kbits
-							cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 9500 );
+							cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 14000 );
 							maxclients = 3;
 							break;
 						case 3:
-							// 384 kbits
-							cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 10500 );
+							cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 18000 );
 							maxclients = 4;
 							break;
 						case 4:
-							// 512 and above..
-							cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 14000 );
+							cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 24000 );
 							maxclients = 4;
+							break;
+						default:
+							cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 32000 );
+							maxclients = 8;
 							break;
 					}
 					if ( n_clients > maxclients ) {
