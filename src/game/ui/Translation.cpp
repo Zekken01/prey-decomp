@@ -334,8 +334,10 @@ idWindow::RecurseForWindowWithBinding
 */
 idWindow *idWindow::RecurseForWindowWithBinding( const char *bind ) {
 	idWinVar *wv = GetWinVarByName( "bind" );
-	if ( wv && !idStr::Icmp( bind, wv->GetName() ) ) {
-		return this;
+	if ( wv ) {
+		if ( !idStr::Icmp( bind, wv->GetName() ) ) {
+			return this;
+		}
 	}
 	for ( int i = 0; i < children.Num(); i++ ) {
 		idWindow *win = children[i]->RecurseForWindowWithBinding( bind );
