@@ -623,8 +623,9 @@ idAASBuild::ChangeMultipleBoundingBoxContents
 */
 void idAASBuild::ChangeMultipleBoundingBoxContents_r( idBrushBSPNode *node, int mask ) {
 	while( node ) {
-		if ( !( node->GetContents() & mask ) ) {
-			node->SetContents( node->GetContents() & ~AREACONTENTS_SOLID );
+		int contents = node->GetContents();
+		if ( !( (unsigned int)mask & contents ) ) {
+			node->SetContents( contents & ~AREACONTENTS_SOLID );
 		}
 		ChangeMultipleBoundingBoxContents_r( node->GetChild( 0 ), mask );
 		node = node->GetChild( 1 );
