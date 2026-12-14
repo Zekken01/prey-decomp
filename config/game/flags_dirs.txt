@@ -1,2 +1,3 @@
 runtime/ tools/flags_runtime.txt
 runtime/csu/ tools/flags_csu_bundle.txt
+idLib/ tools/flags_game_idlib.txt
