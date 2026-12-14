@@ -2979,22 +2979,6 @@ void idSessionLocal::DrawSaveGUI( void ) {
 
 /*
 ===============
-DrawDisclaimerString
-HUMANHEAD: inlined into DrawDisclaimer in the Mac binary
-===============
-*/
-static void DrawDisclaimerString( float y, const char *text, fontInfo_t &font ) {
-	float x = 10.0f;
-	const float scale = 0.5f;
-	for ( const char *s = text; *s; s++ ) {
-		glyphInfo_t &glyph = font.glyphs[ *s ];
-		renderSystem->DrawStretchPic( x, y - glyph.top * scale, glyph.imageWidth * scale, glyph.imageHeight * scale, glyph.s, glyph.t, glyph.s2, glyph.t2, glyph.glyph );
-		x += glyph.xSkip * scale;
-	}
-}
-
-/*
-===============
 idSessionLocal::DrawDisclaimer
 HUMANHEAD: written from the Mac binary
 ===============
@@ -3004,9 +2988,26 @@ void idSessionLocal::DrawDisclaimer( void ) {
 
 	renderSystem->SetColor4( 1.0f, 1.0f, 1.0f, 0.6f );
 	renderSystem->RegisterFont( "fonts/english", font );
-	DrawDisclaimerString( 15.0f, "Confidential Image", font.fontInfoMedium );
-	DrawDisclaimerString( 30.0f, "Copyright 2006 Human Head Studios, Inc.", font.fontInfoMedium );
-	DrawDisclaimerString( 45.0f, "Not for public display", font.fontInfoMedium );
+	float x;
+	const float scale = 0.5f;
+	x = 10.0f;
+	for ( const char *s = "Confidential Image"; *s; s++ ) {
+		glyphInfo_t &glyph = font.fontInfoMedium.glyphs[ *s ];
+		renderSystem->DrawStretchPic( x, 15.0f - glyph.top * scale, glyph.imageWidth * scale, glyph.imageHeight * scale, glyph.s, glyph.t, glyph.s2, glyph.t2, glyph.glyph );
+		x += glyph.xSkip * scale;
+	}
+	x = 10.0f;
+	for ( const char *s = "Copyright 2006 Human Head Studios, Inc."; *s; s++ ) {
+		glyphInfo_t &glyph = font.fontInfoMedium.glyphs[ *s ];
+		renderSystem->DrawStretchPic( x, 30.0f - glyph.top * scale, glyph.imageWidth * scale, glyph.imageHeight * scale, glyph.s, glyph.t, glyph.s2, glyph.t2, glyph.glyph );
+		x += glyph.xSkip * scale;
+	}
+	x = 10.0f;
+	for ( const char *s = "Not for public display"; *s; s++ ) {
+		glyphInfo_t &glyph = font.fontInfoMedium.glyphs[ *s ];
+		renderSystem->DrawStretchPic( x, 45.0f - glyph.top * scale, glyph.imageWidth * scale, glyph.imageHeight * scale, glyph.s, glyph.t, glyph.s2, glyph.t2, glyph.glyph );
+		x += glyph.xSkip * scale;
+	}
 }
 
 /*
