@@ -265,7 +265,10 @@ bool idWindow::IsReallyVisible( void ) {
 	if ( parent ) {
 		parentVisible = parent->IsReallyVisible();
 	}
-	return visible && parentVisible;
+	if ( visible && parentVisible ) {
+		return true;
+	}
+	return false;
 }
 
 /*
