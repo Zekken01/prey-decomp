@@ -16,6 +16,26 @@ void hhKeyWindow::CommonInit() {
 	titleWindow = NULL;
 }
 
+
+void hhKeyWindow::SetDefaults( void ) {
+	idWindow::SetDefaults();
+	matColor = idVec4( 0.8f, 0.8f, 0.8f, 1.0f );
+	foreColor = colorWhite;
+	textScale = 0.2f;
+	textAlign = 1;
+	textAligny = 2.0f;
+	textShadow = 1;
+	backGroundName = "guis/assets/help/key.tga";
+	SetupBackground();
+	downMat = declManager->FindMaterial( "guis/assets/help/keyhighlighted.tga" );
+	downMat->SetSort( SS_GUI );
+	hoverMat = declManager->FindMaterial( "guis/assets/help/keyhighlighted.tga" );
+	hoverMat->SetSort( SS_GUI );
+	borderColor = colorWhite;
+	borderSize = 0.0f;
+	ClearFlag( WIN_BORDER );
+}
+
 idWinVar *hhKeyWindow::GetWinVarByName( const char *_name, bool fixup, drawWin_t** owner ) {
 	if ( idStr::Icmp( _name, "key" ) == 0 ) {
 		return &key;
@@ -79,25 +99,6 @@ void hhKeyWindow::PostParse( void ) {
 	idWindow::PostParse();
 	key.SetGuiInfo( gui->GetStateDict(), key );
 	key.Update();
-}
-
-void hhKeyWindow::SetDefaults( void ) {
-	idWindow::SetDefaults();
-	matColor = idVec4( 0.8f, 0.8f, 0.8f, 1.0f );
-	foreColor = colorWhite;
-	textScale = 0.2f;
-	textAlign = 1;
-	textAligny = 2.0f;
-	textShadow = 1;
-	backGroundName = "guis/assets/help/key.tga";
-	SetupBackground();
-	downMat = declManager->FindMaterial( "guis/assets/help/keyhighlighted.tga" );
-	downMat->SetSort( SS_GUI );
-	hoverMat = declManager->FindMaterial( "guis/assets/help/keyhighlighted.tga" );
-	hoverMat->SetSort( SS_GUI );
-	borderColor = colorWhite;
-	borderSize = 0.0f;
-	ClearFlag( WIN_BORDER );
 }
 
 void hhKeyWindow::SetMatColor( idVec4 color ) {

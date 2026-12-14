@@ -163,6 +163,19 @@ def main():
         N = move_after(L, names[b], names[a])
         if N is not None:
             L = N
+    # keep the first definition first: it names the static initialiser
+    def first_def(Lx):
+        best = None
+        for n in names.values():
+            sp = span(Lx, n)
+            if sp and (best is None or sp[0] < best[0]):
+                best = (sp[0], n)
+        return best and best[1]
+    f0, f1 = first_def(L0), first_def(L)
+    if f0 and f1 and f0 != f1:
+        N = move_before(L, f0, f1)
+        if N is not None:
+            L = N
     if L is not L0:
         write_lines(path, L, crlf)
         sc, o2 = score(mod, rel, cfg, orig, sym)
