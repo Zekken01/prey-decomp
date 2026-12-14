@@ -3775,10 +3775,14 @@ HUMANHEAD: the window whose definevars hold var
 ================
 */
 idWindow *idWindow::GetDefinedVarOwner( idWinVar *var ) {
-	if ( definedVars.FindIndex( var ) >= 0 ) {
-		return this;
+	int i;
+	int c = definedVars.Num();
+	for ( i = 0; i < c; i++ ) {
+		if ( definedVars[i] == var ) {
+			return this;
+		}
 	}
-	for ( int i = 0; i < drawWindows.Num(); i++ ) {
+	for ( i = 0; i < drawWindows.Num(); i++ ) {
 		if ( drawWindows[i].win ) {
 			idWindow *owner = drawWindows[i].win->GetDefinedVarOwner( var );
 			if ( owner ) {
