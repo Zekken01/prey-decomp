@@ -19,6 +19,7 @@ void hhInventory::Clear() {
 }
 
 void hhInventory::Save(idSaveGame *savefile) const {
+	int i, numAlt = MAX_WEAPONS, numRaised = MAX_WEAPONS;
 	idInventory::Save( savefile );
 
 	savefile->WriteBool(bHasDeathwalked);
@@ -29,10 +30,10 @@ void hhInventory::Save(idSaveGame *savefile) const {
 	savefile->Write( &littleRequirements, sizeof( littleRequirements ) );
 	savefile->WriteInt( storedHealth );
 	savefile->WriteString( energyType.c_str() );
-	for ( int i = 0; i < MAX_WEAPONS; i++ ) {
+	for ( i = 0; i < numAlt; i++ ) {
 		savefile->WriteBool( altMode[i] );
 	}
-	for ( int i = 0; i < MAX_WEAPONS; i++ ) {
+	for ( i = 0; i < numRaised; i++ ) {
 		savefile->WriteBool( weaponRaised[i] );
 	}
 	savefile->WriteInt( zoomFov );
