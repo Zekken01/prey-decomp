@@ -1229,9 +1229,10 @@ static void R_EyeballDeform( drawSurf_t *surf ) {
 		idVec3	dir = focus - origin;
 		dir.Normalize();
 
-		const idVec3 &p1 = tri->verts[tri->indexes[islands[originIsland].tris[0]+0]].xyz;
-		const idVec3 &p2 = tri->verts[tri->indexes[islands[originIsland].tris[0]+1]].xyz;
-		const idVec3 &p3 = tri->verts[tri->indexes[islands[originIsland].tris[0]+2]].xyz;
+		// HUMANHEAD: tris[] holds triangle numbers, so scale by 3 (Mac binary)
+		const idVec3 &p1 = tri->verts[tri->indexes[islands[originIsland].tris[0]*3+0]].xyz;
+		const idVec3 &p2 = tri->verts[tri->indexes[islands[originIsland].tris[0]*3+1]].xyz;
+		const idVec3 &p3 = tri->verts[tri->indexes[islands[originIsland].tris[0]*3+2]].xyz;
 
 		idVec3	v1 = p2 - p1;
 		v1.Normalize();
