@@ -696,13 +696,17 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 	}
 
 	// issue a new view command
-	if ( shader->GetSubviewClass() == SC_PORTAL ) {
+	switch ( shader->GetSubviewClass() ) {
+	case SC_PORTAL:
 		parms = R_PortalViewBySurface( drawSurf, &drawSurf->space->entityDef->parms );
-	} else if ( shader->GetSubviewClass() == SC_PORTAL_SKYBOX ) {
+		break;
+	case SC_PORTAL_SKYBOX:
 		parms = R_SkyboxPortalViewBySurface( drawSurf, &drawSurf->space->entityDef->parms );
 		scissor = tr.viewDef->scissor;
-	} else {
+		break;
+	default:
 		parms = R_MirrorViewBySurface( drawSurf );
+		break;
 	}
 	if ( !parms ) {
 		return false;
