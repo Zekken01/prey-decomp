@@ -315,10 +315,10 @@ void idWindow::Draw( int time, float x, float y ) {
 	}
 
 	// HUMANHEAD: alien text fades out as the gui's translation amount grows
+	bool translated;
 	float translation = gui->GetTranslation();
 	idVec4 color = foreColor;
 	bool alien;
-	bool translated;
 	if ( translation > 0.0f ) {
 		alien = ( fontNum == dc->FindFont( "fonts/alien" ) );
 		if ( alien ) {
