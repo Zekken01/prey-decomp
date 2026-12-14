@@ -631,7 +631,10 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 	const idMaterial		*shader;
 
 	// for testing the performance hit
-	if ( r_skipSubviews.GetBool() || r_showShadowCount.GetInteger() ) {
+	if ( r_skipSubviews.GetBool() ) {
+		return false;
+	}
+	if ( r_showShadowCount.GetInteger() ) {
 		return false;
 	}
 
@@ -703,12 +706,12 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 
 	// issue a new view command
 	switch ( shader->GetSubviewClass() ) {
-	case SC_PORTAL:
-		parms = R_PortalViewBySurface( drawSurf, &drawSurf->space->entityDef->parms );
-		break;
 	case SC_PORTAL_SKYBOX:
 		parms = R_SkyboxPortalViewBySurface( drawSurf, &drawSurf->space->entityDef->parms );
 		scissor = tr.viewDef->scissor;
+		break;
+	case SC_PORTAL:
+		parms = R_PortalViewBySurface( drawSurf, &drawSurf->space->entityDef->parms );
 		break;
 	default:
 		parms = R_MirrorViewBySurface( drawSurf );
