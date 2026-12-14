@@ -1419,6 +1419,7 @@ void hhCreatureX::Event_EndRightBeams() {
 }
 
 void hhCreatureX::Event_StartRechargeBeams() {
+	idVec3 offset;
 	StartSound( "snd_recharge_beam_start", SND_CHANNEL_ANY );
 	if ( leftRecharger.IsValid() ) {
 		const char *defName = spawnArgs.GetString( "fx_recharge_beam_start" );
@@ -1432,7 +1433,8 @@ void hhCreatureX::Event_StartRechargeBeams() {
 		}
 		if ( leftRechargeBeam.IsValid() ) {
 			leftRechargeBeam->Activate( true );
-			leftRechargeBeam->SetTargetEntity( leftRecharger.GetEntity(), 0, leftRecharger->spawnArgs.GetVector( "offsetModel" ) );
+			offset = leftRecharger->spawnArgs.GetVector( "offsetModel" );
+			leftRechargeBeam->SetTargetEntity( leftRecharger.GetEntity(), 0, offset );
 		}
 	}
 	if ( rightRecharger.IsValid() ) {
@@ -1448,7 +1450,8 @@ void hhCreatureX::Event_StartRechargeBeams() {
 
 		if ( rightRechargeBeam.IsValid() ) {
 			rightRechargeBeam->Activate( true );
-			rightRechargeBeam->SetTargetEntity( rightRecharger.GetEntity(), 0, rightRecharger->spawnArgs.GetVector( "offsetModel" ) );
+			offset = rightRecharger->spawnArgs.GetVector( "offsetModel" );
+			rightRechargeBeam->SetTargetEntity( rightRecharger.GetEntity(), 0, offset );
 		}
 	}		
 }
@@ -1457,6 +1460,7 @@ void hhCreatureX::Event_GunRecharge( int onOff ) {
 	if ( onOff ) {
 		idVec3 boneOrigin;
 		idMat3 boneAxis;
+		idVec3 offset;
 		GetJointWorldTransform( spawnArgs.GetString("laser_bone_right"), boneOrigin, boneAxis );
 		BroadcastFxInfo( spawnArgs.GetString("fx_recharger_enter"), boneOrigin, boneAxis, NULL, NULL, false );
 
@@ -1466,11 +1470,13 @@ void hhCreatureX::Event_GunRecharge( int onOff ) {
 		PostEventSec( &MA_StartRechargeBeams, spawnArgs.GetFloat( "recharge_delay", "0.9" ) );
 		if ( leftRecharger.IsValid() ) {
 			if ( leftRetractBeam.IsValid() ) {
-				leftRetractBeam->SetTargetEntity( leftRecharger.GetEntity(), 0, leftRecharger->spawnArgs.GetVector( "offsetModel" ) );
+				offset = leftRecharger->spawnArgs.GetVector( "offsetModel" );
+				leftRetractBeam->SetTargetEntity( leftRecharger.GetEntity(), 0, offset );
 			}
 			leftRechargerHealth = leftRecharger->GetHealth();
 			if ( leftDamageBeam.IsValid() ) {
-				leftDamageBeam->SetTargetEntity( leftRecharger.GetEntity(), 0, leftRecharger->spawnArgs.GetVector( "offsetModel" ) );
+				offset = leftRecharger->spawnArgs.GetVector( "offsetModel" );
+				leftDamageBeam->SetTargetEntity( leftRecharger.GetEntity(), 0, offset );
 			}
 			leftRecharger->Show();
 			leftRecharger->SetOrigin( GetOrigin() );
@@ -1481,11 +1487,13 @@ void hhCreatureX::Event_GunRecharge( int onOff ) {
 		}
 		if ( rightRecharger.IsValid() ) {
 			if ( rightRetractBeam.IsValid() ) {
-				rightRetractBeam->SetTargetEntity( rightRecharger.GetEntity(), 0, rightRecharger->spawnArgs.GetVector( "offsetModel" ) );
+				offset = rightRecharger->spawnArgs.GetVector( "offsetModel" );
+				rightRetractBeam->SetTargetEntity( rightRecharger.GetEntity(), 0, offset );
 			}
 			rightRechargerHealth = rightRecharger->GetHealth();
 			if ( rightDamageBeam.IsValid() ) {
-				rightDamageBeam->SetTargetEntity( rightRecharger.GetEntity(), 0, rightRecharger->spawnArgs.GetVector( "offsetModel" ) );
+				offset = rightRecharger->spawnArgs.GetVector( "offsetModel" );
+				rightDamageBeam->SetTargetEntity( rightRecharger.GetEntity(), 0, offset );
 			}
 			rightRecharger->Show();
 			idVec3 offset = spawnArgs.GetVector( "healer_offset", "0 80 60" );
