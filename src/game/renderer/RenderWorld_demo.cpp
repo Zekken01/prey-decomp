@@ -369,7 +369,8 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 				session->readDemo->ReadInt( surf.id );
 				session->readDemo->Read( &present, sizeof( present ) );
 				if ( present ) {
-					surf.shader = declManager->FindMaterial( session->readDemo->ReadHashString() );
+					const char *name = session->readDemo->ReadHashString();
+					surf.shader = declManager->FindMaterial( name );
 				} else {
 					surf.shader = NULL;
 				}
