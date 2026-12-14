@@ -243,6 +243,12 @@ bool idAASBuild::GetFaceForPortal( idBrushBSPPortal *portal, int side, int *face
 
 			// this edge is valid so keep it
 			numFaceEdges++;
+			// HUMANHEAD: stop before overflowing faceEdges
+			if ( numFaceEdges >= MAX_POINTS_ON_WINDING ) {
+				const idVec3 &p = (*w)[i].ToVec3();
+				common->Warning( "idAASBuild::GetFaceForPortal portal exceeded MAX_POINTS_ON_WINDING (%f %f %f).", p.x, p.y, p.z );
+				break;
+			}
 		}
 	}
 
