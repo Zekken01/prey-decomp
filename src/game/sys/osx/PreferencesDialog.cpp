@@ -39,7 +39,7 @@ static idCVar r_stretched( "r_stretched", "0", CVAR_ARCHIVE | CVAR_BOOL, "Used s
 #define kPref_PrefsDialogOpenAL CFSTR("UseOpenAL")
 
 #ifndef kAppCreator
-#define kAppCreator			 	'DOM3'	// Creator type
+#define kAppCreator			 	'Prey'	// Creator type (HUMANHEAD: Mac binary)
 #endif
 
 const UInt32 kRes_Stretched 				= (1 << 0);		// set if the resolution is a stretched mode (kCGDisplayModeIsStretched)
