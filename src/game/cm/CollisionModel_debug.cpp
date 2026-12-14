@@ -1,30 +1,3 @@
-/*
-===========================================================================
-
-Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
-
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
-
-Doom 3 Source Code is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-Doom 3 Source Code is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
-
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
-
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
-
-===========================================================================
-*/
 
 /*
 ===============================================================================
@@ -49,40 +22,77 @@ Visualisation code
 */
 
 const char *cm_contentsNameByIndex[] = {
-	"none",							// 0
-	"solid",						// 1
-	"opaque",						// 2
-	"water",						// 3
-	"playerclip",					// 4
-	"monsterclip",					// 5
-	"moveableclip",					// 6
-	"ikclip",						// 7
-	"blood",						// 8
-	"body",							// 9
+// HUMANHEAD: Redid these as they were out of sync
+	"none",							// 
+	"solid",						// bit 0
+	"opaque",						// 1
+	"water",						// 2
+	"playerclip",					// 3
+	"monsterclip",					// 4
+	"moveableclip",					// 5
+	"ikclip",						// 6
+	"blood",						// 7
+	"body",							// 8
+	"projectile",					// 9
 	"corpse",						// 10
-	"trigger",						// 11
-	"aas_solid",					// 12
-	"aas_obstacle",					// 13
-	"flashlight_trigger",			// 14
+	"rendermodel",					// 11
+	"trigger",						// 12
+	"aas_solid",					// 13
+	"aas_obstacle",					// 14
+	"flashlight_trigger",			// 15
+
+	// HUMANHEAD pdm: added our contents
+	"forcefield",					// 16
+	"spiritbridge",					// 17
+	"areaportal",					// 18
+	"nocsg",						// 19
+	"block_radiusdamage",			// 20
+	"shootable",					// 21
+	"deathvolume",					// 22
+	"vehicleclip",					// 23
+	"owner_to_owner",				// 24
+	"game_portal",					// 25
+	"shootablebyarrow",				// 26
+	"hunterclip",					// 27
+
+	// END HUMANHEAD
 	NULL
 };
 
 int cm_contentsFlagByIndex[] = {
-	-1,								// 0
-	CONTENTS_SOLID,					// 1
-	CONTENTS_OPAQUE,				// 2
-	CONTENTS_WATER,					// 3
-	CONTENTS_PLAYERCLIP,			// 4
-	CONTENTS_MONSTERCLIP,			// 5
-	CONTENTS_MOVEABLECLIP,			// 6
-	CONTENTS_IKCLIP,				// 7
-	CONTENTS_BLOOD,					// 8
-	CONTENTS_BODY,					// 9
+// HUMANHEAD: Redid these as they were out of sync
+	-1,								// -1
+	CONTENTS_SOLID,					// bit 0
+	CONTENTS_OPAQUE,				// 1
+	CONTENTS_WATER,					// 2
+	CONTENTS_PLAYERCLIP,			// 3
+	CONTENTS_MONSTERCLIP,			// 4
+	CONTENTS_MOVEABLECLIP,			// 5
+	CONTENTS_IKCLIP,				// 6
+	CONTENTS_BLOOD,					// 7
+	CONTENTS_BODY,					// 8
+	CONTENTS_PROJECTILE,			// 9
 	CONTENTS_CORPSE,				// 10
-	CONTENTS_TRIGGER,				// 11
-	CONTENTS_AAS_SOLID,				// 12
-	CONTENTS_AAS_OBSTACLE,			// 13
-	CONTENTS_FLASHLIGHT_TRIGGER,	// 14
+	CONTENTS_RENDERMODEL,			// 11
+	CONTENTS_TRIGGER,				// 12
+	CONTENTS_AAS_SOLID,				// 13
+	CONTENTS_AAS_OBSTACLE,			// 14
+	CONTENTS_FLASHLIGHT_TRIGGER,	// 15
+
+	// HUMANHEAD pdm: added our contents
+	CONTENTS_FORCEFIELD,			// 16
+	CONTENTS_SPIRITBRIDGE,			// 17
+	CONTENTS_AREAPORTAL,			// 18
+	CONTENTS_NOCSG,					// 19
+	CONTENTS_BLOCK_RADIUSDAMAGE,	// 20
+	CONTENTS_SHOOTABLE,				// 21
+	CONTENTS_DEATHVOLUME,			// 22
+	CONTENTS_VEHICLECLIP,			// 23
+	CONTENTS_OWNER_TO_OWNER,		// 24
+	CONTENTS_GAME_PORTAL,			// 25
+	CONTENTS_SHOOTABLEBYARROW,		// 26
+	CONTENTS_HUNTERCLIP,			// 27
+	// END HUMANHEAD
 	0
 };
 
@@ -128,11 +138,11 @@ idCollisionModelManagerLocal::StringFromContents
 */
 const char *idCollisionModelManagerLocal::StringFromContents( const int contents ) const {
 	int i, length = 0;
-	int c = contents;	// DECOMP: read before the loop; gives the original's test operand order
 	static char contentsString[MAX_STRING_CHARS];
 
 	contentsString[0] = '\0';
 
+	int c = contents;	// DECOMP: read before the loop; gives the original's test operand order
 	for ( i = 1; cm_contentsFlagByIndex[i] != 0; i++ ) {
 		if ( c & cm_contentsFlagByIndex[i] ) {
 			if ( length != 0 ) {
