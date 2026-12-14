@@ -97,27 +97,6 @@ idSoundSystem	*soundSystem  = &soundSystemLocal;
 
 /*
 ===============
-SoundReloadSounds_f
-
-  this is called from the main thread
-===============
-*/
-void SoundReloadSounds_f( const idCmdArgs &args ) {
-	if ( !soundSystemLocal.soundCache ) {
-		return;
-	}
-	bool force = false;
-	if ( args.Argc() == 2 ) {
-		force = true;
-	}
-	soundSystem->SetMute( true );
-	soundSystemLocal.soundCache->ReloadSounds( force );
-	soundSystem->SetMute( false );
-	common->Printf( "sound: changed sounds reloaded\n" );
-}
-
-/*
-===============
 ListSounds_f
 
 Optional parameter to only list sounds containing that string
@@ -292,6 +271,27 @@ void TestSound_f( const idCmdArgs &args ) {
 	if ( soundSystemLocal.currentSoundWorld ) {
 		soundSystemLocal.currentSoundWorld->PlayShaderDirectly( args.Argv( 1 ) );
 	}
+}
+
+/*
+===============
+SoundReloadSounds_f
+
+  this is called from the main thread
+===============
+*/
+void SoundReloadSounds_f( const idCmdArgs &args ) {
+	if ( !soundSystemLocal.soundCache ) {
+		return;
+	}
+	bool force = false;
+	if ( args.Argc() == 2 ) {
+		force = true;
+	}
+	soundSystem->SetMute( true );
+	soundSystemLocal.soundCache->ReloadSounds( force );
+	soundSystem->SetMute( false );
+	common->Printf( "sound: changed sounds reloaded\n" );
 }
 
 /*
