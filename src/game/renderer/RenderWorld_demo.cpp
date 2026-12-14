@@ -1343,6 +1343,11 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 		return;
 	}
 
+	// HUMANHEAD: entities flagged out of render demos are not written
+	if ( ent->notInRenderDemos ) {
+		return;
+	}
+
 	session->writeDemo->WriteInt( DS_RENDER );
 	session->writeDemo->WriteInt( DC_UPDATE_ENTITYDEF );
 	session->writeDemo->WriteInt( handle );
