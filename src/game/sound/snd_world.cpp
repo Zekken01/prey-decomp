@@ -1883,179 +1883,6 @@ void idSoundWorldLocal::Pause( void ) {
 	}
 }
 
-
-/*
-===============
-idSoundWorldLocal::FindAmplitude
-
-  this is called from the main thread
-
-  if listenerPosition is NULL, this is being used for shader parameters,
-  like flashing lights and glows based on sound level.  Otherwise, it is being used for
-  the screen-shake on a player.
-
-  This doesn't do the portal-occlusion currently, because it would have to reset all the defs
-  which would be problematic in multiplayer
-===============
-*/
-float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound, const int localTime, const idVec3 *listenerPosition, 
-									   const s_channelType channel, bool shakesOnly, bool voiceOnly ) {	// HUMANHEAD: voiceOnly
-	int		i, j;
-	soundShaderParms_t *parms;
-	float	volume;
-	int		activeChannelCount;
-	static const int AMPLITUDE_SAMPLES = MIXBUFFER_SAMPLES/8;
-	float	sourceBuffer[AMPLITUDE_SAMPLES];
-	float	sumBuffer[AMPLITUDE_SAMPLES];
-	// work out the distance from the listener to the emitter
-	float	dlen;
-
-	if ( !sound->playing ) {
-		return 0;
-	}
-
-	if ( listenerPosition ) {
-		// this doesn't do the portal spatialization
-		idVec3 dist = sound->origin - *listenerPosition;
-		dlen = dist.Length();
-		dlen *= DOOM_TO_METERS;
-	} else {
-		dlen = 1;
-	}
-
-	activeChannelCount = 0;
-
-	for ( i = 0; i < SOUND_MAX_CHANNELS ; i++ ) {
-		idSoundChannel	*chan = &sound->channels[ i ];
-
-		if ( !chan->triggerState ) {
-			continue;
-		}
-
-		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel) {
-			continue;
-		}
-
-		parms = &chan->parms;
-
-		// HUMANHEAD pdm: voice amplitude counts only sounds flagged for it
-		if ( voiceOnly && !( parms->soundShaderFlags & SSF_VOICEAMPLITUDE ) ) {
-			continue;
-		}
-
-		int	localTriggerTimes = chan->trigger44kHzTime;
-
-		bool looping = ( parms->soundShaderFlags & SSF_LOOPING ) != 0;
-
-		// check for screen shakes
-		float shakes = parms->shakes;
-		if ( shakesOnly && shakes <= 0.0f ) {
-			continue;
-		}
-
-		//
-		// calculate volume
-		//
-		if ( !listenerPosition ) {
-			// just look at the raw wav data for light shader evaluation
-			volume = 1.0;
-		} else {
-			volume = parms->volume;
-			volume = soundSystemLocal.dB2Scale( volume );
-			if ( shakesOnly ) {
-				volume *= shakes;
-			}
-
-			if ( listenerPosition && !( parms->soundShaderFlags & SSF_GLOBAL )  ) {			
-				// check for overrides
-				float maxd = parms->maxDistance;
-				float mind = parms->minDistance;
-
-				if ( dlen >= maxd ) {
-					volume = 0.0f;
-				} else if ( dlen > mind ) {
-					float frac = idMath::ClampFloat( 0, 1, 1.0f - ((dlen - mind) / (maxd - mind)));
-					if ( idSoundSystemLocal::s_quadraticFalloff.GetBool() ) {
-						frac *= frac;
-					}
-					volume *= frac;
-				}
-			}
-		}
-
-		if ( volume <= 0 ) {
-			continue;
-		}
-
-		//
-		// fetch the sound from the cache
-		// this doesn't handle stereo samples correctly...
-		//
-		if ( !listenerPosition && chan->parms.soundShaderFlags & SSF_NO_FLICKER ) {
-			// the NO_FLICKER option is to allow a light to still play a sound, but
-			// not have it effect the intensity
-			for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
-				sourceBuffer[j] = j & 1 ? 32767.0f : -32767.0f;
-			}
-		} else {
-			int offset = (localTime - localTriggerTimes);	// offset in samples
-			int size = ( looping ? chan->soundShader->entries[0]->LengthIn44kHzSamples() : chan->leadinSample->LengthIn44kHzSamples() );
-			short *amplitudeData = (short *)( looping ? chan->soundShader->entries[0]->amplitudeData : chan->leadinSample->amplitudeData );
-	
-			if ( amplitudeData ) {
-				// when the amplitudeData is present use that fill a dummy sourceBuffer
-				// this is to allow for amplitude based effect on hardware audio solutions
-				if ( looping ) offset %= size;
-				// HUMANHEAD: no amplitude outside the sample
-				if ( offset < 0 || offset >= size ) {
-					return 0.0f;
-				}
-				for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
-					sourceBuffer[j] = j & 1 ? amplitudeData[ ( offset / 512 ) * 2 ] : amplitudeData[ ( offset / 512 ) * 2 + 1 ];
-				}
-			} else {
-				// get actual sample data
-				chan->GatherChannelSamples( offset, AMPLITUDE_SAMPLES, sourceBuffer );
-			}
-		}
-		activeChannelCount++;
-		if ( activeChannelCount == 1 ) {
-			// store to the buffer
-			for( j = 0; j < AMPLITUDE_SAMPLES; j++ ) {
-				sumBuffer[ j ] = volume * sourceBuffer[ j ];
-			}
-		} else {
-			// add to the buffer
-			for( j = 0; j < AMPLITUDE_SAMPLES; j++ ) {
-				sumBuffer[ j ] += volume * sourceBuffer[ j ];
-			}
-		}
-	}
-
-	if ( activeChannelCount == 0 ) {
-		return 0.0;
-	}
-
-	float high = -32767.0f;
-	float low = 32767.0f;
-
-	// use a 20th of a second
-	for( i = 0; i < (AMPLITUDE_SAMPLES); i++ ) {
-		float fabval = sumBuffer[i];
-		if ( high < fabval ) {
-			high = fabval;
-		}
-		if ( low > fabval ) {
-			low = fabval;
-		}
-	}
-
-	float sout;
-	sout = atanf( (high - low) / 32767.0f) / DEG2RAD(45);	// HUMANHEAD: float atan
-
-	return sout;
-}
-
 /*
 ===============
 idSoundWorldLocal::UnPause
@@ -2663,6 +2490,180 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 
 	soundSystemLocal.soundStats.activeSounds++;
 
+}
+
+
+
+/*
+===============
+idSoundWorldLocal::FindAmplitude
+
+  this is called from the main thread
+
+  if listenerPosition is NULL, this is being used for shader parameters,
+  like flashing lights and glows based on sound level.  Otherwise, it is being used for
+  the screen-shake on a player.
+
+  This doesn't do the portal-occlusion currently, because it would have to reset all the defs
+  which would be problematic in multiplayer
+===============
+*/
+float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound, const int localTime, const idVec3 *listenerPosition, 
+									   const s_channelType channel, bool shakesOnly, bool voiceOnly ) {	// HUMANHEAD: voiceOnly
+	int		i, j;
+	soundShaderParms_t *parms;
+	float	volume;
+	int		activeChannelCount;
+	static const int AMPLITUDE_SAMPLES = MIXBUFFER_SAMPLES/8;
+	float	sourceBuffer[AMPLITUDE_SAMPLES];
+	float	sumBuffer[AMPLITUDE_SAMPLES];
+	// work out the distance from the listener to the emitter
+	float	dlen;
+
+	if ( !sound->playing ) {
+		return 0;
+	}
+
+	if ( listenerPosition ) {
+		// this doesn't do the portal spatialization
+		idVec3 dist = sound->origin - *listenerPosition;
+		dlen = dist.Length();
+		dlen *= DOOM_TO_METERS;
+	} else {
+		dlen = 1;
+	}
+
+	activeChannelCount = 0;
+
+	for ( i = 0; i < SOUND_MAX_CHANNELS ; i++ ) {
+		idSoundChannel	*chan = &sound->channels[ i ];
+
+		if ( !chan->triggerState ) {
+			continue;
+		}
+
+		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel) {
+			continue;
+		}
+
+		parms = &chan->parms;
+
+		// HUMANHEAD pdm: voice amplitude counts only sounds flagged for it
+		if ( voiceOnly && !( parms->soundShaderFlags & SSF_VOICEAMPLITUDE ) ) {
+			continue;
+		}
+
+		int	localTriggerTimes = chan->trigger44kHzTime;
+
+		bool looping = ( parms->soundShaderFlags & SSF_LOOPING ) != 0;
+
+		// check for screen shakes
+		float shakes = parms->shakes;
+		if ( shakesOnly && shakes <= 0.0f ) {
+			continue;
+		}
+
+		//
+		// calculate volume
+		//
+		if ( !listenerPosition ) {
+			// just look at the raw wav data for light shader evaluation
+			volume = 1.0;
+		} else {
+			volume = parms->volume;
+			volume = soundSystemLocal.dB2Scale( volume );
+			if ( shakesOnly ) {
+				volume *= shakes;
+			}
+
+			if ( listenerPosition && !( parms->soundShaderFlags & SSF_GLOBAL )  ) {			
+				// check for overrides
+				float maxd = parms->maxDistance;
+				float mind = parms->minDistance;
+
+				if ( dlen >= maxd ) {
+					volume = 0.0f;
+				} else if ( dlen > mind ) {
+					float frac = idMath::ClampFloat( 0, 1, 1.0f - ((dlen - mind) / (maxd - mind)));
+					if ( idSoundSystemLocal::s_quadraticFalloff.GetBool() ) {
+						frac *= frac;
+					}
+					volume *= frac;
+				}
+			}
+		}
+
+		if ( volume <= 0 ) {
+			continue;
+		}
+
+		//
+		// fetch the sound from the cache
+		// this doesn't handle stereo samples correctly...
+		//
+		if ( !listenerPosition && chan->parms.soundShaderFlags & SSF_NO_FLICKER ) {
+			// the NO_FLICKER option is to allow a light to still play a sound, but
+			// not have it effect the intensity
+			for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
+				sourceBuffer[j] = j & 1 ? 32767.0f : -32767.0f;
+			}
+		} else {
+			int offset = (localTime - localTriggerTimes);	// offset in samples
+			int size = ( looping ? chan->soundShader->entries[0]->LengthIn44kHzSamples() : chan->leadinSample->LengthIn44kHzSamples() );
+			short *amplitudeData = (short *)( looping ? chan->soundShader->entries[0]->amplitudeData : chan->leadinSample->amplitudeData );
+	
+			if ( amplitudeData ) {
+				// when the amplitudeData is present use that fill a dummy sourceBuffer
+				// this is to allow for amplitude based effect on hardware audio solutions
+				if ( looping ) offset %= size;
+				// HUMANHEAD: no amplitude outside the sample
+				if ( offset < 0 || offset >= size ) {
+					return 0.0f;
+				}
+				for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
+					sourceBuffer[j] = j & 1 ? amplitudeData[ ( offset / 512 ) * 2 ] : amplitudeData[ ( offset / 512 ) * 2 + 1 ];
+				}
+			} else {
+				// get actual sample data
+				chan->GatherChannelSamples( offset, AMPLITUDE_SAMPLES, sourceBuffer );
+			}
+		}
+		activeChannelCount++;
+		if ( activeChannelCount == 1 ) {
+			// store to the buffer
+			for( j = 0; j < AMPLITUDE_SAMPLES; j++ ) {
+				sumBuffer[ j ] = volume * sourceBuffer[ j ];
+			}
+		} else {
+			// add to the buffer
+			for( j = 0; j < AMPLITUDE_SAMPLES; j++ ) {
+				sumBuffer[ j ] += volume * sourceBuffer[ j ];
+			}
+		}
+	}
+
+	if ( activeChannelCount == 0 ) {
+		return 0.0;
+	}
+
+	float high = -32767.0f;
+	float low = 32767.0f;
+
+	// use a 20th of a second
+	for( i = 0; i < (AMPLITUDE_SAMPLES); i++ ) {
+		float fabval = sumBuffer[i];
+		if ( high < fabval ) {
+			high = fabval;
+		}
+		if ( low > fabval ) {
+			low = fabval;
+		}
+	}
+
+	float sout;
+	sout = atanf( (high - low) / 32767.0f) / DEG2RAD(45);	// HUMANHEAD: float atan
+
+	return sout;
 }
 
 /*
