@@ -903,10 +903,7 @@ void idAASReach::Reachability_Teleport( idAASFileLocal *file ) {
 
 		int fromAreaNum = file->PointAreaNum( start );
 		int toAreaNum = file->PointAreaNum( end );
-		if ( !fromAreaNum || !toAreaNum ) {
-			continue;
-		}
-
+		if ( fromAreaNum && toAreaNum ) {
 		idReachability *reach = new idReachability;
 		reach->travelType = TFL_WALK;
 		reach->toAreaNum = toAreaNum;
@@ -915,7 +912,7 @@ void idAASReach::Reachability_Teleport( idAASFileLocal *file ) {
 		reach->start = start;
 		reach->end = end;
 		AddReachabilityToArea( reach, fromAreaNum );
-		continue;
+		}
 	}
 }
 
