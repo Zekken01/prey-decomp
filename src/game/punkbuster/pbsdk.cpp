@@ -129,13 +129,13 @@ void PBsdk_Out( char *msg, int level ) {
 	}
 
 	idCmdArgs args;
-	// DECOMP-TODO: register choice differs (the binary keeps msg in edi and the
-	// current character in al); logic matches.
-	char *start, *p;
+	char *start = msg;
+	char *p = msg;
 	char c;
-	for ( start = p = msg, c = *p; c; start = p ) {
+	for ( c = *p; c; c = *p ) {
 		while ( c != '\n' ) {
-			c = *++p;
+			p++;
+			c = *p;
 			if ( !c ) {
 				break;
 			}
@@ -149,7 +149,7 @@ void PBsdk_Out( char *msg, int level ) {
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, args.Args( 0, -1, false ) );
 		cmdSystem->ExecuteCommandBuffer();
 		args.Clear();
-		c = *++p;
+		start = ++p;
 	}
 }
 
