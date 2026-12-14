@@ -619,6 +619,33 @@ void idRenderWorldLocal::AddAreaEntityRefs( int areaNum, const portalStack_t *ps
 	}
 }
 
+
+/*
+===================
+ShouldGenerateGamePortal
+
+HUMANHEAD: a spawnable entity whose portal target exists in the map
+===================
+*/
+bool ShouldGenerateGamePortal( idDict &args, idMapFile *mapFile ) {
+	if ( args.GetInt( "noportal" ) ) {
+		return false;
+	}
+	if ( !args.GetString( "spawnclass", NULL ) ) {
+		return false;
+	}
+	const char *target = args.GetString( "cameratarget", NULL );
+	const char *buddy = args.GetString( "portal_buddy", NULL );
+	if ( args.GetInt( "portal" ) && buddy ) {
+		target = buddy;
+	}
+	target = args.GetString( "portalTarget", target );
+	if ( !target ) {
+		return false;
+	}
+	return mapFile->FindEntity( target ) != NULL;
+}
+
 /*
 ================
 CullLightByPortals
@@ -1047,82 +1074,6 @@ int		idRenderWorldLocal::GetPortalState( qhandle_t portal ) {
 	return doublePortals[portal-1].blockingBits;
 }
 
-/*
-=====================
-idRenderWorldLocal::ShowPortals
-
-Debugging tool, won't work correctly with SMP or when mirrors are present
-=====================
-*/
-void idRenderWorldLocal::ShowPortals() {
-	int			i, j;
-	portalArea_t	*area;
-	portal_t	*p;
-	idWinding	*w;
-
-	// flood out through portals, setting area viewCount
-	for ( i = 0 ; i < numPortalAreas ; i++ ) {
-		area = &portalAreas[i];
-		if ( area->viewCount != tr.viewCount ) {
-			continue;
-		}
-		for ( p = area->portals ; p ; p = p->next ) {
-			w = p->w;
-			if ( !w ) {
-				continue;
-			}
-
-			if ( portalAreas[ p->intoArea ].viewCount != tr.viewCount ) {
-				// red = can't see
-				qglColor3f( 1, 0, 0 );
-			} else {
-				// green = see through
-				qglColor3f( 0, 1, 0 );
-			}
-
-			qglBegin( GL_LINE_LOOP );
-			for ( j = 0 ; j < w->GetNumPoints() ; j++ ) {
-				qglVertex3fv( (*w)[j].ToFloatPtr() );
-			}
-			qglEnd();
-		}
-	}
-}
-
-
-/*
-================
-CullEntityByPortals
-
-Return true if the entity reference bounds do not intersect the current portal chain.
-================
-*/
-bool idRenderWorldLocal::CullEntityByPortals( const idRenderEntityLocal *entity, const portalStack_t *ps ) {
-
-	if ( !r_useEntityCulling.GetBool() ) {
-		return false;
-	}
-
-	// try to cull the entire thing using the reference bounds.
-	// we do not yet do callbacks or dynamic model creation,
-	// because we want to do all touching of the model after
-	// we have determined all the lights that may effect it,
-	// which optimizes cache usage
-	if ( R_CullLocalBox( entity->referenceBounds, entity->modelMatrix,
-							ps->numPortalPlanes, ps->portalPlanes ) ) {
-		return true;
-	}
-
-	return false;
-}
-
-/*
-===============================================================================
-
-	HUMANHEAD: game portals and sound areas. Written from the Mac binary.
-
-===============================================================================
-*/
 
 /*
 ===================
@@ -1138,16 +1089,6 @@ qhandle_t idRenderWorldLocal::FindGamePortal( const char *name ) {
 	return 0;
 }
 
-/*
-===================
-idRenderWorldLocal::IsGamePortal
-
-Game portal handles follow the inter-area portal handles.
-===================
-*/
-bool idRenderWorldLocal::IsGamePortal( qhandle_t handle ) {
-	return handle > numInterAreaPortals;
-}
 
 /*
 ===================
@@ -1159,6 +1100,7 @@ idVec3 idRenderWorldLocal::GetGamePortalSrc( qhandle_t handle ) {
 	return gamePortals[index].srcPosition;
 }
 
+
 /*
 ===================
 idRenderWorldLocal::GetGamePortalDst
@@ -1168,6 +1110,7 @@ idVec3 idRenderWorldLocal::GetGamePortalDst( qhandle_t handle ) {
 	int index = GamePortalIndexFromHandle( handle );
 	return gamePortals[index].dstPosition;
 }
+
 
 /*
 ===================
@@ -1198,6 +1141,7 @@ int idRenderWorldLocal::NumSoundPortalsInArea( int areaNum ) {
 	return count;
 }
 
+
 /*
 ===================
 idRenderWorldLocal::NumGamePortalsInArea
@@ -1212,6 +1156,7 @@ int idRenderWorldLocal::NumGamePortalsInArea( int areaNum ) {
 	}
 	return count;
 }
+
 
 /*
 ===================
@@ -1257,6 +1202,7 @@ exitPortal_t idRenderWorldLocal::GetSoundPortal( int areaNum, int portalNum ) {
 	return ret;
 }
 
+
 /*
 ===================
 idRenderWorldLocal::LevelShutdownSoundAreas
@@ -1275,6 +1221,95 @@ void idRenderWorldLocal::LevelShutdownSoundAreas() {
 		delete[] soundAreaBounds;
 		soundAreaBounds = NULL;
 	}
+}
+
+/*
+=====================
+idRenderWorldLocal::ShowPortals
+
+Debugging tool, won't work correctly with SMP or when mirrors are present
+=====================
+*/
+void idRenderWorldLocal::ShowPortals() {
+	int			i, j;
+	portalArea_t	*area;
+	portal_t	*p;
+	idWinding	*w;
+
+	// flood out through portals, setting area viewCount
+	for ( i = 0 ; i < numPortalAreas ; i++ ) {
+		area = &portalAreas[i];
+		if ( area->viewCount != tr.viewCount ) {
+			continue;
+		}
+		for ( p = area->portals ; p ; p = p->next ) {
+			w = p->w;
+			if ( !w ) {
+				continue;
+			}
+
+			if ( portalAreas[ p->intoArea ].viewCount != tr.viewCount ) {
+				// red = can't see
+				qglColor3f( 1, 0, 0 );
+			} else {
+				// green = see through
+				qglColor3f( 0, 1, 0 );
+			}
+
+			qglBegin( GL_LINE_LOOP );
+			for ( j = 0 ; j < w->GetNumPoints() ; j++ ) {
+				qglVertex3fv( (*w)[j].ToFloatPtr() );
+			}
+			qglEnd();
+		}
+	}
+}
+
+
+
+/*
+================
+CullEntityByPortals
+
+Return true if the entity reference bounds do not intersect the current portal chain.
+================
+*/
+bool idRenderWorldLocal::CullEntityByPortals( const idRenderEntityLocal *entity, const portalStack_t *ps ) {
+
+	if ( !r_useEntityCulling.GetBool() ) {
+		return false;
+	}
+
+	// try to cull the entire thing using the reference bounds.
+	// we do not yet do callbacks or dynamic model creation,
+	// because we want to do all touching of the model after
+	// we have determined all the lights that may effect it,
+	// which optimizes cache usage
+	if ( R_CullLocalBox( entity->referenceBounds, entity->modelMatrix,
+							ps->numPortalPlanes, ps->portalPlanes ) ) {
+		return true;
+	}
+
+	return false;
+}
+
+/*
+===============================================================================
+
+	HUMANHEAD: game portals and sound areas. Written from the Mac binary.
+
+===============================================================================
+*/
+
+/*
+===================
+idRenderWorldLocal::IsGamePortal
+
+Game portal handles follow the inter-area portal handles.
+===================
+*/
+bool idRenderWorldLocal::IsGamePortal( qhandle_t handle ) {
+	return handle > numInterAreaPortals;
 }
 
 /*
@@ -1346,6 +1381,7 @@ idVec4 ColorForIndex( int i ) {
 }
 
 
+
 /*
 ===================
 idRenderWorldLocal::ValidSoundArea
@@ -1383,32 +1419,6 @@ void DictionaryForMapEnt( idMapEntity *mapEnt, idDict &dict ) {
 
 /*
 ===================
-ShouldGenerateGamePortal
-
-HUMANHEAD: a spawnable entity whose portal target exists in the map
-===================
-*/
-bool ShouldGenerateGamePortal( idDict &args, idMapFile *mapFile ) {
-	if ( args.GetInt( "noportal" ) ) {
-		return false;
-	}
-	if ( !args.GetString( "spawnclass", NULL ) ) {
-		return false;
-	}
-	const char *target = args.GetString( "cameratarget", NULL );
-	const char *buddy = args.GetString( "portal_buddy", NULL );
-	if ( args.GetInt( "portal" ) && buddy ) {
-		target = buddy;
-	}
-	target = args.GetString( "portalTarget", target );
-	if ( !target ) {
-		return false;
-	}
-	return mapFile->FindEntity( target ) != NULL;
-}
-
-/*
-===================
 GetAxisFromDict
 
 HUMANHEAD: as idGameLocal's spawn arg parsing, angle -1 and -2 point up and down
@@ -1431,6 +1441,37 @@ idMat3 GetAxisFromDict( idDict &args ) {
 		axis = angles.ToMat3();
 	}
 	return axis;
+}
+
+
+void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
+	// HUMANHEAD: written from the Mac binary
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( mode >= 0 && mode != i + 1 ) {
+			continue;
+		}
+
+		idVec4 color = ColorForIndex( i );
+
+		DebugWinding( color, gamePortals[i].winding, vec3_origin, mat3_identity, 0, false );
+		if ( !gamePortals[i].portal.blockingBits ) {
+			DebugArrow( color, gamePortals[i].srcPosition, gamePortals[i].dstPosition + idVec3( 0.0f, 0.0f, 10.0f ), 10, 0 );
+		}
+		DrawText( va( "%d -> %d", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1] ), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, 50.0f ), 1.0f, color, viewAxis, 1, 0, false );
+
+		idStr flags;
+		flags = "";
+		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_VIEW ) {
+			flags += " PS_BLOCK_VIEW";
+		}
+		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_LOCATION ) {
+			flags += " PS_BLOCK_LOCATION";
+		}
+		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_SOUND ) {
+			flags += " PS_BLOCK_SOUND";
+		}
+		DrawText( flags.c_str(), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, -50.0f ), 0.5f, color, viewAxis, 1, 0, false );
+	}
 }
 
 /*
@@ -1560,36 +1601,6 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 		gamePortals[i].name = args.GetString( "name" );
 
 		common->Printf( "  GamePortal: area %d -> %d (%s)\n", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1], gamePortals[i].name.c_str() );
-	}
-}
-
-void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
-	// HUMANHEAD: written from the Mac binary
-	for ( int i = 0; i < numGamePortals; i++ ) {
-		if ( mode >= 0 && mode != i + 1 ) {
-			continue;
-		}
-
-		idVec4 color = ColorForIndex( i );
-
-		DebugWinding( color, gamePortals[i].winding, vec3_origin, mat3_identity, 0, false );
-		if ( !gamePortals[i].portal.blockingBits ) {
-			DebugArrow( color, gamePortals[i].srcPosition, gamePortals[i].dstPosition + idVec3( 0.0f, 0.0f, 10.0f ), 10, 0 );
-		}
-		DrawText( va( "%d -> %d", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1] ), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, 50.0f ), 1.0f, color, viewAxis, 1, 0, false );
-
-		idStr flags;
-		flags = "";
-		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_VIEW ) {
-			flags += " PS_BLOCK_VIEW";
-		}
-		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_LOCATION ) {
-			flags += " PS_BLOCK_LOCATION";
-		}
-		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_SOUND ) {
-			flags += " PS_BLOCK_SOUND";
-		}
-		DrawText( flags.c_str(), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, -50.0f ), 0.5f, color, viewAxis, 1, 0, false );
 	}
 }
 
