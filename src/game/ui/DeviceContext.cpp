@@ -266,7 +266,7 @@ void idDeviceContext::AdjustCoords(float *x, float *y, float *w, float *h) {
 }
 
 // HUMANHEAD: spline point lookup, clamped to the ends of the list
-static ID_INLINE const idVec3 &SplinePoint( const idList<idVec3> &points, int last, int index ) {
+static ID_INLINE const idVec3 SplinePoint( const idList<idVec3> &points, int last, int index ) {
 	return points[ index < 0 ? 0 : ( last < index ? last : index ) ];
 }
 
