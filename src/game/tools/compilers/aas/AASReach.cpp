@@ -915,6 +915,7 @@ void idAASReach::Reachability_Teleport( idAASFileLocal *file ) {
 		reach->start = start;
 		reach->end = end;
 		AddReachabilityToArea( reach, fromAreaNum );
+		continue;
 	}
 }
 
