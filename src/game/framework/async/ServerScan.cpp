@@ -58,6 +58,8 @@ idServerScan::idServerScan( ) {
 	m_sortAscending = true;
 	challenge = 0;
 	LocalClear();
+	unknownGUIDirty = false;	// HUMANHEAD (Mac binary)
+	unknownGUITime = 0;
 }
 
 /*
