@@ -29,6 +29,8 @@ If you have questions concerning this license or the applicable additional terms
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
+#include "../game/Game_local.h"	// HUMANHEAD: the Mac binary initialises Game_local.h and Player.h constants here
+
 #include "Session_local.h"
 #include "../renderer/tr_local.h"	// HUMANHEAD: LoadLoadingGui purges the save-game screenshot image
 
