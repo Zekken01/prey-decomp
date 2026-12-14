@@ -1348,9 +1348,10 @@ float idRenderWorldLocal::MaxSoundAreaExtents( const int area ) {
 
 /*
 ===================
-DECOMP-TODO placeholders. The Mac binary's bodies are not yet written:
-RegisterGamePortals 0x2824 bytes, DrawGamePortals 0x4e8, PrecalculateValidSoundAreas
-0x5e6, DrawValidSoundAreas 0x2aa, DemoSmokeEvent. None of these match.
+HUMANHEAD game portals and sound areas, written from the disassembly.
+RegisterGamePortals, DrawGamePortals, PrecalculateValidSoundAreas and
+DrawValidSoundAreas still differ from the binary (block layout and register
+choice); DemoSmokeEvent matches.
 ===================
 */
 // HUMANHEAD: a portal entity found while scanning the map
