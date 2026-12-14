@@ -1217,14 +1217,15 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 	}
 
 	soundSubtitleList_t *list = soundSystemLocal.GetSubtitleList( subIndex );
-	if ( list->subList.Num() <= 0 ) {
+	idList<soundSub_t> &subs = list->subList;
+	if ( subs.Num() <= 0 ) {
 		return;
 	}
 
 	int best = -1;
-	for ( int i = 0; i < list->subList.Num(); i++ ) {
-		if ( time > list->subList[i].subTime ) {
-			if ( best == -1 || list->subList[i].subTime > list->subList[best].subTime ) {
+	for ( int i = 0; i < subs.Num(); i++ ) {
+		if ( time > subs[i].subTime ) {
+			if ( best == -1 || subs[i].subTime > subs[best].subTime ) {
 				best = i;
 			}
 		}
@@ -1233,7 +1234,7 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 		return;
 	}
 
-	soundSub_t &sub = list->subList[best];
+	soundSub_t &sub = subs[best];
 	int slot = subtitleLast[ch];
 	if ( slot == -1 ) {
 		slot = sub.subChannel;
