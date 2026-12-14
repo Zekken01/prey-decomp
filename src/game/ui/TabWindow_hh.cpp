@@ -84,12 +84,14 @@ hhTabWindow::~hhTabWindow() {
 void hhTabWindow::SetActive( bool b ) {
 	if ( visible != b ) {
 		visible = b;
-	}
-	if ( b && IsParsed() && IsReallyVisible() ) {
-		RunScript( ON_TABACTIVATE );
-		if ( cmd.Length() ) {
-			gui->GetPendingCmd() += " ; ";
-			gui->GetPendingCmd() += cmd;
+		if ( b && IsParsed() && IsReallyVisible() ) {
+			RunScript( ON_TABACTIVATE );
+			if ( cmd.Length() ) {
+				if ( gui->GetPendingCmd().Length() ) {
+					gui->GetPendingCmd() += " ; ";
+				}
+				gui->GetPendingCmd() += cmd;
+			}
 		}
 	}
 }
