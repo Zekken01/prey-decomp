@@ -124,6 +124,9 @@ bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 	// get an exact bounds of the triangles for scissor cropping
 	ndcBounds.Clear();
 
+	// HUMANHEAD: portal surfaces skip back facing triangles instead of culling the surface
+	bool isPortal = drawSurf->material && drawSurf->material->GetSubviewClass() == SC_PORTAL;
+
 	for ( i = 0; i < tri->numVerts; i++ ) {
 		int j;
 		unsigned int pointFlags;
@@ -177,7 +180,10 @@ bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 
 			dot = normal * dir;
 			if ( dot >= 0.0f ) {
-				return true;
+				if ( !isPortal ) {
+					return true;
+				}
+				continue;
 			}
 		}
 
