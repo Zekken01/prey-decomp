@@ -7332,7 +7332,7 @@ void hhPlayer::UnlockWeapon( int weaponNum ) {
 	}
 
 	int flag = ( 1 << ( weaponNum - 1 ) ); 
-	if ( weaponFlags & flag ) {
+	if ( flag & weaponFlags ) {
 		// Already unlocked
 		return;
 	}
