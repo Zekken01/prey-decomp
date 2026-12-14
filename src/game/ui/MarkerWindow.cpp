@@ -147,8 +147,8 @@ void idMarkerWindow::PostParse() {
 
 static const int HEALTH_MAX = 100;
 static const int COMBAT_MAX = 100;
-static const int RATE_MAX = 125;
-static const int STAMINA_MAX = 12;
+static const int RATE_MAX = 100;	// HUMANHEAD: was 125
+static const int STAMINA_MAX = 1000;	// HUMANHEAD: was 12
 void idMarkerWindow::Draw(int time, float x, float y) {
 	float pct;
 	idRectangle r = clientRect;
