@@ -81,6 +81,9 @@ idDeclParticle::GetStageBounds
 =====================
 */
 void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particleVerts ) {
+	int i;
+	int inCycleTime;
+	int j;
 	// HUMANHEAD rdr: PARTICLE_BOUNDS. Bounds come from the generated quads, not just the
 	// particle origins. Written from the Mac binary.
 	stage->bounds.Zero();
@@ -103,12 +106,12 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particl
 	idRandom	steppingRandom;
 	steppingRandom.SetSeed( 0 );
 
-	for ( int i = 0 ; i < 100 ; i++ ) {
+	for ( i = 0 ; i < 100 ; i++ ) {
 		steppingRandom.RandomInt();
 		g.random = g.originalRandom = steppingRandom;
 
 		int	maxMsec = stage->particleLife * 1000;
-		for ( int inCycleTime = 0 ; inCycleTime < maxMsec ; inCycleTime += 16 ) {
+		for ( inCycleTime = 0 ; inCycleTime < maxMsec ; inCycleTime += 16 ) {
 
 			// make sure we get the very last tic, which may make up an extreme edge
 			if ( inCycleTime + 16 > maxMsec ) {
@@ -126,7 +129,7 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particl
 			stage->ParticleOrigin( &g, origin );
 			int numVerts = stage->ParticleVerts( &g, origin, particleVerts );
 
-			for ( int j = 0 ; j < numVerts ; j += 4 ) {
+			for ( j = 0 ; j < numVerts ; j += 4 ) {
 				idVec3 center = ( particleVerts[j].xyz + particleVerts[j+1].xyz + particleVerts[j+2].xyz + particleVerts[j+3].xyz ) * 0.25f;
 				float radius = ( center - particleVerts[j].xyz ).Length();
 
@@ -159,7 +162,7 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particl
 	stage->bounds.ExpandSelf( stage->bounds.GetRadius() * 0.05f + stage->boundsExpansion );
 
 	// pull in runaway bounds
-	for ( int i = 0 ; i < 3 ; i++ ) {
+	for ( i = 0 ; i < 3 ; i++ ) {
 		float size = stage->bounds[1][i] - stage->bounds[0][i];
 		if ( size >= 10000.0f ) {
 			float excess = size - 10000.0f + 1.0f;

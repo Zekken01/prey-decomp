@@ -376,10 +376,13 @@ idRenderModelOverlay::ReadFromDemoFile
 ====================
 */
 void idRenderModelOverlay::ReadFromDemoFile( idDemoFile *f ) {
+	int i;
+	int j;
+	int k;
 	// HUMANHEAD: written from the Mac binary, the mirror of WriteToDemoFile
 	int numMaterials;
 	f->ReadInt( numMaterials );
-	for ( int i = 0; i < numMaterials; i++ ) {
+	for ( i = 0; i < numMaterials; i++ ) {
 		overlayMaterial_t *mtr = new overlayMaterial_t;
 		memset( mtr, 0, sizeof( *mtr ) );
 
@@ -391,7 +394,7 @@ void idRenderModelOverlay::ReadFromDemoFile( idDemoFile *f ) {
 
 		int numSurfaces;
 		f->ReadInt( numSurfaces );
-		for ( int j = 0; j < numSurfaces; j++ ) {
+		for ( j = 0; j < numSurfaces; j++ ) {
 			overlaySurface_t *surf = (overlaySurface_t *)Mem_Alloc( sizeof( overlaySurface_t ) );
 			f->ReadInt( surf->surfaceNum );
 			f->ReadInt( surf->surfaceId );
@@ -399,12 +402,12 @@ void idRenderModelOverlay::ReadFromDemoFile( idDemoFile *f ) {
 			f->ReadInt( surf->numVerts );
 			surf->verts = (overlayVertex_t *)Mem_Alloc( surf->numVerts * sizeof( surf->verts[0] ) );
 			surf->indexes = (glIndex_t *)Mem_Alloc( surf->numIndexes * sizeof( surf->indexes[0] ) );
-			for ( int k = 0; k < surf->numVerts; k++ ) {
+			for ( k = 0; k < surf->numVerts; k++ ) {
 				f->ReadInt( surf->verts[k].vertexNum );
 				f->ReadFloat( surf->verts[k].st[0] );
 				f->ReadFloat( surf->verts[k].st[1] );
 			}
-			for ( int k = 0; k < surf->numIndexes; k++ ) {
+			for ( k = 0; k < surf->numIndexes; k++ ) {
 				f->ReadInt( (int&)surf->indexes[k] );
 			}
 			mtr->surfaces.Append( surf );

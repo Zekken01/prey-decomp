@@ -271,6 +271,7 @@ static ID_INLINE const idVec3 SplinePoint( const idList<idVec3> &points, int las
 }
 
 void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial *shader) {
+	int pass;
 	idDrawVert verts[4];
 	glIndex_t indexes[6];
 	indexes[0] = 3;
@@ -401,7 +402,7 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 		idDrawVert *alienVerts = (idDrawVert *)_alloca16( alienPasses * 4 * sizeof( idDrawVert ) );
 		glIndex_t *alienIndexes = (glIndex_t *)_alloca16( alienPasses * 6 * sizeof( glIndex_t ) );
 		float scale = alienSpread;
-		for ( int pass = 0; pass < alienPasses; pass++ ) {
+		for ( pass = 0; pass < alienPasses; pass++ ) {
 			idVec3 offset = alienOffset * scale;
 			alienIndexes[ pass * 6 + 0 ] = indexes[0] + pass * 4;
 			alienIndexes[ pass * 6 + 1 ] = indexes[1] + pass * 4;
