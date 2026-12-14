@@ -3547,6 +3547,8 @@ void idWindow::WriteToDemoFile( class idDemoFile *f ) {
 	*demoState = state;
 
 	int bits;
+	idRectangle r;
+	idVec2 v;
 	idVec4 color;
 	if ( same ) {
 		f->Log( "State unchanged - Writing USE_LAST\n" );
@@ -3628,7 +3630,7 @@ void idWindow::WriteToDemoFile( class idDemoFile *f ) {
 	}
 	if ( bits & DEMO_RECT ) {
 		f->SetLog( true, "rect" );
-		idRectangle r = rect;
+		r = rect;
 		f->WriteFloat( r.x );
 		f->WriteFloat( r.y );
 		f->WriteFloat( r.w );
@@ -3674,7 +3676,7 @@ void idWindow::WriteToDemoFile( class idDemoFile *f ) {
 	}
 	if ( bits & DEMO_SHEAR ) {
 		f->SetLog( true, "shear" );
-		idVec2 v = shear;
+		v = shear;
 		f->WriteVec2( v );
 	}
 	if ( bits & DEMO_FONTNUM ) {
