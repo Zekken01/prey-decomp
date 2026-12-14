@@ -2034,6 +2034,10 @@ srfTriangles_t	*R_MergeSurfaceList( const srfTriangles_t **surfaces, int numSurf
 		}
 		totalVerts += tri->numVerts;
 		totalIndexes += tri->numIndexes;
+		// HUMANHEAD: a merged surface generates normals if any part did
+		if ( tri->generateNormals ) {
+			newTri->generateNormals = true;
+		}
 	}
 
 	return newTri;
