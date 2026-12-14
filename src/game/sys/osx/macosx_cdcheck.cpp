@@ -263,9 +263,9 @@ player gives up.
 ==================
 */
 bool AskForDisk( unsigned char *volumeName, short *vRefNum ) {
+	EventLoopTimerRef timer;
 	insertCD_t		insert = { volumeName, 0, NULL, false };
 	IBNibRef		nib;
-	EventLoopTimerRef timer;
 	EventTypeSpec	commandEvent;
 
 	CreateNibReferenceWithCFBundle( CFBundleGetMainBundle(), CFSTR( "ASLCore" ), &nib );
