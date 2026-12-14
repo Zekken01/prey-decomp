@@ -526,7 +526,8 @@ void hhShuttle::Event_PostSpawn() {
 		int directions[THRUSTER_DIRECTIONS]	= {	MASK_POSX,	MASK_NEGX,	MASK_POSY,	MASK_NEGY,	MASK_POSZ,	MASK_NEGZ };
 		for (int i=0; i<THRUSTER_DIRECTIONS; i++) {
 			offset = spawnArgs.GetVector(va("offset_thrust%c", suffix[i]));
-			thrusters[i] = SpawnThruster(offset, MP_TEMP(idVec3(directions[i])), thrusterDef, i==THRUSTER_BACK);	// MACPORT: MP_TEMP, see sys/osx/macport.h
+			idVec3 dir(directions[i]);	// MACPORT: SpawnThruster takes a non-const reference
+			thrusters[i] = SpawnThruster(offset, dir, thrusterDef, i==THRUSTER_BACK);
 		}
 	}
 }
