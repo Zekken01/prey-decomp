@@ -1,211 +1,218 @@
-# prey-decomp
+# Prey (2006) Decompilation
 
-A byte-matching decompilation of **Prey** (2006), version 1.2, as built for Mac OS X on Intel (i386) on 2006-12-07.
+A byte-matching decompilation of **Prey** (Human Head Studios, 2006). The target is the Mac OS X Intel build of version 1.2, compiled by Aspyr on 2006-12-07.
 
-The source in this repository compiles, with the compiler Aspyr used, to the same machine code as the two original binaries, function by function:
+The C++ source here compiles, with the same compiler Aspyr used, to the same machine code as the original binaries, function by function:
 
-- `PREY`, the engine.
-- `game.so`, the game library.
+| Binary | Role | Functions byte-identical | Code bytes |
+|---|---|---|---|
+| `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
+| `PREY` | engine | **7,511 / 7,688 (97.7%)** | 90.2% |
 
-## Status
+Every function in both binaries has source. The 177 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
-| Binary | Functions byte-identical | Share of code bytes |
+The repository contains source code only. It contains no game data, no original binaries and no Apple software. To build and verify it you need your own copy of Prey for Mac.
+
+---
+
+## Contents
+
+- [Requirements](#requirements)
+- [Setup](#setup)
+- [Building and verifying](#building-and-verifying)
+- [Repository layout](#repository-layout)
+- [Sources](#sources)
+- [How matching works](#how-matching-works)
+- [Contributing](#contributing)
+- [Known limitations](#known-limitations)
+- [Credits](#credits)
+
+## Requirements
+
+- **Windows 10 or 11 with WSL 2.** The compiler runs in a dedicated WSL distro. The comparison tools run on Windows.
+- **Prey 1.2 for Mac OS X.** You need the universal `PREY` executable and `game.so` (Aspyr release).
+- **Xcode 2.4.1** (build 8M1910) disk image, from Apple. Only its Mac OS X 10.4u SDK and GCC 4.0 header packages are extracted.
+- **On Windows:**
+  - Python 3.
+  - Git for Windows (for Git Bash).
+  - LLVM: `clang`, `llvm-objdump`, `llvm-nm` and `llvm-cxxfilt` on `PATH`.
+  - 7-Zip.
+
+## Setup
+
+The scripts currently expect the repository at `F:\fuck around\prey-decomp`, which WSL sees as `/mnt/f/fuck around/prey-decomp`. See [Known limitations](#known-limitations).
+
+### 1. Original binaries
+
+Extract the i386 slices into `orig/`:
+
+```
+python tools/thin.py <Prey.app>/Contents/MacOS/PREY orig/PREY_i386
+python tools/thin.py <path to>/game.so              orig/game_i386.so
+```
+
+### 2. Compiler
+
+The compiler is **Apple GCC 4.0.1, build 5363** (Xcode 2.4). It is built from [Apple's published source](https://github.com/apple-oss-distributions/gcc) as a 32-bit Linux cross compiler targeting `i686-apple-darwin8`. No source patches are needed.
+
+```
+wsl --import prey-decomp <repo>\wsl <ubuntu-18.04-wsl-rootfs.tar.gz> --version 2
+wsl -d prey-decomp -u root -- bash toolchain/01-setup.sh
+wsl -d prey-decomp -u root -- bash toolchain/03-rebuild-and-test.sh 5363 clean
+```
+
+Details, rootfs hash and debug builds are in [`toolchain/README.md`](toolchain/README.md).
+
+Build 5363 is the one that matches. Build 5341 does not match `ShortSwap`, and build 5367 (Xcode 2.4.1) matches about 4% fewer functions.
+
+### 3. Mac OS X 10.4u SDK
+
+1. Put the Xcode 2.4.1 image at `toolchain/sdk/`.
+2. Extract `MacOSX10.4.Universal.pkg` and `gcc4.0.pkg` with 7-Zip.
+3. Unpack them inside the distro: `toolchain/sdk/unpack-xcode241.sh`.
+
+The SDK ends up at `/opt/sdk/MacOSX10.4u.sdk`.
+
+### 4. BSD qsort shim
+
+GCC sorts stack variables with the host's `qsort`, and its ties depend on the C library. Prey was compiled on Mac OS X, which uses FreeBSD's `qsort`. Build the shim that `toolchain/cc.sh` preloads:
+
+```
+wsl -d prey-decomp -u root -- gcc -m32 -O2 -shared -fPIC -nostdlib -o /opt/bsdqsort.so tools/bsdqsort.c
+```
+
+Without it, about 500 fewer functions match.
+
+## Building and verifying
+
+Build and score a whole module from PowerShell:
+
+```
+pwsh tools/build.ps1 game -Check
+pwsh tools/build.ps1 engine -Check
+```
+
+`-Check` assembles every object with LLVM and compares each function with the original. Relocated bytes are masked. It prints the totals, and `progress.py --write` saves them to `config/<binary>/status.txt`.
+
+Work on one file from Git Bash:
+
+```
+tools/one.sh engine renderer/tr_deform.cpp
+python tools/compare.py build/engine/renderer/tr_deform.o orig/PREY_i386
+python tools/ndiff.py   build/engine/renderer/tr_deform.o orig/PREY_i386 <mangled symbol> 4
+```
+
+`compare.py` also checks the string and float literals each function refers to. Set `CHECK_DATA=0` to skip that.
+
+### Compiler settings
+
+| Module | Flags | Defines |
 |---|---|---|
-| `game.so` (game) | 12,169 / 12,169 (100%) | 100% |
-| `PREY` (engine) | 7,511 / 7,688 (97.7%) | 90.2% |
+| `game.so` | `tools/flags.txt` (`-fPIC`) | `MACOS_X __DOOM__ GAME_DLL HUMANHEAD NDEBUG` |
+| `PREY` | `tools/flags_engine.txt` (`-mdynamic-no-pic`) | `MACOS_X __DOOM_DLL__ ID_ENABLE_CURL=1 HUMANHEAD NDEBUG` |
 
-- Every function in both binaries has source. None is left as a stub.
-- The 177 engine functions that still differ are mostly compiler-state effects, not wrong logic. These include register choice, the order functions are emitted in a file, and the operand order of compares. See "Matching notes".
-- The per-function scoreboard is `config/<binary>/status.txt`. Each line has the address, size, `MATCH` or `DIFF`, and the symbol.
-- `tools/compare.py` also checks the string and float literals each function refers to.
+Both modules share these flags: `-O3 -fomit-frame-pointer -march=prescott -mno-sse3 -mfpmath=sse -finline -finline-limit=1000 -fno-common -fpermissive -fvisibility-inlines-hidden`.
 
-## What you need
+Third-party code and the C runtime use their own flag files, listed in `config/PREY/flags_dirs.txt`. Only libcurl and vorbis contain SSE3; the C++ code has none.
 
-The original binaries are not in this repository. Take the i386 slices of `PREY` and `game.so` from a Mac copy of Prey 1.2. Put them at:
+## Repository layout
 
-- `orig/PREY_i386`
-- `orig/game_i386.so`
+```
+src/game/            all source for both binaries, laid out like Prey's own tree
+  game/ Prey/        game code (Prey SDK)
+  idLib/             shared library (Prey SDK)
+  cm/                collision models (Prey SDK, first release)
+  framework/ renderer/ sound/ ui/ sys/ tools/   engine (Doom 3 GPL + Human Head changes)
+  punkbuster/        PunkBuster client/server glue (from disassembly)
+  curl/ runtime/     libcurl, C runtime start files
+config/PREY/         engine: symbols, build list, per-directory flags, scoreboard
+config/game/         game.so: the same
+tools/               build, compare and analysis scripts
+toolchain/           compiler build scripts and notes
+orig/                original binaries (not committed)
+upstream/            pristine source trees (not committed)
+```
 
-Toolchain (see `toolchain/README.md`):
+Comment markers in the source:
 
-- **Compiler:** Apple GCC 4.0.1, **build 5363** (Xcode 2.4), built from [Apple's published source](https://github.com/apple-oss-distributions/gcc) (tag `gcc-5363`) as an `i686-apple-darwin8` cross compiler. It runs in a WSL distro named `prey-decomp`.
-  - Build 5363 matches functions that build 5341 does not.
-  - Build 5367 matches about 4% fewer functions.
-- **System headers:** the Mac OS X 10.4u SDK and GCC headers from the Xcode 2.4.1 image.
-- **Assembler:** [LLVM](https://llvm.org/) (`clang --target=i386-apple-darwin8`).
-- **Python 3 and `llvm-cxxfilt`** on Windows, for the tools.
+- `MACPORT`: an edit that makes the Windows-only SDK build with GCC on the Mac. The comment gives the reason.
+- `HUMANHEAD`: Prey's engine code with no upstream source, written from the disassembly.
+- `DECOMP`: a source form chosen only because it reproduces the original code. Examples are declaration order, or dead code that changes which SSA names the compiler reuses.
+- `UNVERIFIED`: a reconstructed name the binary does not confirm.
 
 ## Sources
 
 Code starts from published source wherever it exists. Everything else is written from the disassembly.
 
-### Prey SDK
+| Source | Used for |
+|---|---|
+| Prey SDK, 2006-10-13 release ([duke4ever Prey files](https://duke4ever.altervista.org/prey/files.html)) | Game code, `idLib`, and Prey's engine interface headers. Its `licensee.h` says `Prey 1.2`, matching the binaries. |
+| Prey SDK, 2006-10-09 release (same page) | `cm/` only. This release shipped Human Head's collision-model source by mistake, and the next release removed it. |
+| [Doom 3 GPL source](https://github.com/id-Software/DOOM-3) | The rest of the engine. Prey forked from an earlier Doom 3, so files were changed back wherever the binary shows Prey's code. `config/PREY/doom3_copied.txt` lists them. |
+| [libcurl](https://curl.se/), [libogg/libvorbis](https://xiph.org/vorbis/), [libjpeg](https://ijg.org/), Apple [Csu](https://github.com/apple-oss-distributions/Csu) | Statically linked third-party code, at the versions the binary contains. |
+| Disassembly only | Human Head's engine additions, the Mac system layer, and PunkBuster. The PunkBuster SDK was not used. |
 
-Human Head released two SDK builds in October 2006. Both are archived on the [duke4ever Prey files page](https://duke4ever.altervista.org/prey/files.html).
+Human Head's engine additions include GUI window classes, game portals, mesh deforms, render demos and sound areas.
 
-| Release | Archive | Used for |
-|---|---|---|
-| 2006-10-13 | `PREY_SDK_2006-10-13.zip` | All game code (`game/`, `Prey/`), `idLib`, and Prey's engine interface headers. Its `framework/licensee.h` says `ENGINE_VERSION "Prey 1.2"`, the same version as the binaries. |
-| 2006-10-09 | `COLLISIONS_prey_sdk_2006-10-09.zip` | `cm/` only: Human Head's collision-model source. This first release shipped it by mistake; the 10-13 release removed it. The two releases have no other differences. |
+### What the binaries revealed
 
-### Doom 3 GPL source
-
-id Software's [`DOOM-3`](https://github.com/id-Software/DOOM-3) release (GPL v3) is the base for the rest of the engine: `framework/`, `renderer/`, `sound/`, `ui/`, `sys/` and `tools/`. Prey forked from an earlier Doom 3, so these files were changed back wherever the binary shows Prey's older or Human Head's modified code. `config/PREY/doom3_copied.txt` lists the files taken from it.
-
-### Third-party code
-
-The engine links these libraries statically. They are built from their own source, at the versions the binary contains:
-
-- [libcurl](https://curl.se/)
-- [libogg and libvorbis](https://xiph.org/vorbis/)
-- [libjpeg](https://ijg.org/)
-- Apple's C runtime start files ([Csu](https://github.com/apple-oss-distributions/Csu))
-
-### Written from the disassembly
-
-These have no public source, so they were written from the disassembly:
-
-- Human Head's engine additions: GUI window classes, game portals, mesh deforms, render demos and sound areas.
-- The Mac system layer that Aspyr added.
-- PunkBuster. Its SDK was not used.
-
-The untouched source trees live under `upstream/` and are not committed.
-
-## Layout
-
-- `src/game/`: all source for both binaries, laid out like Prey's own tree.
-  - `game/`, `Prey/`, `idLib/`: Prey SDK.
-  - `cm/`: Prey SDK (first release).
-  - `framework/`, `renderer/`, `sound/`, `ui/`, `sys/`, `tools/`: engine.
-  - `punkbuster/`, `curl/`, `runtime/`: PunkBuster, libcurl and the C runtime start files.
-- `config/<binary>/`, where `<binary>` is `PREY` or `game`:
-  - `symbols.txt`: every function, with address, size, section and symbol.
-  - `anchors.txt`: static-initialiser symbols, one per translation unit.
-  - `build_list.txt`: the files the module compiles.
-  - `flags_dirs.txt`: per-directory compiler flag files.
-  - `status.txt`: the scoreboard.
-  - `triage.txt`: the source tree each function was first expected to come from.
-- `config/PREY/doom3_copied.txt`: engine files taken from Doom 3 GPL.
-- `tools/`: the build, compare and analysis scripts (see "Tools").
-- `toolchain/`: scripts that build the compiler and its debug variants.
-
-### Comment markers in the source
-
-- `MACPORT`: an edit needed to build the Windows-only SDK with GCC on the Mac, with the reason.
-- `HUMANHEAD`: Prey-specific engine code, mostly written from the disassembly.
-- `DECOMP`: a source form chosen only because it gives the original's code. The comment says why, for example declaration order or dead code that changes which SSA names the compiler reuses.
-
-## Compiler settings
-
-| Module | Flags file | Defines |
-|---|---|---|
-| `game.so` | `tools/flags.txt` | `MACOS_X __DOOM__ GAME_DLL HUMANHEAD NDEBUG` |
-| `PREY` | `tools/flags_engine.txt` | `MACOS_X __DOOM_DLL__ ID_ENABLE_CURL=1 HUMANHEAD NDEBUG` |
-
-Both modules share these flags: `-O3 -fomit-frame-pointer -march=prescott -mno-sse3 -mfpmath=sse -finline -finline-limit=1000 -fno-common -fpermissive -fvisibility-inlines-hidden`.
-
-- `game.so` adds `-fPIC`; the engine adds `-mdynamic-no-pic`.
-- The inline and `-fno-common` settings come from Doom 3's Mac Xcode projects.
-- `-finline-limit=1000` beats 800, 1200 and 2000.
-- The original C++ code has no SSE3 instructions, so SSE3 is off. Only libcurl and vorbis use it; they have their own flag files.
-
-## Building and checking
-
-One file, from Git Bash:
-
-```
-tools/one.sh engine renderer/tr_deform.cpp
-python tools/compare.py build/engine/renderer/tr_deform.o orig/PREY_i386
-```
-
-A whole module, from PowerShell:
-
-```
-tools/build.ps1 game -Check
-tools/build.ps1 engine -Check
-```
-
-`-Check` assembles every object and compares it with the original. It then writes the scoreboard to `config/<binary>/status.txt`.
-
-Regenerate the symbol tables and triage from the originals:
-
-```
-python tools/split.py orig/PREY_i386 config/PREY
-python tools/split.py orig/game_i386.so config/game
-python tools/triage.py config/PREY upstream/doom3/neo upstream/prey-sdk/src
-python tools/triage.py config/game upstream/prey-sdk/src upstream/doom3/neo
-```
-
-## Tools
-
-Comparing:
-
-- `one.sh engine|game <file> [symbol...]`: compile, assemble and compare one file (Git Bash).
-- `compare.py <obj> <original> [symbol]`: byte-compare an object, with relocated bytes masked.
-- `fdiff.py`, `ndiff.py <obj> <original> <symbol>`: diff one function's disassembly.
-- `calltrace.py <obj> <original> <symbol>`: diff the order of calls and field reads.
-- `check.py`, `progress.py`: score a whole module and write `status.txt`.
-- `diffstats.py`: sort the remaining differences by kind.
-
-Reading the original:
-
-- `picdis.py <original> <symbol>`: disassemble one original function, with callee names.
-- `vtable.py <binary> <class>`, `ptr.py <binary> <addr>...`: name vtable and pointer slots.
-- `offsets.py [--engine] <header> <class>`: field offsets as the Mac compiler lays them out.
-- `cvars.py`: recover cvar tables from the binary.
-
-Searching for a matching source form:
-
-- `ordmove.py`, `ordsearch.py`, `anneal.py`: try function definition orders, which set emission order.
-- `flagtest.sh`, `sweep.ps1`: score files under other flag sets. `$env:CCBUILD` picks the compiler build.
-- `peepscan.py`, `peep2.py`, `peepchain.py`, `trace.sh`: diagnose peephole scratch-register differences. They use the tracing compiler from `toolchain/06-trace-build.sh`.
-
-## Matching notes
-
-What the binaries showed about Prey's code:
-
-- **Engine age:** Prey's engine forked before Doom 3 1.3.
-  - No expansion-pack key.
+- **Engine age:** Prey's engine predates Doom 3 1.3.
+  - No expansion key.
   - No `renderEntity_t::xrayIndex`.
-  - File timestamps are `unsigned int`.
-  - The Mac build uses `draw_exp_stub.cpp`.
-- **Removed or absent code:**
-  - No Logitech LCD code on the Mac; `idGameLocal` has no LCD members.
-  - No AltiVec or SSE SIMD classes in the i386 build; only `idSIMD_Generic`.
-- **Class layouts checked against the binary:**
-  - `idRenderSystemLocal`, `idRenderWorldLocal`, `idRenderEntityLocal`, `idMD5Mesh`.
-  - The sound system, emitter and world classes.
-  - `idSessionLocal`: a 0xe0-byte Human Head block at `0x18`; help, subtitle and save GUIs; no game-over GUI.
-- **Tables recovered from the binary:** the cvar lists, the material `infoParms` table, sound-shader keywords and the server rate table.
-- **SDK edits for the public release:** some lines marked `//HH rww SDK` were changed for the SDK release. Restoring the shipped form fixed whole files, for example `Matrix.h` in `Physics_AF`.
+  - `unsigned int` file timestamps.
+  - `draw_exp_stub.cpp` on the Mac.
+- **Removed code:**
+  - No Logitech LCD support on the Mac.
+  - Only `idSIMD_Generic` in the i386 build.
+- **Recovered from the binary:**
+  - Class layouts: `idSessionLocal`, `idRenderSystemLocal`, `idRenderWorldLocal`, `idRenderEntityLocal`, `idMD5Mesh` and the sound classes.
+  - Cvar tables, the material `infoParms` table, sound-shader keywords and the server rate table.
+- **SDK edits:** some lines marked `//HH rww SDK` were changed for the public SDK. Restoring the shipped form fixed whole files.
 
-How Apple GCC 4.0 decides the details that still differ:
+## How matching works
 
-- **Emission order and scratch registers:** peephole2 picks scratch registers from a search position that carries over from one function to the next. So a function's registers depend on which function was emitted before it. Emission order follows the call graph and inlining decisions, not definition order. Moving a definition, or changing which inline helpers a function uses, can fix a whole file.
-- **Compare and test operand order:** fold puts the operand with the lower SSA version first, and redoes this on every pass. A load before a call always gets the lower version. Fixes that worked:
-  - a value written as a PHI, as in `hhHand::HandleWeapon`;
-  - a parameter copied to a local first;
-  - dead code that frees SSA names for later passes to reuse.
-- **Stack slots:** stack locals are sorted by size, and equal sizes keep their declaration order. Reordering declarations fixes slot-only differences.
-- **Loop form:** ivopts takes its candidates in SSA-version order. Freed names decide between count-up and count-down loops.
+The code was compiled with Apple GCC 4.0 at `-O3`, which decides some details from compiler state rather than from the source. These are the rules found so far, and the source changes that control them:
 
-### Unverified decisions
+| Effect | Cause in GCC 4.0 | Source-level fix |
+|---|---|---|
+| Scratch register in `movl mem,%r; testl %r,%r` | peephole2 keeps a search position across functions in a file | Fix the file's emission order first |
+| Function emission order | Call-graph postorder and inline-clone ownership, not definition order | Move definitions; change which inline helpers a function uses |
+| Swapped `cmp`/`test` operands | `fold` puts the lower SSA version first, on every pass | Copy a value to a local; write it as a PHI; dead code that frees SSA names |
+| Stack slot order | Locals sorted by size; ties keep declaration order through BSD `qsort` | Reorder declarations |
+| Count-up vs count-down loops | ivopts takes candidates in SSA-version order | Free SSA names earlier |
 
-- `sys/osx/apple_bool.h` is a reconstructed empty header. The original is not public.
-- Some inline template definitions (`idEntityPtr`, `idScriptVariable::LinkTo`, `idHierarchy::GetPriorSiblingNode`) were moved below the declarations they need, so that GCC accepts them. The code is unchanged, but Aspyr's actual fix is unknown.
-- Names of reconstructed Human Head fields that no symbol names are guesses. They are marked `UNVERIFIED` in the headers.
+The fixes that are not natural code are marked `DECOMP` in the source.
+
+## Contributing
+
+To fix a function that still differs:
+
+1. **Pick a function.** Choose a `DIFF` entry in `config/PREY/status.txt`.
+2. **Compare.** Compile its file with `tools/one.sh`, then diff the function with `ndiff.py` or `fdiff.py`.
+3. **Check the structure first.** If calls or field reads differ, read the original with `picdis.py` and `calltrace.py`.
+4. **Then check the codegen.** If only registers, slots or operand order differ, use the table above, `ordmove.py` (definition order) and `build/_fnvar.py`-style variant scripts.
+5. **Commit.** Make one commit per fix, and check that the file's match count did not drop.
+
+## Known limitations
+
+- **Hardcoded paths:** scripts hardcode the checkout path `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
+- **No full link:** a byte-identical link of the whole executable is not attempted. Matching is per function, and data sections are checked only through the literals each function uses.
+- **177 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
+- **Unverified reconstructions:**
+  - `sys/osx/apple_bool.h` is an empty stand-in, because the original is not public.
+  - Some inline template definitions were moved so that GCC accepts them, and Aspyr's actual fix is unknown.
 
 ## Credits
 
-This project builds on the work of others. All trademarks and copyrights belong to their owners.
+All trademarks and copyrights belong to their owners. This project is not affiliated with or endorsed by any of them.
 
-- **Prey** (2006): developed by Human Head Studios, published by 2K Games and 3D Realms. The Mac OS X version is by Aspyr Media.
-- **Prey SDK**: Human Head Studios. Its code is used under the SDK's own licence (`EULA.Development Kit.rtf` in the SDK).
-- **Doom 3 GPL source**: id Software, released under the [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html) ([github.com/id-Software/DOOM-3](https://github.com/id-Software/DOOM-3)).
+- **Prey** (2006): Human Head Studios; published by 2K Games and 3D Realms. Mac OS X version by Aspyr Media.
+- **Prey SDK**: Human Head Studios. Its code is used under the SDK's own licence (`EULA.Development Kit.rtf`). The releases are archived on the [duke4ever Prey files page](https://duke4ever.altervista.org/prey/files.html).
+- **Doom 3**: id Software. Its source is released under the [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html) at [github.com/id-Software/DOOM-3](https://github.com/id-Software/DOOM-3).
 - **PunkBuster**: Even Balance, Inc.
 - **[libcurl](https://curl.se/)**: Daniel Stenberg and contributors.
-- **[Ogg Vorbis](https://xiph.org/vorbis/)** (libogg, libvorbis): Xiph.Org Foundation.
+- **[Ogg Vorbis](https://xiph.org/vorbis/)**: Xiph.Org Foundation.
 - **[libjpeg](https://ijg.org/)**: the Independent JPEG Group.
 - **[zlib](https://zlib.net/)**: Jean-loup Gailly and Mark Adler.
-- **Apple GCC 4.0.1** ([source](https://github.com/apple-oss-distributions/gcc)) **and the Mac OS X 10.4 SDK**: Apple Inc.
-- **SDK archive**: the Prey SDK releases come from the [duke4ever Prey files page](https://duke4ever.altervista.org/prey/files.html).
+- **Apple GCC 4.0.1** ([source](https://github.com/apple-oss-distributions/gcc)), **Csu** and the **Mac OS X 10.4 SDK**: Apple Inc.
+- **[LLVM](https://llvm.org/)**: the LLVM Project.
