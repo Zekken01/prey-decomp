@@ -607,7 +607,7 @@ Spawns the particles a recorded smoke emission has due by now. Returns
 false once the system will never emit again.
 ================
 */
-bool hhRenderDemoSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemStartTime, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
+__attribute__((noinline)) bool hhRenderDemoSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemStartTime, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
 	bool continues = false;
 
 	if ( !tr.primaryView || !smoke ) {
