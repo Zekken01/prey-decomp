@@ -3,19 +3,21 @@
 
 PunkBuster server glue (pbsv).
 
-Written from the disassembly of the Mac PREY binary (functions 0x8390 to
+Written from the disassembly of the Mac PREY binary (functions 0x8040 to
 0xa6d8). No PunkBuster source was used. The file name is UNVERIFIED; the
-static initialiser is __GLOBAL__I_PbSvAddEvent.
+static initialiser is __GLOBAL__I_PbSvAddEvent, so PbSvAddEvent is the first
+public function defined here.
+
+PbPassConnectString, PbAuthClient and PbCaptureConsoleOutput belong to this
+unit: the compiler's scratch-register state carries from them into
+PbSvGameQuery, which only happens inside one compilation.
 
 Event numbers passed to the server library are kept as plain numbers: the
 binary has no names for them.
 
-DECOMP-TODO: most remaining differences here and in pbcl.cpp are register
-choices only. GCC emits the C-linkage functions here in an order set by its
-inlining clones (EnablePbSv, isPbSvEnabled and PbServerCompleteCommand come
-out right after PbSvSendToAddrPort), while the binary has them in source
-order. Register choice follows compile order, so fixing the order should
-fix most of the rest.
+DECOMP-TODO: PbSvCallbackOrder is a stand-in. It makes the compiler emit the
+functions in the binary's order; the original source got that order some
+other way. PbSvAddEvent and PbServerInitialize are still emitted swapped.
 
 ===========================================================================
 */
@@ -56,23 +58,44 @@ inline void stPbSv::copyfile( char *dst, char *src ) {
 }
 /*
 ================
+stPbSv::needfile
+
+Copies one PunkBuster module from the install's pb directory when the home
+copy is missing.  Name UNVERIFIED; the binary has it inlined three times.
+================
+*/
+inline void stPbSv::needfile( char *path, char *from, char *dir, char *base, char *name ) {
+	FILE *f;
+	strcpy( path, dir );
+	strcat( path, name );
+	f = fopen( path, "rb" );
+	if ( f != NULL ) {
+		fclose( f );
+	} else {
+		strcpy( from, base );
+		strcat( from, name );
+		copyfile( path, from );
+	}
+}
+
+/*
+================
 stPbSv::makefn
 ================
 */
 inline char *stPbSv::makefn( char *buf, char *fn ) {
-	char *dir = m_PbDir;
 	if ( m_PbDir[0] == 0 ) {
-		strncpy( dir, m_HomePath, 255 );
+		strncpy( m_PbDir, m_HomePath, 255 );
 		m_PbDir[255] = 0;
 		if ( m_PbDir[0] == 0 ) {
-			getcwd( dir, 251 );
+			getcwd( m_PbDir, 251 );
 		}
-		if ( m_PbDir[0] != 0 && m_PbDir[strlen( dir ) - 1] != '/' ) {
-			strcat( dir, "/" );
+		if ( m_PbDir[0] != 0 && m_PbDir[strlen( m_PbDir ) - 1] != '/' ) {
+			strcat( m_PbDir, "/" );
 		}
-		strcat( dir, "pb/" );
+		strcat( m_PbDir, "pb/" );
 
-		char base[256];
+		char base[259];
 		strncpy( base, m_BasePath, 255 );
 		base[255] = 0;
 		if ( base[0] == 0 ) {
@@ -83,43 +106,15 @@ inline char *stPbSv::makefn( char *buf, char *fn ) {
 		}
 		strcat( base, "pb/" );
 
-		if ( idStr::Icmp( base, dir ) && base[0] != 0 && m_PbDir[0] != 0 ) {
+		if ( idStr::Icmp( base, m_PbDir ) && base[0] != 0 && m_PbDir[0] != 0 ) {
 			char dst[511], src[511];
-			FILE *f;
-			mkdir( dir, 0777 );
-			strcpy( dst, dir );
-			strcat( dst, "pbsv.mac" );
-			f = fopen( dst, "rb" );
-			if ( f != NULL ) {
-				fclose( f );
-			} else {
-				strcpy( src, base );
-				strcat( src, "pbsv.mac" );
-				copyfile( dst, src );
-			}
-			strcpy( dst, dir );
-			strcat( dst, "pbcl.mac" );
-			f = fopen( dst, "rb" );
-			if ( f != NULL ) {
-				fclose( f );
-			} else {
-				strcpy( src, base );
-				strcat( src, "pbcl.mac" );
-				copyfile( dst, src );
-			}
-			strcpy( src, dir );
-			strcat( src, "pbag.mac" );
-			f = fopen( src, "rb" );
-			if ( f != NULL ) {
-				fclose( f );
-			} else {
-				strcpy( dst, base );
-				strcat( dst, "pbag.mac" );
-				copyfile( src, dst );
-			}
+			mkdir( m_PbDir, 0777 );
+			needfile( dst, src, m_PbDir, base, "pbsv.mac" );
+			needfile( dst, src, m_PbDir, base, "pbcl.mac" );
+			needfile( src, dst, m_PbDir, base, "pbag.mac" );
 		}
 	}
-	strcpy( buf, dir );
+	strcpy( buf, m_PbDir );
 	strcat( buf, fn );
 	return buf;
 }
@@ -139,13 +134,16 @@ static void pbitoa( int val, char *str ) {
 	if ( val == 0 ) {
 		return;
 	}
+	unsigned int v = val;
 	int i = 34;
 	buf[34] = 0;
-	int v = val < 0 ? -val : val;
+	if ( val < 0 ) {
+		v = -val;
+	}
 	while ( v != 0 ) {
-		unsigned int d = ( unsigned int )v % 10;
+		unsigned int d = v % 10;
 		buf[--i] = d < 10 ? '0' + d : 'a' + d - 10;
-		v = ( unsigned int )v / 10;
+		v = v / 10;
 	}
 	if ( val < 0 ) {
 		buf[--i] = '-';
@@ -169,6 +167,94 @@ int PbSvSendToClient( int datalen, char *data, int index );
 int PbSvSendToAddrPort( char *addr, unsigned short port, int datalen, char *data );
 int PbSvGameCommand( char *cmd, char *arg );
 extern "C" {
+
+/*
+================
+PbSvAddEvent
+================
+*/
+void PbSvAddEvent( int event, int clientIndex, int datalen, char *data ) {
+	if ( pbsdk == NULL ) {
+		return;
+	}
+	pbsdk->sv.AddEvent( event, clientIndex, datalen, data );
+}
+
+}	// extern "C"
+
+extern "C" {
+
+void	PbClientTrapConsole( char *msg, int len );
+
+void PbPassConnectString( char *fromAddr, char *connectString ) {
+	if ( pbsdk == NULL || pbsdk->sv.m_PassConnectString == NULL ) {
+		return;
+	}
+	pbsdk->sv.m_PassConnectString( &pbsdk->sv, fromAddr, connectString );
+}
+
+// DECOMP-TODO: the binary keeps the buffer, the cursor and the next byte in
+// esi/edi/ebx (three saved registers, 0x150 frame); this compiles to two.
+// The binary also puts the first early return inline and the upper-case
+// conversion out of line; nested or combined checks do not reproduce that.
+int PbAuthClient( char *fromAddr, int cl_pb, char *cl_guid ) {
+	if ( pbsdk == NULL ) {
+		return 0;
+	}
+	if ( pbsdk->sv.m_AuthClient == NULL ) {
+		return 0;
+	}
+
+	char hash[33];
+	memset( hash, 0, sizeof( hash ) );
+	strncpy( hash, cl_guid, 32 );
+	for ( int i = 0; hash[i]; i++ ) {
+		int c = ( unsigned char )hash[i];
+		if ( ( c >= 'A' && c <= 'Z' ) || ( c >= 0xc0 && c <= 0xdf ) ) {
+			hash[i] = c + 32;
+		}
+	}
+
+	MD5_CTX ctx;
+	MD5Init( &ctx, 0x12063 );
+	MD5Update( &ctx, ( unsigned char * )hash, 32 );
+	MD5Final( &ctx );
+	sprintf( hash, "%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
+		ctx.digest[0], ctx.digest[1], ctx.digest[2], ctx.digest[3], ctx.digest[4], ctx.digest[5], ctx.digest[6], ctx.digest[7],
+		ctx.digest[8], ctx.digest[9], ctx.digest[10], ctx.digest[11], ctx.digest[12], ctx.digest[13], ctx.digest[14], ctx.digest[15] );
+
+	MD5_CTX ctx2;
+	MD5Init( &ctx2, 0x11c85 );
+	MD5Update( &ctx2, ( unsigned char * )hash, 32 );
+	MD5Final( &ctx2 );
+	sprintf( hash, "%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
+		ctx2.digest[0], ctx2.digest[1], ctx2.digest[2], ctx2.digest[3], ctx2.digest[4], ctx2.digest[5], ctx2.digest[6], ctx2.digest[7],
+		ctx2.digest[8], ctx2.digest[9], ctx2.digest[10], ctx2.digest[11], ctx2.digest[12], ctx2.digest[13], ctx2.digest[14], ctx2.digest[15] );
+
+	return pbsdk->sv.m_AuthClient( &pbsdk->sv, fromAddr, cl_pb, hash );
+}
+
+void PbCaptureConsoleOutput( char *msg, int len ) {
+	if ( pbsdk == NULL ) {
+		return;
+	}
+	PbClientTrapConsole( msg, len );
+	if ( pbsdk->sv.m_CaptureConsoleOutput != NULL ) {
+		pbsdk->sv.m_CaptureConsoleOutput( &pbsdk->sv, msg, len );
+	}
+	char *buf = pbsdk->sv.m_ConsoleCapture;
+	if ( buf == NULL ) {
+		return;
+	}
+	int bufLen = strlen( buf );
+	if ( bufLen + ( int )strlen( msg ) < pbsdk->sv.m_ConsoleCaptureMax ) {
+		strcpy( buf + bufLen, msg );
+	}
+}
+
+}	// extern "C"
+
+extern "C" {
 void DisablePbSv( void );
 void PbServerProcessEvents( void );
 void PbServerInitialize( void );
@@ -187,18 +273,6 @@ static void PbSvCallbackOrder( void ) {
 
 extern "C" {
 
-/*
-================
-PbSvAddEvent
-================
-*/
-void PbSvAddEvent( int event, int clientIndex, int datalen, char *data ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->sv.AddEvent( event, clientIndex, datalen, data );
-}
-
 }	// extern "C"
 
 /*
@@ -216,22 +290,22 @@ char *PbSvGameQuery( int queryType, char *query ) {
 
 	switch ( queryType ) {
 		case 0x65:
-			pbitoa( pbsdk->m_GetMaxClients != NULL ? pbsdk->m_GetMaxClients() : 0, query );
+			pbitoa( PbSdkGetMaxClients(), query );
 			return NULL;
 		case 0x66: {
 			int index = atoi( query );
-			if ( pbsdk->m_GetClientInfo == NULL || !pbsdk->m_GetClientInfo( index, ( stPbClientInfo * )query ) ) {
+			if ( !PbSdkGetClientInfo( index, ( stPbClientInfo * )query ) ) {
 				return "PB Error: Query Failed";
 			}
 			return NULL;
 		}
 		case 0x67:
-			result = pbsdk->m_GetCvarValue != NULL ? pbsdk->m_GetCvarValue( query, 1 ) : "";
+			result = PbSdkGetCvarValue( query, 1 );
 			strncpy( query, result, 255 );
 			return NULL;
 		case 0x72: {
 			int index = atoi( query );
-			if ( pbsdk->m_GetClientStats == NULL || !pbsdk->m_GetClientStats( index, query ) ) {
+			if ( !PbSdkGetClientStats( index, query ) ) {
 				return "PB Error: Query Failed";
 			}
 			return NULL;
@@ -271,25 +345,13 @@ PbSvSendToAddrPort
 ================
 */
 int PbSvSendToAddrPort( char *addr, unsigned short port, int datalen, char *data ) {
-	if ( pbsdk != NULL && pbsdk->m_SendUdpPacket != NULL ) {
-		pbsdk->m_SendUdpPacket( addr, port, datalen, data, true );
+	if ( pbsdk != NULL ) {
+		PbSdkSendUdpPacket( addr, port, datalen, data, true );
 	}
 	return 0;
 }
 
 extern "C" {
-
-/*
-================
-DisablePbSv
-================
-*/
-void DisablePbSv( void ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->sv.AddEvent( 0x76, -1, 0, NULL );
-}
 
 /*
 ================
@@ -319,9 +381,7 @@ int PbSvGameCommand( char *cmd, char *arg ) {
 	}
 
 	if ( !idStr::Icmp( cmd, "set_sv_punkbuster" ) ) {
-		if ( pbsdk->m_SetSvPunkBuster != NULL ) {
-			pbsdk->m_SetSvPunkBuster( arg );
-		}
+		PbSdkSetSvPunkBuster( arg );
 	} else if ( !idStr::Icmp( cmd, "ConCapBufLen" ) ) {
 		pbsdk->sv.m_ConsoleCaptureMax = ( int )arg;
 	} else if ( !idStr::Icmp( cmd, "ConCapBuf" ) ) {
@@ -343,41 +403,33 @@ int PbSvGameCommand( char *cmd, char *arg ) {
 			}
 			int clientIndex = atoi( index );
 			int teamNum = atoi( team );
-			if ( pbsdk->m_ForceTeam != NULL ) {
-				pbsdk->m_ForceTeam( clientIndex, teamNum );
-			}
+			PbSdkForceTeam( clientIndex, teamNum );
 		} else {
 			int notPb = idStr::Icmpn( arg, "pb_", 3 );
-			if ( pbsdk->m_ExecCmd != NULL ) {
-				pbsdk->m_ExecCmd( arg );
-			}
+			PbSdkExecCmd( arg );
 			if ( !notPb ) {
 				PbServerForceProcess();
 			}
 		}
 	} else {
-		char *end = arg;
-		while ( *end == ' ' ) {
-			end++;
+		char *value = arg;
+		while ( *value == ' ' ) {
+			value++;
 		}
-		while ( *end != 0 && *end != ' ' ) {
-			end++;
+		while ( *value != 0 && *value != ' ' ) {
+			value++;
 		}
-		char *value = end;
+		char *end = value;
 		while ( *value == ' ' ) {
 			value++;
 		}
 		if ( !idStr::Icmp( cmd, "DropClient" ) ) {
 			int clientIndex = atoi( arg );
-			if ( pbsdk->m_DropClient != NULL ) {
-				pbsdk->m_DropClient( clientIndex, value );
-			}
+			PbSdkDropClient( clientIndex, value );
 		} else if ( !idStr::Icmp( cmd, "Cvar_Set" ) ) {
 			char c = *end;
 			*end = 0;
-			if ( pbsdk->m_CvarSet != NULL ) {
-				pbsdk->m_CvarSet( arg, value );
-			}
+			PbSdkCvarSet( arg, value );
 			*end = c;
 		}
 	}
@@ -409,16 +461,8 @@ void PbServerInitialize( void ) {
 	sv->m_SendToClient = PbSvSendToClient;
 	sv->m_SendToAddrPort = PbSvSendToAddrPort;
 
-	if ( pbsdk->m_getBasePath != NULL ) {
-		pbsdk->m_getBasePath( pbsdk->sv.m_BasePath, 255 );
-	} else {
-		pbsdk->sv.m_BasePath[0] = 0;
-	}
-	if ( pbsdk->m_getHomePath != NULL ) {
-		pbsdk->m_getHomePath( pbsdk->sv.m_HomePath, 255 );
-	} else {
-		pbsdk->sv.m_HomePath[0] = 0;
-	}
+	PbSdkGetBasePath( pbsdk->sv.m_BasePath, 255 );
+	PbSdkGetHomePath( pbsdk->sv.m_HomePath, 255 );
 
 	if ( pbsdk != NULL ) {
 		pbsdk->sv.AddEvent( 16, -1, 0, "" );
@@ -475,6 +519,18 @@ void EnablePbSv( void ) {
 		return;
 	}
 	pbsdk->sv.AddEvent( 0x75, -1, 0, NULL );
+}
+
+/*
+================
+DisablePbSv
+================
+*/
+void DisablePbSv( void ) {
+	if ( pbsdk == NULL ) {
+		return;
+	}
+	pbsdk->sv.AddEvent( 0x76, -1, 0, NULL );
 }
 
 }	// extern "C"

@@ -69,17 +69,11 @@ int PbClGameCommand( char *cmd, char *arg ) {
 	}
 
 	if ( !idStr::Icmp( cmd, "set_cl_punkbuster" ) ) {
-		if ( pbsdk->m_SetClPunkBuster != NULL ) {
-			pbsdk->m_SetClPunkBuster( arg );
-		}
+		PbSdkSetClPunkBuster( arg );
 	} else if ( !idStr::Icmp( cmd, "Cvar_Set" ) ) {
-		if ( pbsdk->m_CvarSet != NULL ) {
-			pbsdk->m_CvarSet( arg, value );
-		}
+		PbSdkCvarSet( arg, value );
 	} else if ( !idStr::Icmp( cmd, "Cmd_Exec" ) ) {
-		if ( pbsdk->m_ExecCmd != NULL ) {
-			pbsdk->m_ExecCmd( arg );
-		}
+		PbSdkExecCmd( arg );
 	}
 	return 0;
 }
@@ -115,8 +109,8 @@ PbClSendToAddrPort
 ================
 */
 int PbClSendToAddrPort( char *addr, unsigned short port, int datalen, char *data ) {
-	if ( pbsdk != NULL && pbsdk->m_SendUdpPacket != NULL ) {
-		pbsdk->m_SendUdpPacket( addr, port, datalen, data, false );
+	if ( pbsdk != NULL ) {
+		PbSdkSendUdpPacket( addr, port, datalen, data, false );
 	}
 	return 0;
 }
@@ -279,13 +273,16 @@ static void pbitoa( int val, char *str ) {
 	if ( val == 0 ) {
 		return;
 	}
+	unsigned int v = val;
 	int i = 34;
 	buf[34] = 0;
-	int v = val < 0 ? -val : val;
+	if ( val < 0 ) {
+		v = -val;
+	}
 	while ( v != 0 ) {
-		unsigned int d = ( unsigned int )v % 10;
+		unsigned int d = v % 10;
 		buf[--i] = d < 10 ? '0' + d : 'a' + d - 10;
-		v = ( unsigned int )v / 10;
+		v = v / 10;
 	}
 	if ( val < 0 ) {
 		buf[--i] = '-';
@@ -318,17 +315,17 @@ char *PbClGameQuery( int queryType, char *query ) {
 	switch ( queryType ) {
 		case 0x67:
 		case 0x68:
-			result = pbsdk->m_GetCvarValue != NULL ? pbsdk->m_GetCvarValue( query, 0 ) : "";
+			result = PbSdkGetCvarValue( query, 0 );
 			strncpy( query, result, 255 );
 			return NULL;
 		case 0x69:
-			result = pbsdk->m_GetServerAddr != NULL ? pbsdk->m_GetServerAddr() : "";
+			result = PbSdkGetServerAddr();
 			strncpy( query, result, 255 );
 			return NULL;
 		case 0x6a: {
-			int maxKeys = pbsdk->m_GetMaxKeys != NULL ? pbsdk->m_GetMaxKeys() : 0;
+			int maxKeys = PbSdkGetMaxKeys();
 			for ( int i = atoi( query ); i < maxKeys; i++ ) {
-				char *binding = pbsdk->m_GetKeyBinding != NULL ? pbsdk->m_GetKeyBinding( i ) : "";
+				char *binding = PbSdkGetKeyBinding( i );
 				if ( pbstristr( binding, arg ) != NULL ) {
 					pbitoa( i, query );
 					return NULL;
@@ -339,13 +336,13 @@ char *PbClGameQuery( int queryType, char *query ) {
 		}
 		case 0x6b: {
 			int key = atoi( query );
-			result = pbsdk->m_GetKeyBinding != NULL ? pbsdk->m_GetKeyBinding( key ) : "";
+			result = PbSdkGetKeyBinding( key );
 			strncpy( query, result, 255 );
 			return NULL;
 		}
 		case 0x6c: {
 			int key = atoi( query );
-			result = pbsdk->m_GetKeyName != NULL ? pbsdk->m_GetKeyName( key ) : "";
+			result = PbSdkGetKeyName( key );
 			strncpy( query, result, 255 );
 			return NULL;
 		}
@@ -354,7 +351,7 @@ char *PbClGameQuery( int queryType, char *query ) {
 				return NULL;
 			}
 			for ( ;; ) {
-				if ( pbsdk->m_CvarWalk == NULL || !pbsdk->m_CvarWalk( &name, &str, &flags, &reset ) ) {
+				if ( !PbSdkCvarWalk( &name, &str, &flags, &reset ) ) {
 					*query = 0;
 					return NULL;
 				}
@@ -364,14 +361,14 @@ char *PbClGameQuery( int queryType, char *query ) {
 				}
 			}
 		case 0x6e:
-			if ( pbsdk->m_CvarWalk == NULL || !pbsdk->m_CvarWalk( &name, &str, &flags, &reset ) ) {
+			if ( !PbSdkCvarWalk( &name, &str, &flags, &reset ) ) {
 				return NULL;
 			}
 			name = name != NULL ? name : "";
 			pbitoa( flags, query );
 			return name;
 		case 0x6f:
-			if ( pbsdk->m_CvarWalk == NULL || !pbsdk->m_CvarWalk( &name, &str, &flags, &reset ) ) {
+			if ( !PbSdkCvarWalk( &name, &str, &flags, &reset ) ) {
 				return NULL;
 			}
 			if ( name == NULL || str == NULL || reset == NULL ) {
@@ -431,16 +428,8 @@ static void pbClientInit( char *exeName ) {
 	cl->m_SendToServer = PbClSendToServer;
 	cl->m_SendToAddrPort = PbClSendToAddrPort;
 
-	if ( pbsdk->m_getBasePath != NULL ) {
-		pbsdk->m_getBasePath( pbsdk->cl.m_BasePath, 255 );
-	} else {
-		pbsdk->cl.m_BasePath[0] = 0;
-	}
-	if ( pbsdk->m_getHomePath != NULL ) {
-		pbsdk->m_getHomePath( pbsdk->cl.m_HomePath, 255 );
-	} else {
-		pbsdk->cl.m_HomePath[0] = 0;
-	}
+	PbSdkGetBasePath( pbsdk->cl.m_BasePath, 255 );
+	PbSdkGetHomePath( pbsdk->cl.m_HomePath, 255 );
 
 	if ( pbsdk != NULL ) {
 		pbsdk->cl.AddEvent( 16, 0, "" );

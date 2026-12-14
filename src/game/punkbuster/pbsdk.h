@@ -325,12 +325,14 @@ struct stPbSv {							// 0x380 bytes
 		if ( m_GameCommand == NULL ) {
 			return 0;
 		}
-		if ( m_ReloadDll && m_hDll != NULL ) {
-			unloadDll();
-			return 0;
-		}
-		if ( m_hDll == NULL && !loadDll() ) {
-			return 0;
+		if ( m_ReloadDll || m_hDll == NULL ) {
+			if ( m_hDll != NULL ) {
+				unloadDll();
+				return 0;
+			}
+			if ( !loadDll() ) {
+				return 0;
+			}
 		}
 		return m_AddEvent( this, event, clientIndex, datalen, data, 0 );
 	}
@@ -339,8 +341,8 @@ struct stPbSv {							// 0x380 bytes
 			return 0;
 		}
 		if ( m_hDll == NULL ) {
-			if ( m_ReloadDll && loadDll() ) {
-				return m_AddEvent( this, 16, -1, 0, "", 0 );
+			if ( m_ReloadDll ) {
+				return AddEvent( 16, -1, 0, "" );
 			}
 			return 0;
 		}
@@ -353,6 +355,7 @@ struct stPbSv {							// 0x380 bytes
 	stPbSv() { init(); }
 	~stPbSv() { unload(); }
 	static void copyfile( char *dst, char *src );
+	static void needfile( char *path, char *from, char *dir, char *base, char *name );
 	char *makefn( char *buf, char *fn );		// inline, defined in pbsv.cpp (uses idStr)
 };
 
@@ -416,6 +419,136 @@ struct stPbSdk {						// 0x79c bytes
 		m_Out( buf, level );
 	}
 };
+
+/*
+================
+PbSdkSendUdpPacket
+
+The wrappers in pbcl.cpp and pbsv.cpp reach the engine callbacks through
+small inline helpers: the binary keeps a separate copy of the port inside
+the pbsdk test, which only an inlined parameter gives.  Name UNVERIFIED.
+================
+*/
+inline void PbSdkSendUdpPacket( char *addr, unsigned short port, int datalen, char *data, bool isFromClient ) {
+	if ( pbsdk->m_SendUdpPacket != NULL ) {
+		pbsdk->m_SendUdpPacket( addr, port, datalen, data, isFromClient );
+	}
+}
+
+inline void PbSdkCvarSet( const char *name, const char *value ) {
+	if ( pbsdk->m_CvarSet != NULL ) {
+		pbsdk->m_CvarSet( name, value );
+	}
+}
+
+inline int PbSdkCvarWalk( char **name, char **string, int *flags, char **resetString ) {
+	if ( pbsdk->m_CvarWalk == NULL ) {
+		return 0;
+	}
+	return pbsdk->m_CvarWalk( name, string, flags, resetString );
+}
+
+inline void PbSdkDropClient( int clientIndex, char *reason ) {
+	if ( pbsdk->m_DropClient != NULL ) {
+		pbsdk->m_DropClient( clientIndex, reason );
+	}
+}
+
+inline void PbSdkExecCmd( const char *cmd ) {
+	if ( pbsdk->m_ExecCmd != NULL ) {
+		pbsdk->m_ExecCmd( cmd );
+	}
+}
+
+inline void PbSdkForceTeam( int clientIndex, int team ) {
+	if ( pbsdk->m_ForceTeam != NULL ) {
+		pbsdk->m_ForceTeam( clientIndex, team );
+	}
+}
+
+inline int PbSdkGetClientInfo( int index, stPbClientInfo *ci ) {
+	if ( pbsdk->m_GetClientInfo == NULL ) {
+		return 0;
+	}
+	return pbsdk->m_GetClientInfo( index, ci );
+}
+
+inline int PbSdkGetClientStats( int index, char *data ) {
+	if ( pbsdk->m_GetClientStats == NULL ) {
+		return 0;
+	}
+	return pbsdk->m_GetClientStats( index, data );
+}
+
+inline char *PbSdkGetCvarValue( char *var_name, int type ) {
+	if ( pbsdk->m_GetCvarValue == NULL ) {
+		return "";
+	}
+	return pbsdk->m_GetCvarValue( var_name, type );
+}
+
+inline char *PbSdkGetKeyBinding( int keynum ) {
+	if ( pbsdk->m_GetKeyBinding == NULL ) {
+		return "";
+	}
+	return pbsdk->m_GetKeyBinding( keynum );
+}
+
+inline char *PbSdkGetKeyName( int keynum ) {
+	if ( pbsdk->m_GetKeyName == NULL ) {
+		return "";
+	}
+	return pbsdk->m_GetKeyName( keynum );
+}
+
+inline int PbSdkGetMaxClients( void ) {
+	if ( pbsdk->m_GetMaxClients == NULL ) {
+		return 0;
+	}
+	return pbsdk->m_GetMaxClients();
+}
+
+inline int PbSdkGetMaxKeys( void ) {
+	if ( pbsdk->m_GetMaxKeys == NULL ) {
+		return 0;
+	}
+	return pbsdk->m_GetMaxKeys();
+}
+
+inline char *PbSdkGetServerAddr( void ) {
+	if ( pbsdk->m_GetServerAddr == NULL ) {
+		return "";
+	}
+	return pbsdk->m_GetServerAddr();
+}
+
+inline void PbSdkSetClPunkBuster( char *value ) {
+	if ( pbsdk->m_SetClPunkBuster != NULL ) {
+		pbsdk->m_SetClPunkBuster( value );
+	}
+}
+
+inline void PbSdkSetSvPunkBuster( char *value ) {
+	if ( pbsdk->m_SetSvPunkBuster != NULL ) {
+		pbsdk->m_SetSvPunkBuster( value );
+	}
+}
+
+inline void PbSdkGetBasePath( char *path, int len ) {
+	if ( pbsdk->m_getBasePath != NULL ) {
+		pbsdk->m_getBasePath( path, len );
+	} else {
+		path[0] = 0;
+	}
+}
+
+inline void PbSdkGetHomePath( char *path, int len ) {
+	if ( pbsdk->m_getHomePath != NULL ) {
+		pbsdk->m_getHomePath( path, len );
+	} else {
+		path[0] = 0;
+	}
+}
 
 #define PB_EV_PACKET		13			// UNVERIFIED name
 #define PB_MAX_PACKET		1100		// UNVERIFIED name

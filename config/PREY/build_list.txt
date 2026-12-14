@@ -201,7 +201,6 @@ idLib/math/Vector.cpp
 punkbuster/pbcl.cpp
 punkbuster/pbmd5.cpp
 punkbuster/pbsdk.cpp
-punkbuster/pbmisc.cpp
 punkbuster/pbsv.cpp
 tools/compilers/aas/AASBuild.cpp
 tools/compilers/aas/AASBuild_file.cpp
