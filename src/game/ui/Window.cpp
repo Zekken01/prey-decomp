@@ -770,7 +770,8 @@ const char *idWindow::HandleEvent(const sysEvent_t *event, bool *updateVisuals) 
 		}
 	}
 
-	if (visible && !noEvents) {
+	// HUMANHEAD: a noninteractive desktop takes no events
+	if (visible && !noEvents && !gui->GetDesktop()->noninteractive) {
 
 		if (event->evType == SE_KEY) {
 			EvalRegs(-1, true);
@@ -2907,6 +2908,31 @@ int idWindow::ExpressionConstant(float f) {
 	return i;
 }
 
+
+
+/*
+================
+idWindow::StartWritingDemo
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idWindow::StartWritingDemo( idDemoFile *demo ) {
+	if ( demoState ) {
+		delete demoState;
+		demoState = NULL;
+	}
+	int i;
+	int c = drawWindows.Num();
+	for ( i = 0; i < c; i++ ) {
+		if ( drawWindows[i].win ) {
+			drawWindows[i].win->StartWritingDemo( demo );
+		} else {
+			drawWindows[i].simp->StartWritingDemo( demo );
+		}
+	}
+}
+
 /*
 ================
 idWindow::ExpressionTemporary
@@ -4324,30 +4350,6 @@ void idWindow::SetChildWinVarVal(const char *name, const char *var, const char *
 	if (wv) {
 		wv->Set(val);
 		wv->SetEval(false);
-	}
-}
-
-
-/*
-================
-idWindow::StartWritingDemo
-
-HUMANHEAD: written from the Mac binary
-================
-*/
-void idWindow::StartWritingDemo( idDemoFile *demo ) {
-	if ( demoState ) {
-		delete demoState;
-		demoState = NULL;
-	}
-	int i;
-	int c = drawWindows.Num();
-	for ( i = 0; i < c; i++ ) {
-		if ( drawWindows[i].win ) {
-			drawWindows[i].win->StartWritingDemo( demo );
-		} else {
-			drawWindows[i].simp->StartWritingDemo( demo );
-		}
 	}
 }
 
