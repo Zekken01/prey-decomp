@@ -2123,8 +2123,7 @@ void LoadGame_f( const idCmdArgs &args ) {
 	// HUMANHEAD: written from the Mac binary
 	if ( console->Active() ) {
 		console->Close();
-	}
-	if ( sessLocal.mapSpawned ) {
+	} else if ( sessLocal.mapSpawned ) {
 		if ( sessLocal.quickLoadKeyTime < com_frameTime ) {
 			// first press: show the key prompt; a second press within the window loads
 			char keyMaterial[256];
