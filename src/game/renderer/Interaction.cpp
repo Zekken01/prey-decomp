@@ -320,7 +320,12 @@ static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
 	if ( !includeBackFaces ) {
 		R_CalcInteractionFacing( ent, tri, light, cullInfo );
 	}
-	R_CalcInteractionCullBits( ent, tri, light, cullInfo );
+	// HUMANHEAD bjk: a whole-mesh light or material keeps every triangle
+	if ( r_lightWholeMesh.GetBool() || shader->TestMaterialFlag( MF_LIGHT_WHOLE_MESH ) ) {
+		cullInfo.cullBits = LIGHT_CULL_ALL_FRONT;
+	} else {
+		R_CalcInteractionCullBits( ent, tri, light, cullInfo );
+	}
 
 	// if the surface is completely inside the light frustum
 	if ( cullInfo.cullBits == LIGHT_CULL_ALL_FRONT ) {
