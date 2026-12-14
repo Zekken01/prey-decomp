@@ -1164,8 +1164,10 @@ void	idRenderWorldLocal::WriteRenderView( const renderView_t *renderView ) {
 		session->writeDemo->WriteFloat( renderView->shaderParms[i] );
 	session->writeDemo->WriteInt( (int&)renderView->globalMaterial );
 	// HUMANHEAD: scope and shuttle view state
-	session->writeDemo->WriteBool( renderSystem->IsScopeView() );
-	session->writeDemo->WriteBool( renderSystem->IsShuttleView() );
+	bool view = renderSystem->IsScopeView();
+	session->writeDemo->Write( &view, sizeof( view ) );
+	view = renderSystem->IsShuttleView();
+	session->writeDemo->Write( &view, sizeof( view ) );
 	// HUMANHEAD END
 	
 	if ( r_showDemo.GetBool() ) {
