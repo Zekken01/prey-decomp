@@ -104,6 +104,20 @@ const char *idSessionLocal::GetDeathwalkMapName( void ) {
 	return deathwalkMap;
 }
 
+
+/*
+===============
+idSessionLocal::StopLoadingMusic
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::StopLoadingMusic( void ) {
+	loadingMusicPlaying = false;
+	if ( soundSystem && menuSoundWorld ) {
+		menuSoundWorld->StopShaderDirectly();
+	}
+}
+
 /*
 =================
 Session_RescanSI_f
@@ -292,6 +306,89 @@ bool idSessionLocal::MaybeWaitOnCDKey( void ) {
 		return true;
 	}
 	return false;
+}
+
+
+
+
+/*
+================
+idSessionLocal::ClearWipe
+================
+*/
+void idSessionLocal::ClearWipe( void ) {
+	wipeHold = false;
+	wipeStopTic = 0;
+	wipeStartTic = wipeStopTic + 1;
+}
+
+
+/*
+================
+idSessionLocal::CompleteWipe
+================
+*/
+void idSessionLocal::CompleteWipe() {
+	if ( com_ticNumber == 0 ) {
+		// if the async thread hasn't started, we would hang here
+		wipeStopTic = 0;
+		UpdateScreen( true );
+		return;
+	}
+	while ( com_ticNumber < wipeStopTic ) {
+#if ID_CONSOLE_LOCK
+		emptyDrawCount = 0;
+#endif
+		UpdateScreen( true );
+	}
+}
+
+
+/*
+================
+idSessionLocal::ShowLoadingGui
+================
+*/
+void idSessionLocal::ShowLoadingGui() {
+	if ( com_ticNumber == 0 ) {
+		return;
+	}
+	console->Close();
+
+	guiLoading->SetStateFloat( "map_loading", 0.0f );	// HUMANHEAD
+
+	// introduced in D3XP code. don't think it actually fixes anything, but doesn't hurt either
+#if 1
+	// Try and prevent the while loop from being skipped over (long hitch on the main thread?)
+	int stop = Sys_Milliseconds() + 1000;
+	int force = 10;
+	while ( Sys_Milliseconds() < stop || force-- > 0 ) {
+		com_frameTime = com_ticNumber * USERCMD_MSEC;
+		session->Frame();
+		session->UpdateScreen( false );
+	}
+#else
+	int stop = com_ticNumber + 1000.0f / USERCMD_MSEC * 1.0f;
+	while ( com_ticNumber < stop ) {
+		com_frameTime = com_ticNumber * USERCMD_MSEC;
+		session->Frame();
+		session->UpdateScreen( false );
+	}
+#endif
+}
+
+
+/*
+================
+idSessionLocal::TestGUI
+================
+*/
+void idSessionLocal::TestGUI( const char *guiName ) {
+	if ( guiName && *guiName ) {
+		guiTest = uiManager->FindGui( guiName, true, false, true );
+	} else {
+		guiTest = NULL;
+	}
 }
 
 /*
@@ -620,90 +717,11 @@ void idSessionLocal::StartWipe( const char *_wipeMaterial, bool hold ) {
 
 /*
 ================
-idSessionLocal::CompleteWipe
-================
-*/
-void idSessionLocal::CompleteWipe() {
-	if ( com_ticNumber == 0 ) {
-		// if the async thread hasn't started, we would hang here
-		wipeStopTic = 0;
-		UpdateScreen( true );
-		return;
-	}
-	while ( com_ticNumber < wipeStopTic ) {
-#if ID_CONSOLE_LOCK
-		emptyDrawCount = 0;
-#endif
-		UpdateScreen( true );
-	}
-}
-
-/*
-================
-idSessionLocal::ShowLoadingGui
-================
-*/
-void idSessionLocal::ShowLoadingGui() {
-	if ( com_ticNumber == 0 ) {
-		return;
-	}
-	console->Close();
-
-	guiLoading->SetStateFloat( "map_loading", 0.0f );	// HUMANHEAD
-
-	// introduced in D3XP code. don't think it actually fixes anything, but doesn't hurt either
-#if 1
-	// Try and prevent the while loop from being skipped over (long hitch on the main thread?)
-	int stop = Sys_Milliseconds() + 1000;
-	int force = 10;
-	while ( Sys_Milliseconds() < stop || force-- > 0 ) {
-		com_frameTime = com_ticNumber * USERCMD_MSEC;
-		session->Frame();
-		session->UpdateScreen( false );
-	}
-#else
-	int stop = com_ticNumber + 1000.0f / USERCMD_MSEC * 1.0f;
-	while ( com_ticNumber < stop ) {
-		com_frameTime = com_ticNumber * USERCMD_MSEC;
-		session->Frame();
-		session->UpdateScreen( false );
-	}
-#endif
-}
-
-
-
-/*
-================
-idSessionLocal::ClearWipe
-================
-*/
-void idSessionLocal::ClearWipe( void ) {
-	wipeHold = false;
-	wipeStopTic = 0;
-	wipeStartTic = wipeStopTic + 1;
-}
-
-/*
-================
 Session_TestGUI_f
 ================
 */
 static void Session_TestGUI_f( const idCmdArgs &args ) {
 	sessLocal.TestGUI( args.Argv(1) );
-}
-
-/*
-================
-idSessionLocal::TestGUI
-================
-*/
-void idSessionLocal::TestGUI( const char *guiName ) {
-	if ( guiName && *guiName ) {
-		guiTest = uiManager->FindGui( guiName, true, false, true );
-	} else {
-		guiTest = NULL;
-	}
 }
 
 
@@ -836,6 +854,97 @@ void idSessionLocal::ClearSaveGui( void ) {
 	guiSave->SetStateInt( "messagetype", 0 );
 }
 
+
+/*
+===============
+idSessionLocal::ProcessEvent
+===============
+*/
+bool idSessionLocal::ProcessEvent( const sysEvent_t *event ) {
+	// hitting escape anywhere brings up the menu
+	if ( !guiActive && event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
+		console->Close();
+		if ( game ) {
+			idUserInterface	*gui = NULL;
+			escReply_t		op;
+			op = game->HandleESC( &gui );
+			if ( op == ESC_IGNORE ) {
+				return true;
+			} else if ( op == ESC_GUI ) {
+				SetGUI( gui, NULL );
+				return true;
+			}
+		}
+		StartMenu();
+		return true;
+	}
+
+	// let the pull-down console take it if desired
+	if ( console->ProcessEvent( event, false ) ) {
+		return true;
+	}
+
+	// if we are testing a GUI, send all events to it
+	if ( guiTest ) {
+		// hitting escape exits the testgui
+		if ( event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
+			guiTest = NULL;
+			return true;
+		}
+		
+		static const char *cmd;
+		cmd = guiTest->HandleEvent( event, com_frameTime );
+		if ( cmd && cmd[0] ) {
+			common->Printf( "testGui event returned: '%s'\n", cmd );
+		}
+		return true;
+	}
+
+	// menus / etc
+	if ( guiActive ) {
+		MenuEvent( event );
+		return true;
+	}
+
+	// if we aren't in a game, force the console to take it
+	if ( !mapSpawned ) {
+		console->ProcessEvent( event, true );
+		return true;
+	}
+
+	// in game, exec bindings for all key downs
+	if ( event->evType == SE_KEY && event->evValue2 == 1 ) {
+		idKeyInput::ExecKeyBinding( event->evValue );
+		return true;
+	}
+
+	return false;
+}
+
+
+/*
+===============
+idSessionLocal::DrawWipeModel
+
+Draw the fade material over everything that has been drawn
+===============
+*/
+void	idSessionLocal::DrawWipeModel() {
+	int		latchedTic = com_ticNumber;
+
+	if (  wipeStartTic >= wipeStopTic ) {
+		return;
+	}
+
+	if ( !wipeHold && latchedTic >= wipeStopTic ) {
+		return;
+	}
+
+	float fade = ( float )( latchedTic - wipeStartTic ) / ( wipeStopTic - wipeStartTic );
+	renderSystem->SetColor4( 1, 1, 1, fade );
+	renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, wipeMaterial );
+}
+
 /*
 ================
 FindUnusedFileName
@@ -942,6 +1051,23 @@ static void Session_TimeDemoQuit_f( const idCmdArgs &args ) {
 		sessLocal.timeDemo = TD_YES_THEN_QUIT;
 	}
 }
+
+/*
+================
+idSessionLocal::StartPlayingRenderDemoWithSound
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idSessionLocal::StartPlayingRenderDemoWithSound( idStr demoName ) {
+	soundSystem->SetMute( true );
+	StartPlayingRenderDemo( demoName );
+	soundSystem->SetPlayingSoundWorld( sw );
+	if ( sw->IsPaused() ) {
+		sw->UnPause();
+	}
+	soundSystem->SetMute( false );
+}
+
 
 /*
 ================
@@ -1279,22 +1405,6 @@ void idSessionLocal::TimeRenderDemo( const char *demoName, bool twice ) {
 	}
 
 	timeDemo = TD_YES;
-}
-
-/*
-================
-idSessionLocal::StartPlayingRenderDemoWithSound
-HUMANHEAD: written from the Mac binary
-================
-*/
-void idSessionLocal::StartPlayingRenderDemoWithSound( idStr demoName ) {
-	soundSystem->SetMute( true );
-	StartPlayingRenderDemo( demoName );
-	soundSystem->SetPlayingSoundWorld( sw );
-	if ( sw->IsPaused() ) {
-		sw->UnPause();
-	}
-	soundSystem->SetMute( false );
 }
 
 
@@ -2632,95 +2742,6 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 }
 
 /*
-===============
-idSessionLocal::ProcessEvent
-===============
-*/
-bool idSessionLocal::ProcessEvent( const sysEvent_t *event ) {
-	// hitting escape anywhere brings up the menu
-	if ( !guiActive && event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
-		console->Close();
-		if ( game ) {
-			idUserInterface	*gui = NULL;
-			escReply_t		op;
-			op = game->HandleESC( &gui );
-			if ( op == ESC_IGNORE ) {
-				return true;
-			} else if ( op == ESC_GUI ) {
-				SetGUI( gui, NULL );
-				return true;
-			}
-		}
-		StartMenu();
-		return true;
-	}
-
-	// let the pull-down console take it if desired
-	if ( console->ProcessEvent( event, false ) ) {
-		return true;
-	}
-
-	// if we are testing a GUI, send all events to it
-	if ( guiTest ) {
-		// hitting escape exits the testgui
-		if ( event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
-			guiTest = NULL;
-			return true;
-		}
-		
-		static const char *cmd;
-		cmd = guiTest->HandleEvent( event, com_frameTime );
-		if ( cmd && cmd[0] ) {
-			common->Printf( "testGui event returned: '%s'\n", cmd );
-		}
-		return true;
-	}
-
-	// menus / etc
-	if ( guiActive ) {
-		MenuEvent( event );
-		return true;
-	}
-
-	// if we aren't in a game, force the console to take it
-	if ( !mapSpawned ) {
-		console->ProcessEvent( event, true );
-		return true;
-	}
-
-	// in game, exec bindings for all key downs
-	if ( event->evType == SE_KEY && event->evValue2 == 1 ) {
-		idKeyInput::ExecKeyBinding( event->evValue );
-		return true;
-	}
-
-	return false;
-}
-
-/*
-===============
-idSessionLocal::DrawWipeModel
-
-Draw the fade material over everything that has been drawn
-===============
-*/
-void	idSessionLocal::DrawWipeModel() {
-	int		latchedTic = com_ticNumber;
-
-	if (  wipeStartTic >= wipeStopTic ) {
-		return;
-	}
-
-	if ( !wipeHold && latchedTic >= wipeStopTic ) {
-		return;
-	}
-
-	float fade = ( float )( latchedTic - wipeStartTic ) / ( wipeStopTic - wipeStartTic );
-	renderSystem->SetColor4( 1, 1, 1, fade );
-	renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, wipeMaterial );
-}
-
-/*
 ================
 idSessionLocal::CheckDemoFade
 HUMANHEAD: written from the Mac binary. Fades the E3 render demo out near its end.
@@ -3708,19 +3729,6 @@ void idSessionLocal::SetPlayingSoundWorld( bool pause ) {
 		}
 	}
 	// HUMANHEAD END
-}
-
-/*
-===============
-idSessionLocal::StopLoadingMusic
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idSessionLocal::StopLoadingMusic( void ) {
-	loadingMusicPlaying = false;
-	if ( soundSystem && menuSoundWorld ) {
-		menuSoundWorld->StopShaderDirectly();
-	}
 }
 
 /*

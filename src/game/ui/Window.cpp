@@ -4226,43 +4226,6 @@ void idWindow::FixupParms() {
 
 /*
 ================
-idWindow::IsSimple
-================
-*/
-bool idWindow::IsSimple() {
-
-	// dont do simple windows when in gui editor
-	if ( com_editors & EDITOR_GUI ) {
-		return false;
-	}
-
-	if (ops.Num()) {
-		return false;
-	}
-	if (flags & (WIN_HCENTER | WIN_VCENTER)) {
-		return false;
-	}
-	if (children.Num() || drawWindows.Num()) {
-		return false;
-	}
-	for (int i = 0; i < SCRIPT_COUNT; i++) {
-		if (scripts[i]) {
-			return false;
-		}
-	}
-	if (timeLineEvents.Num()) {
-		return false;
-	}
-
-	if ( namedEvents.Num() ) {
-		return false;
-	}
-
-	return true;
-}
-
-/*
-================
 idWindow::ContainsStateVars
 ================
 */
@@ -4426,6 +4389,44 @@ idWindow* idWindow::FindChildByPoint ( float x, float y, idWindow* below )
 {
 	return FindChildByPoint ( x, y, &below );
 }
+
+/*
+================
+idWindow::IsSimple
+================
+*/
+bool idWindow::IsSimple() {
+
+	// dont do simple windows when in gui editor
+	if ( com_editors & EDITOR_GUI ) {
+		return false;
+	}
+
+	if (ops.Num()) {
+		return false;
+	}
+	if (flags & (WIN_HCENTER | WIN_VCENTER)) {
+		return false;
+	}
+	if (children.Num() || drawWindows.Num()) {
+		return false;
+	}
+	for (int i = 0; i < SCRIPT_COUNT; i++) {
+		if (scripts[i]) {
+			return false;
+		}
+	}
+	if (timeLineEvents.Num()) {
+		return false;
+	}
+
+	if ( namedEvents.Num() ) {
+		return false;
+	}
+
+	return true;
+}
+
 
 /*
 ================

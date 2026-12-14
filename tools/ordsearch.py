@@ -9,7 +9,8 @@ register-only diffs.
 usage: python -I tools/ordsearch.py engine|game <rel.cpp> [max_moves]
 
 Each step moves one function definition (with its comment block) to just
-after the function that precedes it in the original binary, compiles, and
+after the function that precedes it in the original binary (or before
+the one that follows it), compiles, and
 keeps the move only if the matching-function count rises, or stays equal
 while emission-order inversions drop. The source file is left in its best
 state; nothing is committed.
@@ -112,6 +113,19 @@ def move_after(L, name, anchor):
     return M[:a[1] + 1] + [""] + [x for x in block if True] + M[a[1] + 1:]
 
 
+def move_before(L, name, anchor):
+    s = span(L, name); a = span(L, anchor)
+    if not s or not a or s == a:
+        return None
+    b, e = s
+    block = L[b:e + 1]
+    M = L[:b] + L[e + 1:]
+    a = span(M, anchor)
+    if not a:
+        return None
+    return M[:a[0]] + block + [""] + M[a[0]:]
+
+
 def score(mod, rel, cfg, orig, sym):
     r = run([BASH, "tools/one.sh", mod, rel])
     o = os.path.join(ROOT, "build", mod, os.path.splitext(rel)[0])
@@ -119,6 +133,8 @@ def score(mod, rel, cfg, orig, sym):
         return None, None
     cmp = run([sys.executable, "tools/compare.py", o + ".o", orig]).stdout.strip().split("\n")[-1]
     m = re.search(r'(\d+) match', cmp)
+    if re.search(r'([1-9]\d*) not in original', cmp):
+        return (-1, 0, 0), emission(o + ".s", sym)   # a renamed static initialiser
     order = emission(o + ".s", sym)
     a = [sym[n] for n in order]
     inv = sum(1 for i in range(len(a) - 1) if a[i] > a[i + 1])
@@ -166,23 +182,28 @@ def main():
             if pos[n] == 0 or n not in names:
                 continue
             prev = srt[pos[n] - 1]
-            if prev not in names or i > 0 and order[i - 1] == prev:
-                continue
-            key = (n, prev)
-            if key not in tried:
-                cands.append((abs(i - pos[n]), n, prev))
+            if prev in names and not (i > 0 and order[i - 1] == prev):
+                key = (n, prev, "after")
+                if key not in tried:
+                    cands.append((abs(i - pos[n]), n, prev, "after"))
+            if pos[n] + 1 < len(srt):
+                nxt = srt[pos[n] + 1]
+                if nxt in names and not (i + 1 < len(order) and order[i + 1] == nxt):
+                    key = (n, nxt, "before")
+                    if key not in tried:
+                        cands.append((abs(i - pos[n]), n, nxt, "before"))
         cands.sort(reverse=True)
         improved = False
-        for _, n, prev in cands:
-            tried.add((n, prev))
+        for _, n, prev, how in cands:
+            tried.add((n, prev, how))
             L, crlf = split_lines(path)
-            N = move_after(L, names[n], names[prev])
+            N = (move_after if how == "after" else move_before)(L, names[n], names[prev])
             if N is None:
                 continue
             write_lines(path, N, crlf)
             sc, o2 = score(mod, rel, cfg, orig, sym)
             if sc is not None and sc > best:
-                print("keep", names[n], "after", names[prev], sc, flush=True)
+                print("keep", names[n], how, names[prev], sc, flush=True)
                 best, order = sc, o2; moves += 1; improved = True
                 break
             write_lines(path, L, crlf)

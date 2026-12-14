@@ -2964,6 +2964,56 @@ void idCollisionModelManagerLocal::FinishModel( cm_model_t *model ) {
 
 /*
 ================
+idCollisionModelManagerLocal::LoadMap
+================
+*/
+void idCollisionModelManagerLocal::LoadMap( const idMapFile *mapFile ) {
+
+	if ( mapFile == NULL ) {
+		common->Error( "idCollisionModelManagerLocal::LoadMap: NULL mapFile" );
+	}
+
+	// check whether we can keep the current collision map based on the mapName and mapFileTime
+	if ( loaded ) {
+		if ( mapName.Icmp( mapFile->GetName() ) == 0 ) {
+			if ( mapFile->GetFileTime() == mapFileTime ) {
+				common->DPrintf( "Using loaded version\n" );
+				return;
+			}
+			common->DPrintf( "Reloading modified map\n" );
+		}
+		FreeMap();
+	}
+
+	// clear the collision map
+	Clear();
+
+	// models
+	maxModels = MAX_SUBMODELS;
+	numModels = 0;
+	models = (cm_model_t **) Mem_ClearedAlloc( (maxModels+1) * sizeof(cm_model_t *) );
+
+	// setup hash to speed up finding shared vertices and edges
+	SetupHash();
+
+	// setup trace model structure
+	SetupTrmModelStructure();
+
+	// build collision models
+	BuildModels( mapFile );
+
+	// save name and time stamp
+	mapName = mapFile->GetName();
+	mapFileTime = mapFile->GetFileTime();
+	loaded = true;
+
+	// shutdown the hash
+	ShutdownHash();
+}
+
+
+/*
+================
 idCollisionModelManagerLocal::LoadRenderModel
 ================
 */
@@ -3359,55 +3409,6 @@ void idCollisionModelManagerLocal::AppendMap( const idMapFile *mapFile ) {
 	if ( mapFile ) {
 		BuildModels( mapFile );
 	}
-}
-
-/*
-================
-idCollisionModelManagerLocal::LoadMap
-================
-*/
-void idCollisionModelManagerLocal::LoadMap( const idMapFile *mapFile ) {
-
-	if ( mapFile == NULL ) {
-		common->Error( "idCollisionModelManagerLocal::LoadMap: NULL mapFile" );
-	}
-
-	// check whether we can keep the current collision map based on the mapName and mapFileTime
-	if ( loaded ) {
-		if ( mapName.Icmp( mapFile->GetName() ) == 0 ) {
-			if ( mapFile->GetFileTime() == mapFileTime ) {
-				common->DPrintf( "Using loaded version\n" );
-				return;
-			}
-			common->DPrintf( "Reloading modified map\n" );
-		}
-		FreeMap();
-	}
-
-	// clear the collision map
-	Clear();
-
-	// models
-	maxModels = MAX_SUBMODELS;
-	numModels = 0;
-	models = (cm_model_t **) Mem_ClearedAlloc( (maxModels+1) * sizeof(cm_model_t *) );
-
-	// setup hash to speed up finding shared vertices and edges
-	SetupHash();
-
-	// setup trace model structure
-	SetupTrmModelStructure();
-
-	// build collision models
-	BuildModels( mapFile );
-
-	// save name and time stamp
-	mapName = mapFile->GetName();
-	mapFileTime = mapFile->GetFileTime();
-	loaded = true;
-
-	// shutdown the hash
-	ShutdownHash();
 }
 
 /*
