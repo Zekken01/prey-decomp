@@ -3420,6 +3420,7 @@ void idSessionLocal::RunGameTic() {
 			if ( aviCaptureMode ) {
 				EndAVICapture();
 				Shutdown();
+				return;	// HUMANHEAD: Mac binary returns here
 			}
 			// we fall out of the demo to normal commands
 			// the impulse and chat character toggles may not be correct, and the view
