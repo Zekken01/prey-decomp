@@ -9,6 +9,7 @@ upstream/
 toolchain/*
 !toolchain/*.sh
 !toolchain/README.md
+!toolchain/ldcompat/
 wsl/
 
 # IDA databases

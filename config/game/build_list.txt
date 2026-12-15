@@ -51,7 +51,6 @@ idLib/math/Simd_SSE.cpp
 idLib/math/Simd_SSE2.cpp
 idLib/math/Simd_SSE3.cpp
 idLib/math/Vector.cpp
-idLib/bv/Frustum_gcc.cpp
 game/Actor.cpp
 game/AF.cpp
 game/AFEntity.cpp

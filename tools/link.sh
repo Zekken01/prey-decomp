@@ -1,0 +1,39 @@
+#!/bin/bash
+# Link a module from this repo's objects with cctools-622.5.1 classic ld
+# (built by toolchain/09-cctools-ld.sh). Objects go in the original's order,
+# from config/<cfg>/linkorder.txt (tools/linkorder.py).
+# Usage: tools/link.sh game|engine
+set -e
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# WSL path of the repo: /f/x (Git Bash) or /mnt/f/x (WSL) -> /mnt/f/x
+W="$(echo "$ROOT" | sed -E 's#^(/mnt)?/([a-zA-Z])/#/mnt/\L\2/#')"
+case "$1" in
+  game)   mod=game;   cfg=game; out=game.so ;;
+  engine) mod=engine; cfg=PREY; out=PREY ;;
+  *) echo "usage: $0 game|engine"; exit 2 ;;
+esac
+B="$ROOT/build/$mod"
+L="$B/link"
+rm -rf "$L"; mkdir -p "$L/obj"
+: > "$L/filelist.txt"
+while read -r rel; do
+  [ -n "$rel" ] || continue
+  o="$L/obj/${rel//\//__}"
+  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$B/$rel" "$o"
+  echo "$W/build/$mod/link/obj/${rel//\//__}" >> "$L/filelist.txt"
+done < "$ROOT/config/$cfg/linkorder.txt"
+cat > "$L/link.sh" <<EOS
+#!/bin/bash
+SDK=/opt/sdk/MacOSX10.4u.sdk
+cp "$W/toolchain/bin/ld-classic" /tmp/ld-classic && chmod +x /tmp/ld-classic
+cd "$W/build/$mod/link"
+EOS
+if [ $mod = game ]; then
+  cat >> "$L/link.sh" <<'EOS'
+/tmp/ld-classic -arch i386 -bundle -macosx_version_min 10.4 -syslibroot $SDK \
+  -L$SDK/usr/lib/gcc/i686-apple-darwin8/4.0.1 -filelist filelist.txt \
+  -lstdc++ -lgcc_s.1 -lgcc -lSystem -o game.so 2> ld.err
+EOS
+fi
+echo 'echo "ld exit $?"; head -40 ld.err' >> "$L/link.sh"
+MSYS_NO_PATHCONV=1 wsl -d prey-decomp -u root -- bash "$W/build/$mod/link/link.sh"
