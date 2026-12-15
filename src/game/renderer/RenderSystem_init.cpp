@@ -1493,6 +1493,7 @@ void R_PBufferShot_f( const idCmdArgs &args ) {
 	GLW_PBufferCurrent( false );
 }
 
+#ifndef HUMANHEAD	// HUMANHEAD: not in the Mac binary
 /*
 ===============
 R_StencilShot
@@ -1536,6 +1537,7 @@ void R_StencilShot( void ) {
 	Mem_Free( buffer );
 	Mem_Free( byteBuffer );	
 }
+#endif
 
 /* 
 ================== 

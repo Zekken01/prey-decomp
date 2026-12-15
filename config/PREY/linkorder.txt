@@ -335,4 +335,3 @@ renderer/jpeg-6/jquant1.o
 renderer/jpeg-6/jquant2.o
 sound/OggVorbis/vorbissrc/lookup.o
 sound/OggVorbis/vorbissrc/registry.o
-ui/GameWindow.o

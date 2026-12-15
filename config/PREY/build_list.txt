@@ -122,7 +122,6 @@ ui/FieldWindow.cpp
 ui/GameBearShootWindow.cpp
 ui/GameBustOutWindow.cpp
 ui/GameSSDWindow.cpp
-ui/GameWindow.cpp
 ui/GuiScript.cpp
 ui/ListGUI.cpp
 ui/ListWindow.cpp
