@@ -86,15 +86,6 @@ void hhVehicleThruster::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteBits(IsHidden(), 1);
 }
 
-
-void hhPilotVehicleInterface::ReleaseControl() {
-	if (vehicle.IsValid()) {
-		vehicle->ReleaseControl();
-	}
-	vehicle = NULL;
-	pilot = NULL;
-}
-
 void hhVehicleThruster::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	ReadBindFromSnapshot(msg);
 	GetPhysics()->ReadFromSnapshot(msg);
@@ -166,6 +157,16 @@ void hhVehicleThruster::SetSmoker(bool bSmoker, idVec3 &offset, idVec3 &dir) {
 		fxSmoke->PostEventMS(&EV_Remove, 0);
 		fxSmoke = NULL;
 	}
+}
+
+
+
+void hhPilotVehicleInterface::ReleaseControl() {
+	if (vehicle.IsValid()) {
+		vehicle->ReleaseControl();
+	}
+	vehicle = NULL;
+	pilot = NULL;
 }
 
 void hhVehicleThruster::SetThruster(bool on) {
@@ -574,21 +575,6 @@ void hhPlayerVehicleInterface::TakeControl( hhVehicle* vehicle, idActor* pilot )
 	}
 }
 
-void hhPlayerVehicleInterface::ReleaseControl() {
-	if( vehicle.IsValid() ) {
-		hud = NULL;
-		uniqueHud = true;
-		if (!gameLocal.isClient) {
-			RemoveHand();
-		} else {
-			if (controlHand.IsValid() && controlHand.GetEntity()) {
-				controlHand->Hide();
-			}
-		}
-	}
-
-	hhPilotVehicleInterface::ReleaseControl();
-}
 
 void hhPlayerVehicleInterface::DrawHUD( idUserInterface* _hud ) {
 	if( vehicle.IsValid() && vehicle->IsVehicle() && _hud ) {
@@ -1934,3 +1920,19 @@ void hhVehicle::Event_EjectPilot() {
 	EjectPilot();
 }
 
+
+void hhPlayerVehicleInterface::ReleaseControl() {
+	if( vehicle.IsValid() ) {
+		hud = NULL;
+		uniqueHud = true;
+		if (!gameLocal.isClient) {
+			RemoveHand();
+		} else {
+			if (controlHand.IsValid() && controlHand.GetEntity()) {
+				controlHand->Hide();
+			}
+		}
+	}
+
+	hhPilotVehicleInterface::ReleaseControl();
+}
