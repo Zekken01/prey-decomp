@@ -49,6 +49,16 @@ void hhVehicleThruster::Restore( idRestoreGame *savefile ) {
 	savefile->ReadVec3(localVelocity);
 }
 
+void hhPilotVehicleInterface::TakeControl( hhVehicle* theVehicle, idActor* thePilot ) {
+	vehicle = theVehicle;
+	pilot = thePilot;
+
+	if( theVehicle ) {
+		theVehicle->AcceptPilot( this );
+	}
+}
+
+
 void hhVehicleThruster::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	WriteBindToSnapshot(msg);
 	GetPhysics()->WriteToSnapshot(msg);
@@ -74,6 +84,15 @@ void hhVehicleThruster::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat(localVelocity.z);
 
 	msg.WriteBits(IsHidden(), 1);
+}
+
+
+void hhPilotVehicleInterface::ReleaseControl() {
+	if (vehicle.IsValid()) {
+		vehicle->ReleaseControl();
+	}
+	vehicle = NULL;
+	pilot = NULL;
 }
 
 void hhVehicleThruster::ReadFromSnapshot( const idBitMsgDelta &msg ) {
@@ -236,23 +255,6 @@ void hhPilotVehicleInterface::Restore( idRestoreGame *savefile ) {
 		pilot.Restore(savefile);
 		vehicle.Restore(savefile);
 		savefile->ReadBool(underScriptControl);
-}
-
-void hhPilotVehicleInterface::TakeControl( hhVehicle* theVehicle, idActor* thePilot ) {
-	vehicle = theVehicle;
-	pilot = thePilot;
-
-	if( theVehicle ) {
-		theVehicle->AcceptPilot( this );
-	}
-}
-
-void hhPilotVehicleInterface::ReleaseControl() {
-	if (vehicle.IsValid()) {
-		vehicle->ReleaseControl();
-	}
-	vehicle = NULL;
-	pilot = NULL;
 }
 
 idVec3 hhPilotVehicleInterface::DeterminePilotOrigin() const {
@@ -1121,6 +1123,27 @@ void hhVehicle::ProcessPilotInput( const usercmd_t* cmds, const idAngles* viewAn
 	memcpy( &oldCmds, cmds, sizeof(usercmd_t) );
 }
 
+
+void hhVehicle::Headlight( bool on ) {
+	bHeadlightOn = on;
+	float timeOffset = -MS2SEC(gameLocal.time);
+
+	if( headlight.IsValid() ) {
+		headlight->SetLightParm(SHADERPARM_TIMEOFFSET, timeOffset);
+		SetShaderParm(7, timeOffset);
+
+		if (bHeadlightOn) {
+			headlight->SetLightParm(6, 1.0f);	// Fade light in
+			SetShaderParm(6, 1.0f);				// Fade light cone in
+		}
+		else {
+			headlight->SetLightParm(6, 0.0f);	// Fade out
+			SetShaderParm(6, 0.0f);				// Fade out
+		}
+	}
+}
+
+
 void hhVehicle::ProcessButtons( const usercmd_t& cmds ) {
 
 	//This is needed in case we enter a dock while firing or using the tractor beam
@@ -1265,52 +1288,6 @@ void hhVehicle::CreateDomeLight() {
 	}
 }
 
-void hhVehicle::FreeDomeLight() {
-	SAFE_REMOVE( domelight );
-}
-
-void hhVehicle::CreateHeadLight() {
-	if ( spawnArgs.GetBool("headlight") ) {
-		// This method is more oriented for presenting our own lights
-		// Depending on the speed cost of having seperate entities for lights, we may
-		// want to present our own, like the weapons
-		idStr light_shader = spawnArgs.GetString("mtr_headlight");
-		idVec3 light_color = spawnArgs.GetVector("headlight_color");
-		idVec3 light_offset = spawnArgs.GetVector("offset_headlight");
-		idVec3 light_target = spawnArgs.GetVector("offset_headlighttarget");
-		idVec3 light_frustum = spawnArgs.GetVector("headlight_frustum");
-
-		idDict args;
-		idVec3 lightOrigin = GetPhysics()->GetOrigin() + light_offset * GetPhysics()->GetAxis();
-		light_target.Normalize();
-		idMat3 lightAxis = (light_target * GetPhysics()->GetAxis()).hhToMat3();
-
-		if ( light_shader.Length() ) {
-			args.Set( "texture", light_shader );
-		}
-		args.SetVector( "origin", lightOrigin );
-		args.Set ("angles", lightAxis.ToAngles().ToString());
-		args.SetVector( "_color", light_color );
-		args.SetVector( "light_target", lightAxis[0] * light_frustum.x );
-		args.SetVector( "light_right", lightAxis[1] * light_frustum.y );
-		args.SetVector( "light_up", lightAxis[2] * light_frustum.z );
-		headlight = ( idLight * )gameLocal.SpawnEntityTypeClient( idLight::Type, &args );
-
-		//rww - headlight is a pure local entity
-		assert(headlight.IsValid() && headlight.GetEntity());
-		headlight->fl.networkSync = false;
-		headlight->fl.clientEvents = true;
-
-		headlight->Bind(this, true);
-
-		headlight->SetLightParm( 6, 0.0f );					// fade out
-		headlight->SetLightParm( SHADERPARM_TIMEOFFSET, 0 );	// Initially faded out already
-	}
-}
-
-void hhVehicle::FreeHeadLight() {
-	SAFE_REMOVE( headlight );
-}
 
 
 void hhVehicle::Save(idSaveGame *savefile) const {
@@ -1359,30 +1336,52 @@ void hhVehicle::Save(idSaveGame *savefile) const {
 	savefile->WriteBool(noDamage);
 }
 
-void hhVehicle::Headlight( bool on ) {
-	bHeadlightOn = on;
-	float timeOffset = -MS2SEC(gameLocal.time);
+void hhVehicle::CreateHeadLight() {
+	if ( spawnArgs.GetBool("headlight") ) {
+		// This method is more oriented for presenting our own lights
+		// Depending on the speed cost of having seperate entities for lights, we may
+		// want to present our own, like the weapons
+		idStr light_shader = spawnArgs.GetString("mtr_headlight");
+		idVec3 light_color = spawnArgs.GetVector("headlight_color");
+		idVec3 light_offset = spawnArgs.GetVector("offset_headlight");
+		idVec3 light_target = spawnArgs.GetVector("offset_headlighttarget");
+		idVec3 light_frustum = spawnArgs.GetVector("headlight_frustum");
 
-	if( headlight.IsValid() ) {
-		headlight->SetLightParm(SHADERPARM_TIMEOFFSET, timeOffset);
-		SetShaderParm(7, timeOffset);
+		idDict args;
+		idVec3 lightOrigin = GetPhysics()->GetOrigin() + light_offset * GetPhysics()->GetAxis();
+		light_target.Normalize();
+		idMat3 lightAxis = (light_target * GetPhysics()->GetAxis()).hhToMat3();
 
-		if (bHeadlightOn) {
-			headlight->SetLightParm(6, 1.0f);	// Fade light in
-			SetShaderParm(6, 1.0f);				// Fade light cone in
+		if ( light_shader.Length() ) {
+			args.Set( "texture", light_shader );
 		}
-		else {
-			headlight->SetLightParm(6, 0.0f);	// Fade out
-			SetShaderParm(6, 0.0f);				// Fade out
-		}
+		args.SetVector( "origin", lightOrigin );
+		args.Set ("angles", lightAxis.ToAngles().ToString());
+		args.SetVector( "_color", light_color );
+		args.SetVector( "light_target", lightAxis[0] * light_frustum.x );
+		args.SetVector( "light_right", lightAxis[1] * light_frustum.y );
+		args.SetVector( "light_up", lightAxis[2] * light_frustum.z );
+		headlight = ( idLight * )gameLocal.SpawnEntityTypeClient( idLight::Type, &args );
+
+		//rww - headlight is a pure local entity
+		assert(headlight.IsValid() && headlight.GetEntity());
+		headlight->fl.networkSync = false;
+		headlight->fl.clientEvents = true;
+
+		headlight->Bind(this, true);
+
+		headlight->SetLightParm( 6, 0.0f );					// fade out
+		headlight->SetLightParm( SHADERPARM_TIMEOFFSET, 0 );	// Initially faded out already
 	}
 }
 
+void hhVehicle::FreeHeadLight() {
+	SAFE_REMOVE( headlight );
+}
 
-void hhPlayerVehicleInterface::UpdateControlHand( const usercmd_t& cmds ) {
-	if( controlHand.IsValid() ) {
-		controlHand->UpdateControlDirection( MP_TEMP(idVec3(Sign(cmds.forwardmove), Sign(cmds.rightmove), Sign(cmds.upmove))) );	// MACPORT: MP_TEMP, see sys/osx/macport.h
-	}
+
+void hhVehicle::FreeDomeLight() {
+	SAFE_REMOVE( domelight );
 }
 
 void hhVehicle::Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &dir, const char *damageDefName, const float damageScale, const int location ) {
@@ -1666,6 +1665,18 @@ void hhVehicle::Explode( idEntity *attacker, idVec3 dir ) {
 		GetPhysics()->GetOrigin(), NULL, &vel, 1);
 	StopSound(SND_CHANNEL_DYING, true);
 	StartSound("snd_death", SND_CHANNEL_ANY);
+}
+
+
+
+void hhPlayerVehicleInterface::UpdateControlHand( const usercmd_t& cmds ) {
+	if( controlHand.IsValid() ) {
+		// MACPORT: the SDK passes a temporary to a non-const reference. A local
+		// filled with Set() gives the Mac build's emission order.
+		idVec3 dir;
+		dir.Set( Sign(cmds.forwardmove), Sign(cmds.rightmove), Sign(cmds.upmove) );
+		controlHand->UpdateControlDirection( dir );
+	}
 }
 
 bool hhVehicle::HasPower( int amount ) const {
