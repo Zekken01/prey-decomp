@@ -508,6 +508,52 @@ void hhPlayerVehicleInterface::Restore( idRestoreGame *savefile ) {
 	translationAlpha.SetEndValue( set );
 }
 
+void hhVehicle::Save(idSaveGame *savefile) const {
+	savefile->WriteStaticObject(physicsObj);
+	savefile->WriteMat3(modelAxis);
+
+	if( fireController ) {
+		savefile->WriteBool(true);
+        savefile->WriteStaticObject(*fireController);
+	} else {
+		savefile->WriteBool(false);
+	}
+
+	savefile->WriteUsercmd(oldCmds);
+
+	headlight.Save(savefile);
+	domelight.Save(savefile);
+
+	savefile->WriteBool(bHeadlightOn);
+	savefile->WriteInt(currentPower);
+	savefile->WriteFloat(thrustFactor);
+	savefile->WriteFloat(thrustMin);
+	savefile->WriteFloat(thrustMax);
+	savefile->WriteFloat(thrustAccel);
+	savefile->WriteFloat(thrustScale);
+	savefile->WriteFloat(dockBoostFactor);
+
+	dock.Save(savefile);
+	lastAttacker.Save(savefile);
+
+	savefile->WriteInt(lastAttackTime);
+	savefile->WriteInt(vehicleClipMask);
+	savefile->WriteInt(vehicleContents);
+	savefile->WriteBool(bDamageSelfOnCollision);
+	savefile->WriteBool(bDamageOtherOnCollision);
+	savefile->WriteBool(bDisallowAttackUntilRelease);
+	savefile->WriteBool(bDisallowAltAttackUntilRelease);
+	savefile->WriteInt(thrusterCost);
+	savefile->WriteInt(validThrustTime);
+
+	savefile->WriteEventDef(attackFunc);
+	savefile->WriteEventDef(finishedAttackingFunc);
+	savefile->WriteEventDef(altAttackFunc);
+	savefile->WriteEventDef(finishedAltAttackingFunc);
+
+	savefile->WriteBool(noDamage);
+}
+
 void hhPlayerVehicleInterface::CreateControlHand( hhPlayer* pilot, const char* handName ) {
 	//RemoveHand();
 	
@@ -1276,51 +1322,6 @@ void hhVehicle::CreateDomeLight() {
 
 
 
-void hhVehicle::Save(idSaveGame *savefile) const {
-	savefile->WriteStaticObject(physicsObj);
-	savefile->WriteMat3(modelAxis);
-
-	if( fireController ) {
-		savefile->WriteBool(true);
-        savefile->WriteStaticObject(*fireController);
-	} else {
-		savefile->WriteBool(false);
-	}
-
-	savefile->WriteUsercmd(oldCmds);
-
-	headlight.Save(savefile);
-	domelight.Save(savefile);
-
-	savefile->WriteBool(bHeadlightOn);
-	savefile->WriteInt(currentPower);
-	savefile->WriteFloat(thrustFactor);
-	savefile->WriteFloat(thrustMin);
-	savefile->WriteFloat(thrustMax);
-	savefile->WriteFloat(thrustAccel);
-	savefile->WriteFloat(thrustScale);
-	savefile->WriteFloat(dockBoostFactor);
-
-	dock.Save(savefile);
-	lastAttacker.Save(savefile);
-
-	savefile->WriteInt(lastAttackTime);
-	savefile->WriteInt(vehicleClipMask);
-	savefile->WriteInt(vehicleContents);
-	savefile->WriteBool(bDamageSelfOnCollision);
-	savefile->WriteBool(bDamageOtherOnCollision);
-	savefile->WriteBool(bDisallowAttackUntilRelease);
-	savefile->WriteBool(bDisallowAltAttackUntilRelease);
-	savefile->WriteInt(thrusterCost);
-	savefile->WriteInt(validThrustTime);
-
-	savefile->WriteEventDef(attackFunc);
-	savefile->WriteEventDef(finishedAttackingFunc);
-	savefile->WriteEventDef(altAttackFunc);
-	savefile->WriteEventDef(finishedAltAttackingFunc);
-
-	savefile->WriteBool(noDamage);
-}
 
 void hhVehicle::CreateHeadLight() {
 	if ( spawnArgs.GetBool("headlight") ) {
