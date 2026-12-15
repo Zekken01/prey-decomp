@@ -136,7 +136,7 @@ struct stPbCl {							// 0x3b0 bytes
 		pbsdk = NULL;
 	}
 	// loads pb/pbcl.mac, first moving a downloaded pbclnew.mac into place
-	int loadDll( void ) {
+	char *loadDll( void ) {	// returns NULL, or an error message
 		char fn[511], fn2[511];		// sizes UNVERIFIED, offsets match
 		FILE *f;
 
@@ -153,16 +153,16 @@ struct stPbCl {							// 0x3b0 bytes
 		}
 		m_hDll = dlopen( makefn( fn, "pbcl.mac" ), RTLD_LAZY );
 		if ( m_hDll == NULL ) {
-			return 0;
+			return "PB Error: Client DLL Load Failure";
 		}
 		m_ProcessEvents = ( tdPbClProcessEvents )dlsym( m_hDll, "ca" );
 		m_AddEvent = ( tdPbClAddEvent )dlsym( m_hDll, "cb" );
 		if ( m_ProcessEvents == NULL || m_AddEvent == NULL ) {
 			unloadDll();
-			return 0;
+			return "PB Error: Client DLL Get Procedure Failure";
 		}
 		m_ReloadDll = 0;
-		return 1;
+		return NULL;
 	}
 	unsigned int AddEvent( int event, int datalen, char *data ) {	// return type UNVERIFIED, see stPbSv::AddEvent
 		if ( m_GameCommand == NULL ) {
@@ -173,8 +173,14 @@ struct stPbCl {							// 0x3b0 bytes
 				unloadDll();
 				return 0;
 			}
-			if ( !loadDll() ) {
-				return 0;
+			// a failed load hands back the loader's message, except to the
+			// enabled check (event 0x71), which reads 0; form UNVERIFIED
+			char *err = loadDll();
+			if ( err != NULL ) {
+				if ( event == 0x71 ) {
+					return 0;
+				}
+				return (unsigned int)err;
 			}
 		}
 		return m_AddEvent( this, event, datalen, data, 0 );
