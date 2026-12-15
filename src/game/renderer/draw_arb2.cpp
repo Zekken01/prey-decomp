@@ -80,19 +80,19 @@ void	RB_ARB2_DrawInteraction( const drawInteraction_t *din ) {
 	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_SPECULAR_MATRIX_T, din->specularMatrix[1].ToFloatPtr() );
 
 // HUMANHEAD: modulate and add packed into one parameter ( x = modulate, y = add )
-	static const float ignoreColor[4] = { 0, 1, 0, 0 };
-	static const float modulateColor[4] = { 1, 0, 0, 0 };
-	static const float inverseModulateColor[4] = { -1, 1, 0, 0 };
+	static const float zeroOne[4] = { 0, 1, 0, 0 };
+	static const float oneZero[4] = { 1, 0, 0, 0 };
+	static const float negOneOne[4] = { -1, 1, 0, 0 };
 
 	switch ( din->vertexColor ) {
 	case SVC_IGNORE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, ignoreColor );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, zeroOne );
 		break;
 	case SVC_MODULATE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, modulateColor );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, oneZero );
 		break;
 	case SVC_INVERSE_MODULATE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, inverseModulateColor );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, negOneOne );
 		break;
 	}
 // HUMANHEAD END
@@ -156,19 +156,19 @@ void	RB_ARB2_CustomDrawInteraction( const drawInteraction_t *din ) {
 	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_LIGHT_PROJECT_Q, din->lightProjection[2].ToFloatPtr() );
 	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_LIGHT_FALLOFF_S, din->lightProjection[3].ToFloatPtr() );
 
-	static const float ignoreColor[4] = { 0, 1, 0, 0 };
-	static const float modulateColor[4] = { 1, 0, 0, 0 };
-	static const float inverseModulateColor[4] = { -1, 1, 0, 0 };
+	static const float zeroOne[4] = { 0, 1, 0, 0 };
+	static const float oneZero[4] = { 1, 0, 0, 0 };
+	static const float negOneOne[4] = { -1, 1, 0, 0 };
 
 	switch ( din->vertexColor ) {
 	case SVC_IGNORE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, ignoreColor );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, zeroOne );
 		break;
 	case SVC_MODULATE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, modulateColor );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, oneZero );
 		break;
 	case SVC_INVERSE_MODULATE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, inverseModulateColor );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, negOneOne );
 		break;
 	}
 

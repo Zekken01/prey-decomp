@@ -125,19 +125,19 @@ static void RB_R200_ARB_DrawInteraction( const drawInteraction_t *din ) {
 	qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), (void *)&ac->xyz );
 
 	// HUMANHEAD: modulate and add are packed into one parameter (x = modulate, y = add)
-	static const float ignoreColor[4] = { 0, 1, 0, 0 };
-	static const float modulateColor[4] = { 1, 0, 0, 0 };
-	static const float inverseModulateColor[4] = { -1, 1, 0, 0 };
+	static const float zeroOne[4] = { 0, 1, 0, 0 };
+	static const float oneZero[4] = { 1, 0, 0, 0 };
+	static const float negOneOne[4] = { -1, 1, 0, 0 };
 
 	switch ( din->vertexColor ) {
 	case SVC_IGNORE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, ignoreColor );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, zeroOne );
 		break;
 	case SVC_MODULATE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, modulateColor );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, oneZero );
 		break;
 	case SVC_INVERSE_MODULATE:
-		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, inverseModulateColor );
+		qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_COLOR_MODULATE, negOneOne );
 		break;
 	}
 
