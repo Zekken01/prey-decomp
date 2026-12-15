@@ -1610,17 +1610,20 @@ int idRestoreGame::GetBuildNumber( void ) {
 
 // HUMANHEAD ADDITIONS
 
+// DECOMP: both event-def functions call the idFile methods directly. Going
+// through WriteInt/ReadInt gives the same code, but their inline copies move
+// these two later in the Mac build's emission order.
 void idSaveGame::WriteEventDef( const idEventDef *event ) {
 	int value = -1;
 	if (event != NULL) {
 		value = event->GetEventNum();
 	}
-	WriteInt( value );
+	file->WriteInt( value );
 }
 
 void idRestoreGame::ReadEventDef( const idEventDef *&event ) {
 	int value;
-	ReadInt( value );
+	file->ReadInt( value );
 	if (value == -1) {
 		event = NULL;
 	}
