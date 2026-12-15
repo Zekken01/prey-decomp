@@ -2202,6 +2202,29 @@ void idAsyncClient::HandleDownloads( void ) {
 
 /*
 ===============
+idAsyncClient::SendAuthCheck
+===============
+*/
+bool idAsyncClient::SendAuthCheck( const char *cdkey, const char *xpkey ) {
+	idBitMsg	msg;
+	byte		msgBuf[MAX_MESSAGE_SIZE];
+
+	msg.Init( msgBuf, sizeof( msgBuf ) );
+	msg.WriteShort( CONNECTIONLESS_MESSAGE_ID );
+	msg.WriteString( "gameAuth" );
+	msg.WriteLong( ASYNC_PROTOCOL_VERSION );
+	msg.WriteByte( cdkey ? 1 : 0 );
+	msg.WriteString( cdkey ? cdkey : "" );
+	msg.WriteByte( xpkey ? 1 : 0 );
+	msg.WriteString( xpkey ? xpkey : "" );
+	InitPort();
+	clientPort.SendPacket( idAsyncNetwork::GetMasterAddress(), msg.GetData(), msg.GetSize() );
+	return true;
+}
+
+
+/*
+===============
 idAsyncClient::SendClientAuth
 
 HUMANHEAD: asks the master server to authorize this client for the
@@ -2221,28 +2244,6 @@ void idAsyncClient::SendClientAuth( void ) {
 	msg.WriteString( session->GetCDKey( false ) );
 	msg.WriteByte( 0 );
 	clientPort.SendPacket( idAsyncNetwork::GetMasterAddress(), msg.GetData(), msg.GetSize() );
-}
-
-/*
-===============
-idAsyncClient::SendAuthCheck
-===============
-*/
-bool idAsyncClient::SendAuthCheck( const char *cdkey, const char *xpkey ) {
-	idBitMsg	msg;
-	byte		msgBuf[MAX_MESSAGE_SIZE];
-
-	msg.Init( msgBuf, sizeof( msgBuf ) );
-	msg.WriteShort( CONNECTIONLESS_MESSAGE_ID );
-	msg.WriteString( "gameAuth" );
-	msg.WriteLong( ASYNC_PROTOCOL_VERSION );
-	msg.WriteByte( cdkey ? 1 : 0 );
-	msg.WriteString( cdkey ? cdkey : "" );
-	msg.WriteByte( xpkey ? 1 : 0 );
-	msg.WriteString( xpkey ? xpkey : "" );
-	InitPort();
-	clientPort.SendPacket( idAsyncNetwork::GetMasterAddress(), msg.GetData(), msg.GetSize() );
-	return true;
 }
 
 /*
