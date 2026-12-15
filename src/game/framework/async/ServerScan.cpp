@@ -207,8 +207,7 @@ void idServerScan::AddServer( int id, const char *srv ) {
 
 	// HUMANHEAD: skip servers already in the list (Mac binary)
 	int ip = *(int *)s.adr.ip;
-	int num = net_servers.Num();
-	for ( int i = 0; i < num; i++ ) {
+	for ( int i = 0; i < net_servers.Num(); i++ ) {
 		if ( s.adr.port == net_servers[i].adr.port && s.adr.type == net_servers[i].adr.type && ip == *(int *)net_servers[i].adr.ip ) {
 			return;
 		}
