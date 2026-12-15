@@ -33,6 +33,7 @@ import compare  # noqa: E402
 from macho import MachO, relocations  # noqa: E402
 
 LIT = {"__literal4": 4, "__literal8": 8}
+ENTRY = {"__cfstring": 16, "__message_refs": 4, "__cls_refs": 4, "__sel_fixup": 4}
 STUBS = ("__jump_table", "__pointers", "__nl_symbol_ptr", "__la_symbol_ptr", "__picsymbol_stub",
          "__symbol_stub", "__picsymbolstub1")
 
@@ -81,7 +82,10 @@ class Orig:
 
 def sect_of(o, a):
     for s in o.sections:
-        if s.addr <= a < s.end or (s.size == 0 and a == s.addr):
+        if s.addr <= a < s.end:
+            return s
+    for s in o.sections:
+        if s.size == 0 and a == s.addr:
             return s
     return None
 
@@ -258,10 +262,51 @@ class Linker:
                 t = self.near_unique(s, nm, v)
             if t is not None:
                 return t + (a - v)
+        if s.sectname in ENTRY:
+            return self.map_entry(s, a, ENTRY[s.sectname])
         t = self.map_table(s, a)
         if t is None:
             t = self.map_content(s, a)
         return t
+
+    def map_entry(self, s, a, size):
+        """Fixed-size Objective-C records (CFString constants, selector and
+        class references): relocate the record, find it in the original."""
+        if s.offset == 0:
+            return None
+        ea = s.addr + (a - s.addr) // size * size
+        rel = {s.addr + r.address: r for r in self.relocs[s.index] if not r.scattered and r.length == 4}
+        rec = bytearray(self.o.data[s.offset + ea - s.addr:s.offset + ea - s.addr + size])
+        for k in range(0, size, 4):
+            if ea + k in rel:
+                r = rel[ea + k]
+                if r.extern:
+                    sy = self.o.symbols[r.symbolnum]
+                    t = self.orig.unique(sy.name)
+                    if t is None and not sy.defined:
+                        t = 0     # imported: the image leaves it for dyld
+                else:
+                    t = self.map(struct.unpack("<I", bytes(rec[k:k + 4]))[0])
+                if t is None:
+                    return None
+                rec[k:k + 4] = struct.pack("<I", t)
+        os_ = self.orig.sect_by_name.get((s.segname, s.sectname))
+        if os_ is None:
+            return None
+        raw = self.b.data[os_.offset:os_.offset + os_.size]
+        hits = []
+        p = raw.find(bytes(rec))
+        while p >= 0:
+            if p % 4 == 0:
+                hits.append(os_.addr + p)
+            p = raw.find(bytes(rec), p + 1)
+        if not hits:
+            return None
+        h = getattr(self, "hint", None)
+        if len(hits) > 1 and h is not None and (h - (a - ea)) in hits:
+            self.content_hits += 1
+            return h
+        return hits[0] + (a - ea) if len(hits) == 1 else None
 
     def by_symtab(self, nm):
         """A repeated local name: the linker writes each input file's local
