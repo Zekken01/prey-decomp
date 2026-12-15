@@ -88,8 +88,7 @@ idCVar idSoundSystemLocal::s_useDeferredSettings( "s_useDeferredSettings", "1", 
 
 bool idSoundSystemLocal::useOpenAL = false;
 bool idSoundSystemLocal::useEAXReverb = false;
-char idSoundSystemLocal::deviceName[1024];		// HUMANHEAD
-char idSoundSystemLocal::defaultDeviceName[128];
+char idSoundSystemLocal::deviceName[1024] = "";		// HUMANHEAD
 int idSoundSystemLocal::EAXAvailable = -1;
 
 idSoundSystemLocal	soundSystemLocal;
@@ -1630,6 +1629,11 @@ const char *idSoundSystemLocal::GetDefaultDeviceName( void ) {
 	}
 	return defaultDeviceName;
 }
+
+// DECOMP: defined after GetDefaultDeviceName, and declared without a size in
+// snd_local.h, so the inlined idStr::Length loop sees an incomplete array and
+// keeps an index register as the binary does. Both arrays are in __data.
+char idSoundSystemLocal::defaultDeviceName[128] = "";
 
 
 /*
