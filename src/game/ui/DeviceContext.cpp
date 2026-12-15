@@ -371,7 +371,7 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 		}
 
 		int last = points.Num() - 1;
-		float pos = last * idMath::ClampFloat( 0.0f, 1.0f, splineOffset );
+		float pos = idMath::ClampFloat( 0.0f, 1.0f, splineOffset ) * last;
 		int index = ( int )pos;
 		float frac = pos - index;
 
