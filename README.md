@@ -7,9 +7,9 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,514 / 7,688 (97.7%)** | 90.4% |
+| `PREY` | engine | **7,515 / 7,688 (97.7%)** | 90.4% |
 
-Every function in both binaries has source. The 174 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
+Every function in both binaries has source. The 173 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
 The repository contains source code only. It contains no game data, no original binaries and no Apple software. To build and verify it you need your own copy of Prey for Mac.
 
@@ -197,7 +197,7 @@ To fix a function that still differs:
 
 - **Hardcoded paths:** scripts hardcode the checkout path `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
 - **No full link:** a byte-identical link of the whole executable is not attempted. Matching is per function, and data sections are checked only through the literals each function uses.
-- **174 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
+- **173 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
 - **Unverified reconstructions:**
   - `sys/osx/apple_bool.h` is an empty stand-in, because the original is not public.
   - Some inline template definitions were moved so that GCC accepts them, and Aspyr's actual fix is unknown.
