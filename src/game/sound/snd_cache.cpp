@@ -288,8 +288,9 @@ void idSoundCache::PrintMemInfo( MemInfo_t *mi ) {
 		total += sample->objectMemSize;
 
 		// HUMANHEAD: size, channels, rate and length of each sample
+		const char *stereo = sample->objectInfo.nChannels == 2 ? "ST" : " M";
 		f->Printf( "%6dkB %2s %dkHz %6dms %s\n", sample->objectMemSize >> 10,
-			sample->objectInfo.nChannels == 2 ? "ST" : " M",
+			stereo,
 			sample->objectInfo.nSamplesPerSec / 1000,
 			soundSystemLocal.SamplesToMilliseconds( sample->LengthIn44kHzSamples() ),
 			sample->name.c_str() );
