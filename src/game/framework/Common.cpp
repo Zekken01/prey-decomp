@@ -1861,7 +1861,7 @@ int idCommonLocal::LocalizeSub( const char *fileName, idLangDict &langDict, bool
 			}
 		}
 		fileSystem->FreeFile( (void*)buffer );
-		if ( count > 0 ) {
+		if ( count ) {
 			common->Printf( " strings: %d\n", count );
 		}
 	} else {
@@ -1972,7 +1972,7 @@ int idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict, bool
 			}
 		}
 		fileSystem->FreeFile( (void*)buffer );
-		if ( count > 0 ) {
+		if ( count ) {
 			common->Printf( " strings: %d\n", count );
 		}
 	} else {
