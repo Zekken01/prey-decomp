@@ -36,6 +36,11 @@ If you have questions concerning this license or the applicable additional terms
 extern const GUID EAXPROPERTYID_EAX50_Context;
 extern const GUID EAXPROPERTYID_EAX50_Source;
 
+// HUMANHEAD: EAXACTIVEFXSLOTS as EAX 5.0 lays it out (four slots; eax4.h has two)
+typedef struct _EAX5ACTIVEFXSLOTS {
+	GUID			guidActiveFXSlots[4];
+} EAX5ACTIVEFXSLOTS;
+
 /*
 ==================
 idSoundWorldLocal::Init
@@ -2267,9 +2272,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 				} else {
 					finishedbuffers = 0;
 					alGetSourcei( chan->openalSource, AL_BUFFERS_PROCESSED, &finishedbuffers );
-					if ( finishedbuffers > 3 ) {	// HUMANHEAD
-						finishedbuffers = 3;
-					}
+					finishedbuffers = ( finishedbuffers > 3 ) ? 3 : finishedbuffers;	// HUMANHEAD
 					alSourceUnqueueBuffers( chan->openalSource, finishedbuffers, &buffers[0] );
 					if ( finishedbuffers == 3 ) {
 						chan->triggered = true;
@@ -2298,7 +2301,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 			// HUMANHEAD: per source EAX: reverb slot, occlusion and room level
 			if ( soundSystemLocal.s_useEAXReverb.GetBool() && chan->leadinSample->objectInfo.nChannels == 1 ) {
 				if ( soundSystemLocal.efxloaded ) {
-					EAXACTIVEFXSLOTS activeSlots;
+					EAX5ACTIVEFXSLOTS activeSlots;	// HUMANHEAD: four slots, the EAX 5.0 layout
 					if ( sound->lastValidPortalArea == soundSystemLocal.efxSlotEnvironment[0] ) {
 						activeSlots.guidActiveFXSlots[0] = soundSystemLocal.efxSlotObjects[0];
 					} else if ( sound->lastValidPortalArea == soundSystemLocal.efxSlotEnvironment[1] ) {
