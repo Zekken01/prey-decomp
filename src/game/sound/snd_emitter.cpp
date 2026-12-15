@@ -1058,6 +1058,30 @@ void idSoundEmitterLocal::StopSound( const s_channelType channel ) {
 
 /*
 ===================
+idSoundEmitterLocal::ModifySound
+
+HUMANHEAD: changes the parms of playing channels; written from the Mac binary.
+A NULL shader or SCHANNEL_ANY matches every channel.
+===================
+*/
+void idSoundEmitterLocal::ModifySound( idSoundShader *shader, const s_channelType channel, const hhSoundShaderParmsModifier &parmModifier ) {
+	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
+		idSoundChannel *chan = &channels[i];
+		if ( !chan->triggerState ) {
+			continue;
+		}
+		if ( shader && chan->soundShader != shader ) {
+			continue;
+		}
+		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel ) {
+			continue;
+		}
+		parmModifier.ModifyParms( chan->parms );
+	}
+}
+
+/*
+===================
 idSoundEmitterLocal::FadeSound
 
 to is in Db (sigh), over is in seconds
@@ -1218,10 +1242,6 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 
 	soundSubtitleList_t *list = soundSystemLocal.GetSubtitleList( subIndex );
 	idList<soundSub_t> &subs = list->subList;
-	if ( subs.Num() <= 0 ) {
-		return;
-	}
-
 	int best = -1;
 	for ( int i = 0; i < subs.Num(); i++ ) {
 		if ( time > subs[i].subTime ) {
@@ -1318,29 +1338,6 @@ void idSoundEmitterLocal::FadeSoundFrom( const s_channelType channel, float star
 	}
 }
 
-/*
-===================
-idSoundEmitterLocal::ModifySound
-
-HUMANHEAD: changes the parms of playing channels; written from the Mac binary.
-A NULL shader or SCHANNEL_ANY matches every channel.
-===================
-*/
-void idSoundEmitterLocal::ModifySound( idSoundShader *shader, const s_channelType channel, const hhSoundShaderParmsModifier &parmModifier ) {
-	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
-		idSoundChannel *chan = &channels[i];
-		if ( !chan->triggerState ) {
-			continue;
-		}
-		if ( shader && chan->soundShader != shader ) {
-			continue;
-		}
-		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel ) {
-			continue;
-		}
-		parmModifier.ModifyParms( chan->parms );
-	}
-}
 
 
 /*
