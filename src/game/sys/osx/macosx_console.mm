@@ -193,15 +193,15 @@ Repeated "hitch" warnings are shown once
 ==============
 */
 void Sys_WriteConsoleText( const char *msg ) {
-	static bool lastWasHitch = false;
+	static bool sLastPrintWasHitch = false;
 
 	if ( !sController || ![sController isActive] ) {
 		return;
 	}
 
 	bool isHitch = ( strstr( msg, "hitch" ) != NULL );
-	if ( !isHitch || !lastWasHitch ) {
+	if ( !isHitch || !sLastPrintWasHitch ) {
 		[sController appendText:[NSString stringWithCString:msg length:strlen( msg )]];
 	}
-	lastWasHitch = isHitch;
+	sLastPrintWasHitch = isHitch;
 }

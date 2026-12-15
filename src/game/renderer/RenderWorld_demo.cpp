@@ -209,7 +209,7 @@ void hhRenderDemoSmokeParticles::ForceModelCallback( void ) {
 	session->rw->UpdateEntityDef( RENDERDEMO_SMOKE_HANDLE, &renderEntity );
 }
 
-static hhRenderDemoSmokeParticles renderDemoSmoke;
+static hhRenderDemoSmokeParticles g_rdSmokeParticles;
 
 /*
 ================
@@ -324,7 +324,7 @@ hhRenderDemoSmokeParticles::ModelCallback
 ================
 */
 bool hhRenderDemoSmokeParticles::ModelCallback( renderEntity_s *renderEntity, const renderView_t *renderView ) {
-	return renderDemoSmoke.UpdateRenderEntity( renderEntity, renderView );
+	return g_rdSmokeParticles.UpdateRenderEntity( renderEntity, renderView );
 }
 
 
@@ -588,7 +588,7 @@ RenderDemoSmokeCallback
 ================
 */
 void RenderDemoSmokeCallback( void ) {
-	renderDemoSmoke.ForceModelCallback();
+	g_rdSmokeParticles.ForceModelCallback();
 }
 
 /*
@@ -597,7 +597,7 @@ RenderDemoSmokeFreeSmokes
 ================
 */
 void RenderDemoSmokeFreeSmokes( void ) {
-	renderDemoSmoke.FreeSmokes();
+	g_rdSmokeParticles.FreeSmokes();
 }
 
 /*
@@ -767,7 +767,7 @@ RenderDemoSmokeShutdown
 ================
 */
 void RenderDemoSmokeShutdown( void ) {
-	renderDemoSmoke.Shutdown();
+	g_rdSmokeParticles.Shutdown();
 }
 
 /*
@@ -815,7 +815,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		session->EnsureDeathwalkMapExists();
 		session->AddDeathwalkServerInfo();
 
-		renderDemoSmoke.Init();
+		g_rdSmokeParticles.Init();
 
 		InitFromMap( header.mapname );
 
@@ -1052,7 +1052,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		if ( !smoke ) {
 			return false;
 		}
-		renderDemoSmoke.EmitSmoke( smoke, renderView->time - systemTimeOffset, diversity, origin, axis );
+		g_rdSmokeParticles.EmitSmoke( smoke, renderView->time - systemTimeOffset, diversity, origin, axis );
 		return false;
 	}
 	// HUMANHEAD END

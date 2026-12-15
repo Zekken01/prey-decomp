@@ -48,7 +48,7 @@ typedef struct {
 	bool			found;
 } insertCD_t;
 
-static mach_port_t	cdMasterPort;
+static mach_port_t	gMasterPort;
 
 /*
 ==================
@@ -160,12 +160,12 @@ Walks up the IOKit tree from a BSD device looking for CD or DVD media.
 ==================
 */
 static Boolean DeviceIsOpticalDisc( const char *bsdName ) {
-	CFMutableDictionaryRef matching = IOBSDNameMatching( cdMasterPort, 0, bsdName );
+	CFMutableDictionaryRef matching = IOBSDNameMatching( gMasterPort, 0, bsdName );
 	if ( !matching ) {
 		return false;
 	}
 	io_iterator_t services;
-	if ( IOServiceGetMatchingServices( cdMasterPort, matching, &services ) != KERN_SUCCESS || !services ) {
+	if ( IOServiceGetMatchingServices( gMasterPort, matching, &services ) != KERN_SUCCESS || !services ) {
 		return false;
 	}
 	io_object_t service = IOIteratorNext( services );
@@ -199,7 +199,7 @@ True if the named volume is on a CD or DVD, not a disk image.
 bool VerifyVolumeIsCD( unsigned char *volumeName ) {
 	CFStringRef target = CFStringCreateWithPascalString( kCFAllocatorDefault, volumeName, kCFStringEncodingUTF8 );
 
-	if ( IOMasterPort( MACH_PORT_NULL, &cdMasterPort ) != KERN_SUCCESS ) {
+	if ( IOMasterPort( MACH_PORT_NULL, &gMasterPort ) != KERN_SUCCESS ) {
 		return false;
 	}
 

@@ -3402,16 +3402,17 @@ void idSessionLocal::Frame() {
 idSessionLocal::RunGameTic
 ================
 */
+static logCmd_t	g_logCmd;	// HUMANHEAD: file-scope static in the Mac binary
+
 void idSessionLocal::RunGameTic() {
-	static logCmd_t	logCmd;	// HUMANHEAD: static in the Mac binary
 	usercmd_t	cmd;
 
 	// if we are doing a command demo, read or write from the file
 	if ( cmdDemoFile ) {
-		if ( cmdDemoFile->Read( &logCmd, sizeof( logCmd ) ) ) {
-			cmd = logCmd.cmd;
+		if ( cmdDemoFile->Read( &g_logCmd, sizeof( g_logCmd ) ) ) {
+			cmd = g_logCmd.cmd;
 			cmd.ByteSwap();
-			logCmd.consistencyHash = LittleLong( logCmd.consistencyHash );
+			g_logCmd.consistencyHash = LittleLong( g_logCmd.consistencyHash );
 		} else {
 			common->Printf( "Command demo completed at logIndex %i\n", logIndex );
 			fileSystem->CloseFile( cmdDemoFile );
@@ -3424,7 +3425,7 @@ void idSessionLocal::RunGameTic() {
 			// we fall out of the demo to normal commands
 			// the impulse and chat character toggles may not be correct, and the view
 			// angle will definitely be wrong
-			usercmdGen->SetFromUsercmd( &logCmd.cmd );	// HUMANHEAD
+			usercmdGen->SetFromUsercmd( &g_logCmd.cmd );	// HUMANHEAD
 		}
 	}
 	
@@ -3448,7 +3449,7 @@ void idSessionLocal::RunGameTic() {
 
 	// check for constency failure from a recorded command
 	if ( cmdDemoFile ) {
-		if ( ret.consistencyHash != logCmd.consistencyHash ) {
+		if ( ret.consistencyHash != g_logCmd.consistencyHash ) {
 			common->Printf( "Consistency failure on logIndex %i\n", logIndex );
 			Stop();
 			return;
