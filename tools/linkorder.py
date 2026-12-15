@@ -5,7 +5,10 @@ objects by the original address of their own __text functions recovers the
 link order. Objects with no __text function that the original has are listed
 last, in path order.
 
-Usage: python tools/linkorder.py <build dir> <original binary> [out.txt]
+Usage: python tools/linkorder.py <build dir> <original binary> <build_list.txt> [out.txt]
+
+Only objects of sources named in build_list.txt are considered, so leftover
+experiment objects in the build directory are ignored.
 """
 import glob
 import os
@@ -33,14 +36,16 @@ def _first(m, sectname, where):
     return min(addrs) if addrs else None
 
 
-def order(build, orig_path):
+def order(build, orig_path, build_list):
+    with open(build_list) as f:
+        wanted = {os.path.splitext(l.strip())[0] + ".o" for l in f if l.strip()}
     orig = MachO(orig_path)
     text_at = _unique(orig, orig.section("__text"))
     init_at = _unique(orig, orig.section("__StaticInit"))
     placed, unplaced, rest = [], [], []
     for obj in sorted(glob.glob(os.path.join(build, "**", "*.o"), recursive=True)):
         rel = os.path.relpath(obj, build).replace(os.sep, "/")
-        if rel.startswith("link/"):
+        if rel not in wanted:
             continue
         m = MachO(obj)
         t = _first(m, "__text", text_at)
@@ -65,12 +70,12 @@ def order(build, orig_path):
 
 
 def main(argv):
-    if len(argv) not in (3, 4):
+    if len(argv) not in (4, 5):
         sys.exit(__doc__)
-    objs = order(argv[1], argv[2])
+    objs = order(argv[1], argv[2], argv[3])
     text = "\n".join(objs) + "\n"
-    if len(argv) == 4:
-        with open(argv[3], "w", newline="\n") as f:
+    if len(argv) == 5:
+        with open(argv[4], "w", newline="\n") as f:
             f.write(text)
     else:
         sys.stdout.write(text)

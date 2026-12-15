@@ -22,6 +22,9 @@ while read -r rel; do
   ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$B/$rel" "$o"
   echo "$W/build/$mod/link/obj/${rel//\//__}" >> "$L/filelist.txt"
 done < "$ROOT/config/$cfg/linkorder.txt"
+# The engine loads through dyld: classic ld copies the dylinker's id into the
+# output, as Apple's crt1.o carries it from /usr/lib/dyld (Csu Makefile).
+${PYTHON:-python} -I "$ROOT/tools/mkdylinker.py" "$L/dyld"
 cat > "$L/link.sh" <<EOS
 #!/bin/bash
 SDK=/opt/sdk/MacOSX10.4u.sdk
@@ -33,6 +36,15 @@ if [ $mod = game ]; then
 /tmp/ld-classic -arch i386 -bundle -macosx_version_min 10.4 -syslibroot $SDK \
   -L$SDK/usr/lib/gcc/i686-apple-darwin8/4.0.1 -filelist filelist.txt \
   -lstdc++ -lgcc_s.1 -lgcc -lSystem -o game.so 2> ld.err
+EOS
+fi
+if [ $mod = engine ]; then
+  cat >> "$L/link.sh" <<'EOS'
+/tmp/ld-classic -arch i386 -dynamic -macosx_version_min 10.4 -syslibroot $SDK \
+  -L$SDK/usr/lib/gcc/i686-apple-darwin8/4.0.1 dyld -filelist filelist.txt \
+  -framework Cocoa -framework Carbon -framework IOKit -framework OpenGL \
+  -framework CoreAudio -weak_framework OpenAL -weak_framework QuickTime \
+  -lstdc++ -lgcc_s.1 -lgcc -lSystem -o PREY 2> ld.err
 EOS
 fi
 echo 'echo "ld exit $?"; head -40 ld.err' >> "$L/link.sh"

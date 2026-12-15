@@ -31,9 +31,10 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "AsyncNetwork.h"
 
-// HUMANHEAD: PunkBuster event pumps (punkbuster/pbsv.cpp, pbcl.cpp)
-void PbServerProcessEvents( void );
-void PbClientProcessEvents( void );
+// HUMANHEAD: PunkBuster event pumps (punkbuster/pbsv.cpp, pbcl.cpp); C linkage,
+// as the original's symbols are _PbServerProcessEvents and _PbClientProcessEvents
+extern "C" void PbServerProcessEvents( void );
+extern "C" void PbClientProcessEvents( void );
 
 idAsyncServer		idAsyncNetwork::server;
 idAsyncClient		idAsyncNetwork::client;

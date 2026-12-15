@@ -135,6 +135,39 @@ The first run found four engine functions that matched under `compare.py` but po
 - `SoundFX_Comb::Initialize` allocates with `Mem_Alloc`.
 - `FreeOpenALSource` uses the EAX 5.0 source GUID.
 
+### Linking from source
+
+`tools/link.sh` links a whole module from this repository's objects alone, with Apple's classic `ld` from cctools-622.5.1, the linker Xcode 2.4.1 used for i386. Build that linker once:
+
+```
+wsl -d prey-decomp -u root -- bash toolchain/09-cctools-ld.sh
+```
+
+The script builds `ld` as a 32-bit Linux program. `toolchain/ldcompat` supplies the Mach headers and calls that Linux lacks: `vm_allocate` on `mmap`, a `host_info` that always fails (so `-arch` is required), and no ProjectBuilder or bootstrap server. Apple's thread-state and byte-order headers are copied from the 10.4u SDK at build time.
+
+Then link, after a full build:
+
+```
+python tools/linkorder.py build/game   orig/game_i386.so config/game/build_list.txt config/game/linkorder.txt
+python tools/linkorder.py build/engine orig/PREY_i386    config/PREY/build_list.txt config/PREY/linkorder.txt
+bash tools/link.sh game
+bash tools/link.sh engine
+```
+
+- `linkorder.py` puts the objects in the original's link order, read from where each object's code sits in the original.
+- `oldobj.py` removes `LC_VERSION_MIN_MACOSX` from each LLVM-assembled object, because 2006 `ld` rejects it.
+- `mkdylinker.py` writes a stand-in for `/usr/lib/dyld`, which the SDK does not ship. Apple's Csu Makefile puts dyld on the `crt1.o` link line, which is how an executable gets `LC_LOAD_DYLINKER`.
+- The runtime start files are this repository's own `runtime/` objects, not the SDK's `crt1.o` and `bundle1.o`.
+
+Neither module is linked with `-dead_strip`: the originals keep every global function.
+
+| Output | Header flags and load commands | Imports | Functions |
+|---|---|---|---|
+| `build/game/link/game.so` | same as the original | same 70 | all of the original's, plus 150 |
+| `build/engine/link/PREY` | same, except no `__OINK` segment | the original's 573, plus `_atan2f` | all of the original's, plus 167 |
+
+The extra functions are in our source but were not in Human Head's. Examples are `idFrustum::ClippedProjectionBounds`, `idPolynomial::Laguer` (which pulls in `_atan2f`), and `idCurve` template instances for `idVec4`. Neither output has been run: that needs an Intel Mac with Mac OS X 10.4 to macOS 10.14, and the game data.
+
 ### Compiler settings
 
 | Module | Flags | Defines |
@@ -227,8 +260,10 @@ To fix a function that still differs:
 ## Known limitations
 
 - **Hardcoded paths:** scripts hardcode the checkout path `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
-- **No real linker:** `relink.py` places matched code into a copy of the original. It does not lay out sections itself, and data sections are checked only through what code refers to. A standalone link with Apple's `ld` (cctools-622.5.1) needs a port of its Mach kernel headers to Linux, which is not done.
-- **165 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
+- **Linked outputs are not byte-identical:** about 150 extra functions per module shift every address after them, and the 157 differing engine functions differ in size.
+- **No `__OINK` segment:** the original engine has a 94,376-byte `__OINK` segment with no sections after `__LINKEDIT`. It was added after linking, and its contents and purpose are unknown.
+- **Untested at run time:** neither linked output has been run.
+- **157 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
 - **Unverified reconstructions:**
   - `sys/osx/apple_bool.h` is an empty stand-in, because the original is not public.
   - Some inline template definitions were moved so that GCC accepts them, and Aspyr's actual fix is unknown.
