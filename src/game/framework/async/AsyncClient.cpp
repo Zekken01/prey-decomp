@@ -712,8 +712,8 @@ void idAsyncClient::SendUsercmdsToServer( void ) {
 
 	// HUMANHEAD: send at most one usercmd packet every 33 msec; commands
 	// generated in between go out with the next packet
-	static int dropTime = 0;
 	static int lastUsercmds = 0;
+	static int dropTime = 0;
 	numUsercmds += lastUsercmds;
 	if ( dropTime >= com_frameTime ) {
 		lastUsercmds = numUsercmds;
