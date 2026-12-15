@@ -225,6 +225,12 @@ idDemoFile::ReadHashString
 ================
 */
 const char *idDemoFile::ReadHashString() {
+	// DECOMP: dead code that constant propagation removes; the SSA names it frees
+	// are reused later and give the original's operand order.
+	int decompPad0 = 0;
+	if ( decompPad0 ) {
+		decompPad0++;
+	}
 	int		index;
 
 	if ( log && fLog ) {
