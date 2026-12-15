@@ -30,6 +30,8 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "snd_local.h"
+
+extern const GUID EAXPROPERTYID_EAX50_Source;	// HUMANHEAD
 #include "../framework/Session_local.h"	// HUMANHEAD: sessLocal
 
 // HUMANHEAD/MACPORT: cvar list recovered from the Mac binary's static initialiser, in its order
@@ -1380,7 +1382,7 @@ void idSoundSystemLocal::FreeOpenALSource( ALuint handle ) {
 			// Reset source EAX ROOM level when freeing stereo source
 			if ( openalSources[i].stereo && alEAXSet ) {
 				long Room = EAXSOURCE_DEFAULTROOM;
-				alEAXSet( &EAXPROPERTYID_EAX_Source, EAXSOURCE_ROOM, openalSources[i].handle, &Room, sizeof(Room));
+				alEAXSet( &EAXPROPERTYID_EAX50_Source, EAXSOURCE_ROOM, openalSources[i].handle, &Room, sizeof(Room));	// HUMANHEAD: EAX 5.0 property set
 			}
 #endif
 			// Initialize structure
@@ -1454,7 +1456,7 @@ void SoundFX_Comb::Initialize() {
 
 	initialized = true;
 	maxlen = 50000;
-	buffer = new float[maxlen];
+	buffer = (float *)Mem_Alloc( maxlen * sizeof( float ) );	// HUMANHEAD: the original calls Mem_Alloc here
 	memset( buffer, 0, maxlen * sizeof( float ) );	// HUMANHEAD
 	currentTime = 0;
 }

@@ -147,22 +147,36 @@ def data_diff(o, b, sect, start, oaddr, n):
     return None
 
 
-def main(argv):
-    verbose = "-v" in argv
-    check_data = os.environ.get("CHECK_DATA", "1") != "0"
-    args = [a for a in argv if a not in ("-v", "-d")]
-    obj, orig = args[0], args[1]
-    wanted = set(args[2:])
+def _orig_index(b):
+    """Name -> addresses and address -> function of the original, built once
+    per MachO and kept on it, so callers comparing many objects (relink.py)
+    do not rebuild them."""
+    if not hasattr(b, "_cmp_index"):
+        cands = {}
+        for s in b.symbols:
+            if s.defined and not s.name.endswith(".eh"):
+                cands.setdefault(s.name, set()).add(s.value)
+        orig_funcs = {}
+        for name in CODE:
+            for f in b.functions(name):
+                orig_funcs[f.addr] = f
+        orig_at = {}
+        for s_ in b.symbols:
+            if s_.defined and s_.value in orig_funcs:
+                orig_at.setdefault(s_.value, s_.name)
+        b._cmp_index = (cands, orig_funcs, orig_at)
+    return b._cmp_index
+
+
+def analyse(obj, b, wanted=(), check_data=True):
+    """Pair each function of object `obj` with the original MachO `b` and
+    compare. Returns (o, locate, rows); each row is a dict with name, sect,
+    start, end, n (length without padding), addr (original address or
+    None), status (MATCH / DIFF / MISSING) and info."""
     o = MachO(obj)
-    b = MachO(orig)
-    cands = {}
-    for s in b.symbols:
-        if s.defined and not s.name.endswith(".eh"):
-            cands.setdefault(s.name, set()).add(s.value)
-    orig_funcs = {}
-    for name in CODE:
-        for f in b.functions(name):
-            orig_funcs[f.addr] = f
+    wanted = set(wanted)
+    cands, orig_funcs, orig_at = _orig_index(b)
+    cands = dict(cands)
 
     funcs = object_functions(o)
     renamed = {}
@@ -220,22 +234,21 @@ def main(argv):
     for name, sect, fstart, fend in funcs:
         ours_at[(sect.index, fstart)] = name
     ours_at = {k[1]: v for k, v in ours_at.items()}
-    orig_at = {}
-    for s_ in b.symbols:
-        if s_.defined and s_.value in orig_funcs:
-            orig_at.setdefault(s_.value, s_.name)
-
-    results = []
+    rows = []
     for name, sect, start, end in funcs:
         if wanted and name not in wanted:
             continue
+        row = dict(name=name, sym=name, sect=sect, start=start, end=end, n=0, addr=None)
+        rows.append(row)
         addr = locate(name, sect, start)
         if addr is None or addr not in orig_funcs:
-            results.append((name, "MISSING", ""))
+            row.update(status="MISSING", info="")
             continue
+        row["addr"] = addr
         if len(cands[name]) > 1:
             name = f"{name}@{addr:08x}"
         name = renamed.get(name, name)
+        row["name"] = name
         of = orig_funcs[addr]
         ours = bytearray(o.data[sect.offset + (start - sect.addr):sect.offset + (end - sect.addr)])
         mask = bytearray(len(ours))
@@ -246,24 +259,37 @@ def main(argv):
                     if a + k < len(mask):
                         mask[a + k] = 1
         n = strip_padding(ours, mask)
+        row["n"] = n
         theirs = bytearray(b.read(of.addr, of.size))
         tm = bytearray(len(theirs))
         tm[:n] = mask[:n]
         tn = strip_padding(theirs, tm)
         if n != tn:
-            results.append((name, "DIFF", f"length ours {n:#x} original {tn:#x}"))
+            row.update(status="DIFF", info=f"length ours {n:#x} original {tn:#x}")
             continue
         bad = [i for i in range(n) if not mask[i] and ours[i] != theirs[i]]
         if bad:
             bad = forgive_local_calls(bad, ours, theirs, n, start, of.addr, ours_at, orig_at)
         if bad:
-            results.append((name, "DIFF", f"first byte diff at +{bad[0]:#x} ({len(bad)} bytes)"))
+            row.update(status="DIFF", info=f"first byte diff at +{bad[0]:#x} ({len(bad)} bytes)")
         else:
             dd = data_diff(o, b, sect, start, of.addr, n) if check_data else None
             if dd:
-                results.append((name, "DIFF", "data " + dd))
+                row.update(status="DIFF", info="data " + dd)
             else:
-                results.append((name, "MATCH", f"{n:#x} bytes"))
+                row.update(status="MATCH", info=f"{n:#x} bytes")
+    return o, locate, rows
+
+
+def main(argv, b=None):
+    verbose = "-v" in argv
+    check_data = os.environ.get("CHECK_DATA", "1") != "0"
+    args = [a for a in argv if a not in ("-v", "-d")]
+    obj, orig = args[0], args[1]
+    if b is None:
+        b = MachO(orig)
+    _o, _locate, rows = analyse(obj, b, args[2:], check_data)
+    results = [(r["name"], r["status"], r["info"]) for r in rows]
 
     for name, status, info in results:
         if status != "MATCH" or verbose:

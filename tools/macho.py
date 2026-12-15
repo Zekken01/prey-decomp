@@ -8,6 +8,9 @@ from dataclasses import dataclass
 
 LC_SEGMENT = 0x1
 LC_SYMTAB = 0x2
+LC_DYSYMTAB = 0xB
+INDIRECT_SYMBOL_LOCAL = 0x80000000
+INDIRECT_SYMBOL_ABS = 0x40000000
 MH_MAGIC = 0xFEEDFACE
 
 N_STAB = 0xE0
@@ -27,6 +30,8 @@ class Section:
     reloff: int = 0
     nreloc: int = 0
     flags: int = 0
+    reserved1: int = 0   # stub and pointer sections: first index in the indirect symbol table
+    reserved2: int = 0   # stub sections: size of one entry
 
     @property
     def end(self):
@@ -69,6 +74,7 @@ class MachO:
             raise ValueError(f"{path}: not a thin little-endian 32-bit Mach-O")
         self.sections = []
         self.symbols = []
+        self.indirect = []   # indirect symbol table: symbol index, or INDIRECT_SYMBOL_* flags
         p = 28
         for _ in range(ncmds):
             cmd, csz = struct.unpack("<II", d[p:p + 8])
@@ -79,15 +85,18 @@ class MachO:
                     q = p + 56 + s * 68
                     sectname = d[q:q + 16].rstrip(b"\0").decode()
                     sseg = d[q + 16:q + 32].rstrip(b"\0").decode() or segname
-                    addr, size, offset, _align, reloff, nreloc, flags = struct.unpack("<IIIIIII", d[q + 32:q + 60])
+                    addr, size, offset, _align, reloff, nreloc, flags, r1, r2 = struct.unpack("<IIIIIIIII", d[q + 32:q + 68])
                     self.sections.append(Section(len(self.sections) + 1, sseg, sectname, addr, size, offset,
-                                                 reloff, nreloc, flags))
+                                                 reloff, nreloc, flags, r1, r2))
             elif cmd == LC_SYMTAB:
                 symoff, nsyms, stroff, _strsize = struct.unpack("<IIII", d[p + 8:p + 24])
                 for k in range(nsyms):
                     strx, ntype, nsect, ndesc, value = struct.unpack("<IBBhI", d[symoff + k * 12:symoff + k * 12 + 12])
                     end = d.find(b"\0", stroff + strx)
                     self.symbols.append(Symbol(d[stroff + strx:end].decode("latin1"), ntype, nsect, ndesc, value))
+            elif cmd == LC_DYSYMTAB:
+                ioff, nind = struct.unpack("<II", d[p + 56:p + 64])
+                self.indirect = list(struct.unpack("<%dI" % nind, d[ioff:ioff + 4 * nind]))
             p += csz
 
     def section(self, sectname):
@@ -120,6 +129,18 @@ class MachO:
             names = sorted(by_addr[a])
             out.append(Function(a, end - a, sectname, names[0], tuple(names[1:])))
         return out
+
+    def indirect_name(self, sect, addr):
+        """Name of the symbol behind the stub or pointer entry at `addr` in
+        an indirect section, or None for a local or absolute entry."""
+        size = sect.reserved2 if sect.reserved2 else 4
+        k = sect.reserved1 + (addr - sect.addr) // size
+        if k >= len(self.indirect):
+            return None
+        i = self.indirect[k]
+        if i & (INDIRECT_SYMBOL_LOCAL | INDIRECT_SYMBOL_ABS):
+            return None
+        return self.symbols[i].name
 
     def read(self, addr, size):
         for s in self.sections:
