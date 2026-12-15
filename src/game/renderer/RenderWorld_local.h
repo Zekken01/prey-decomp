@@ -147,7 +147,7 @@ public:
 	virtual qhandle_t		FindGamePortal( const char *name );
 	virtual void			RegisterGamePortals( idMapFile *mapFile );
 	virtual void			DrawGamePortals( int mode, const idMat3 &viewAxis );
-	virtual bool			IsGamePortal( qhandle_t handle );
+	virtual bool			IsGamePortal( qhandle_t handle ) { return handle > numInterAreaPortals; }	// HUMANHEAD: inline, as the Mac binary's coalesced copy shows
 	virtual idVec3			GetGamePortalSrc( qhandle_t handle );
 	virtual idVec3			GetGamePortalDst( qhandle_t handle );
 	virtual int				NumSoundPortalsInArea( int areaNum );
@@ -157,8 +157,8 @@ public:
 	virtual void			LevelShutdownSoundAreas();
 	virtual void			PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea );
 	virtual bool			ValidSoundArea( const int area );
-	virtual float			DistanceToSoundArea( const int area );
-	virtual float			MaxSoundAreaExtents( const int area );
+	virtual float			DistanceToSoundArea( const int area ) { return soundAreaDistances[area]; }
+	virtual float			MaxSoundAreaExtents( const int area ) { return soundAreaBounds[area].GetMaxExtent(); }
 	virtual void			DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis );
 	void					SoundPortalFlow_r( int depth, const soundPortalTrace_t *prevStack, int areaNum, float dist, int occlusions, const idVec3 &origin );	// HUMANHEAD
 	virtual void			DemoSmokeEvent( const idDeclParticle *smoke, const int systemTimeOffset, const float diversity, const idVec3 &origin, const idMat3 &axis );
