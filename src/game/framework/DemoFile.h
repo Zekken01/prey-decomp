@@ -69,6 +69,8 @@ public:
 
 	// HUMANHEAD: frames left to play; read inline by idSessionLocal::CheckDemoFade (name UNVERIFIED)
 	int				FramesRemaining( void ) const { return headerValue - unknown08; }
+	// HUMANHEAD: counts a written frame; inlined into idRenderSystemLocal::EndFrame (name UNVERIFIED)
+	void			AddFrame( void ) { headerValue++; }
 
 private:
 	static idCompressor *AllocCompressor( int type );
