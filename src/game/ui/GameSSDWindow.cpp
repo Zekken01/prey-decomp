@@ -107,23 +107,6 @@ SSDEntity::SSDEntity() {
 	EntityInit(); 
 }
 
-void SSDEntity::Update() {
-
-	currentTime = game->ssdTime;
-
-	//Is this the first update
-	if(lastUpdate == 0) {
-		lastUpdate = currentTime;
-		return;
-	}
-
-	elapsed = currentTime - lastUpdate;
-
-	EntityUpdate();
-
-	lastUpdate = currentTime;
-}
-
 SSDEntity::~SSDEntity() { 
 }
 
@@ -241,6 +224,22 @@ void SSDEntity::SetRotation(float _rotation) {
 	rotation = _rotation;
 }
 
+void SSDEntity::Update() {
+
+	currentTime = game->ssdTime;
+
+	//Is this the first update
+	if(lastUpdate == 0) {
+		lastUpdate = currentTime;
+		return;
+	}
+
+	elapsed = currentTime - lastUpdate;
+
+	EntityUpdate();
+
+	lastUpdate = currentTime;
+}
 
 bool SSDEntity::HitTest(const idVec2& pt) {
 
