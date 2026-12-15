@@ -356,18 +356,18 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 	// HUMANHEAD: hhSplineWindow moves the quad along a random spline. The
 	// points are seeded from the quad, so each glyph follows its own path.
 	if ( splineOffset != 0.0f ) {
-		static idRandom random;
-		random.SetSeed( ( int )( s1 * t1 * x * 666666.0f ) );
+		static idRandom rand;
+		rand.SetSeed( ( int )( s1 * t1 * x * 666666.0f ) );
 
 		idList<idVec3> points;
 		for ( int i = 0; i < splinePoints; i++ ) {
 			float range = ( i == splinePoints - 1 ) ? 2000.0f : 400.0f;
 			idVec3 dir;
-			dir.x = random.CRandomFloat();
-			dir.y = random.CRandomFloat();
+			dir.x = rand.CRandomFloat();
+			dir.y = rand.CRandomFloat();
 			dir.z = 0.0f;
 			dir.NormalizeFast();
-			points.Append( dir * ( random.RandomFloat() * i * range / splinePoints ) );
+			points.Append( dir * ( rand.RandomFloat() * i * range / splinePoints ) );
 		}
 
 		int last = points.Num() - 1;

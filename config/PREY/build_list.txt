@@ -323,14 +323,12 @@ curl/lib/sendf.c
 curl/lib/share.c
 curl/lib/speedcheck.c
 curl/lib/sslgen.c
-curl/lib/ssluse.c
 curl/lib/strequal.c
 curl/lib/strerror.c
 curl/lib/tftp.c
 curl/lib/timeval.c
 curl/lib/transfer.c
 curl/lib/url.c
-curl/lib/version.c
 runtime/darwin-crt3.c
 runtime/csu/start.s
 runtime/csu/crt.c
