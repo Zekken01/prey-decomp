@@ -324,11 +324,6 @@ idLib/geometry/JointTransform.o
 idLib/geometry/Surface.o
 curl/lib/ssluse.o
 curl/lib/version.o
-idLib/math/Simd_3DNow.o
-idLib/math/Simd_MMX.o
-idLib/math/Simd_SSE.o
-idLib/math/Simd_SSE2.o
-idLib/math/Simd_SSE3.o
 renderer/jpeg-6/jdmerge.o
 renderer/jpeg-6/jdphuff.o
 renderer/jpeg-6/jfdctfst.o

@@ -178,12 +178,7 @@ idLib/math/prey_math.cpp
 idLib/math/Quat.cpp
 idLib/math/Rotation.cpp
 idLib/math/Simd.cpp
-idLib/math/Simd_3DNow.cpp
 idLib/math/Simd_generic.cpp
-idLib/math/Simd_MMX.cpp
-idLib/math/Simd_SSE.cpp
-idLib/math/Simd_SSE2.cpp
-idLib/math/Simd_SSE3.cpp
 idLib/math/Vector.cpp
 punkbuster/pbcl.cpp
 punkbuster/pbmd5.cpp
