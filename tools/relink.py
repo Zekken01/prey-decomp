@@ -44,6 +44,7 @@ class Orig:
         self.b = b
         self.cands, self.funcs, _ = compare._orig_index(b)
         self.cstr = {}
+        self.cstr_all = {}
         self.lit = {}
         self.ind = {}
         self.sect_by_name = {}
@@ -57,6 +58,7 @@ class Orig:
                     if e < 0:
                         break
                     self.cstr.setdefault(raw[p:e], s.addr + p)
+                    self.cstr_all.setdefault(raw[p:e], set()).add(s.addr + p)
                     p = e + 1
             elif s.sectname in LIT:
                 k = LIT[s.sectname]
@@ -89,6 +91,7 @@ class Linker:
         self.b = MachO(orig_path)
         self.orig = Orig(self.b)
         self.dup = {}     # (sectname, name, obj) -> original address
+        self.content_hits = 0   # references settled by identical content, not by address
 
     def pair_duplicates(self, objs):
         """File-static data with a name many files share (METERS_TO_DOOM,
@@ -209,7 +212,16 @@ class Linker:
             st = raw.rfind(b"\0", 0, off) + 1
             e = raw.find(b"\0", st)
             t = self.orig.cstr.get(raw[st:e])
-            return None if t is None else t + (off - st)
+            if t is None:
+                return None
+            allc = self.orig.cstr_all[raw[st:e]]
+            h = getattr(self, "hint", None)
+            if len(allc) > 1 and h is not None and (h - (off - st)) in allc:
+                # the same string kept more than once: the original's copy
+                # holds the same bytes
+                self.content_hits += 1
+                return h
+            return t + (off - st)
         if s.sectname in LIT:
             k = LIT[s.sectname]
             off = a - s.addr
@@ -278,7 +290,11 @@ class Linker:
             return None
         idx.sort()
         mid = idx[len(idx) // 2]
-        i = min(self._byname[nm], key=lambda k: abs(k - mid))
+        # a file's local data symbols come before its functions in the run,
+        # so a copy just before the anchor belongs to it, one after to the
+        # next file
+        before = [k for k in self._byname[nm] if k < mid]
+        i = max(before) if before else min(self._byname[nm], key=lambda k: abs(k - mid))
         if abs(i - mid) > 400:
             return None
         return b.symbols[i].value
@@ -326,9 +342,17 @@ class Linker:
             return None
         raw = self.b.data[os_.offset:os_.offset + os_.size]
         p = raw.find(want)
-        if p < 0 or raw.find(want, p + 1) >= 0:
+        if p < 0:
             return None
-        return os_.addr + p
+        if raw.find(want, p + 1) < 0:
+            return os_.addr + p
+        # identical copies (the linker does not merge __const): any of them
+        # holds the same bytes; take the one the original uses if it is one
+        h = getattr(self, "hint", None)
+        if h is not None and os_.addr <= h < os_.end and raw[h - os_.addr:h - os_.addr + len(want)] == want:
+            self.content_hits += 1
+            return h
+        return None
 
     def find_pointer(self, s, target, extra):
         """Address of the original pointer entry holding `target`."""
@@ -416,7 +440,12 @@ class Linker:
             F = struct.unpack("<i", bytes(out[off:off + 4]))[0]
             P = sect.addr + r.address
             if pair is not None:
-                A, B = self.map(r.value), self.map(pair.value)
+                B = self.map(pair.value)
+                if B is not None:
+                    ob = struct.unpack("<i", self.b.read(addr + off, 4))[0]
+                    self.hint = B + ob - (F - (r.value - pair.value))
+                A = self.map(r.value)
+                self.hint = None
                 if A is None or B is None:
                     return None, f"sectdiff target unknown at +{off:#x}"
                 new = F + (A - r.value) - (B - pair.value)
@@ -444,7 +473,10 @@ class Linker:
                     new = F + S
             else:
                 T = (P + 4 + F) if r.pcrel else (F & 0xFFFFFFFF)
+                ob = struct.unpack("<i", self.b.read(addr + off, 4))[0]
+                self.hint = (addr + off + 4 + ob) if r.pcrel else (ob & 0xFFFFFFFF)
                 T2 = self.map(T)
+                self.hint = None
                 if T2 is None:
                     return None, f"target {T:#x} unknown at +{off:#x}"
                 new = (T2 - (P + delta + 4)) if r.pcrel else T2
@@ -524,6 +556,7 @@ def main(argv):
     print(f"== relinked {len(done)} functions ({nbytes} of {code_total} code bytes, "
           f"{100.0 * nbytes / code_total:.1f}%), {len(bad)} wrong, {len(skipped)} not relinkable")
     print(f"== output {'identical to' if same else 'DIFFERS from'} the original: {out_path}")
+    print(f"== {L.content_hits} references to repeated constants checked by content, not address")
     return 0 if not bad else 1
 
 
