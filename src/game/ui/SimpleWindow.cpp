@@ -471,21 +471,6 @@ void idSimpleWindow::ReadFromSaveGame( idFile *savefile ) {
 
 }
 
-
-/*
-================
-idSimpleWindow::StartWritingDemo
-
-HUMANHEAD: written from the Mac binary
-================
-*/
-void idSimpleWindow::StartWritingDemo( idDemoFile *demo ) {
-	if ( demoState ) {
-		delete demoState;
-		demoState = NULL;
-	}
-}
-
 /*
 ===============================
 */
@@ -808,5 +793,21 @@ void idSimpleWindow::WriteToDemoFile( idDemoFile *f ) {
 	if ( bits & DEMO_TEXTSCALE ) {
 		f->SetLog( true, "textscale" );
 		f->WriteFloat( textScale );
+	}
+}
+
+
+
+/*
+================
+idSimpleWindow::StartWritingDemo
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idSimpleWindow::StartWritingDemo( idDemoFile *demo ) {
+	if ( demoState ) {
+		delete demoState;
+		demoState = NULL;
 	}
 }
