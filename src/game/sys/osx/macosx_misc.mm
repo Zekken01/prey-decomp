@@ -170,22 +170,24 @@ OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
 		if ( err == noErr ) {
 			CFURLRef folderURL = CFURLCreateFromFSRef( NULL, &folderRef );
 			if ( folderURL ) {
+				found = false;
 				CFURLRef fileURL = CFURLCreateCopyAppendingPathComponent( NULL, folderURL, CFSTR( "iTunes/iTunes Music Library.xml" ), false );
 				if ( fileURL ) {
 					if ( CFURLGetFSRef( fileURL, libraryRef ) ) {
 						Boolean isFolder = false;
 						Boolean wasAliased = false;
-						OSErr e = FSResolveAliasFile( libraryRef, true, &isFolder, &wasAliased );
-						err = e;
-						found = ( e == noErr );
+						err = FSResolveAliasFile( libraryRef, true, &isFolder, &wasAliased );
+						if ( err == noErr ) {
+							found = true;
+						}
 					}
 					CFRelease( fileURL );
 				}
 				CFRelease( folderURL );
+				if ( found ) {
+					break;
+				}
 			}
-		}
-		if ( found ) {
-			break;
 		}
 	}
 	if ( !found ) {
