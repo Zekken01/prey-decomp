@@ -948,7 +948,7 @@ Written from the Mac binary.
 void idDeclManagerLocal::ReloadType( int declType ) {
 	for ( int i = 0; i < loadedFiles.Num(); i++ ) {
 		if ( loadedFiles[i]->defaultType == declType ) {
-			loadedFiles[i]->LoadAndParse();
+			loadedFiles[i]->Reload( true );
 		}
 	}
 }
