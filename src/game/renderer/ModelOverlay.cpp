@@ -424,19 +424,27 @@ idRenderModelOverlay::WriteToDemoFile
 void idRenderModelOverlay::WriteToDemoFile( idDemoFile *f ) const {
 	// HUMANHEAD: written from the Mac binary; each material, then its surfaces
 	// with their overlay vertices and indexes
-	int numMaterials = materials.Num();
+	// DECOMP: declaration order fixes the stack slots
+	const idList<overlaySurface_t *> *surfaces;
+	int i;
+	int j;
+	int numMaterials;
+	int numSurfaces;
+	const overlayMaterial_t *mtr;
+	numMaterials = materials.Num();
 	f->WriteInt( numMaterials );
-	for ( int i = 0; i < numMaterials; i++ ) {
-		const overlayMaterial_t *mtr = materials[i];
+	for ( i = 0; i < numMaterials; i++ ) {
+		mtr = materials[i];
 		f->WriteBool( mtr->material != NULL );
 		if ( mtr->material ) {
 			f->WriteHashString( mtr->material->GetName() );
 		}
 
-		int numSurfaces = mtr->surfaces.Num();
+		surfaces = &mtr->surfaces;
+		numSurfaces = surfaces->Num();
 		f->WriteInt( numSurfaces );
-		for ( int j = 0; j < numSurfaces; j++ ) {
-			const overlaySurface_t *surf = mtr->surfaces[j];
+		for ( j = 0; j < numSurfaces; j++ ) {
+			const overlaySurface_t *surf = (*surfaces)[j];
 			f->WriteInt( surf->surfaceNum );
 			f->WriteInt( surf->surfaceId );
 			f->WriteInt( surf->numIndexes );
