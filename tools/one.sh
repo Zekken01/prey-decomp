@@ -35,7 +35,7 @@ WR="/mnt/$(echo "$ROOT" | sed -E 's#^/?([a-zA-Z]):?/#\L\1/#')"
 # a failed compile must not leave the previous output to be reassembled
 rm -f "$out.s"
 mkdir -p "$(dirname "$out")"
-WSLENV="DEFS:CCBUILD:PEEP2_TRACE:PEEP2_FORCE" DEFS="$defs" wsl -d prey-decomp -u root -- bash -c \
+WSLENV="DEFS:CCBUILD:PEEP2_TRACE:PEEP2_FORCE:CG_TRACE" DEFS="$defs" wsl -d prey-decomp -u root -- bash -c \
   "cd '$WR/src/game' && '$WR/toolchain/cc.sh' -b \${CCBUILD:-5363} '$rel' '$WR/build/$mod/${rel%.*}.s' \$DEFS -I'$WR/src/game/game' -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers $(cat "$flags") ${FLAGS_EXTRA:-}" 2> "$out.err"
 if grep -q "error:" "$out.err"; then grep -m5 "error:" "$out.err"; exit 1; fi
 [ -s "$out.s" ] || { echo "compile failed: no output"; head -5 "$out.err"; exit 1; }
