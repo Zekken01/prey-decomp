@@ -2733,6 +2733,15 @@ void idSoundWorldLocal::SetEnviroSuit( bool active ) {
 	enviroSuitActive = active;
 }
 
+/*
+===================
+idSoundWorldLocal::SetSpiritWalkEffect
+===================
+*/
+void idSoundWorldLocal::SetSpiritWalkEffect( bool active ) {
+	spiritWalkActive = active;
+}
+
 
 /*
 ===================

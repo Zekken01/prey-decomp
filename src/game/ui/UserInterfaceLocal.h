@@ -71,7 +71,7 @@ public:
 	virtual float				CursorY() { return cursorY; }
 
 	// HUMANHEAD: declared in the SDK's UserInterface.h; bodies written from the Mac binary
-	virtual void				SetDemoGuiSource( const char *sourceName ) { source = sourceName; }
+	virtual void				SetDemoGuiSource( const char *sourceName );
 	virtual void				Translate( const char *fontname );
 	virtual void				CallStartup();
 
@@ -147,8 +147,8 @@ public:
 
 	// HUMANHEAD: declared in the SDK's UserInterface.h; bodies written from the Mac binary
 	virtual void				GetMouseState( int *x, int *y, int *button, bool *down );
-	virtual void				SetDebuggerInteractive( bool interactive ) { debuggerInteractive = interactive; }
-	virtual bool				DebuggerInteractive() { return debuggerInteractive; }
+	virtual void				SetDebuggerInteractive( bool interactive );
+	virtual bool				DebuggerInteractive();
 	virtual void				StartWritingDemo( idDemoFile *demo );
 	virtual void				StartReadingDemo( idDemoFile *demo );
 

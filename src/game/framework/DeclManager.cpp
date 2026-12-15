@@ -219,8 +219,8 @@ public:
 	virtual const hhDeclBeam *		FindBeam( const char *name, bool makeDefault = true );
 	virtual const hhDeclBeam *		BeamByIndex( int index, bool forceParse = true );
 	virtual void				ForceLoadAndParseDeclFile( const char *fileName, declType_t defaultType );
-	virtual void				SetInsideLevelLoad( bool b ) { insideLevelLoad = b; }
-	virtual bool				GetInsideLevelLoad( void ) { return insideLevelLoad; }
+	virtual void				SetInsideLevelLoad( bool b );
+	virtual bool				GetInsideLevelLoad( void );
 
 public:
 	static void					MakeNameCanonical( const char *name, char *result, int maxLength );
@@ -1617,6 +1617,24 @@ HUMANHEAD CJR
 */
 const hhDeclBeam *idDeclManagerLocal::BeamByIndex( int index, bool forceParse ) {
 	return (const hhDeclBeam *)DeclByIndex( DECL_BEAM, index, forceParse );
+}
+
+/*
+===================
+idDeclManagerLocal::SetInsideLevelLoad
+===================
+*/
+void idDeclManagerLocal::SetInsideLevelLoad( bool b ) {
+	insideLevelLoad = b;
+}
+
+/*
+===================
+idDeclManagerLocal::GetInsideLevelLoad
+===================
+*/
+bool idDeclManagerLocal::GetInsideLevelLoad( void ) {
+	return insideLevelLoad;
 }
 
 /*
