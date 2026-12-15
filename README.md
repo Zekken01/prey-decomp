@@ -7,7 +7,7 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,523 / 7,688 (97.9%)** | 90.5% |
+| `PREY` | engine | **7,529 / 7,688 (97.9%)** | 90.6% |
 
 Every function in both binaries has source. The 165 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
