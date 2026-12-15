@@ -734,86 +734,6 @@ void RB_ShowSilhouette( void ) {
 
 
 
-/*
-=================
-RB_ShowShadowCount
-
-This is a debugging tool that will draw only the shadow volumes
-and count up the total fill usage
-=================
-*/
-void RB_ShowShadowCount( void ) {
-	int		i;
-	const drawSurf_t	*surf;
-	const viewLight_t	*vLight;
-
-	if ( !r_showShadowCount.GetBool() ) {
-		return;
-	}
-
-	GL_State( GLS_DEFAULT );
-
-	qglClearStencil( 0 );
-	qglClear( GL_STENCIL_BUFFER_BIT );
-
-	qglEnable( GL_STENCIL_TEST );
-
-	qglStencilOp( GL_KEEP, GL_INCR, GL_INCR );
-
-	qglStencilFunc( GL_ALWAYS, 1, 255 );
-
-	globalImages->defaultImage->Bind();
-
-	// draw both sides
-	GL_Cull( CT_TWO_SIDED );
-
-	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
-		for ( i = 0 ; i < 2 ; i++ ) {
-			for ( surf = i ? vLight->localShadows : vLight->globalShadows 
-				; surf ; surf = (drawSurf_t *)surf->nextOnLight ) {
-				RB_SimpleSurfaceSetup( surf );
-				const srfTriangles_t	*tri = surf->geo;
-				if ( !tri->shadowCache ) {
-					continue;
-				}
-
-				if ( r_showShadowCount.GetInteger() == 3 ) {
-					// only show turboshadows
-					if ( tri->numShadowIndexesNoCaps != tri->numIndexes ) {
-						continue;
-					}
-				}
-				if ( r_showShadowCount.GetInteger() == 4 ) {
-					// only show static shadows
-					if ( tri->numShadowIndexesNoCaps == tri->numIndexes ) {
-						continue;
-					}
-				}
-
-				shadowCache_t *cache = (shadowCache_t *)vertexCache.Position( tri->shadowCache );
-				qglVertexPointer( 4, GL_FLOAT, sizeof( *cache ), &cache->xyz );
-				RB_DrawElementsWithCounters( tri );
-			}
-		}
-	}
-
-	// display the results
-	R_ColorByStencilBuffer( 80 );	// HUMANHEAD
-
-	if ( r_showShadowCount.GetInteger() == 2 ) {
-		common->Printf( "all shadows " );
-	} else if ( r_showShadowCount.GetInteger() == 3 ) {
-		common->Printf( "turboShadows " );
-	} else if ( r_showShadowCount.GetInteger() == 4 ) {
-		common->Printf( "static shadows " );
-	}
-
-	if ( r_showShadowCount.GetInteger() >= 2 ) {
-		RB_CountStencilBuffer();
-	}
-
-	GL_Cull( CT_FRONT_SIDED );
-}
 
 
 /*
@@ -2534,6 +2454,10 @@ void RB_TestImage( void ) {
 	qglMatrixMode( GL_MODELVIEW );
 }
 
+// DECOMP: RB_ShowShadowCount is defined after RB_RenderDebugTools, so it is analysed
+// before the static Show functions and emitted after RB_ShowTexturePolarity.
+void RB_ShowShadowCount( void );
+
 /*
 =================
 RB_RenderDebugTools
@@ -2590,6 +2514,87 @@ void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	RB_ShowDebugText();
 	RB_ShowDebugPolygons();
 	RB_ShowTrace( drawSurfs, numDrawSurfs );
+}
+
+/*
+=================
+RB_ShowShadowCount
+
+This is a debugging tool that will draw only the shadow volumes
+and count up the total fill usage
+=================
+*/
+void RB_ShowShadowCount( void ) {
+	int		i;
+	const drawSurf_t	*surf;
+	const viewLight_t	*vLight;
+
+	if ( !r_showShadowCount.GetBool() ) {
+		return;
+	}
+
+	GL_State( GLS_DEFAULT );
+
+	qglClearStencil( 0 );
+	qglClear( GL_STENCIL_BUFFER_BIT );
+
+	qglEnable( GL_STENCIL_TEST );
+
+	qglStencilOp( GL_KEEP, GL_INCR, GL_INCR );
+
+	qglStencilFunc( GL_ALWAYS, 1, 255 );
+
+	globalImages->defaultImage->Bind();
+
+	// draw both sides
+	GL_Cull( CT_TWO_SIDED );
+
+	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
+		for ( i = 0 ; i < 2 ; i++ ) {
+			for ( surf = i ? vLight->localShadows : vLight->globalShadows 
+				; surf ; surf = (drawSurf_t *)surf->nextOnLight ) {
+				RB_SimpleSurfaceSetup( surf );
+				const srfTriangles_t	*tri = surf->geo;
+				if ( !tri->shadowCache ) {
+					continue;
+				}
+
+				if ( r_showShadowCount.GetInteger() == 3 ) {
+					// only show turboshadows
+					if ( tri->numShadowIndexesNoCaps != tri->numIndexes ) {
+						continue;
+					}
+				}
+				if ( r_showShadowCount.GetInteger() == 4 ) {
+					// only show static shadows
+					if ( tri->numShadowIndexesNoCaps == tri->numIndexes ) {
+						continue;
+					}
+				}
+
+				shadowCache_t *cache = (shadowCache_t *)vertexCache.Position( tri->shadowCache );
+				qglVertexPointer( 4, GL_FLOAT, sizeof( *cache ), &cache->xyz );
+				RB_DrawElementsWithCounters( tri );
+			}
+		}
+	}
+
+	// display the results
+	R_ColorByStencilBuffer( 80 );	// HUMANHEAD
+
+	if ( r_showShadowCount.GetInteger() == 2 ) {
+		common->Printf( "all shadows " );
+	} else if ( r_showShadowCount.GetInteger() == 3 ) {
+		common->Printf( "turboShadows " );
+	} else if ( r_showShadowCount.GetInteger() == 4 ) {
+		common->Printf( "static shadows " );
+	}
+
+	if ( r_showShadowCount.GetInteger() >= 2 ) {
+		RB_CountStencilBuffer();
+	}
+
+	GL_Cull( CT_FRONT_SIDED );
 }
 
 /*
