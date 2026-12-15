@@ -1954,7 +1954,6 @@ offsets with fading alpha. Written from the Mac binary.
 */
 void RB_RenderGlowImage( const void *data ) {
 	const glowViewCommand_t *cmd = (const glowViewCommand_t *)data;
-	int i;
 
 	if ( !cmd || !globalImages->glowScreenImage || !globalImages->glowCompositeImage ) {
 		return;
@@ -1999,7 +1998,7 @@ void RB_RenderGlowImage( const void *data ) {
 		// smear sideways
 		qglBegin( GL_QUADS );
 		float a = alpha;
-		for ( i = 1 ; i < steps ; i++ ) {
+		for ( int i = 1 ; i < steps ; i++ ) {
 			qglColor4f( a, a, a, a );
 			qglTexCoord2f( 0, 0 );
 			qglVertex2f( i * pixel, 0 );
@@ -2027,7 +2026,7 @@ void RB_RenderGlowImage( const void *data ) {
 		// smear up and down
 		qglBegin( GL_QUADS );
 		a = alpha;
-		for ( i = 1 ; i < steps ; i++ ) {
+		for ( int i = 1 ; i < steps ; i++ ) {
 			qglColor4f( a, a, a, a );
 			qglTexCoord2f( 0, 0 );
 			qglVertex2f( 0, i * pixel );
