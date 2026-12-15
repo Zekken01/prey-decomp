@@ -173,7 +173,7 @@ void HH_DeformVibrate( const viewDef_t *view, const renderEntity_t *ent, srfTria
 		}
 	}
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		tri->verts[i].xyz = tri->verts[i].xyz * mat;
+		tri->verts[i].xyz *= mat;
 	}
 }
 
