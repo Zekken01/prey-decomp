@@ -338,7 +338,7 @@ public:
 	int				ButtonState( usercmdButton_t key );	// HUMANHEAD: typed, no range check
 
 	// HUMANHEAD: declared in the SDK's UsercmdGen.h; bodies written from the Mac binary
-	void			SetGameSensitivityFactor( float factor ) { gameSensitivityFactor = factor; }
+	void			SetGameSensitivityFactor( float factor );
 	void			SetFromUsercmd( usercmd_t *newCmd );
 
 	usercmd_t		GetDirectUsercmd( void );
@@ -401,6 +401,15 @@ private:
 	static idCVar	m_strafeSmooth;
 	static idCVar	m_showMouseRate;
 };
+
+/*
+===================
+idUsercmdGenLocal::SetGameSensitivityFactor
+===================
+*/
+void idUsercmdGenLocal::SetGameSensitivityFactor( float factor ) {
+	gameSensitivityFactor = factor;
+}
 
 idCVar idUsercmdGenLocal::in_yawSpeed( "in_yawspeed", "140", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "yaw change speed when holding down _left or _right button" );
 idCVar idUsercmdGenLocal::in_pitchSpeed( "in_pitchspeed", "140", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "pitch change speed when holding down look _lookUp or _lookDown button" );

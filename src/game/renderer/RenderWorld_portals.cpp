@@ -1303,17 +1303,6 @@ bool idRenderWorldLocal::CullEntityByPortals( const idRenderEntityLocal *entity,
 
 /*
 ===================
-idRenderWorldLocal::IsGamePortal
-
-Game portal handles follow the inter-area portal handles.
-===================
-*/
-bool idRenderWorldLocal::IsGamePortal( qhandle_t handle ) {
-	return handle > numInterAreaPortals;
-}
-
-/*
-===================
 idRenderWorldLocal::LevelInitSoundAreas
 ===================
 */
@@ -1326,24 +1315,6 @@ void idRenderWorldLocal::LevelInitSoundAreas() {
 	memset( validSoundAreas, 0, numBytes );
 	soundAreaDistances = new float[numAreas];
 	soundAreaBounds = new idBounds[numAreas];
-}
-
-/*
-===================
-idRenderWorldLocal::DistanceToSoundArea
-===================
-*/
-float idRenderWorldLocal::DistanceToSoundArea( const int area ) {
-	return soundAreaDistances[area];
-}
-
-/*
-===================
-idRenderWorldLocal::MaxSoundAreaExtents
-===================
-*/
-float idRenderWorldLocal::MaxSoundAreaExtents( const int area ) {
-	return soundAreaBounds[area].GetMaxExtent();
 }
 
 /*

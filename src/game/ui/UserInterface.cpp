@@ -256,6 +256,24 @@ void idUserInterfaceManagerLocal::GetMouseState( int *x, int *y, int *button, bo
 }
 
 /*
+===================
+idUserInterfaceManagerLocal::SetDebuggerInteractive
+===================
+*/
+void idUserInterfaceManagerLocal::SetDebuggerInteractive( bool interactive ) {
+	debuggerInteractive = interactive;
+}
+
+/*
+===================
+idUserInterfaceManagerLocal::DebuggerInteractive
+===================
+*/
+bool idUserInterfaceManagerLocal::DebuggerInteractive() {
+	return debuggerInteractive;
+}
+
+/*
 ===============
 idUserInterfaceManagerLocal::StartWritingDemo
 
@@ -563,6 +581,15 @@ void idUserInterfaceLocal::Trigger(int _time) {
 	if ( desktop ) {
 		desktop->Trigger();
 	}
+}
+
+/*
+===================
+idUserInterfaceLocal::SetDemoGuiSource
+===================
+*/
+void idUserInterfaceLocal::SetDemoGuiSource( const char *sourceName ) {
+	source = sourceName;
 }
 
 void idUserInterfaceLocal::WriteToDemoFile( class idDemoFile *f ) {

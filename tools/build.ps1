@@ -13,10 +13,12 @@ if ($Module -eq "game") {
     $env:DEFS = "-DMACOS_X -D__DOOM_DLL__ -DID_ENABLE_CURL=1 -DHUMANHEAD -DNDEBUG"
 }
 $out = Join-Path $root "build\$Module"
+# WSL view of the repository root, so any checkout builds itself
+$wsl = "/mnt/" + $root.Substring(0,1).ToLower() + ($root.Substring(2) -replace "\\", "/")
 $env:WSLENV = "OUTDIR/p:DEFS:CCBUILD:FLAGDIRS/p"
 $env:FLAGDIRS = Join-Path $root "$cfg\flags_dirs.txt"
 $env:OUTDIR = $out
-$a = @("-d", "prey-decomp", "-u", "root", "--", "bash", "/mnt/f/fuck around/prey-decomp/tools/compile_all.sh", $list) + ((Get-Content $flags) -split ' ')
+$a = @("-d", "prey-decomp", "-u", "root", "--", "bash", "$wsl/tools/compile_all.sh", $list) + ((Get-Content $flags) -split ' ')
 & wsl @a 2>&1 | Select-Object -First 1
 $errs = Get-ChildItem $out -Recurse -Filter *.err | Get-Content | Select-String "error:" | ForEach-Object { ($_.Line -replace '^[^:]+:\d+:(\d+:)? ', '') }
 if ($errs) {

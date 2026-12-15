@@ -20,7 +20,7 @@ public:
 	virtual void		SetDefaults( void );
 	virtual bool		ParseInternalVar( const char *name, idParser *src );
 	virtual void		ResetSpline( void );
-	virtual void		Enable( void );
+	virtual void		Enable( void ) {}
 
 	void				StopSpline( void );
 	void				StartSplineIn( void );

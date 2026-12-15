@@ -2877,6 +2877,32 @@ bool idWindow::RunScript(int n) {
 	return false;
 }
 
+
+
+/*
+================
+idWindow::StartWritingDemo
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idWindow::StartWritingDemo( idDemoFile *demo ) {
+	if ( demoState ) {
+		delete demoState;
+		demoState = NULL;
+	}
+	int i;
+	int c = drawWindows.Num();
+	for ( i = 0; i < c; i++ ) {
+		if ( drawWindows[i].win ) {
+			drawWindows[i].win->StartWritingDemo( demo );
+		} else {
+			drawWindows[i].simp->StartWritingDemo( demo );
+		}
+	}
+}
+
+
 /*
 ================
 idWindow::ExpressionConstant
@@ -2906,31 +2932,6 @@ int idWindow::ExpressionConstant(float f) {
 	i = expressionRegisters.Append(f);
 	registerIsTemporary[i] = false;
 	return i;
-}
-
-
-
-/*
-================
-idWindow::StartWritingDemo
-
-HUMANHEAD: written from the Mac binary
-================
-*/
-void idWindow::StartWritingDemo( idDemoFile *demo ) {
-	if ( demoState ) {
-		delete demoState;
-		demoState = NULL;
-	}
-	int i;
-	int c = drawWindows.Num();
-	for ( i = 0; i < c; i++ ) {
-		if ( drawWindows[i].win ) {
-			drawWindows[i].win->StartWritingDemo( demo );
-		} else {
-			drawWindows[i].simp->StartWritingDemo( demo );
-		}
-	}
 }
 
 /*

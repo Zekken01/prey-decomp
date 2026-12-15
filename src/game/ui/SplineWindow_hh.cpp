@@ -217,5 +217,3 @@ void hhSplineWindow::UpdateCalls( void ) {
 	}
 }
 
-void hhSplineWindow::Enable( void ) {
-}

@@ -585,7 +585,7 @@ public:
 	// HUMANHEAD: declared in the SDK's sound.h; bodies written from the Mac binary
 	virtual void			RegisterLocation( int area, const char *locationName );
 	virtual void			ClearAreaLocations();
-	virtual void			SetSpiritWalkEffect( bool active ) { spiritWalkActive = active; }
+	virtual void			SetSpiritWalkEffect( bool active );
 	virtual void			SetVoiceDucker( bool active );
 	virtual void			StopWritingDemo( void );
 
