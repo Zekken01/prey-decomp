@@ -203,16 +203,17 @@ Squeezes the model toward a point on its x axis.
 =================
 */
 void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	idBounds tmp;
+	float pinchX = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
 	idBounds bounds = ent->bounds;
 	float width = ( bounds[1].x - bounds[0].x ) * 0.2f;
 	idVec3 center = bounds.GetCenter();
-	idVec3 pinch( ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2], center.y, center.z );
-	idVec3 offset = vec3_origin - pinch;
+	idVec3 pinch( pinchX, center.y, center.z );
+	idVec3 offset( vec3_origin.x - pinch.x, vec3_origin.y - pinch.y, vec3_origin.z - pinch.z );
 	idVec3 end = ( center + idVec3( bounds[1].x, 0.0f, 0.0f ) ) * ent->axis;
 	idVec3 start = ( center + idVec3( bounds[0].x, 0.0f, 0.0f ) ) * ent->axis;
 
 	if ( r_debugDeformations.GetBool() && view && view->renderWorld ) {
-		idBounds tmp;
 		tmp.FromTransformedBounds( bounds, vec3_origin, ent->axis );
 		idBounds worldBounds = tmp;
 		view->renderWorld->DebugBounds( colorBlue, worldBounds, ent->origin, 0 );
