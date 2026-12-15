@@ -44,32 +44,6 @@ float hhTabControlWindow::GetTabWidth( void ) {
 	return tabWidth;
 }
 
-bool hhTabControlWindow::ParseInternalVar( const char *_name, idParser *src ) {
-	if ( idStr::Icmp( _name, "tabMargins" ) == 0 ) {
-		tabMargins[0] = src->ParseFloat();
-		src->ExpectTokenString( "," );
-		tabMargins[1] = src->ParseFloat();
-		return true;
-	}
-	if ( idStr::Icmp( _name, "horizontal" ) == 0 ) {
-		horizontal = src->ParseBool();
-		return true;
-	}
-	if ( idStr::Icmp( _name, "tabHeight" ) == 0 ) {
-		tabHeight = src->ParseInt();
-		return true;
-	}
-	if ( idStr::Icmp( _name, "activetab" ) == 0 ) {
-		activeTab = src->ParseInt();
-		return true;
-	}
-	if ( idStr::Icmp( _name, "sepcolor" ) == 0 ) {
-		ParseVec4( src, sepColor );
-		return true;
-	}
-	return idWindow::ParseInternalVar( _name, src );
-}
-
 void hhTabControlWindow::CalculateTabWidth( const idRectangle &drawRect ) {
 	int num = tabs.Num();
 	float size = horizontal ? drawRect.h : drawRect.w;
@@ -123,6 +97,33 @@ void hhTabControlWindow::ActivateTab( int tab ) {
 		static_cast<hhTabWindow *>( tabs[i] )->SetActive( isActive );
 		static_cast<hhTabButtonWindow *>( buttons[i] )->SetActive( isActive );
 	}
+}
+
+
+bool hhTabControlWindow::ParseInternalVar( const char *_name, idParser *src ) {
+	if ( idStr::Icmp( _name, "tabMargins" ) == 0 ) {
+		tabMargins[0] = src->ParseFloat();
+		src->ExpectTokenString( "," );
+		tabMargins[1] = src->ParseFloat();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "horizontal" ) == 0 ) {
+		horizontal = src->ParseBool();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "tabHeight" ) == 0 ) {
+		tabHeight = src->ParseInt();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "activetab" ) == 0 ) {
+		activeTab = src->ParseInt();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "sepcolor" ) == 0 ) {
+		ParseVec4( src, sepColor );
+		return true;
+	}
+	return idWindow::ParseInternalVar( _name, src );
 }
 
 void hhTabControlWindow::RegisterTab( idWindow *tab ) {
