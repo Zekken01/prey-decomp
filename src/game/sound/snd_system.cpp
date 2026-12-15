@@ -90,6 +90,7 @@ idCVar idSoundSystemLocal::s_useDeferredSettings( "s_useDeferredSettings", "1", 
 
 bool idSoundSystemLocal::useOpenAL = false;
 bool idSoundSystemLocal::useEAXReverb = false;
+bool idSoundSystemLocal::useEAXOcclusion = false;	// HUMANHEAD: unused, but defined in the Mac binary
 char idSoundSystemLocal::deviceName[1024] = "";		// HUMANHEAD
 int idSoundSystemLocal::EAXAvailable = -1;
 
