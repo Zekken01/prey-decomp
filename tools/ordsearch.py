@@ -126,6 +126,9 @@ def move_before(L, name, anchor):
     return M[:a[0]] + block + [""] + M[a[0]:]
 
 
+_NOTIN = {}
+
+
 def score(mod, rel, cfg, orig, sym):
     r = run([BASH, "tools/one.sh", mod, rel])
     o = os.path.join(ROOT, "build", mod, os.path.splitext(rel)[0])
@@ -133,8 +136,13 @@ def score(mod, rel, cfg, orig, sym):
         return None, None
     cmp = run([sys.executable, "tools/compare.py", o + ".o", orig]).stdout.strip().split("\n")[-1]
     m = re.search(r'(\d+) match', cmp)
-    if re.search(r'([1-9]\d*) not in original', cmp):
-        return (-1, 0, 0), emission(o + ".s", sym)   # a renamed static initialiser
+    # functions the linker dead-stripped are never in the original; only a rise
+    # over the file's first count (a renamed static initialiser) is a failure
+    ni = re.search(r'(\d+) not in original', cmp)
+    ni = int(ni.group(1)) if ni else 0
+    base = _NOTIN.setdefault(rel, ni)
+    if ni > base:
+        return (-1, 0, 0), emission(o + ".s", sym)
     order = emission(o + ".s", sym)
     a = [sym[n] for n in order]
     inv = sum(1 for i in range(len(a) - 1) if a[i] > a[i + 1])
