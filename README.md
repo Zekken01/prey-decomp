@@ -104,6 +104,37 @@ python tools/ndiff.py   build/engine/renderer/tr_deform.o orig/PREY_i386 <mangle
 
 `compare.py` also checks the string and float literals each function refers to. Set `CHECK_DATA=0` to skip that.
 
+### Relink check
+
+`compare.py` masks every byte a relocation patches, so on its own a MATCH does not show that calls, globals and stubs point at the right place. `tools/relink.py` checks that. It acts as a placement linker:
+
+1. It takes every function `compare.py` calls MATCH.
+2. It resolves each relocation against the original binary's addresses: functions, data symbols, strings, float literals, stubs and non-lazy pointers, switch tables and Objective-C records.
+3. It writes each function at its original address in a copy of the original binary.
+
+A relinked function equal to the original proves its relocations reach the same targets.
+
+```
+python tools/relink.py build/game   orig/game_i386.so build/relink/game_i386.so
+python tools/relink.py build/engine orig/PREY_i386    build/relink/PREY_i386
+```
+
+| Binary | Functions relinked | Wrong | Not resolvable yet |
+|---|---|---|---|
+| `game.so` | 12,169 (100% of code bytes) | 0 | 0 |
+| `PREY` | 7,516 (90.5% of code bytes) | 0 | 13 |
+
+For `game.so` the rebuilt file is byte-identical to the original.
+
+Some references are settled by content rather than by address: about 2,400 in `game.so` and 2,100 in `PREY`. These point to strings, constants or CFString records that the original keeps in several identical copies. The original's copy is accepted when it holds the same bytes.
+
+The first run found four engine functions that matched under `compare.py` but pointed somewhere else. All four are fixed:
+
+- `MAX_CONSOLE_LINES` is 128, not 32.
+- `listBeams` is registered without argument completion.
+- `SoundFX_Comb::Initialize` allocates with `Mem_Alloc`.
+- `FreeOpenALSource` uses the EAX 5.0 source GUID.
+
 ### Compiler settings
 
 | Module | Flags | Defines |
@@ -196,7 +227,7 @@ To fix a function that still differs:
 ## Known limitations
 
 - **Hardcoded paths:** scripts hardcode the checkout path `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
-- **No full link:** a byte-identical link of the whole executable is not attempted. Matching is per function, and data sections are checked only through the literals each function uses.
+- **No real linker:** `relink.py` places matched code into a copy of the original. It does not lay out sections itself, and data sections are checked only through what code refers to. A standalone link with Apple's `ld` (cctools-622.5.1) needs a port of its Mach kernel headers to Linux, which is not done.
 - **165 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
 - **Unverified reconstructions:**
   - `sys/osx/apple_bool.h` is an empty stand-in, because the original is not public.
