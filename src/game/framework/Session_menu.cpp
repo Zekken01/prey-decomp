@@ -1833,7 +1833,7 @@ void idSessionLocal::HandleMsgCommands( const char *menuCommand ) {
 idSessionLocal::HandleNoteCommands
 =================
 */
-#define NOTEDATFILE "C:/notenumber.dat"
+#define NOTEDATFILE "p:/base/viewnotes/notenumber.dat"	// HUMANHEAD
 
 void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 	guiActive = NULL;

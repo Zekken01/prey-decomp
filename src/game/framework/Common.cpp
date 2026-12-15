@@ -1834,7 +1834,7 @@ int idCommonLocal::LocalizeSub( const char *fileName, idLangDict &langDict, bool
 							token = langDict.AddString( token );
 							work = token.Left( 4 );
 							if ( token.Icmp( orig ) && !work.Icmp( "#str" ) ) {
-								common->Printf( " %s\n", orig.c_str() );
+								common->Printf( "  %s\n", orig.c_str() );
 								count++;
 							}
 							out += "\"";
@@ -1862,7 +1862,7 @@ int idCommonLocal::LocalizeSub( const char *fileName, idLangDict &langDict, bool
 		}
 		fileSystem->FreeFile( (void*)buffer );
 		if ( count ) {
-			common->Printf( " strings: %d\n", count );
+			common->Printf( "  strings: %d\n", count );
 		}
 	} else {
 		common->Warning( "Couldn't load: %s\n", fileName );
@@ -1926,7 +1926,7 @@ int idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict, bool
 						token = langDict.AddString( token );
 						work = token.Left( 4 );
 						if ( token.Icmp( orig ) && !work.Icmp( "#str" ) ) {
-							common->Printf( " %s\n", orig.c_str() );
+							common->Printf( "  %s\n", orig.c_str() );
 							count++;
 						}
 						out += "\"";
@@ -1973,7 +1973,7 @@ int idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict, bool
 		}
 		fileSystem->FreeFile( (void*)buffer );
 		if ( count ) {
-			common->Printf( " strings: %d\n", count );
+			common->Printf( "  strings: %d\n", count );
 		}
 	} else {
 		common->Warning( "Couldn't load: %s\n", fileName );
