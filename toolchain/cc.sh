@@ -15,6 +15,24 @@ set -euo pipefail
 BUILD=5363
 if [ "${1:-}" = "-b" ]; then BUILD="$2"; shift 2; fi
 IN="$1"; OUT="$2"; shift 2
+# Files the original compiled through another path (config/srcpaths.txt:
+# path under src/game, TAB, the original's path). GCC names a file's static
+# initialiser after the input path when the file exports nothing, so the
+# path has to be the same. The original tree is rebuilt under /Volumes in
+# the distro, with links back into src/game.
+SRCMAP="$(cd "$(dirname "$0")/.." && pwd)/config/srcpaths.txt"
+if [ -f "$SRCMAP" ]; then
+    MAPPED=$(tr -d '\r' < "$SRCMAP" | awk -F'\t' -v r="$IN" '$1==r {print $2; exit}')
+    SEED=$(tr -d '\r' < "$SRCMAP" | awk -F'\t' -v r="$IN" '$1==r {print $3; exit}')
+    if [ -n "$MAPPED" ]; then
+        TOP="${IN%%/*}"
+        BASE="${MAPPED%%/sys/osx/SubProjects/*}"
+        mkdir -p "$BASE/sys/osx/SubProjects"
+        [ -e "$BASE/$TOP" ] || ln -s "$PWD/$TOP" "$BASE/$TOP" 2>/dev/null || true
+        IN="$MAPPED"
+        [ -n "$SEED" ] && set -- "$@" "-frandom-seed=$SEED"
+    fi
+fi
 GCC=/opt/build/gcc-$BUILD/gcc
 SDK=/opt/sdk/MacOSX10.4u.sdk
 ASM=""

@@ -1,0 +1,5 @@
+# Path under src/game	path the original compiler was given	-frandom-seed (tools/forgeseed.py; reproduces the hash in the original's static-initialiser name)
+Prey/game_events.cpp	/Volumes/300/Projects/depot/Prey/src/sys/osx/SubProjects/../../../Prey/game_events.cpp	preyA@GDCBIDA@
+Prey/prey_local.cpp	/Volumes/300/Projects/depot/Prey/src/sys/osx/SubProjects/../../../Prey/prey_local.cpp	preyAKLGLGDEA@
+Prey/prey_weapon.cpp	/Volumes/300/Projects/depot/Prey/src/sys/osx/SubProjects/../../../Prey/prey_weapon.cpp	preyBEJOBNIED@
+Prey/sys_debugger.cpp	/Volumes/300/Projects/depot/Prey/src/sys/osx/SubProjects/../../../Prey/sys_debugger.cpp	preyH@FAODJED@

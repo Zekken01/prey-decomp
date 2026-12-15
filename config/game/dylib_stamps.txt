@@ -1,0 +1,4 @@
+# install name	LC_ID_DYLIB time stamp of the build machine's library (from the original's LC_LOAD_DYLIB); order is the link order
+/usr/lib/libstdc++.6.dylib	1153857065
+/usr/lib/libgcc_s.1.dylib	1153794115
+/usr/lib/libSystem.B.dylib	1153857065

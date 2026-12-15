@@ -19,7 +19,11 @@ rm -rf "$L"; mkdir -p "$L/obj"
 while read -r rel; do
   [ -n "$rel" ] || continue
   o="$L/obj/${rel//\//__}"
-  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$B/$rel" "$o"
+  # the assembly the object came from: .fixed.s when it is current (check.py
+  # leaves an old one behind when the fix-up changes nothing)
+  sp="$B/${rel%.o}.s"; fx="$B/${rel%.o}.fixed.s"
+  [ -f "$fx" ] && [ ! "$fx" -ot "$sp" ] && sp="$fx"
+  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$B/$rel" "$o" "$sp"
   echo "$W/build/$mod/link/obj/${rel//\//__}" >> "$L/filelist.txt"
 done < "$ROOT/config/$cfg/linkorder.txt"
 # The engine loads through dyld: classic ld copies the dylinker's id into the
@@ -49,3 +53,5 @@ EOS
 fi
 echo 'echo "ld exit $?"; head -40 ld.err' >> "$L/link.sh"
 MSYS_NO_PATHCONV=1 wsl -d prey-decomp -u root -- bash "$W/build/$mod/link/link.sh"
+# ld copies the SDK stubs' time stamps; the originals have the build machine's
+[ -f "$L/$out" ] && ${PYTHON:-python} -I "$ROOT/tools/dylibstamp.py" "$L/$out" "$ROOT/config/$cfg/dylib_stamps.txt"
