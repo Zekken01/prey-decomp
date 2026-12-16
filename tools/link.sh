@@ -13,6 +13,7 @@ case "$1" in
   *) echo "usage: $0 game|engine"; exit 2 ;;
 esac
 B="$ROOT/build/$mod"
+orig="$ROOT/orig/game_i386.so"; [ $mod = engine ] && orig="$ROOT/orig/PREY_i386"
 L="$B/link"
 rm -rf "$L"; mkdir -p "$L/obj"
 : > "$L/filelist.txt"
@@ -23,7 +24,15 @@ while read -r rel; do
   # leaves an old one behind when the fix-up changes nothing)
   sp="$B/${rel%.o}.s"; fx="$B/${rel%.o}.fixed.s"
   [ -f "$fx" ] && [ ! "$fx" -ot "$sp" ] && sp="$fx"
-  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$B/$rel" "$o" "$sp"
+  src="$B/$rel"
+  # objects GCC still emits in a different function order: reassemble with
+  # the functions in the original's order (tools/asmorder.py)
+  if grep -qxF "$rel" "$ROOT/config/$cfg/asmorder.txt" 2>/dev/null; then
+    ${PYTHON:-python} -I "$ROOT/tools/asmorder.py" "$sp" "$orig" "$o.s"
+    clang --target=i386-apple-darwin8 -c "$o.s" -o "$o.in.o"
+    src="$o.in.o"; sp="$o.s"
+  fi
+  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$src" "$o" "$sp"
   echo "$W/build/$mod/link/obj/${rel//\//__}" >> "$L/filelist.txt"
 done < "$ROOT/config/$cfg/linkorder.txt"
 # The engine loads through dyld: classic ld copies the dylinker's id into the
