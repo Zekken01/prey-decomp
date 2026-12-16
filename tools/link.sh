@@ -64,3 +64,6 @@ echo 'echo "ld exit $?"; head -40 ld.err' >> "$L/link.sh"
 MSYS_NO_PATHCONV=1 wsl -d prey-decomp -u root -- bash "$W/build/$mod/link/link.sh"
 # ld copies the SDK stubs' time stamps; the originals have the build machine's
 [ -f "$L/$out" ] && ${PYTHON:-python} -I "$ROOT/tools/dylibstamp.py" "$L/$out" "$ROOT/config/$cfg/dylib_stamps.txt"
+# the original engine carries a post-link segment, __OINK (tools/addoink.py)
+[ $mod = engine ] && [ -f "$L/$out" ] && ${PYTHON:-python} -I "$ROOT/tools/addoink.py" "$L/$out" "$orig"
+true
