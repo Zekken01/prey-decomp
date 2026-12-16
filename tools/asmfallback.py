@@ -1009,6 +1009,48 @@ def except_order(lines, o):
     return out + lines[prev:]
 
 
+def literal_order(lines, o):
+    """Put the object's 4- and 8-byte literals in the original's order."""
+    if not hasattr(o, "lits"):
+        o.lits = {}
+        for name, w in (("__literal4", 4), ("__literal8", 8)):
+            sec = [x for x in o.m.sections if x.sectname == name][0]
+            data, d = o.m.data[sec.offset:sec.offset + sec.size], {}
+            for k in range(0, len(data) - w + 1, w):
+                d.setdefault(data[k:k + w], k)
+            o.lits["." + name[2:]] = d
+    LONG = re.compile(r"^\s*\.long\s+(\S+)\s*$")
+    out, sect = list(lines), None
+    groups = {}
+    for i, l in enumerate(lines):
+        m = SECTION.match(l)
+        if m:
+            sect = section_name(m)
+            continue
+        lab = LABEL.match(l)
+        if sect in o.lits and lab:
+            k, raw = i + 1, b""
+            while k < len(lines) and LONG.match(lines[k]):
+                v = int(LONG.match(lines[k]).group(1), 0)
+                raw += struct.pack("<I", v & 0xffffffff)
+                k += 1
+            if raw in o.lits[sect]:
+                groups.setdefault(sect, []).append((i, k, o.lits[sect][raw]))
+    slots = sorted(x for g in groups.values() for x in g)
+    want = {}
+    for g in groups.values():
+        for slot, w in zip(g, sorted(g, key=lambda x: x[2])):
+            want[slot[0]] = w
+    if all(want[i][0] == i for i, _, _ in slots):
+        return lines
+    out, prev = [], 0
+    for i, k, _ in slots:
+        a, b, _ = want[i]
+        out += lines[prev:i] + lines[a:b]
+        prev = k
+    return out + lines[prev:]
+
+
 def indirect_order(lines, o):
     """Put stub and non-lazy pointer entries in the original's table order:
     the linker lays them out in the order the objects list them, and the
@@ -1069,7 +1111,7 @@ def main(argv):
             print("asmfallback: %s: left compiled (%s)" % (n, e))
     out = prune(fb.f.lines + fb.extra, before) if done else fb.f.lines + fb.extra
     if done:
-        out = except_order(cstring_order(eh_order(indirect_order(lcomm_order(out, o), o), o), o), o)
+        out = literal_order(except_order(cstring_order(eh_order(indirect_order(lcomm_order(out, o), o), o), o), o), o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
     print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
 
