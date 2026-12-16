@@ -842,6 +842,59 @@ def eh_order(lines, o):
     return out
 
 
+def unesc(t):
+    """Bytes of an .ascii operand."""
+    out, i = bytearray(), 0
+    while i < len(t):
+        c = t[i]
+        if c == "\\" and i + 1 < len(t):
+            n = t[i + 1]
+            if n in "01234567":
+                j = i + 1
+                while j < len(t) and j < i + 4 and t[j] in "01234567":
+                    j += 1
+                out.append(int(t[i + 1:j], 8) & 0xff)
+                i = j
+                continue
+            out.append({"n": 10, "t": 9, "r": 13, "\"": 34, "\\": 92}.get(n, ord(n)))
+            i += 2
+            continue
+        out.append(ord(c))
+        i += 1
+    return bytes(out)
+
+
+def cstring_order(lines, o):
+    """Put the object's strings in the original's __cstring order."""
+    if not hasattr(o, "cstr"):
+        sec = [x for x in o.m.sections if x.sectname == "__cstring"][0]
+        data = o.m.data[sec.offset:sec.offset + sec.size]
+        o.cstr, k = {}, 0
+        for piece in data.split(b"\0"):
+            o.cstr.setdefault(piece + b"\0", k)
+            k += len(piece) + 1
+    sect, slots = None, []
+    for i, l in enumerate(lines):
+        m = SECTION.match(l)
+        if m:
+            sect = section_name(m)
+            continue
+        lab = LABEL.match(l)
+        if sect == ".cstring" and lab and i + 1 < len(lines):
+            a = re.match(r'^\s*\.ascii\s+"(.*)"\s*$', lines[i + 1])
+            if a:
+                raw = unesc(a.group(1))
+                if raw in o.cstr:
+                    slots.append((i, o.cstr[raw]))
+    want = sorted(slots, key=lambda x: x[1])
+    if want == slots:
+        return lines
+    out = list(lines)
+    for (i, _), (j, _) in zip(slots, want):
+        out[i:i + 2] = lines[j:j + 2]
+    return out
+
+
 def indirect_order(lines, o):
     """Put stub and non-lazy pointer entries in the original's table order:
     the linker lays them out in the order the objects list them, and the
@@ -902,7 +955,7 @@ def main(argv):
             print("asmfallback: %s: left compiled (%s)" % (n, e))
     out = prune(fb.f.lines + fb.extra, before) if done else fb.f.lines + fb.extra
     if done:
-        out = eh_order(indirect_order(lcomm_order(out, o), o), o)
+        out = cstring_order(eh_order(indirect_order(lcomm_order(out, o), o), o), o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
     print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
 
