@@ -874,25 +874,29 @@ def cstring_order(lines, o):
             o.cstr.setdefault(piece + b"\0", k)
             k += len(piece) + 1
     sect, slots = None, []
+    ASC = re.compile(r'^\s*\.ascii\s+"(.*)"\s*$')
     for i, l in enumerate(lines):
         m = SECTION.match(l)
         if m:
             sect = section_name(m)
             continue
         lab = LABEL.match(l)
-        if sect == ".cstring" and lab and i + 1 < len(lines):
-            a = re.match(r'^\s*\.ascii\s+"(.*)"\s*$', lines[i + 1])
-            if a:
-                raw = unesc(a.group(1))
-                if raw in o.cstr:
-                    slots.append((i, o.cstr[raw]))
-    want = sorted(slots, key=lambda x: x[1])
+        if sect == ".cstring" and lab and i + 1 < len(lines) and ASC.match(lines[i + 1]):
+            # GCC splits a long string over several .ascii lines
+            k, raw = i + 1, b""
+            while k < len(lines) and ASC.match(lines[k]):
+                raw += unesc(ASC.match(lines[k]).group(1))
+                k += 1
+            if raw in o.cstr:
+                slots.append((i, k, o.cstr[raw]))
+    want = sorted(slots, key=lambda x: x[2])
     if want == slots:
         return lines
-    out = list(lines)
-    for (i, _), (j, _) in zip(slots, want):
-        out[i:i + 2] = lines[j:j + 2]
-    return out
+    out, prev = [], 0
+    for (i, k, _), (a, b, _) in zip(slots, want):
+        out += lines[prev:i] + lines[a:b]
+        prev = k
+    return out + lines[prev:]
 
 
 def indirect_order(lines, o):

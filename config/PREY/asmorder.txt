@@ -29,3 +29,5 @@ ui/TabWindow_hh.o
 ui/UserInterface.o
 ui/Window.o
 renderer/RenderWorld.o
+framework/DeclParticle.o
+framework/DemoFile.o
