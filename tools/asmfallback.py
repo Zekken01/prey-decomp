@@ -1051,6 +1051,88 @@ def literal_order(lines, o):
     return out + lines[prev:]
 
 
+def jumptable_order(lines, o):
+    """Put the object's jump tables (in __TEXT,__const) in the original's
+    order: GCC writes each after its function, so a moved function leaves
+    its table behind."""
+    import bisect
+    if not hasattr(o, "tconst"):
+        sec = [x for x in o.m.sections if x.segname == "__TEXT" and x.sectname == "__const"][0]
+        o.tconst = (sec.addr, o.m.data[sec.offset:sec.offset + sec.size])
+    base, data = o.tconst
+    words = struct.unpack_from("<%dI" % (len(data) // 4), data)
+    owner, fname, sect = {}, None, None
+    for l in lines:
+        m = SECTION.match(l)
+        if m:
+            sect = section_name(m)
+            continue
+        lab = LABEL.match(l)
+        if not lab:
+            continue
+        n = lab.group(1)
+        if sect in ("__text", "__textcoal_nt") and not n.startswith("L") and not n.endswith(".eh"):
+            fname = n
+        elif sect in ("__text", "__textcoal_nt"):
+            owner[n] = fname
+    LONG = re.compile(r"^\s*\.long\s+(L\w+)\s*$")
+    blocks, sect = [], None
+    for i, l in enumerate(lines):
+        m = SECTION.match(l)
+        if m:
+            sect = section_name(m)
+            continue
+        lab = LABEL.match(l)
+        if sect == ".const" and lab and i + 1 < len(lines) and LONG.match(lines[i + 1]):
+            k = i + 1
+            while k < len(lines) and LONG.match(lines[k]):
+                k += 1
+            blocks.append([i, k, owner.get(LONG.match(lines[i + 1]).group(1)), k - i - 1])
+    if len(blocks) < 2:
+        return lines
+    def runs(fn, n):
+        out = []
+        for a0 in o.byname.get(fn, []):
+            j = bisect.bisect_right(o.addrs, a0)
+            end = o.addrs[j] if j < len(o.addrs) else a0 + 0x100000
+            for w in range(len(words) - n + 1):
+                if all(a0 <= words[w + t] < end for t in range(n)):
+                    out.append(base + 4 * w)
+        return sorted(set(out))
+    cands = [runs(b[2], b[3]) if b[2] else [] for b in blocks]
+    # a function with several tables takes its runs in order
+    seen = {}
+    for b, c in zip(blocks, cands):
+        if b[2] and len(o.byname.get(b[2], [])) == 1:
+            k = seen.get(b[2], 0)
+            seen[b[2]] = k + 1
+            c[:] = c[k:k + 1] if k < len(c) else []
+    fixed = [c[0] for c in cands if len(c) == 1]
+    if not fixed:
+        return lines
+    lo, hi = min(fixed), max(fixed)
+    key, last = [], -1
+    for k, c in enumerate(cands):
+        if len(c) == 1:
+            a = c[0]
+        elif c:
+            inside = [x for x in c if lo - 0x400 <= x <= hi + 0x400] or c
+            a = min(inside, key=lambda x: abs(x - max(last, lo)))
+        else:
+            a = None
+        if a is not None:
+            last = a
+        key.append((last, k))
+    want = [b for _, b in sorted(zip(key, blocks), key=lambda x: x[0])]
+    if want == blocks:
+        return lines
+    out, prev = [], 0
+    for (i, j, _, _), (a, b, _, _) in zip(blocks, want):
+        out += lines[prev:i] + lines[a:b]
+        prev = j
+    return out + lines[prev:]
+
+
 def indirect_order(lines, o):
     """Put stub and non-lazy pointer entries in the original's table order:
     the linker lays them out in the order the objects list them, and the
@@ -1111,7 +1193,7 @@ def main(argv):
             print("asmfallback: %s: left compiled (%s)" % (n, e))
     out = prune(fb.f.lines + fb.extra, before) if done else fb.f.lines + fb.extra
     if done:
-        out = literal_order(except_order(cstring_order(eh_order(indirect_order(lcomm_order(out, o), o), o), o), o), o)
+        out = jumptable_order(literal_order(except_order(cstring_order(eh_order(indirect_order(lcomm_order(out, o), o), o), o), o), o), o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
     print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
 
