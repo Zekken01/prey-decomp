@@ -17,10 +17,10 @@ idUserInterface::Translate
 void idUserInterface::Translate( const char *fontname ) {
 }
 
-idCVar gui_translationOffset_x( "gui_translationOffset_x", "10", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
-idCVar gui_translationOffset_y( "gui_translationOffset_y", "3", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
-idCVar gui_translationOffset_z( "gui_translationOffset_z", "5", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
-idCVar gui_translationOffset_vertical( "gui_translationOffset_vertical", "-40", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+static idCVar gui_translationOffset_x( "gui_translationOffset_x", "10", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+static idCVar gui_translationOffset_y( "gui_translationOffset_y", "3", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+static idCVar gui_translationOffset_z( "gui_translationOffset_z", "5", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+static idCVar gui_translationOffset_vertical( "gui_translationOffset_vertical", "-40", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
 
 /*
 ===============

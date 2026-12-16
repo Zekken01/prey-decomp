@@ -752,6 +752,22 @@ def prune(lines, before):
     return out
 
 
+def lcomm_order(lines, o):
+    """Put the file's .lcomm statics in the original's address order. GCC
+    emits function-local statics in the order it compiles the functions,
+    and the functions linked from the original no longer decide it. Only
+    names defined once in the original move; the rest keep their slots."""
+    pat = re.compile(r"^\.lcomm\s+([\w.$]+)\s*,")
+    slots = [(i, pat.match(l).group(1)) for i, l in enumerate(lines) if pat.match(l)]
+    movable = [(i, n) for i, n in slots if len(o.byname.get(n, ())) == 1]
+    order = sorted(movable, key=lambda x: o.byname[x[1]][0])
+    text = {i: lines[i] for i, _ in movable}
+    out = list(lines)
+    for (i, _), (j, _) in zip(movable, order):
+        out[i] = text[j]
+    return out
+
+
 def main(argv):
     nb = None
     if len(argv) > 2 and argv[1] == "--names":
@@ -778,6 +794,8 @@ def main(argv):
         except Skip as e:
             print("asmfallback: %s: left compiled (%s)" % (n, e))
     out = prune(fb.f.lines + fb.extra, before) if done else fb.f.lines + fb.extra
+    if done:
+        out = lcomm_order(out, o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
     print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
 

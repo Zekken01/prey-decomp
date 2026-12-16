@@ -603,12 +603,12 @@ float					iTunesJukeboxVolume = 1.0f;
 bool						iTunesHasRun = false;
 Movie					mMovie = NULL;
 
-static std::vector<std::string> iTunesMusicStringList;
-static iTunesThreadData_t		iTunesThreadData;
-static float					iTunesCurrentAmplitude;
-static bool						iTunesReleaseMovie;
-static bool						iTunesIsPaused;
-static xthreadInfo				iTunesThread;
+std::vector<std::string> iTunesMusicStringList;	// DECOMP: common symbols in the binary
+iTunesThreadData_t		iTunesThreadData;
+float					iTunesCurrentAmplitude;
+bool						iTunesIsPaused;
+bool						iTunesReleaseMovie;
+xthreadInfo				iTunesThread;
 
 /*
 ===============

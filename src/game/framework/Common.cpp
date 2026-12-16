@@ -2808,7 +2808,7 @@ typedef struct {
 
 static const int MAX_ASYNC_STATS = 1024;
 // MACOS_X: the Mac build has no com_asyncStats; it times the async tics with asyncAccum
-static idTimer	asyncAccum;
+idTimer	asyncAccum;	// DECOMP: a common symbol in the binary
 
 /*
 =================

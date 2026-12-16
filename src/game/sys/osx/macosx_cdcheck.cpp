@@ -48,7 +48,7 @@ typedef struct {
 	bool			found;
 } insertCD_t;
 
-static mach_port_t	gMasterPort;
+mach_port_t	gMasterPort;	// DECOMP: a common symbol in the binary
 
 /*
 ==================
