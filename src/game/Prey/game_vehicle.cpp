@@ -1277,6 +1277,80 @@ void hhVehicle::ApplyImpulse( idEntity* ent, int id, const idVec3& point, const 
 	hhRenderEntity::ApplyImpulse( ent, id, point, impulse );
 }
 
+void hhVehicle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+	physicsObj.ReadFromSnapshot( msg );
+	currentPower = msg.ReadBits(20);
+	health = msg.ReadBits(12);
+	bool headlightOn = !!msg.ReadBits(1);
+	if (headlightOn != bHeadlightOn) {
+		Headlight(headlightOn);
+	}
+
+	idCQuat modelQuat;
+	modelQuat.x = msg.ReadFloat();
+	modelQuat.y = msg.ReadFloat();
+	modelQuat.z = msg.ReadFloat();
+	modelAxis = modelQuat.ToMat3();
+
+	renderEntity.suppressSurfaceInViewID = msg.ReadBits(GENTITYNUM_BITS);
+
+	/*
+	currentPower = msg.ReadBits(32);
+	thrustFactor = msg.ReadFloat();
+	thrustMin = msg.ReadFloat();
+	thrustMax = msg.ReadFloat();
+	thrustAccel = msg.ReadFloat();
+	thrustScale = msg.ReadFloat();
+	dockBoostFactor = msg.ReadFloat();
+	*/
+
+	int newVehicleClipMask = msg.ReadBits(32);
+	if (newVehicleClipMask != vehicleClipMask) {
+		physicsObj.SetClipMask(newVehicleClipMask);
+		vehicleClipMask = newVehicleClipMask;
+	}
+	int newVehicleContents = msg.ReadBits(32);
+	if (newVehicleContents != vehicleContents) {
+		physicsObj.SetContents(newVehicleContents);
+		vehicleContents = newVehicleContents;
+	}
+
+	bool hidden = !!msg.ReadBits(1);
+	if (hidden != IsHidden()) {
+		if (hidden) {
+			Hide();
+		} else {
+			Show();
+		}
+	}
+
+	int spawnId;
+
+	spawnId = msg.ReadBits(32); //rwwFIXME why is 0 check needed? something checking the container strangely?
+	if (!spawnId) {
+		dock = NULL;
+	}
+	else {
+		dock.SetSpawnId(spawnId);
+	}
+	spawnId = msg.ReadBits(32);
+	if (!spawnId) {
+		domelight = NULL;
+	}
+	else {
+		if (domelight.SetSpawnId(spawnId)) {
+			domelight->Bind( this, true );
+			domelight->SetLightParm(SHADERPARM_TIMEOFFSET, -MS2SEC(gameLocal.time));
+		}
+	}
+	ReadBindFromSnapshot( msg );
+
+	int barrelIndex = msg.ReadBits(8);
+	if (fireController) {
+		fireController->barrelOffsets.SetCurrentIndex(barrelIndex);
+	}
+}
+
 void hhVehicle::ApplyImpulse( const idVec3& impulse ) {
 	ApplyImpulse( gameLocal.world, 0, GetOrigin() + physicsObj.GetCenterOfMass(), impulse * physicsObj.GetMass() );
 }
@@ -1737,79 +1811,6 @@ void hhVehicle::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	}
 }
 
-void hhVehicle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
-	physicsObj.ReadFromSnapshot( msg );
-	currentPower = msg.ReadBits(20);
-	health = msg.ReadBits(12);
-	bool headlightOn = !!msg.ReadBits(1);
-	if (headlightOn != bHeadlightOn) {
-		Headlight(headlightOn);
-	}
-
-	idCQuat modelQuat;
-	modelQuat.x = msg.ReadFloat();
-	modelQuat.y = msg.ReadFloat();
-	modelQuat.z = msg.ReadFloat();
-	modelAxis = modelQuat.ToMat3();
-
-	renderEntity.suppressSurfaceInViewID = msg.ReadBits(GENTITYNUM_BITS);
-
-	/*
-	currentPower = msg.ReadBits(32);
-	thrustFactor = msg.ReadFloat();
-	thrustMin = msg.ReadFloat();
-	thrustMax = msg.ReadFloat();
-	thrustAccel = msg.ReadFloat();
-	thrustScale = msg.ReadFloat();
-	dockBoostFactor = msg.ReadFloat();
-	*/
-
-	int newVehicleClipMask = msg.ReadBits(32);
-	if (newVehicleClipMask != vehicleClipMask) {
-		physicsObj.SetClipMask(newVehicleClipMask);
-		vehicleClipMask = newVehicleClipMask;
-	}
-	int newVehicleContents = msg.ReadBits(32);
-	if (newVehicleContents != vehicleContents) {
-		physicsObj.SetContents(newVehicleContents);
-		vehicleContents = newVehicleContents;
-	}
-
-	bool hidden = !!msg.ReadBits(1);
-	if (hidden != IsHidden()) {
-		if (hidden) {
-			Hide();
-		} else {
-			Show();
-		}
-	}
-
-	int spawnId;
-
-	spawnId = msg.ReadBits(32); //rwwFIXME why is 0 check needed? something checking the container strangely?
-	if (!spawnId) {
-		dock = NULL;
-	}
-	else {
-		dock.SetSpawnId(spawnId);
-	}
-	spawnId = msg.ReadBits(32);
-	if (!spawnId) {
-		domelight = NULL;
-	}
-	else {
-		if (domelight.SetSpawnId(spawnId)) {
-			domelight->Bind( this, true );
-			domelight->SetLightParm(SHADERPARM_TIMEOFFSET, -MS2SEC(gameLocal.time));
-		}
-	}
-	ReadBindFromSnapshot( msg );
-
-	int barrelIndex = msg.ReadBits(8);
-	if (fireController) {
-		fireController->barrelOffsets.SetCurrentIndex(barrelIndex);
-	}
-}
 
 void hhVehicle::ClientPredictionThink( void ) {
 	Think();
