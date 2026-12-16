@@ -2538,3 +2538,4 @@ __ZNK9idWinding9GetBoundsER8idBounds.eh
 __ZNK9idWinding9GetCenterEv.eh
 __ZNK9idWinding9GetRadiusERK6idVec3.eh
 __ZNK9idWinding9PlaneSideERK7idPlanef.eh
+__ZNK9idFrustum23ClippedProjectionBoundsERKS_RK5idBoxR8idBounds.eh

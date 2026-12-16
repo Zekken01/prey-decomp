@@ -7,7 +7,10 @@ is nothing in it to decompile. The tool that added it padded __LINKEDIT's file
 size to a whole page and put __OINK right after it, in file and in memory.
 
 This does the same with the bytes of the user's own original (orig/ is never
-committed), so the rebuilt PREY carries the segment exactly as shipped.
+committed), so the rebuilt PREY carries the segment exactly as shipped. The
+tool also pointed static initializers at the loader (the first entry of
+__mod_init_func); those entries are copied the same way, moved with the
+segment.
 
 Usage: python -I tools/addoink.py <linked PREY> <original PREY_i386>
 """
@@ -73,8 +76,32 @@ def main(argv):
     d[at + len(cmd):at + len(cmd) + len(tail)] = tail
     struct.pack_into("<2I", d, 16, ncmds + 1, sizeofcmds + len(cmd))
     d += data
+    # initializer entries the tool pointed into __OINK
+    ovm, ovs = struct.unpack_from("<2I", o, ooff + 24)
+    nvm = struct.unpack_from("<I", cmd, 24)[0]
+    def mod_init(buf):
+        n, off = struct.unpack_from("<I", buf, 16)[0], 28
+        for _ in range(n):
+            c, size = struct.unpack_from("<2I", buf, off)
+            if c == LC_SEGMENT:
+                for k in range(struct.unpack_from("<I", buf, off + 48)[0]):
+                    so = off + 56 + 68 * k
+                    if buf[so:so + 16].rstrip(b"\0") == b"__mod_init_func":
+                        return struct.unpack_from("<I", buf, so + 40)[0], struct.unpack_from("<I", buf, so + 36)[0]
+            off += size
+        return None, 0
+    oo, osz = mod_init(o)
+    no, nsz = mod_init(d)
+    hooked = 0
+    if oo is not None and no is not None and osz == nsz:
+        for k in range(0, osz, 4):
+            v = struct.unpack_from("<I", o, oo + k)[0]
+            if ovm <= v < ovm + ovs:
+                struct.pack_into("<I", d, no + k, v - ovm + nvm)
+                hooked += 1
     open(path, "wb").write(d)
-    print("addoink: __OINK %d bytes at file offset 0x%x" % (len(data), len(d) - len(data)))
+    print("addoink: __OINK %d bytes at file offset 0x%x, %d initializer hook(s)"
+          % (len(data), len(d) - len(data), hooked))
 
 
 if __name__ == "__main__":

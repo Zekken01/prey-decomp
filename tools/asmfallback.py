@@ -642,7 +642,11 @@ class Fallback:
     def fde_lines(self, name, fend, ours):
         ea = self.o.eh.get(name)
         if ea is None:
-            return ["%s.eh = 0" % name], None
+            # no unwind record: keep the symbol's visibility as compiled
+            # (an exported function's `.eh` is exported too)
+            vis = [l for l in ours.split("\n")
+                   if re.match(r"^\s*\.(globl|private_extern|weak_definition)\s+%s\.eh\s*$" % re.escape(name), l)]
+            return vis + ["%s.eh = 0" % name], None
         raw = self.o.m.read(ea, 4)
         length = int.from_bytes(raw, "little")
         rec = self.o.m.read(ea, length + 4)
@@ -760,7 +764,7 @@ class Fallback:
         # jump tables kept from the old body, as tables() rewrote them
         island_lines = [l for a, b in islands for l in self.f.lines[a:b]]
         # replace from the end of the file backwards: FDE, exception table, body
-        if kind == "zero" and fde and not fde[0].endswith("= 0"):
+        if kind == "zero" and fde and not fde[-1].endswith("= 0"):
             # ours had no record: the new one goes after the CIE, at the end
             # of the object's __eh_frame
             self.extra += ["\t.section __TEXT,__eh_frame,coalesced,"
