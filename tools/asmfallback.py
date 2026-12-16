@@ -1205,6 +1205,41 @@ def jumptable_order(lines, o):
             seen[b[2]] = k + 1
             c[:] = c[k:k + 1] if k < len(c) else []
     fixed = [c[0] for b, c in zip(blocks, cands) if len(c) == 1 and isinstance(b[2], str)]
+    if not fixed and all(isinstance(b[2], bytes) for b in blocks):
+        # constant data only: in the order of the functions that use it
+        users, fname, sect = {}, None, None
+        labs = {LABEL.match(lines[b[0] + (1 if lines[b[0]].strip().startswith(".align") else 0)]).group(1)
+                for b in blocks}
+        for l in lines:
+            m = SECTION.match(l)
+            if m:
+                sect = section_name(m)
+                continue
+            lab = LABEL.match(l)
+            if lab and sect in ("__text", "__textcoal_nt") and not lab.group(1).startswith("L") \
+                    and not lab.group(1).endswith(".eh"):
+                fname = lab.group(1)
+                continue
+            if sect in ("__text", "__textcoal_nt") and fname:
+                for t in re.findall(r"\b(LC\d+)\b", l):
+                    if t in labs:
+                        aa = o.byname.get(fname, [])
+                        if len(aa) == 1:
+                            users[t] = min(users.get(t, aa[0]), aa[0])
+        keys = []
+        for b in blocks:
+            t = LABEL.match(lines[b[0] + (1 if lines[b[0]].strip().startswith(".align") else 0)]).group(1)
+            keys.append(users.get(t))
+        if None in keys:
+            return lines
+        want = [b for _, b in sorted(zip(keys, blocks), key=lambda x: x[0])]
+        if want == blocks:
+            return lines
+        out, prev = [], 0
+        for (i, j, _, _), (a2, b2, _, _) in zip(blocks, want):
+            out += lines[prev:i] + lines[a2:b2]
+            prev = j
+        return out + lines[prev:]
     if not fixed:
         return lines
     lo, hi = min(fixed), max(fixed)
