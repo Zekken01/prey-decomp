@@ -23,6 +23,36 @@ ATOM = r"[A-Za-z_][\w\.]*(?:->[\w\.]+)*(?:\[[^\[\]]*\])?(?:\(\s*\))?|\d+(?:\.\d+
 EXPR = re.compile(r"(?<![\w\.\]>&|=!+*-])(%s)\s+(%s)\s+(%s)(?![\w\.\[(])" % (ATOM, OPS, ATOM))
 
 
+DECL = re.compile(r"^(\t+)((?:const\s+)?[A-Za-z_][\w:<>\s\*&]*?[\w>\*&])\s+(\w+)\s*(?:=\s*([^;]+)|\(([^;]*)\))\s*;$", re.M)
+
+
+def mutations(body, modes):
+    """(start, end, replacement, label) for one-site rewrites of body."""
+    out = []
+    if "swap" in modes:
+        for e in EXPR.finditer(body):
+            l, op, r = e.groups()
+            if l != r:
+                out.append((e.start(), e.end(), "%s %s %s" % (r, op, l), "swap@%d:%s" % (e.start(), e.group(0))))
+    if "cast" in modes:
+        for e in EXPR.finditer(body):
+            l, op, r = e.groups()
+            if op in ("&", "|", "==", "!="):
+                out.append((e.start(), e.end(), "(unsigned)%s %s %s" % (l, op, r), "castl@%d:%s" % (e.start(), e.group(0))))
+                out.append((e.start(), e.end(), "%s %s (unsigned)%s" % (l, op, r), "castr@%d:%s" % (e.start(), e.group(0))))
+    if "split" in modes:
+        for d in DECL.finditer(body):
+            ind, typ, name, init, args = d.groups()
+            if typ.strip() in ("return", "else", "delete", "goto") or typ.startswith("const"):
+                continue
+            rhs = init if init is not None else "%s( %s )" % (typ.strip(), args.strip()) if args.strip() else None
+            if rhs is None:
+                continue
+            out.append((d.start(), d.end(), "%s%s %s;\n%s%s = %s;" % (ind, typ, name, ind, name, rhs.strip()),
+                        "split@%d:%s" % (d.start(), name)))
+    return out
+
+
 def run(cmd):
     return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="latin1")
 
@@ -42,6 +72,7 @@ def demangle(names):
 
 def main():
     limit = int(sys.argv[1]) if len(sys.argv) > 1 else 40
+    modes = sys.argv[2].split(",") if len(sys.argv) > 2 else ["swap"]
     diffs = [l.split()[3] for l in open(os.path.join(ROOT, "config/PREY/status.txt"))
              if len(l.split()) >= 4 and l.split()[2] == "DIFF"]
     srcs = [l.strip() for l in open(os.path.join(ROOT, "config/PREY/build_list.txt"))]
@@ -76,30 +107,24 @@ def main():
         body = text[a:b]
         base = score(rel)
         print("==", qual, rel, "base", base, flush=True)
-        tried, start = 0, 0
+        tried, seen = 0, set()
         while tried < limit:
-            e = None
-            for cand in EXPR.finditer(body, start):
-                e = cand
+            cands = [c for c in mutations(body, modes) if c[3] not in seen]
+            if not cands:
                 break
-            if e is None:
-                break
-            start = e.start() + 1
-            l, op, r = e.group(1), e.group(2), e.group(3)
-            if l == r:
-                continue
+            ms, me, rep, label = cands[0]
+            seen.add(label)
             tried += 1
-            nb = body[:e.start()] + "%s %s %s" % (r, op, l) + body[e.end():]
+            nb = body[:ms] + rep + body[me:]
             nt = text[:a] + nb + text[b:]
             open(path, "w", encoding="latin1", newline="").write(nt.replace("\n", "\r\n") if crlf else nt)
             s = score(rel)
             if s > base:
-                print("  KEEP %s %s %s -> %d" % (l, op, r, s), flush=True)
+                print("  KEEP %s -> %d" % (label, s), flush=True)
                 text, body, base = nt, nb, s
                 b = a + len(nb)
-                start = e.start() + len(e.group(0))
                 run(["git", "add", "src/game/" + rel])
-                run(["git", "commit", "-qm", "%s: operand order found by autoswap.py (%d match)\n\n"
+                run(["git", "commit", "-qm", "%s: source form found by autoswap.py (%d match)\n\n"
                      "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" % (qual, s)])
         # leave the file as the best state and its object rebuilt
         open(path, "w", encoding="latin1", newline="").write(text.replace("\n", "\r\n") if crlf else text)
