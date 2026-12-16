@@ -316,6 +316,32 @@ class Fallback:
             return cands[0]
         raise Skip("reference to %s, a static not in this file" % name)
 
+    def cfstrings(self):
+        """CFString text -> its label in this file's __cfstring."""
+        if hasattr(self, "_cfs"):
+            return self._cfs
+        lines, text, self._cfs, sect = self.f.lines, {}, {}, None
+        ASC = re.compile(r'^\s*\.ascii\s+"(.*)"\s*$')
+        for i, l in enumerate(lines):
+            lab = LABEL.match(l)
+            if lab and i + 1 < len(lines) and ASC.match(lines[i + 1]):
+                k, raw = i + 1, b""
+                while k < len(lines) and ASC.match(lines[k]):
+                    raw += unesc(ASC.match(lines[k]).group(1))
+                    k += 1
+                text[lab.group(1)] = raw
+        for i, l in enumerate(lines):
+            m = SECTION.match(l)
+            if m:
+                sect = section_name(m)
+                continue
+            lab = LABEL.match(l)
+            if sect == "__cfstring" and lab and i + 3 < len(lines):
+                ref = re.match(r"^\s*\.long\s+(\w+)\s*$", lines[i + 3])
+                if ref and ref.group(1) in text:
+                    self._cfs.setdefault(text[ref.group(1)], lab.group(1))
+        return self._cfs
+
     def data_ref(self, v, tables):
         s = self.o.section_at(v)
         if s is None:
@@ -352,6 +378,17 @@ class Fallback:
             lab = self.label("str")
             self.extra += ["\t.cstring", lab + ":", '\t.ascii "%s"' % esc(raw)]
             return lab + ("+%d" % (v - start) if v != start else "")
+        if sn == "__cfstring":
+            # the object's own CFString with the same text: naming the
+            # nearest symbol would make another section's symbol undefined
+            base = v - (v - s.addr) % 16
+            ptr = int.from_bytes(self.o.m.read(base + 8, 4), "little")
+            end = ptr
+            while self.o.m.read(end, 1) != b"\0":
+                end += 1
+            lab = self.cfstrings().get(self.o.m.read(ptr, end - ptr + 1))
+            if lab:
+                return lab + ("+%d" % (v - base) if v != base else "")
         if v in tables:
             return tables[v]
         if v in self.paired:
