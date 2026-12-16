@@ -41,7 +41,7 @@ void IN_DeactivateMouse( void );
 - (void)windowWillClose:(NSNotification *)notification;
 @end
 
-ConsoleController *sController = nil;
+ConsoleController *sController;	// HUMANHEAD: common symbol in the binary
 
 @implementation ConsoleController
 

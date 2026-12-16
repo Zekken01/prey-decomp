@@ -715,6 +715,43 @@ class Fallback:
         return size
 
 
+def refcount(lines):
+    refs = {}
+    for name in re.findall(r"(L[\w.$]+)", "\n".join(lines)):
+        refs[name] = refs.get(name, 0) + 1
+    return refs
+
+
+def prune(lines, before):
+    """Drop stub, non-lazy pointer and literal entries that nothing refers to
+    any more: the replaced bodies were their only users, and the linker keeps
+    every stub and every unique literal it is given."""
+    refs = refcount(lines)
+    out, i, sect = [], 0, None
+    while i < len(lines):
+        l = lines[i]
+        m = SECTION.match(l)
+        if m:
+            sect = section_name(m)
+        lab = LABEL.match(l)
+        if lab and refs.get(lab.group(1), 0) == 1 and before.get(lab.group(1), 0) > 1:
+            name = lab.group(1)
+            n = None
+            if sect in ("__jump_table", "__pointers") and \
+                    (name.endswith("$stub") or name.endswith("$non_lazy_ptr")):
+                n = 3                 # label, .indirect_symbol, body
+            elif sect in (".literal4", ".literal8", ".cstring") and name.startswith("LC"):
+                n = 1                 # label and its data lines
+                while i + n < len(lines) and re.match(r"^\s*\.(long|ascii|byte|quad|short)\b", lines[i + n]):
+                    n += 1
+            if n and all(not LABEL.match(x) and not SECTION.match(x) for x in lines[i + 1:i + n]):
+                i += n
+                continue
+        out.append(l)
+        i += 1
+    return out
+
+
 def main(argv):
     nb = None
     if len(argv) > 2 and argv[1] == "--names":
@@ -729,6 +766,7 @@ def main(argv):
     o = Original(orig)
     nb = Names(nbpath, o) if nbpath else None
     lines = open(src, encoding="latin1", newline="").read().split("\n")
+    before = refcount(lines)
     fb = Fallback(o, File(lines), nb)
     done = 0
     for n in names:
@@ -739,7 +777,7 @@ def main(argv):
             done += 1
         except Skip as e:
             print("asmfallback: %s: left compiled (%s)" % (n, e))
-    out = fb.f.lines + fb.extra
+    out = prune(fb.f.lines + fb.extra, before) if done else fb.f.lines + fb.extra
     open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
     print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
 

@@ -2664,7 +2664,9 @@ char *opNames[] = {
 	"OP_TYPE_EQ",
 	"OP_TYPE_NE",
 	"OP_TYPE_AND",
-	"OP_TYPE_OR"
+	"OP_TYPE_OR",
+	"OP_TYPE_SOUND",				// HUMANHEAD
+	"OP_TYPE_FRAGMENTPROGRAMS"
 };
 
 void idMaterial::Print() const {

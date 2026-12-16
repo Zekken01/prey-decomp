@@ -56,13 +56,13 @@ idCVar	e3_demoIndex( "e3_demoIndex", "0", CVAR_INTEGER, "" );
 
 int					g_rdRenderCrop[3];	// HUMANHEAD: crop width, height, power of two
 idSessionLocal		sessLocal;
-// HUMANHEAD: render demo capture to image (nothing in the shipped game sets these)
-bool				g_rdRenderUncrop = false;
-const char			*g_rdRenderScratch = NULL;
-// HUMANHEAD END
+static float		e3_rdFadeScreen;			// HUMANHEAD: E3 render-demo fade (Mac binary)
+static float		e3_rdFadeSoundLast = -999.0f;	// HUMANHEAD (defined in the binary's data order)
 idSession			*session = &sessLocal;
-float				e3_rdFadeScreen = 0.0f;		// HUMANHEAD: E3 render-demo fade (Mac binary)
-float				e3_rdFadeSoundLast = -999.0f;	// HUMANHEAD
+// HUMANHEAD: render demo capture to image (nothing in the shipped game sets these)
+const char			*g_rdRenderScratch = NULL;
+bool				g_rdRenderUncrop = false;
+// HUMANHEAD END
 
 // these must be kept up to date with window Levelshot in guis/mainmenu.gui
 const int PREVIEW_X = 211;

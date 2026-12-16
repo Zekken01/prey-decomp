@@ -38,9 +38,9 @@ idCVar gui_filter_pb( "gui_filter_pb", "0", CVAR_GUI | CVAR_INTEGER | CVAR_ARCHI
 
 const char* l_gameTypes[] = {
 	"Deathmatch",
-	"Tourney",
+	"notsupported1",	// HUMANHEAD: names from the binary
 	"Team DM",
-	"Last Man",
+	"notsupported2",
 	"CTF",
 	NULL
 };

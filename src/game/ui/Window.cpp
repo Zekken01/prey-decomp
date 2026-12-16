@@ -114,7 +114,11 @@ const char *idWindow::ScriptNames[] = {
 	"onTrigger",
 	"onActionRelease",
 	"onEnter",
-	"onEnterRelease"
+	"onEnterRelease",
+	"onTabActivate",		// HUMANHEAD
+	"onMaxChars",
+	"onStartup",
+	"onSliderChange"
 };
 
 /*

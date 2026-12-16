@@ -269,6 +269,7 @@ curl/lib/formdata.o
 sound/OggVorbis/vorbissrc/vorbisfile.o
 sound/OggVorbis/vorbissrc/analysis.o
 sound/OggVorbis/oggsrc/framing.o
+sound/OggVorbis/vorbissrc/registry.o
 sound/OggVorbis/vorbissrc/block.o
 sound/OggVorbis/vorbissrc/info.o
 sound/OggVorbis/vorbissrc/synthesis.o
@@ -332,4 +333,3 @@ renderer/jpeg-6/jidctred.o
 renderer/jpeg-6/jquant1.o
 renderer/jpeg-6/jquant2.o
 sound/OggVorbis/vorbissrc/lookup.o
-sound/OggVorbis/vorbissrc/registry.o

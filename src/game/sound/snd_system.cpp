@@ -91,11 +91,9 @@ idCVar idSoundSystemLocal::s_useDeferredSettings( "s_useDeferredSettings", "1", 
 bool idSoundSystemLocal::useOpenAL = false;
 bool idSoundSystemLocal::useEAXReverb = false;
 bool idSoundSystemLocal::useEAXOcclusion = false;	// HUMANHEAD: unused, but defined in the Mac binary
-char idSoundSystemLocal::deviceName[1024] = "";		// HUMANHEAD
 int idSoundSystemLocal::EAXAvailable = -1;
 
 idSoundSystemLocal	soundSystemLocal;
-idSoundSystem	*soundSystem  = &soundSystemLocal;
 
 /*
 ===============
@@ -1637,6 +1635,9 @@ const char *idSoundSystemLocal::GetDefaultDeviceName( void ) {
 // snd_local.h, so the inlined idStr::Length loop sees an incomplete array and
 // keeps an index register as the binary does. Both arrays are in __data.
 char idSoundSystemLocal::defaultDeviceName[128] = "";
+// DECOMP: deviceName and soundSystem come after it in the binary's data order
+char idSoundSystemLocal::deviceName[1024] __attribute__((aligned(32))) = "";	// HUMANHEAD; DECOMP: 32-byte aligned in the binary
+idSoundSystem	*soundSystem  = &soundSystemLocal;
 
 
 /*
