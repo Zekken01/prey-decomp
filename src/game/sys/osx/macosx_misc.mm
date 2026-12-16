@@ -154,7 +154,7 @@ extern "C" OSErr EnterMovies( void );
 GetMusicLibraryFile
 ==================
 */
-static OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
+OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
 	// HUMANHEAD: a local const array; GCC makes it static (kFolderTypePrecendence.206707)
 	const OSType kFolderTypePrecendence[] = { kMusicDocumentsFolderType, kDocumentsFolderType };
 	OSStatus err = noErr;
