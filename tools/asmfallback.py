@@ -1076,6 +1076,10 @@ def jumptable_order(lines, o):
         elif sect in ("__text", "__textcoal_nt"):
             owner[n] = fname
     LONG = re.compile(r"^\s*\.long\s+(L\w+)\s*$")
+    NUM = re.compile(r"^\s*\.long\s+(-?(?:0x)?[0-9a-fA-F]+(?:\s*,\s*-?(?:0x)?[0-9a-fA-F]+)*)\s*$")
+    def start(i):
+        # the .align before a block moves with it
+        return i - 1 if i and re.match(r"^\s*\.align\b", lines[i - 1]) else i
     blocks, sect = [], None
     for i, l in enumerate(lines):
         m = SECTION.match(l)
@@ -1087,7 +1091,15 @@ def jumptable_order(lines, o):
             k = i + 1
             while k < len(lines) and LONG.match(lines[k]):
                 k += 1
-            blocks.append([i, k, owner.get(LONG.match(lines[i + 1]).group(1)), k - i - 1])
+            blocks.append([start(i), k, owner.get(LONG.match(lines[i + 1]).group(1)), k - i - 1])
+        elif sect == ".const" and lab and i + 1 < len(lines) and NUM.match(lines[i + 1]):
+            # constant data GCC put here (a sign mask): found by its bytes
+            k, raw = i + 1, b""
+            while k < len(lines) and NUM.match(lines[k]):
+                for v in NUM.match(lines[k]).group(1).split(","):
+                    raw += struct.pack("<I", int(v.strip(), 0) & 0xffffffff)
+                k += 1
+            blocks.append([start(i), k, raw, 0])
     if len(blocks) < 2:
         return lines
     def runs(fn, n):
@@ -1099,18 +1111,31 @@ def jumptable_order(lines, o):
                 if all(a0 <= words[w + t] < end for t in range(n)):
                     out.append(base + 4 * w)
         return sorted(set(out))
-    cands = [runs(b[2], b[3]) if b[2] else [] for b in blocks]
+    def found(raw):
+        out, k = [], data.find(raw)
+        while k >= 0:
+            if k % 4 == 0:
+                out.append(base + k)
+            k = data.find(raw, k + 1)
+        return out
+    cands = [found(b[2]) if isinstance(b[2], bytes) else runs(b[2], b[3]) if b[2] else []
+             for b in blocks]
     # a function with several tables takes its runs in order
     seen = {}
     for b, c in zip(blocks, cands):
-        if b[2] and len(o.byname.get(b[2], [])) == 1:
+        if isinstance(b[2], str) and len(o.byname.get(b[2], [])) == 1:
             k = seen.get(b[2], 0)
             seen[b[2]] = k + 1
             c[:] = c[k:k + 1] if k < len(c) else []
-    fixed = [c[0] for c in cands if len(c) == 1]
+    fixed = [c[0] for b, c in zip(blocks, cands) if len(c) == 1 and isinstance(b[2], str)]
     if not fixed:
         return lines
     lo, hi = min(fixed), max(fixed)
+    # constant data: only when its bytes occur once near the tables
+    for b, c in zip(blocks, cands):
+        if isinstance(b[2], bytes):
+            near = [x for x in c if lo - 0x200 <= x <= hi + 0x200]
+            c[:] = near if len(near) == 1 else []
     key, last = [], -1
     for k, c in enumerate(cands):
         if len(c) == 1:
