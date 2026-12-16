@@ -50,6 +50,32 @@ def mutations(body, modes):
                 continue
             out.append((d.start(), d.end(), "%s%s %s;\n%s%s = %s;" % (ind, typ, name, ind, name, rhs.strip()),
                         "split@%d:%s" % (d.start(), name)))
+    if "lineswap" in modes:
+        # two adjacent simple statements at the same indentation
+        lines = body.split("\n")
+        pos = 0
+        offs = []
+        for l in lines:
+            offs.append(pos)
+            pos += len(l) + 1
+        simple = re.compile(r"^(\t+)(?!return|break|continue|case|default|if|for|while|do|else|goto)[^{}]*;\s*$")
+        for k in range(len(lines) - 1):
+            m1, m2 = simple.match(lines[k]), simple.match(lines[k + 1])
+            if m1 and m2 and m1.group(1) == m2.group(1) and lines[k] != lines[k + 1]:
+                st, en = offs[k], offs[k + 1] + len(lines[k + 1])
+                out.append((st, en, lines[k + 1] + "\n" + lines[k], "lineswap@%d:%s" % (k, lines[k].strip()[:30])))
+    if "opeq" in modes:
+        for e in re.finditer(r"\b([\w\.\[\]>-]+)\s*=\s*\1\s*([+\-*/|&])\s*([^;]+);", body):
+            out.append((e.start(), e.end(), "%s %s= %s;" % (e.group(1), e.group(2), e.group(3)), "opeq@%d" % e.start()))
+        for e in re.finditer(r"\b([\w\.\[\]>-]+)\s*([+\-*/|&])=\s*([^;]+);", body):
+            out.append((e.start(), e.end(), "%s = %s %s %s;" % (e.group(1), e.group(1), e.group(2), e.group(3)), "unopeq@%d" % e.start()))
+    if "hoist" in modes:
+        m0 = re.match(r"\n?(\t)", body)
+        for e in re.finditer(r"for \( int (\w+) = ", body):
+            v = e.group(1)
+            nb = body[:e.start()] + "for ( %s = " % v + body[e.start() + len(e.group(0)):]
+            out.append((0, len(body), "\n\tint %s;" % v + nb if not nb.startswith("\n") else "\n\tint %s;" % v + nb,
+                        "hoist@%d:%s" % (e.start(), v)))
     return out
 
 
