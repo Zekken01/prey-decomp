@@ -31,3 +31,4 @@ ui/Window.o
 renderer/RenderWorld.o
 framework/DeclParticle.o
 framework/DemoFile.o
+renderer/RenderSystem_init.o
