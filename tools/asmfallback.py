@@ -671,8 +671,14 @@ class Fallback:
                     self.lsda_lines(data, types)
                 lsda = (lab, None)
         lab = self.label("fde")
-        out = [".globl %s.eh" % name if name in self.o.ext else "\t.private_extern %s.eh" % name,
-               "%s.eh:" % name,
+        # the record's visibility as in the original: exported, private
+        # extern, or none (a static function)
+        if not hasattr(self.o, "ehtype"):
+            self.o.ehtype = {s.name: s.type for s in self.o.m.symbols if s.name.endswith(".eh")}
+        t = self.o.ehtype.get(name + ".eh", 0x1f)
+        vis = [".globl %s.eh" % name] if (t & 0x11) == 0x01 else \
+              ["\t.private_extern %s.eh" % name] if t & 0x10 else []
+        out = vis + ["%s.eh:" % name,
                "\t.long\t0x%x" % length,
                lab + ":",
                "\t.long\t%s-EH_frame1" % lab,

@@ -280,7 +280,7 @@ SoundReloadSounds_f
   this is called from the main thread
 ===============
 */
-void SoundReloadSounds_f( const idCmdArgs &args ) {
+static void SoundReloadSounds_f( const idCmdArgs &args ) {
 	if ( !soundSystemLocal.soundCache ) {
 		return;
 	}

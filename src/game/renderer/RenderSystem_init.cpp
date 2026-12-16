@@ -2137,7 +2137,7 @@ HUMANHEAD: reloads every image of the named material.
 Written from the Mac binary.
 ===============
 */
-void R_ForceBuildImage_f( const idCmdArgs &args ) {
+static void R_ForceBuildImage_f( const idCmdArgs &args ) {
 	const idMaterial *material = declManager->FindMaterial( args.Argv( 1 ) );
 	if ( material ) {
 		material->ReloadImages( true );

@@ -1021,7 +1021,7 @@ ResetE3Demos_f
 HUMANHEAD: written from the Mac binary
 ================
 */
-static void ResetE3Demos_f( const idCmdArgs &args ) {
+void ResetE3Demos_f( const idCmdArgs &args ) {
 	e3_demoIndex.SetInteger( 0 );
 	e3_rdFadeScreen = 0.0f;
 }
@@ -1032,7 +1032,7 @@ DisplayE3Loading_f
 HUMANHEAD: written from the Mac binary
 ================
 */
-static void DisplayE3Loading_f( const idCmdArgs &args ) {
+void DisplayE3Loading_f( const idCmdArgs &args ) {
 	console->Close();
 	sessLocal.guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
 	sessLocal.guiLoading->SetStateString( "demo", "Loading Demo" );
@@ -1048,7 +1048,7 @@ ToggleHelp_f
 HUMANHEAD: written from the Mac binary
 ================
 */
-static void ToggleHelp_f( const idCmdArgs &args ) {
+void ToggleHelp_f( const idCmdArgs &args ) {
 	sessLocal.ToggleHelp();
 }
 

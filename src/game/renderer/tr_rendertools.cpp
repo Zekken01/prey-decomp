@@ -300,7 +300,7 @@ stencil buffer.  Stencil of 0 = black, 1 = red, 2 = green,
 3 = blue, ..., 7+ = white
 ===================
 */
-__attribute__((noinline)) void R_ColorByStencilBuffer( int count ) {
+static __attribute__((noinline)) void R_ColorByStencilBuffer( int count ) {
 	int		i;
 	// HUMANHEAD: a caller-chosen number of stencil values, colored on a ramp.
 	// Written from the Mac binary.
@@ -2456,7 +2456,7 @@ void RB_TestImage( void ) {
 
 // DECOMP: RB_ShowShadowCount is defined after RB_RenderDebugTools, so it is analysed
 // before the static Show functions and emitted after RB_ShowTexturePolarity.
-void RB_ShowShadowCount( void );
+static void RB_ShowShadowCount( void );
 
 /*
 =================
@@ -2524,7 +2524,7 @@ This is a debugging tool that will draw only the shadow volumes
 and count up the total fill usage
 =================
 */
-void RB_ShowShadowCount( void ) {
+static void RB_ShowShadowCount( void ) {
 	int		i;
 	const drawSurf_t	*surf;
 	const viewLight_t	*vLight;

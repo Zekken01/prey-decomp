@@ -1123,7 +1123,7 @@ Cmd_MemStats_f
 HUMANHEAD
 ===============
 */
-void Cmd_MemStats_f( const idCmdArgs &args ) {
+static void Cmd_MemStats_f( const idCmdArgs &args ) {
 	sysMemoryStats_t stats;
 	Sys_GetCurrentMemoryStatus( stats );
 	common->Printf( "%d MB used / %d MB total\n", stats.totalPageFile - stats.availPageFile, stats.totalPageFile );
@@ -1136,7 +1136,7 @@ Cmd_MemStatsProcess_f
 HUMANHEAD: empty on Mac
 ===============
 */
-void Cmd_MemStatsProcess_f( const idCmdArgs &args ) {
+static void Cmd_MemStatsProcess_f( const idCmdArgs &args ) {
 }
 
 
