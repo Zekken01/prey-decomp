@@ -701,6 +701,12 @@ class Fallback:
         # jump tables kept from the old body, as tables() rewrote them
         island_lines = [l for a, b in islands for l in self.f.lines[a:b]]
         # replace from the end of the file backwards: FDE, exception table, body
+        if kind == "zero" and fde and not fde[0].endswith("= 0"):
+            # ours had no record: the new one goes after the CIE, at the end
+            # of the object's __eh_frame
+            self.extra += ["\t.section __TEXT,__eh_frame,coalesced,"
+                           "no_toc+strip_static_syms+live_support"] + fde
+            fde = []
         spans = [(fs, fe, fde), (start, stop, None)]
         if lsda_span:
             spans.append((lsda_span[0], lsda_span[1],
@@ -768,6 +774,39 @@ def lcomm_order(lines, o):
     return out
 
 
+def indirect_order(lines, o):
+    """Put stub and non-lazy pointer entries in the original's table order:
+    the linker lays them out in the order the objects list them, and the
+    fallback bodies add and drop some."""
+    rank = {}
+    for sect, size in (("__jump_table", 5), ("__pointers", 4)):
+        for sec in o.m.sections:
+            if sec.sectname == sect:
+                for k in range(sec.size // size):
+                    n = o.m.indirect_name(sec, sec.addr + size * k)
+                    if n is None and sect == "__pointers":
+                        # a local pointer: rank it by the symbol it holds
+                        held = int.from_bytes(o.m.read(sec.addr + 4 * k, 4), "little")
+                        name, off = o.nearest(held)
+                        n = name if name is not None and not off else None
+                    if n is not None:
+                        rank.setdefault((sect, n), k)
+    out = list(lines)
+    for sect, suffix in (("__jump_table", "$stub"), ("__pointers", "$non_lazy_ptr")):
+        blocks = []
+        for i, l in enumerate(lines):
+            lab = LABEL.match(l)
+            if lab and lab.group(1).endswith(suffix) and i + 2 < len(lines):
+                m = re.match(r"^\s*\.indirect_symbol\s+(\S+)", lines[i + 1])
+                if m and (sect, m.group(1)) in rank:
+                    blocks.append((i, m.group(1)))
+        order = sorted(blocks, key=lambda b: rank[(sect, b[1])])
+        text = {i: lines[i:i + 3] for i, _ in blocks}
+        for (i, _), (j, _) in zip(blocks, order):
+            out[i:i + 3] = text[j]
+    return out
+
+
 def main(argv):
     nb = None
     if len(argv) > 2 and argv[1] == "--names":
@@ -795,7 +834,7 @@ def main(argv):
             print("asmfallback: %s: left compiled (%s)" % (n, e))
     out = prune(fb.f.lines + fb.extra, before) if done else fb.f.lines + fb.extra
     if done:
-        out = lcomm_order(out, o)
+        out = indirect_order(lcomm_order(out, o), o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
     print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
 

@@ -135,7 +135,9 @@ def main(argv):
     # address from inside that range
     # the object occupies one contiguous run of the original's __text: from
     # its lowest uniquely named function, as many symbols as it defines
-    lo = min(addrs[n][0] for n in mine if len(addrs[n]) == 1)
+    if not [n for n in mine if len(addrs[n]) == 1]:
+        mine = []
+    lo = min([addrs[n][0] for n in mine if len(addrs[n]) == 1] or [0])
     every = sorted(a for v in addrs.values() for a in v)
     start = every.index(lo)
     first = min(start, *[every.index(addrs[n][0]) for n in mine if len(addrs[n]) == 1])
@@ -145,7 +147,11 @@ def main(argv):
     for n in mine:
         inside = [a for a in addrs[n] if every[first] <= a <= hi]
         order[n] = min(inside) if inside else min(addrs[n])
-    new = reorder(lines, order)
+    new = reorder(lines, order) if mine else list(lines)
+    # stubs, non-lazy pointers and .lcomm statics in the original's order
+    import asmfallback
+    o = asmfallback.Original(orig)
+    new = asmfallback.indirect_order(asmfallback.lcomm_order(new, o), o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(new))
     moved = sum(1 for a, b in zip(lines, new) if a != b)
     print("asmorder: %s, %d lines moved" % (os.path.basename(src), moved))

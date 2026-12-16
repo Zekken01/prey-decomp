@@ -169,6 +169,7 @@ Pumps a few events so the console panel works while the game is busy
 ==============
 */
 void Sys_UpdateConsole( void ) {
+	static const int max_events = 16;	// DECOMP: named constant in the binary's __literal4
 	if ( !sController || ![sController isActive] ) {
 		return;
 	}
@@ -179,7 +180,7 @@ void Sys_UpdateConsole( void ) {
 	int count = 0;
 	while ( ( event = [NSApp nextEventMatchingMask:NSAnyEventMask untilDate:[NSDate distantPast] inMode:NSDefaultRunLoopMode dequeue:YES] ) ) {
 		[NSApp sendEvent:event];
-		if ( ++count == 16 ) {
+		if ( ++count == max_events ) {
 			break;
 		}
 	}
