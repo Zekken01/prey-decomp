@@ -111,7 +111,7 @@ int	vkeyToDoom3Key_German[256] = {
 	/*0x50*/	'?', K_KP_EQUALS, K_KP_INS, K_KP_END, K_KP_DOWNARROW, K_KP_PGDN, K_KP_LEFTARROW, K_KP_5,
 	/*0x58*/	K_KP_RIGHTARROW, K_KP_HOME, '?', K_KP_UPARROW, K_KP_PGUP, '?', '?', '?',
 	/*0x60*/	K_F5, K_F6, K_F7, K_F3, K_F8, K_F9, '?', K_F11,
-	/*0x68*/	'?', 0xf7, '?', K_F14,	// DECOMP: 0xf7 as in the binary '?', K_F10, '?', K_F12,
+	/*0x68*/	'?', 0xf7, '?', K_F14, '?', K_F10, '?', K_F12,	// DECOMP: 0xf7 as in the binary
 	/*0x70*/	'?', K_F15, K_INS, K_HOME, K_PGUP, K_DEL, K_F4, K_END,	
 	/*0x78*/	K_F2, K_PGDN, K_F1, K_LEFTARROW, K_RIGHTARROW, K_DOWNARROW, K_UPARROW, K_POWER
 };
