@@ -98,12 +98,12 @@ ConsoleController *sController;	// HUMANHEAD: common symbol in the binary
 - (void)appendText:(NSString *)str {
 	[text appendString:str];
 
-	// keep the last 3000 characters once the buffer passes 6000
+	// drop the first 3000 characters once the buffer passes 6000
 	unsigned int length = [text length];
 	if ( length > 6000 ) {
 		NSMutableString *oldText = text;
 		text = [[NSMutableString alloc] init];
-		[text setString:[oldText substringWithRange:NSMakeRange( length - 3000, 3000 )]];
+		[text setString:[oldText substringWithRange:NSMakeRange( 3000, length - 3000 )]];
 		[oldText release];
 	}
 	_isDirty = YES;
