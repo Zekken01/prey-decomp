@@ -598,10 +598,10 @@ typedef struct {
 	idList<idVec3>		speakers;
 } iTunesThreadData_t;
 
-bool						iTunesThreadIsRunning = false;	// HUMANHEAD: not static in the binary
-float					iTunesJukeboxVolume = 1.0f;
-bool						iTunesHasRun = false;
 Movie					mMovie = NULL;
+bool						iTunesHasRun = false;
+float					iTunesJukeboxVolume = 1.0f;
+bool						iTunesThreadIsRunning = false;	// HUMANHEAD: not static in the binary
 
 std::vector<std::string> iTunesMusicStringList;	// DECOMP: common symbols in the binary
 iTunesThreadData_t		iTunesThreadData;
