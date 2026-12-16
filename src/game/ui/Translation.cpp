@@ -147,6 +147,12 @@ int DeltaValue( int i, float t ) {
 	return (int)( SawTooth( t ) * ( idMath::Sin( i + 1 ) * 50.0f ) );
 }
 
+// HUMANHEAD: the Hermite points and slopes are named constants in the binary
+const float translationN1 = 2.0f;
+const float translationN2 = 1.0f;
+const float translationS1 = 1.0f;
+const float translationS2 = -2.0f;
+
 /*
 ===============
 idWindow::DrawAlienTranslation
@@ -173,7 +179,7 @@ void idWindow::DrawAlienTranslation( float alpha, bool translated ) {
 		dc->alienPasses = 10;
 		dc->alienSpread = 0.0f;
 		dc->alienJitter = 0.04f;
-		dc->alienOffset = offset * Hermite( alpha, 2.0f, 1.0f, 1.0f, -2.0f );
+		dc->alienOffset = offset * Hermite( alpha, translationN1, translationN2, translationS1, translationS2 );
 		color.w = 0.05f;
 		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
 
@@ -227,7 +233,7 @@ void idSimpleWindow::DrawAlienTranslation( float alpha, bool translated ) {
 		dc->alienPasses = 10;
 		dc->alienSpread = 0.0f;
 		dc->alienJitter = 0.04f;
-		dc->alienOffset = offset * Hermite( alpha, 2.0f, 1.0f, 1.0f, -2.0f );
+		dc->alienOffset = offset * Hermite( alpha, translationN1, translationN2, translationS1, translationS2 );
 		color.w = 0.05f;
 		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
 

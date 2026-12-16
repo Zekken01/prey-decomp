@@ -1614,6 +1614,8 @@ void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3
 	}
 }
 
+const float MAX_SOUND_PORTAL_TRACE_DISTANCE = 23622.0f;	// HUMANHEAD: a named constant in the binary
+
 /*
 ===================
 idRenderWorldLocal::SoundPortalFlow_r
@@ -1624,7 +1626,7 @@ bounds of its portals. Closed portals add distance and count as occlusions.
 ===================
 */
 void idRenderWorldLocal::SoundPortalFlow_r( int depth, const soundPortalTrace_t *prevStack, int areaNum, float dist, int occlusions, const idVec3 &origin ) {
-	if ( dist >= 23622.0f || depth == 10 || occlusions > 1 ) {
+	if ( dist >= MAX_SOUND_PORTAL_TRACE_DISTANCE || depth == 10 || occlusions > 1 ) {
 		return;
 	}
 
