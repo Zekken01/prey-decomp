@@ -65,7 +65,7 @@ def reorder(lines, order):
                     continue        # label right after its .globl: already started
                 starts.append((i, sect, name[:-3]))
             continue
-        if sect != "__text" or not line.lstrip().startswith(".align"):
+        if sect not in ("__text", "__textcoal_nt") or not line.lstrip().startswith(".align"):
             continue
         # the block is a function (or its .eh) if a label of a known symbol
         # follows within the next few directive lines
@@ -87,25 +87,18 @@ def reorder(lines, order):
     for i, sect, base in starts:
         end = bounds[bounds.index(i) + 1]
         blocks.append((i, end, sect, base))
-    # group blocks into runs of adjacent blocks of one section
-    runs, cur = [], []
-    for b in blocks:
-        if cur and (b[0] != cur[-1][1] or b[2] != cur[-1][2]):
-            runs.append(cur)
-            cur = []
-        cur.append(b)
-    if cur:
-        runs.append(cur)
+    # permute the blocks of each section across the whole file: each block
+    # keeps a slot (GCC switches sections between functions for their
+    # strings), and the slots take the functions in the original's order
     out = list(lines)
-    for run in runs:
-        want = sorted(run, key=lambda b: order[b[3]])
-        if want == run:
+    for sect in sorted({b[2] for b in blocks}):
+        slots = [b for b in blocks if b[2] == sect]
+        want = sorted(slots, key=lambda b: order[b[3]])
+        if want == slots:
             continue
-        text = []
-        for b in want:
-            text.extend(lines[b[0]:b[1]])
-        out[run[0][0]:run[-1][1]] = [None] * (run[-1][1] - run[0][0])
-        out[run[0][0]] = text
+        for slot, b in zip(slots, want):
+            out[slot[0]:slot[1]] = [None] * (slot[1] - slot[0])
+            out[slot[0]] = lines[b[0]:b[1]]
     flat = []
     for x in out:
         if x is None:
@@ -121,7 +114,7 @@ def main(argv):
     src, orig, dst = argv[1:4]
     m = MachO(orig)
     idx = [i + 1 for i, s in enumerate(m.sections)
-           if s.segname == "__TEXT" and s.sectname == "__text"]
+           if s.segname == "__TEXT" and s.sectname in ("__text", "__textcoal_nt")]
     addrs = {}
     for s in m.symbols:
         if s.defined and s.sect in idx and not s.name.endswith(".eh"):
