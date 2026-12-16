@@ -1019,7 +1019,7 @@ def literal_order(lines, o):
             for k in range(0, len(data) - w + 1, w):
                 d.setdefault(data[k:k + w], k)
             o.lits["." + name[2:]] = d
-    LONG = re.compile(r"^\s*\.long\s+(\S+)\s*$")
+    LONG = re.compile(r"^\s*\.long\s+(\S+(?:\s*,\s*\S+)*)\s*$")
     out, sect = list(lines), None
     groups = {}
     for i, l in enumerate(lines):
@@ -1031,8 +1031,8 @@ def literal_order(lines, o):
         if sect in o.lits and lab:
             k, raw = i + 1, b""
             while k < len(lines) and LONG.match(lines[k]):
-                v = int(LONG.match(lines[k]).group(1), 0)
-                raw += struct.pack("<I", v & 0xffffffff)
+                for v in LONG.match(lines[k]).group(1).split(","):
+                    raw += struct.pack("<I", int(v.strip(), 0) & 0xffffffff)
                 k += 1
             if raw in o.lits[sect]:
                 groups.setdefault(sect, []).append((i, k, o.lits[sect][raw]))
