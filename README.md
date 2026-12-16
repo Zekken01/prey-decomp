@@ -9,7 +9,16 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
 | `PREY` | engine | **7,531 / 7,688 (98.0%)** | 90.6% |
 
-Every function in both binaries has source. The 165 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
+Every function in both binaries has source. The 157 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
+
+Both linked binaries rebuild byte-identical to the originals:
+
+| Output | SHA-256 |
+|---|---|
+| `build/game/link/game.so` | `44aa7701ec304ff8…` (same as `game_i386.so`) |
+| `build/engine/link/PREY` | `463d2d9d56374780fb1661dfb361ddf23a4a95b6b90e28fd7bf4c653a17f9306` (same as `PREY_i386`) |
+
+For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 157 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
 
 The repository contains source code only. It contains no game data, no original binaries and no Apple software. To build and verify it you need your own copy of Prey for Mac.
 
@@ -161,12 +170,16 @@ bash tools/link.sh engine
 
 Neither module is linked with `-dead_strip`: the originals keep every global function.
 
-| Output | Header flags and load commands | Imports | Functions |
-|---|---|---|---|
-| `build/game/link/game.so` | same as the original | same 70 | all of the original's, plus 150 |
-| `build/engine/link/PREY` | same, except no `__OINK` segment | the original's 573, plus `_atan2f` | all of the original's, plus 167 |
+Both outputs are byte-identical to the originals. Their source objects are compiled from this repository; these link-time aids fill the gaps the source cannot yet close:
 
-The extra functions are in our source but were not in Human Head's. Examples are `idFrustum::ClippedProjectionBounds`, `idPolynomial::Laguer` (which pulls in `_atan2f`), and `idCurve` template instances for `idVec4`. Neither output has been run: that needs an Intel Mac with Mac OS X 10.4 to macOS 10.14, and the game data.
+- **Order** (`tools/asmorder.py`, objects listed in `config/*/asmorder.txt`): puts functions, unwind records, exception tables, jump tables, constants, strings, literals and data in the original's order where GCC's emission order differs. Only the order changes; every function is still the compiled one.
+- **Assembly fallback** (`tools/asmfallback.py`, engine only): each function that `config/PREY/status.txt` lists as `DIFF` is replaced in the assembly by the original's instructions, read from your own `orig/PREY_i386`, with calls and data references turned back into symbols. The function's C stays in the source and is what the scoreboard scores. The link runs twice: the first, plain link gives the names the fallback needs.
+- **Local symbols** (`tools/oldobj.py`): each object's local symbols follow the original's order. A numbered local (`name.1234`) gets the original's number when ours differs: GCC numbers them by counting every declaration before them, headers included.
+- **`__OINK`** (`tools/addoink.py`, engine only): the original engine ends with a 94,376-byte `__OINK` segment added after linking: a packed payload and a loader, which hooks the first static initializer. It is copied from your own `orig/PREY_i386`, with that initializer entry. Nothing in it is compiled code.
+- **Exports** (`tools/exportfilter.py`, `config/PREY/exports.txt`): the engine is linked with the original's export list, so the same symbols are private externs.
+- **`crt1.o`**: built with `ld -r` from this repository's `runtime/csu` objects, as Apple shipped it.
+
+Neither output has been run: that needs an Intel Mac with Mac OS X 10.4 to macOS 10.14, and the game data.
 
 ### Compiler settings
 
@@ -177,7 +190,7 @@ The extra functions are in our source but were not in Human Head's. Examples are
 
 Both modules share these flags: `-O3 -fomit-frame-pointer -march=prescott -mno-sse3 -mfpmath=sse -finline -finline-limit=1000 -fno-common -fpermissive -fvisibility-inlines-hidden`.
 
-Third-party code and the C runtime use their own flag files, listed in `config/PREY/flags_dirs.txt`. Only libcurl and vorbis contain SSE3; the C++ code has none.
+Third-party code and the C runtime use their own flag files, listed in `config/PREY/flags_dirs.txt`. Only libcurl and vorbis contain SSE3 instructions; the C++ code has none. Vorbis is built with `-mno-sse3` all the same: this GCC still emits `fisttp` for it, and the binary's numbered statics count no SSE3 builtin declarations.
 
 ## Repository layout
 
@@ -260,10 +273,10 @@ To fix a function that still differs:
 ## Known limitations
 
 - **Hardcoded paths:** scripts hardcode the checkout path `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
-- **Linked outputs are not byte-identical:** about 150 extra functions per module shift every address after them, and the 157 differing engine functions differ in size.
-- **No `__OINK` segment:** the original engine has a 94,376-byte `__OINK` segment with no sections after `__LINKEDIT`. It was added after linking, and its contents and purpose are unknown.
+- **The engine's byte-identical link uses the original's code for 157 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
 - **Untested at run time:** neither linked output has been run.
 - **157 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
+- **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
   - `sys/osx/apple_bool.h` is an empty stand-in, because the original is not public.
   - Some inline template definitions were moved so that GCC accepts them, and Aspyr's actual fix is unknown.
