@@ -786,8 +786,8 @@ public:
 
 	float getRandomAmplitude( void ) {
 		static idRandom rnd;
-		static int lastSample = 0;
 		static float fakeSamples[10];
+		static int lastSample = 0;
 
 		fakeSamples[lastSample++] = rnd.RandomFloat();
 		if ( lastSample >= 10 ) {
