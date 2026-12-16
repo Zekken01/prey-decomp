@@ -77,7 +77,7 @@ InsertCDHandler
 The window's "not now" button gives up waiting.
 ==================
 */
-OSStatus InsertCDHandler( EventHandlerCallRef handler, EventRef event, void *userData ) {
+static OSStatus InsertCDHandler( EventHandlerCallRef handler, EventRef event, void *userData ) {
 	HICommand command;
 
 	GetEventParameter( event, kEventParamDirectObject, typeHICommand, NULL, sizeof( command ), NULL, &command );
@@ -239,7 +239,7 @@ InsertCDEventTimer
 Polls for the disc while the "Insert CD" window is up.
 ==================
 */
-void InsertCDEventTimer( EventLoopTimerRef timer, void *userData ) {
+static void InsertCDEventTimer( EventLoopTimerRef timer, void *userData ) {
 	insertCD_t *insert = (insertCD_t *)userData;
 
 	if ( insert->found ) {
