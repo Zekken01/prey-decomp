@@ -1552,7 +1552,7 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 		const float size = 32.0f;
 
 		gamePortals[i].dstWinding.SetNumPoints( 4 );
-		gamePortals[i].dstWinding[0] = dstOrigin + dstAxis[1] * size + dstAxis[2] * size;
+		gamePortals[i].dstWinding[0] = dstOrigin + dstAxis[1] * dstAxis[2] + size * size;
 		gamePortals[i].dstWinding[1] = dstOrigin + dstAxis[1] * size - dstAxis[2] * size;
 		gamePortals[i].dstWinding[2] = dstOrigin - dstAxis[1] * size - dstAxis[2] * size;
 		gamePortals[i].dstWinding[3] = dstOrigin - dstAxis[1] * size + dstAxis[2] * size;
