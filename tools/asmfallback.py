@@ -76,6 +76,14 @@ class Original:
         self.ext = {s.name for s in self.m.symbols if s.defined and (s.type & 0x11)}
         self.eh = {s.name[:-3]: s.value for s in self.m.symbols
                    if s.defined and s.name.endswith(".eh") and s.value}
+        self.eh_all = {}
+        for s in self.m.symbols:
+            if s.defined and s.name.endswith(".eh") and s.value:
+                self.eh_all.setdefault(s.name[:-3], []).append(s.value)
+        self.eh_count = {}
+        for s in self.m.symbols:
+            if s.defined and s.name.endswith(".eh") and s.value:
+                self.eh_count[s.name[:-3]] = self.eh_count.get(s.name[:-3], 0) + 1
 
     def section_at(self, a):
         for s in self.secs:
@@ -774,6 +782,66 @@ def lcomm_order(lines, o):
     return out
 
 
+FDE_LINE = re.compile(r"^\s*(\.set|\.long|\.byte|\.align|\.no_dead_strip)\b|^(LSFDE|LASFDE|LEFDE|Lfb_fde)\w*:\s*$")
+
+
+def eh_order(lines, o):
+    """Put the object's unwind records (FDEs) in the original's order and
+    after its CIE: the fallback writes new ones at the end of the file."""
+    starts = []
+    for i, l in enumerate(lines):
+        n = NAMED.match(l)
+        lab = LABEL.match(l)
+        name = n.group(2) if n else (lab.group(1) if lab else None)
+        if not name or not name.endswith(".eh"):
+            continue
+        if lab and i and NAMED.match(lines[i - 1]) and NAMED.match(lines[i - 1]).group(2) == name:
+            continue
+        nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        if n and not (LABEL.match(nxt) and LABEL.match(nxt).group(1) == name):
+            continue                    # `.globl X.eh` before `X.eh = 0`
+        starts.append((i, name))
+    if not starts:
+        return lines
+    blocks = []
+    for i, name in starts:
+        j = i + 1
+        if NAMED.match(lines[i]):
+            j += 1                      # its label
+        while j < len(lines) and FDE_LINE.match(lines[j]):
+            if LABEL.match(lines[j]) and LABEL.match(lines[j]).group(1).endswith(".eh"):
+                break
+            j += 1
+        blocks.append((i, j, name))
+    # unique names fix the object's range in the original; a static name
+    # defined in many objects (___tcf_0) takes its address inside that range
+    uniq = [o.eh[n[:-3]] for _, _, n in blocks if o.eh_count.get(n[:-3]) == 1]
+    lo, hi = (min(uniq), max(uniq)) if uniq else (0, 0)
+    span = 0x400
+    key, last = [], -1
+    for k, (_, _, name) in enumerate(blocks):
+        cands = o.eh_all.get(name[:-3], [])
+        if len(cands) == 1:
+            a = cands[0]
+        else:
+            inside = [c for c in cands if lo - span <= c <= hi + span]
+            a = min(inside, key=lambda c: abs(c - max(last, lo))) if inside else None
+        if a is not None:
+            last = a
+        key.append((last, k))
+    order = [b for _, b in sorted(zip(key, blocks))]
+    if order == blocks:
+        return lines
+    drop = set()
+    for i, j, _ in blocks:
+        drop.update(range(i, j))
+    out = [l for k, l in enumerate(lines) if k not in drop]
+    out.append("\t.section __TEXT,__eh_frame,coalesced,no_toc+strip_static_syms+live_support")
+    for i, j, _ in order:
+        out += lines[i:j]
+    return out
+
+
 def indirect_order(lines, o):
     """Put stub and non-lazy pointer entries in the original's table order:
     the linker lays them out in the order the objects list them, and the
@@ -834,7 +902,7 @@ def main(argv):
             print("asmfallback: %s: left compiled (%s)" % (n, e))
     out = prune(fb.f.lines + fb.extra, before) if done else fb.f.lines + fb.extra
     if done:
-        out = indirect_order(lcomm_order(out, o), o)
+        out = eh_order(indirect_order(lcomm_order(out, o), o), o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
     print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
 
