@@ -112,7 +112,12 @@ def main():
             if len(p) == 3:
                 objsyms.setdefault(p[2], rel)
     dm = demangle(diffs)
+    start = os.environ.get("AUTOSWAP_FROM")
     for sym in diffs:
+        if start:
+            if start not in dm.get(sym, sym):
+                continue
+            start = None
         rel = objsyms.get(sym)
         if not rel or not rel.endswith((".cpp", ".c", ".mm")):
             continue
