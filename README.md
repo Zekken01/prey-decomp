@@ -7,9 +7,9 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,531 / 7,688 (98.0%)** | 90.6% |
+| `PREY` | engine | **7,534 / 7,688 (98.0%)** | 90.8% |
 
-Every function in both binaries has source. The 157 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
+Every function in both binaries has source. The 154 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
 Both linked binaries rebuild byte-identical to the originals:
 
@@ -18,7 +18,7 @@ Both linked binaries rebuild byte-identical to the originals:
 | `build/game/link/game.so` | `44aa7701ec304ff8…` (same as `game_i386.so`) |
 | `build/engine/link/PREY` | `463d2d9d56374780fb1661dfb361ddf23a4a95b6b90e28fd7bf4c653a17f9306` (same as `PREY_i386`) |
 
-For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 157 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
+For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 154 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
 
 The repository contains source code only. It contains no game data, no original binaries and no Apple software. To build and verify it you need your own copy of Prey for Mac.
 
@@ -273,9 +273,9 @@ To fix a function that still differs:
 ## Known limitations
 
 - **Hardcoded paths:** scripts hardcode the checkout path `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
-- **The engine's byte-identical link uses the original's code for 157 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
+- **The engine's byte-identical link uses the original's code for 154 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
 - **Untested at run time:** neither linked output has been run.
-- **157 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
+- **154 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
   - `sys/osx/apple_bool.h` is an empty stand-in, because the original is not public.

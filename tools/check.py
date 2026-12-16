@@ -47,8 +47,10 @@ def main(argv):
     listing = "--list" in argv
     args = [a for a in argv if not a.startswith("-")]
     root, orig = args[0], args[1]
+    # link/ holds the link step's objects, the assembly fallback among them
     files = sorted(os.path.join(dp, f) for dp, _, fs in os.walk(root) for f in fs
-                   if f.endswith(".s") and not f.endswith(".fixed.s") and not f.startswith("_"))
+                   if f.endswith(".s") and not f.endswith(".fixed.s") and not f.startswith("_")
+                   and os.sep + "link" not in dp and "/link" not in dp)
     with cf.ThreadPoolExecutor(os.cpu_count()) as ex:
         objs = list(ex.map(assemble, files))
     total = {"MATCH": 0, "DIFF": 0, "MISSING": 0}
