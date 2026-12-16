@@ -270,9 +270,9 @@ curl/lib/formdata.o
 sound/OggVorbis/vorbissrc/vorbisfile.o
 sound/OggVorbis/vorbissrc/analysis.o
 sound/OggVorbis/oggsrc/framing.o
-sound/OggVorbis/vorbissrc/registry.o
 sound/OggVorbis/vorbissrc/block.o
 sound/OggVorbis/vorbissrc/info.o
+sound/OggVorbis/vorbissrc/registry.o
 sound/OggVorbis/vorbissrc/synthesis.o
 sound/OggVorbis/oggsrc/bitwise.o
 sound/OggVorbis/vorbissrc/bitrate.o

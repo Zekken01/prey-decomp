@@ -1079,9 +1079,11 @@ def except_order(lines, o):
     want = [b for _, b in sorted(zip(key, blocks), key=lambda x: x[0])]
     if want == blocks:
         return lines
+    # the GCC_except_tableN labels stay in their slots: GCC numbers them in
+    # the order it writes them, so the numbers ascend with the address
     out, prev = [], 0
     for (i, j, _), (a, b, _) in zip(blocks, want):
-        out += lines[prev:i] + lines[a:b]
+        out += lines[prev:i + 1] + lines[a + 1:b]
         prev = j
     return out + lines[prev:]
 

@@ -20,6 +20,7 @@ Without <in.s>, step 2 is skipped; the script fails if the object has
 indirect sections whose entries are not already in one run each.
 """
 import os
+import re
 import struct
 import sys
 
@@ -183,6 +184,29 @@ def reorder_locals(data, orig):
     if not uniq:
         return data
     lo, hi = min(uniq), max(uniq)
+    # GCC numbers function-local statics and promoted constants by a counter
+    # of the declarations it has seen (name.1234): a number that depends on
+    # every header line before it. Such a name takes the original's number:
+    # the k-th unmatched `base.N` here is the k-th unmatched one in the
+    # original's place for this object.
+    NUM = re.compile(r"^(.+)\.(\d+)$")
+    used = {n for n in names if n in where}
+    pool = {}
+    for k in range(max(0, lo - nl), min(len(ref), hi + nl + 1)):
+        m = NUM.match(ref[k])
+        if m and ref[k] not in used:
+            pool.setdefault(m.group(1), []).append(ref[k])
+    for k, n in enumerate(names):
+        m = NUM.match(n)
+        if n in where or not m or not pool.get(m.group(1)):
+            continue
+        new = pool[m.group(1)].pop(0)
+        if len(new) != len(n):
+            continue
+        strx = struct.unpack_from("<I", data, symoff + 12 * (il + k))[0]
+        buf[stroff + strx:stroff + strx + len(n)] = new.encode("latin1")
+        names[k] = new
+    data = bytes(buf)
     key, last = [], -1
     for k, n in enumerate(names):
         c = [x for x in where.get(n, []) if lo <= x <= hi]
