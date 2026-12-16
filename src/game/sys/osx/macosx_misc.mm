@@ -149,14 +149,14 @@ void Sys_DLL_Unload( int handle ) {
 // QuickTime's Movies.h is not in the SDK tree here
 extern "C" OSErr EnterMovies( void );
 
-static const OSType kMusicLibraryFolders[] = { kMusicDocumentsFolderType, kDocumentsFolderType };
-
 /*
 ==================
 GetMusicLibraryFile
 ==================
 */
-OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
+static OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
+	// HUMANHEAD: a local const array; GCC makes it static (kFolderTypePrecendence.206707)
+	const OSType kFolderTypePrecendence[] = { kMusicDocumentsFolderType, kDocumentsFolderType };
 	OSStatus err = noErr;
 	Boolean found = false;
 
@@ -166,7 +166,7 @@ OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
 
 	for ( int i = 0; i < 2; i++ ) {
 		FSRef folderRef;
-		err = FSFindFolder( kUserDomain, kMusicLibraryFolders[i], kDontCreateFolder, &folderRef );
+		err = FSFindFolder( kUserDomain, kFolderTypePrecendence[i], kDontCreateFolder, &folderRef );
 		if ( err == noErr ) {
 			CFURLRef folderURL = CFURLCreateFromFSRef( NULL, &folderRef );
 			if ( folderURL ) {
