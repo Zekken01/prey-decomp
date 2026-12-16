@@ -604,11 +604,11 @@ float					iTunesJukeboxVolume = 1.0f;
 bool						iTunesThreadIsRunning = false;	// HUMANHEAD: not static in the binary
 
 std::vector<std::string> iTunesMusicStringList;	// DECOMP: common symbols in the binary
-iTunesThreadData_t		iTunesThreadData;
-float					iTunesCurrentAmplitude;
+xthreadInfo				iTunesThread;
 bool						iTunesIsPaused;
 bool						iTunesReleaseMovie;
-xthreadInfo				iTunesThread;
+float					iTunesCurrentAmplitude;
+iTunesThreadData_t		iTunesThreadData;
 
 /*
 ===============
