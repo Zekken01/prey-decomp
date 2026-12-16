@@ -5,3 +5,8 @@ framework/DeclAF.cpp tools/flags_engine_gamedll.txt
 sound/OggVorbis/ tools/flags_vorbis.txt
 runtime/ tools/flags_runtime.txt
 runtime/csu/ tools/flags_csu.txt
+# inline copies exported from the binary: built without -fvisibility-inlines-hidden
+idLib/mapfile.cpp tools/flags_engine_visible.txt
+idLib/math/Matrix.cpp tools/flags_engine_visible.txt
+idLib/Dict.cpp tools/flags_engine_visible.txt
+idLib/Parser.cpp tools/flags_engine_visible.txt

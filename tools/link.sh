@@ -73,6 +73,10 @@ if [ $mod = engine ]; then
   -framework CoreAudio -weak_framework OpenAL -weak_framework QuickTime \
   -lstdc++ -lgcc_s.1 -lgcc -lSystem -o PREY 2> ld.err
 EOS
+  # the original exports only the symbols in this list (game.so imports
+  # from it); ld keeps stubs only for exported coalesced functions
+  cp "$ROOT/config/PREY/exports.txt" "$L/exports.txt"
+  sed -i 's#-o PREY 2> ld.err#-exported_symbols_list exports.txt -o PREY 2> ld.err#' "$L/link.sh"
 fi
 echo 'echo "ld exit $?"; head -40 ld.err' >> "$L/link.sh"
 MSYS_NO_PATHCONV=1 wsl -d prey-decomp -u root -- bash "$W/build/$mod/link/link.sh"
