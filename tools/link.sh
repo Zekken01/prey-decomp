@@ -16,6 +16,11 @@ B="$ROOT/build/$mod"
 orig="$ROOT/orig/game_i386.so"; [ $mod = engine ] && orig="$ROOT/orig/PREY_i386"
 L="$B/link"
 rm -rf "$L"; mkdir -p "$L/obj"
+# names the scoreboard lists as DIFF, matched as whole words in the assembly
+awk '$3=="DIFF"{print $4":"}' "$ROOT/config/$cfg/status.txt" 2>/dev/null > "$L/diff.txt" || true
+# build the objects; with FB=1 only those with functions that do not match
+# yet, which get the original's instructions (tools/asmfallback.py)
+objects() {
 : > "$L/filelist.txt"
 while read -r rel; do
   [ -n "$rel" ] || continue
@@ -32,9 +37,18 @@ while read -r rel; do
     clang --target=i386-apple-darwin8 -c "$o.s" -o "$o.in.o"
     src="$o.in.o"; sp="$o.s"
   fi
-  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$src" "$o" "$sp"
   echo "$W/build/$mod/link/obj/${rel//\//__}" >> "$L/filelist.txt"
+  if [ "$FB" = 1 ]; then
+    grep -qF -f "$L/diff.txt" "$sp" || continue
+    # the C version is still what the scoreboard scores
+    ${PYTHON:-python} -I "$ROOT/tools/asmfallback.py" --names "$L/pass1" "$sp" "$orig" "$o.fb.s" "@$L/diff.txt" | grep -v ": 0 function" || true
+    clang --target=i386-apple-darwin8 -c "$o.fb.s" -o "$o.fb.o" 2>&1 | grep -A2 "error:" | head -6
+    src="$o.fb.o"; sp="$o.fb.s"
+  fi
+  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$src" "$o" "$sp"
 done < "$ROOT/config/$cfg/linkorder.txt"
+}
+FB=0 objects
 # The engine loads through dyld: classic ld copies the dylinker's id into the
 # output, as Apple's crt1.o carries it from /usr/lib/dyld (Csu Makefile).
 ${PYTHON:-python} -I "$ROOT/tools/mkdylinker.py" "$L/dyld"
@@ -62,6 +76,13 @@ EOS
 fi
 echo 'echo "ld exit $?"; head -40 ld.err' >> "$L/link.sh"
 MSYS_NO_PATHCONV=1 wsl -d prey-decomp -u root -- bash "$W/build/$mod/link/link.sh"
+# second pass: the plain link names every data address; relink with the
+# fallback for functions the scoreboard lists as DIFF
+if [ -s "$L/diff.txt" ] && [ -f "$L/$out" ] && [ "${NOFALLBACK:-0}" != 1 ]; then
+  mv "$L/$out" "$L/pass1"
+  FB=1 objects
+  MSYS_NO_PATHCONV=1 wsl -d prey-decomp -u root -- bash "$W/build/$mod/link/link.sh"
+fi
 # ld copies the SDK stubs' time stamps; the originals have the build machine's
 [ -f "$L/$out" ] && ${PYTHON:-python} -I "$ROOT/tools/dylibstamp.py" "$L/$out" "$ROOT/config/$cfg/dylib_stamps.txt"
 # the original engine carries a post-link segment, __OINK (tools/addoink.py)

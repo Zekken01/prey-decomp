@@ -1,0 +1,748 @@
+"""Assembly fallback for functions that do not match yet.
+
+The usual matching-decomp arrangement (NONMATCHING / INCLUDE_ASM): every
+function is written in C and compiled, but a function whose code does not
+match the original yet is linked from the original's instructions instead, so
+the binary can be rebuilt byte for byte while the C keeps being worked on.
+tools/link.sh runs this on each object's assembly for the functions listed as
+DIFF in config/<cfg>/status.txt; the scoreboard still compiles the C.
+
+For each such function the compiled body is replaced with the original's
+bytes, written so the linker can place them anywhere:
+  * calls and tail jumps leaving the function become `call` / `jmp` to the
+    symbol (`L_x$stub` for imported functions, stub added if missing);
+  * 32-bit absolute operands that point into the original's data become
+    symbol expressions: `L_x$non_lazy_ptr` for imported data, literals and
+    strings re-emitted into __literal4/8 and __cstring (ld merges equal ones),
+    jump tables rewritten in place to the original's targets, anything else
+    the nearest named symbol plus offset;
+  * the function's unwind record (FDE) is taken from the original too, or
+    dropped when the original has none.
+A function is left compiled, with the reason printed, when any of that cannot
+be resolved (a reference to another object's static, a table it cannot pair,
+an exception table).
+
+The original binary is the user's own copy in orig/; nothing from it is
+committed.
+
+Usage: python -I tools/asmfallback.py <in.s> <original> <out.s> <symbol>...
+"""
+import os
+import re
+import subprocess
+import sys
+from bisect import bisect_right
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from macho import MachO  # noqa: E402
+
+SECTION = re.compile(r"^\s*\.(text|data|const|cstring|literal4|literal8|"
+                     r"mod_init_func|mod_term_func|section|static_data|"
+                     r"const_data|objc_\w+)\b(.*)$")
+LABEL = re.compile(r"^([A-Za-z_.$][\w.$]*):\s*$")
+EHZERO = re.compile(r"^\s*([\w.$]+\.eh)\s*=\s*0\s*$")
+NAMED = re.compile(r"^\s*\.(globl|private_extern|weak_definition)\s+(\S+)")
+INSN = re.compile(r"^\s*([0-9a-f]+):\s((?:[0-9a-f]{2}(?: |\t|$))+)\s*(.*)$")
+
+
+class Skip(Exception):
+    pass
+
+
+def section_name(m):
+    kind, rest = m.group(1), m.group(2)
+    if kind == "text":
+        return "__text"
+    if kind == "section":
+        parts = [p.strip() for p in rest.split(",")]
+        return parts[1] if len(parts) >= 2 else rest
+    return "." + kind
+
+
+class Original:
+    def __init__(self, path):
+        self.m = MachO(path)
+        self.path = path
+        self.secs = [s for s in self.m.sections if s.size]
+        named = [(s.value, s.name) for s in self.m.symbols
+                 if s.defined and s.value and not s.name.endswith(".eh")]
+        named.sort()
+        self.addrs = [a for a, _ in named]
+        self.names = [n for _, n in named]
+        self.byname = {}
+        for a, n in named:
+            self.byname.setdefault(n, []).append(a)
+        # external and private-extern (N_PEXT) symbols can be named from any object
+        self.ext = {s.name for s in self.m.symbols if s.defined and (s.type & 0x11)}
+        self.eh = {s.name[:-3]: s.value for s in self.m.symbols
+                   if s.defined and s.name.endswith(".eh") and s.value}
+
+    def section_at(self, a):
+        for s in self.secs:
+            if s.addr <= a < s.addr + s.size:
+                return s
+        return None
+
+    def nearest(self, a):
+        k = bisect_right(self.addrs, a) - 1
+        return (self.names[k], a - self.addrs[k]) if k >= 0 else (None, 0)
+
+    def disasm(self, name, addr):
+        out = subprocess.run(["llvm-objdump", "-d", "--disassemble-symbols=" + name,
+                              self.path], capture_output=True, text=True).stdout
+        ins = []
+        for line in out.splitlines():
+            m = INSN.match(line)
+            if m:
+                ins.append((int(m.group(1), 16), bytes.fromhex(re.sub(r"\s", "", m.group(2))),
+                            m.group(3).strip()))
+        return ins
+
+
+def esc(b):
+    out = []
+    for c in b:
+        if c in (0x22, 0x5c):
+            out.append("\\" + chr(c))
+        elif 0x20 <= c < 0x7f:
+            out.append(chr(c))
+        else:
+            out.append("\\%03o" % c)
+    return "".join(out)
+
+
+class File:
+    def __init__(self, lines):
+        self.lines = lines
+        self.labels = {}
+        sect = None
+        self.sect_of = []
+        for i, l in enumerate(lines):
+            m = SECTION.match(l)
+            if m:
+                sect = section_name(m)
+            self.sect_of.append(sect)
+            lab = LABEL.match(l)
+            if lab:
+                self.labels[lab.group(1)] = i
+            # data defined without a label line
+            d = re.match(r"^\s*\.(lcomm|comm)\s+([\w.$]+)\s*,", l) or \
+                re.match(r"^\s*\.zerofill\s+\w+\s*,\s*\w+\s*,\s*([\w.$]+)\s*,", l)
+            if d:
+                self.labels.setdefault(d.group(d.lastindex), i)
+
+    def block(self, name, sects):
+        """(start, end) of a function's body lines: after its label to the
+        next function start or section directive."""
+        i = self.labels.get(name)
+        if i is None or self.sect_of[i] not in sects:
+            raise Skip("not found in assembly")
+        j = i + 1
+        self.islands = []
+        while j < len(self.lines):
+            l = self.lines[j]
+            if SECTION.match(l) and not SECTION.match(l).group(1) == "text":
+                # a jump table GCC put in .const partway through the body:
+                # skip over it when the body resumes in .text afterwards
+                k = j + 1
+                while k < len(self.lines) and not SECTION.match(self.lines[k]):
+                    t = self.lines[k]
+                    lab = LABEL.match(t)
+                    if NAMED.match(t) or (lab and not lab.group(1).startswith("L")):
+                        break
+                    k += 1
+                if k < len(self.lines) and SECTION.match(self.lines[k]) and \
+                        SECTION.match(self.lines[k]).group(1) == "text":
+                    self.islands.append((j, k + 1))
+                    j = k + 1
+                    continue
+            if SECTION.match(l) or EHZERO.match(l) or NAMED.match(l) or \
+                    re.match(r"^\s*\.(lcomm|comm|zerofill)\b", l):
+                break
+            lab = LABEL.match(l)
+            if lab and not lab.group(1).startswith("L"):
+                break                       # the next function, unaligned
+            if l.lstrip().startswith(".align"):
+                # a following function start ends the body
+                nxt = [x for x in self.lines[j + 1:j + 4] if x.strip()]
+                if nxt and (NAMED.match(nxt[0]) or LABEL.match(nxt[0])):
+                    break
+            j += 1
+        return i + 1, j
+
+    def fde(self, name):
+        """(start, end, kind) of the function's unwind record lines."""
+        eh = name + ".eh"
+        for i, l in enumerate(self.lines):
+            m = EHZERO.match(l)
+            if m and m.group(1) == eh:
+                s = i - 1 if NAMED.match(self.lines[i - 1]) else i
+                e = i + 1
+                if e < len(self.lines) and self.lines[e].lstrip().startswith(".no_dead_strip"):
+                    e += 1
+                return s, e, "zero"
+        i = self.labels.get(eh)
+        if i is None:
+            return None
+        s = i - 1 if NAMED.match(self.lines[i - 1]) else i
+        j = i + 1
+        while j < len(self.lines):
+            l = self.lines[j]
+            if SECTION.match(l) or EHZERO.match(l) or (NAMED.match(l) and l.strip().endswith(".eh")):
+                break
+            lab = LABEL.match(l)
+            if lab and lab.group(1).endswith(".eh"):
+                break
+            j += 1
+        # keep a trailing `.no_dead_strip` with its record
+        return s, j, "fde"
+
+
+CODE = ("__text", "__textcoal_nt", "__StaticInit", "__jump_table")
+
+
+class Names:
+    """Symbols of our own plain link of this module. Its data sections sit
+    where the original's do, and it keeps the names the original's strip
+    dropped, so a data address resolves to the symbol our objects define."""
+    def __init__(self, path, orig):
+        m = MachO(path)
+        v = sorted((s.value, s.name, s.type) for s in m.symbols
+                   if s.defined and s.value and not s.name.endswith(".eh"))
+        self.addrs = [a for a, _, _ in v]
+        self.rows = v
+        # anchors: names defined once in both links, per section
+        ours = {}
+        for a, n, _ in v:
+            ours.setdefault(n, []).append(a)
+        self.anchors = {}
+        osec = {(x.segname, x.sectname): x for x in m.sections}
+        for sec in orig.secs:
+            t = osec.get((sec.segname, sec.sectname))
+            if t is None or sec.sectname in CODE:
+                continue
+            pts = [(sec.addr, t.addr)]
+            for n, aa in orig.byname.items():
+                if len(aa) == 1 and len(ours.get(n, ())) == 1 and \
+                        sec.addr <= aa[0] < sec.addr + sec.size:
+                    pts.append((aa[0], ours[n][0]))
+            pts.sort()
+            self.anchors[sec.addr] = pts
+        self.orig = orig
+
+    def map(self, a):
+        """Our address for the original's data address a."""
+        sec = self.orig.section_at(a)
+        pts = self.anchors.get(sec.addr) if sec else None
+        if not pts:
+            return None
+        k = bisect_right([p[0] for p in pts], a) - 1
+        return pts[k][1] + (a - pts[k][0])
+
+    def at(self, a):
+        k = bisect_right(self.addrs, a) - 1
+        if k < 0:
+            return None
+        base, name, typ = self.rows[k]
+        return name, a - base, typ
+
+
+class Fallback:
+    def __init__(self, orig, f, names=None):
+        self.names = names
+        self.o = orig
+        self.f = f
+        self.extra = []        # lines to append (literals, strings, stubs)
+        self.stubs = set()
+        self.ptrs = set()
+        self.n = 0
+        have = "\n".join(f.lines)
+        self.have_stub = set(re.findall(r"^(L[\w.$]+\$stub):", have, re.M))
+        self.have_ptr = set(re.findall(r"^(L[\w.$]+\$non_lazy_ptr):", have, re.M))
+
+    def label(self, kind):
+        self.n += 1
+        return "Lfb_%s_%d" % (kind, self.n)
+
+    def stub(self, sym):
+        name = "L%s$stub" % sym
+        if name not in self.have_stub and name not in self.stubs:
+            self.stubs.add(name)
+            self.extra += ["\t.section __IMPORT,__jump_table,symbol_stubs,"
+                           "self_modifying_code+pure_instructions,5",
+                           name + ":", "\t.indirect_symbol " + sym,
+                           "\thlt ; hlt ; hlt ; hlt ; hlt"]
+        return name
+
+    def ptr(self, sym):
+        name = "L%s$non_lazy_ptr" % sym
+        if name not in self.have_ptr and name not in self.ptrs:
+            self.ptrs.add(name)
+            self.extra += ["\t.section __IMPORT,__pointers,non_lazy_symbol_pointers",
+                           name + ":", "\t.indirect_symbol " + sym, "\t.long\t0"]
+        return name
+
+    def local_name(self, name):
+        """Our assembly's name for a symbol the original names `name`."""
+        if name in self.f.labels:
+            return name
+        if name in self.o.ext:
+            return name            # external: the linker resolves it
+        base = name.split(".")[0]
+        cands = [l for l in self.f.labels if l.split(".")[0] == base and "." in l]
+        if base != name and len(cands) == 1:
+            return cands[0]
+        raise Skip("reference to %s, a static not in this file" % name)
+
+    def data_ref(self, v, tables):
+        s = self.o.section_at(v)
+        if s is None:
+            return None
+        sn = s.sectname
+        if sn == "__pointers":
+            sym = self.o.m.indirect_name(s, v)
+            if sym is None:
+                # a local pointer: the linker filled in the address it holds
+                held = int.from_bytes(self.o.m.read(v - (v - s.addr) % 4, 4), "little")
+                name, off = self.o.nearest(held)
+                if name is None or off:
+                    raise Skip("local non-lazy pointer at 0x%x" % v)
+                sym = self.local_name(name)
+            return self.ptr(sym)
+        if sn in ("__literal4", "__literal8"):
+            size = 4 if sn == "__literal4" else 8
+            base = v - (v - s.addr) % size
+            raw = self.o.m.read(base, size)
+            lab = self.label("lit")
+            words = ["0x%08x" % int.from_bytes(raw[k:k + 4], "little") for k in range(0, size, 4)]
+            self.extra += ["\t" + sn.strip("_").replace("literal", ".literal"),
+                           "\t.align %d" % (2 if size == 4 else 3),
+                           lab + ":", "\t.long\t" + ", ".join(words)]
+            return lab + ("+%d" % (v - base) if v != base else "")
+        if sn == "__cstring":
+            start = v
+            while start > s.addr and self.o.m.read(start - 1, 1) != b"\0":
+                start -= 1
+            end = v
+            while self.o.m.read(end, 1) != b"\0":
+                end += 1
+            raw = self.o.m.read(start, end - start + 1)
+            lab = self.label("str")
+            self.extra += ["\t.cstring", lab + ":", '\t.ascii "%s"' % esc(raw)]
+            return lab + ("+%d" % (v - start) if v != start else "")
+        if v in tables:
+            return tables[v]
+        if v in self.paired:
+            return self.paired[v]
+        if self.names and sn not in CODE:
+            mv = self.names.map(v)
+            hit = self.names.at(mv) if mv is not None else None
+            if hit:
+                name, off, typ = hit
+                if name in self.f.labels or typ & 0x11:
+                    return name + ("+%d" % off if off else "")
+                # non-PIC code cannot address another file's static: this is
+                # a number (a structure offset, four characters), kept as is
+                return None
+        name, off = self.o.nearest(v)
+        if name is None:
+            return None
+        if sn in ("__text", "__textcoal_nt") and off:
+            return None                    # code address that is not a symbol
+        try:
+            return self.local_name(name) + ("+%d" % off if off else "")
+        except Skip:
+            if sn in ("__const", "__data", "__const_coal"):
+                return self.pair_data(v)
+            raise
+
+    def pair_data(self, v):
+        """Unnamed constant data: take the next label our compiled body uses
+        in the same kind of section, if its bytes match the original's."""
+        while self.data_labels:
+            lab = self.data_labels.pop(0)
+            want = self.label_bytes(lab)
+            if want is None:
+                continue
+            got = self.o.m.read(v, len(want))
+            if got == want:
+                self.paired[v] = lab
+                return lab
+            raise Skip("data at 0x%x does not match %s" % (v, lab))
+        raise Skip("unnamed data at 0x%x with nothing to pair" % v)
+
+    def label_bytes(self, lab):
+        """Bytes of a label's .long/.byte/.ascii data in our assembly, or None."""
+        i = self.f.labels.get(lab)
+        if i is None:
+            return None
+        out = b""
+        for l in self.f.lines[i + 1:]:
+            t = l.strip()
+            m = re.match(r"\.(long|byte|short)\s+(.*)$", t)
+            if m:
+                size = {"long": 4, "byte": 1, "short": 2}[m.group(1)]
+                for x in m.group(2).split(","):
+                    x = x.strip()
+                    try:
+                        out += (int(x, 0) & ((1 << (8 * size)) - 1)).to_bytes(size, "little")
+                    except ValueError:
+                        return out or None     # a symbol: compare what came before
+                continue
+            if t.startswith(".align") or not t:
+                if out:
+                    break
+                continue
+            break
+        return out or None
+
+    def body(self, name, addr, end, tables):
+        ins = self.o.disasm(name, addr)
+        ins = [x for x in ins if x[0] < end]
+        if not ins or ins[0][0] != addr:
+            raise Skip("disassembly failed")
+        for (a0, b0, _), (a1, _, _) in zip(ins, ins[1:]):
+            if a0 + len(b0) != a1:
+                raise Skip("disassembly has a gap at 0x%x" % (a0 + len(b0)))
+        # drop alignment padding after the last real instruction
+        while ins and ins[-1][1] in (b"\x90", b"\x66\x90") and len(ins) > 1:
+            ins.pop()
+        out = []
+        for a, b, t in ins:
+            op = b[0]
+            if op in (0xe8, 0xe9) and len(b) == 5:
+                tgt = (a + 5 + int.from_bytes(b[1:], "little", signed=True)) & 0xffffffff
+                if not (addr <= tgt < end):
+                    out.append("\t%s\t%s" % ("call" if op == 0xe8 else "jmp", self.code_ref(tgt)))
+                    continue
+            if op == 0x0f and len(b) == 6 and 0x80 <= b[1] <= 0x8f:
+                tgt = (a + 6 + int.from_bytes(b[2:], "little", signed=True)) & 0xffffffff
+                if not (addr <= tgt < end):
+                    raise Skip("conditional jump out of the function")
+            out += self.encode(a, b, t, tables, addr, end)
+        return out, ins[-1][0] + len(ins[-1][1]) - addr
+
+    def code_ref(self, tgt):
+        s = self.o.section_at(tgt)
+        if s is not None and s.sectname == "__jump_table":
+            sym = self.o.m.indirect_name(s, tgt)
+            if sym is None:
+                raise Skip("local stub at 0x%x" % tgt)
+            return self.stub(sym)
+        name, off = self.o.nearest(tgt)
+        if name is None or off:
+            raise Skip("call into the middle of %s" % name)
+        return self.local_name(name)
+
+    def encode(self, a, b, t, tables, fstart, fend):
+        """Raw bytes of one instruction, with absolute address fields as symbols."""
+        fields = []
+        for k in range(1, len(b) - 3):
+            v = int.from_bytes(b[k:k + 4], "little")
+            if v < 0x1000 or ("0x%x" % v) not in t:
+                continue
+            # a displacement our compiled body also has as a plain number is a
+            # structure offset (idSessionLocal is over 7 MB), not an address
+            if v in self.numbers and re.search(r"0x%x\(%%e" % v, t):
+                continue
+            if fstart <= v < fend:
+                fields.append((k, "%s+%d" % (self.fname, v - fstart)))
+                continue
+            ref = self.data_ref(v, tables)
+            if ref is not None:
+                fields.append((k, ref))
+        out, k = [], 0
+        for pos, ref in sorted(fields):
+            if pos < k:
+                continue
+            if pos > k:
+                out.append("\t.byte\t" + ", ".join("0x%02x" % x for x in b[k:pos]))
+            out.append("\t.long\t" + ref)
+            k = pos + 4
+        if k < len(b):
+            out.append("\t.byte\t" + ", ".join("0x%02x" % x for x in b[k:]))
+        return out
+
+    def tables(self, name, addr, end, start, stop):
+        """Pair the original's jump tables with ours and rewrite ours."""
+        ins = self.o.disasm(name, addr)
+        orig_t = []
+        for a, b, t in ins:
+            m = re.search(r"jmpl\s+\*0x([0-9a-f]+)\(,%e\w+,4\)", t)
+            if m:
+                orig_t.append(int(m.group(1), 16))
+        body = "\n".join(self.f.lines[start:stop])
+        ours = re.findall(r"jmp\s+\*(L\w+)\(,%e\w+,4\)", body)
+        if len(ours) != len(orig_t):
+            raise Skip("jump tables: %d ours, %d original" % (len(ours), len(orig_t)))
+        result = {}
+        for lab, ta in zip(ours, orig_t):
+            i = self.f.labels.get(lab)
+            if i is None:
+                raise Skip("jump table %s not found" % lab)
+            j = i + 1
+            entries = []
+            while j < len(self.f.lines) and self.f.lines[j].strip().startswith(".long"):
+                entries.append(j)
+                j += 1
+            for k, line_no in enumerate(entries):
+                v = int.from_bytes(self.o.m.read(ta + 4 * k, 4), "little")
+                if not (addr <= v < end):
+                    raise Skip("jump table entry outside the function")
+                self.f.lines[line_no] = "\t.long\t%s+%d" % (self.fname, v - addr)
+            result[ta] = lab
+        return result
+
+    def uleb(self, k):
+        n, shift = 0, 0
+        while True:
+            x = self.o.m.read(k, 1)[0]
+            k += 1
+            n |= (x & 0x7f) << shift
+            shift += 7
+            if not x & 0x80:
+                return n, k
+
+    def sleb(self, k):
+        n, shift = 0, 0
+        while True:
+            x = self.o.m.read(k, 1)[0]
+            k += 1
+            n |= (x & 0x7f) << shift
+            shift += 7
+            if not x & 0x80:
+                if x & 0x40:
+                    n -= 1 << shift
+                return n, k
+
+    def lsda(self, at):
+        """The original's exception table at `at`: its bytes, with the type
+        table's typeinfo pointers (absolute, encoding 0) as symbol lines."""
+        m = self.o.m
+        if m.read(at, 1)[0] != 0xff:
+            raise Skip("exception table with a landing-pad base")
+        tenc = m.read(at + 1, 1)[0]
+        k = at + 2
+        base = None
+        if tenc != 0xff:
+            if tenc != 0x00:
+                raise Skip("type table encoding 0x%x" % tenc)
+            off, k = self.uleb(k)
+            base = k + off
+        if m.read(k, 1)[0] != 0x03:
+            raise Skip("call-site encoding")
+        n, cs = self.uleb(k + 1)
+        if n % 13:
+            raise Skip("call-site table size")
+        acts = [int.from_bytes(m.read(cs + i + 12, 1), "little") for i in range(0, n, 13)]
+        end = cs + n
+        # action records: (filter, next) pairs; follow every chain used
+        maxf, top = 0, end
+        todo = [end + a - 1 for a in acts if a]
+        seen = set()
+        while todo:
+            p = todo.pop()
+            if p in seen:
+                continue
+            seen.add(p)
+            f, q = self.sleb(p)
+            nxt, r = self.sleb(q)
+            top = max(top, r)
+            if f < 0:
+                raise Skip("exception specification in the table")
+            maxf = max(maxf, f)
+            if nxt:
+                todo.append(q + nxt)
+        if base is None:
+            if maxf:
+                raise Skip("filters without a type table")
+            return m.read(at, top - at), {}
+        types = {}
+        for i in range(1, maxf + 1):
+            p = base - 4 * i
+            v = int.from_bytes(m.read(p, 4), "little")
+            if v:
+                name, off = self.o.nearest(v)
+                if name is None or off:
+                    raise Skip("typeinfo pointer 0x%x" % v)
+                types[p - at] = self.local_name(name)
+        return m.read(at, base - at), types
+
+    @staticmethod
+    def lsda_lines(data, types):
+        out, k = [], 0
+        for p in sorted(types) + [len(data)]:
+            chunk = data[k:p]
+            for j in range(0, len(chunk), 16):
+                out.append("\t.byte\t" + ", ".join("0x%02x" % x for x in chunk[j:j + 16]))
+            if p < len(data):
+                out.append("\t.long\t" + types[p])
+            k = p + 4
+        return out
+
+    def fde_lines(self, name, fend, ours):
+        ea = self.o.eh.get(name)
+        if ea is None:
+            return ["%s.eh = 0" % name], None
+        raw = self.o.m.read(ea, 4)
+        length = int.from_bytes(raw, "little")
+        rec = self.o.m.read(ea, length + 4)
+        # CIE 'zPLR': after pc_range comes the augmentation length, then the
+        # LSDA pointer (pc-relative) when the function has an exception table
+        aug = rec[16]
+        lsda = None
+        if aug and rec[17:21] == b"\0\0\0\0":
+            aug = 0                     # augmentation with a null LSDA: raw bytes
+        if aug:
+            if aug != 4:
+                raise Skip("unwind augmentation of %d bytes" % aug)
+            m = re.search(r"\.long\s+(LLSDA\w+)-\.", ours)
+            at = (ea + 17 + int.from_bytes(rec[17:21], "little", signed=True)) & 0xffffffff
+            data, types = self.lsda(at)
+            if m:
+                lsda = (m.group(1), (data, types))
+            else:
+                # ours has none: add the original's table
+                lab = self.label("lsda")
+                self.extra += ["\t.section __DATA,__gcc_except_tab", lab + ":"] + \
+                    self.lsda_lines(data, types)
+                lsda = (lab, None)
+        lab = self.label("fde")
+        out = [".globl %s.eh" % name if name in self.o.ext else "\t.private_extern %s.eh" % name,
+               "%s.eh:" % name,
+               "\t.long\t0x%x" % length,
+               lab + ":",
+               "\t.long\t%s-EH_frame1" % lab,
+               "\t.long\t%s-." % name,
+               "\t.long\t0x%x" % int.from_bytes(rec[12:16], "little")]
+        rest = rec[16:]
+        if lsda:
+            out.append("\t.byte\t0x4")
+            out.append("\t.long\t%s-." % lsda[0])
+            rest = rec[21:]
+        if rest:
+            out.append("\t.byte\t" + ", ".join("0x%02x" % x for x in rest))
+        return out, lsda
+
+    def apply(self, name):
+        self.fname = name
+        addrs = self.o.byname.get(name)
+        if not addrs or len(addrs) != 1:
+            raise Skip("not one definition in the original")
+        addr = addrs[0]
+        k = self.o.addrs.index(addr)
+        sec = self.o.section_at(addr)
+        end = self.o.addrs[k + 1] if k + 1 < len(self.o.addrs) else sec.addr + sec.size
+        end = min(end, sec.addr + sec.size)
+        start, stop = self.f.block(name, ("__text", "__textcoal_nt"))
+        islands = list(self.f.islands)
+        self.numbers = set()
+        for x in re.findall(r"(?<![\w$.+-])(-?(?:0x[0-9a-fA-F]+|\d+))(?=\(|,|$|\s)",
+                            "\n".join(self.f.lines[start:stop])):
+            self.numbers.add(int(x, 0) & 0xffffffff)
+        # labels of constant data our compiled body uses, in order of first use
+        self.paired = {}
+        self.data_labels = []
+        for lab in re.findall(r"\b(LC?\w+)\b", "\n".join(self.f.lines[start:stop])):
+            i = self.f.labels.get(lab)
+            if i is not None and self.f.sect_of[i] in (".const", "__const", ".data", "__data") \
+                    and lab not in self.data_labels:
+                self.data_labels.append(lab)
+        snapshot = list(self.f.lines)
+        try:
+            tables = self.tables(name, addr, end, start, stop)
+            new, size = self.body(name, addr, end, tables)
+            inisl = {k for a, b in islands for k in range(a, b)}
+            body = "\n".join(l for k, l in enumerate(self.f.lines[start:stop], start)
+                             if k not in inisl)
+            # labels of the old body used elsewhere (other than its FDE)
+            used = [l for l in re.findall(r"^(L\w+):", body, re.M)]
+            got = self.f.fde(name)
+            if got is None:
+                if name in self.o.eh:
+                    raise Skip("original has an unwind record, ours has none")
+                got = (stop, stop, "none")
+            fs, fe, kind = got
+            fde_text = "\n".join(self.f.lines[fs:fe])
+            inisland = {k for a, b in islands for k in range(a, b)}
+            gone = lambda k: (start <= k < stop and k not in inisland) or fs <= k < fe
+            keep = [l for k, l in enumerate(self.f.lines) if not gone(k)]
+            m = re.search(r"\.long\s+(LLSDA\w+)-\.", fde_text)
+            if m and m.group(1) in self.f.labels:
+                a = self.f.labels[m.group(1)] + 1
+                b = a
+                while b < len(self.f.lines) and not SECTION.match(self.f.lines[b]) \
+                        and not LABEL.match(self.f.lines[b]):
+                    b += 1
+                drop = set(self.f.lines[a:b])
+                keep = [l for k, l in enumerate(self.f.lines)
+                        if not (gone(k) or a <= k < b)]
+            rest = "\n".join(keep)
+            for l in used:
+                if re.search(r"\b%s\b" % re.escape(l), rest):
+                    raise Skip("label %s of the old body is used elsewhere" % l)
+            fde, lsda = self.fde_lines(name, end, fde_text) if kind != "none" else ([], None)
+            lsda_span = None
+            ours_lsda = re.search(r"\.long\s+(LLSDA\w+)-\.", fde_text)
+            if ours_lsda and not (lsda and lsda[1] is not None):
+                lsda = (ours_lsda.group(1), b"")      # ours only: empty it
+            if lsda and lsda[1] is not None:
+                i = self.f.labels.get(lsda[0])
+                if i is None:
+                    raise Skip("exception table %s not found" % lsda[0])
+                j = i + 1
+                while j < len(self.f.lines) and not SECTION.match(self.f.lines[j]) \
+                        and not LABEL.match(self.f.lines[j]):
+                    j += 1
+                lsda_span = (i + 1, j)
+        except Skip:
+            self.f.lines = snapshot
+            raise
+        # jump tables kept from the old body, as tables() rewrote them
+        island_lines = [l for a, b in islands for l in self.f.lines[a:b]]
+        # replace from the end of the file backwards: FDE, exception table, body
+        spans = [(fs, fe, fde), (start, stop, None)]
+        if lsda_span:
+            spans.append((lsda_span[0], lsda_span[1],
+                          self.lsda_lines(*lsda[1]) if lsda[1] else []))
+            # the old body's labels the dropped lines used are gone with them
+        for a, b, repl in sorted(spans, key=lambda x: -x[0]):
+            if repl is None:
+                repl = ["\t# DECOMP: NONMATCHING, original instructions (tools/asmfallback.py)"] + \
+                    new + island_lines
+            self.f.lines[a:b] = repl
+        self.f = File(self.f.lines)
+        return size
+
+
+def main(argv):
+    nb = None
+    if len(argv) > 2 and argv[1] == "--names":
+        nbpath = argv[2]
+        argv = argv[:1] + argv[3:]
+    else:
+        nbpath = None
+    src, orig, dst = argv[1:4]
+    names = argv[4:]
+    if len(names) == 1 and names[0].startswith("@"):
+        names = [l.strip().rstrip(":") for l in open(names[0][1:]) if l.strip()]
+    o = Original(orig)
+    nb = Names(nbpath, o) if nbpath else None
+    lines = open(src, encoding="latin1", newline="").read().split("\n")
+    fb = Fallback(o, File(lines), nb)
+    done = 0
+    for n in names:
+        if n not in fb.f.labels:
+            continue
+        try:
+            fb.apply(n)
+            done += 1
+        except Skip as e:
+            print("asmfallback: %s: left compiled (%s)" % (n, e))
+    out = fb.f.lines + fb.extra
+    open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
+    print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
+
+
+if __name__ == "__main__":
+    main(sys.argv)
