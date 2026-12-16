@@ -161,7 +161,7 @@ def main(argv):
     # stubs, non-lazy pointers and .lcomm statics in the original's order
     import asmfallback
     o = asmfallback.Original(orig)
-    new = asmfallback.jumptable_order(asmfallback.literal_order(asmfallback.except_order(asmfallback.cstring_order(asmfallback.eh_order(asmfallback.indirect_order(asmfallback.lcomm_order(new, o), o), o), o), o), o), o)
+    new = asmfallback.data_order(asmfallback.jumptable_order(asmfallback.literal_order(asmfallback.except_order(asmfallback.cstring_order(asmfallback.eh_order(asmfallback.indirect_order(asmfallback.lcomm_order(new, o), o), o), o), o), o), o), o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(new))
     moved = sum(1 for a, b in zip(lines, new) if a != b)
     print("asmorder: %s, %d lines moved" % (os.path.basename(src), moved))

@@ -1182,6 +1182,42 @@ def jumptable_order(lines, o):
     return out + lines[prev:]
 
 
+def data_order(lines, o):
+    """Put the object's .data variables in the original's order. GCC writes
+    a function's static right after the function, so moved functions leave
+    them behind."""
+    blocks, i = [], 0
+    while i < len(lines):
+        m = SECTION.match(lines[i])
+        if not (m and section_name(m) == ".data"):
+            i += 1
+            continue
+        j = i + 1
+        while j < len(lines) and not SECTION.match(lines[j]):
+            j += 1
+        labs = [LABEL.match(l).group(1) for l in lines[i + 1:j]
+                if LABEL.match(l) and not LABEL.match(l).group(1).startswith("L")]
+        if labs:
+            aa = o.byname.get(labs[0], [])
+            blocks.append((i + 1, j, aa[0] if len(aa) == 1 else None))
+        i = j
+    if len(blocks) < 2:
+        return lines
+    key, last = [], -1
+    for k, (_, _, a) in enumerate(blocks):
+        if a is not None:
+            last = a
+        key.append((last, k))
+    want = [b for _, b in sorted(zip(key, blocks), key=lambda x: x[0])]
+    if want == blocks:
+        return lines
+    out, prev = [], 0
+    for (i, j, _), (a, b, _) in zip(blocks, want):
+        out += lines[prev:i] + lines[a:b]
+        prev = j
+    return out + lines[prev:]
+
+
 def indirect_order(lines, o):
     """Put stub and non-lazy pointer entries in the original's table order:
     the linker lays them out in the order the objects list them, and the
@@ -1242,7 +1278,7 @@ def main(argv):
             print("asmfallback: %s: left compiled (%s)" % (n, e))
     out = prune(fb.f.lines + fb.extra, before) if done else fb.f.lines + fb.extra
     if done:
-        out = jumptable_order(literal_order(except_order(cstring_order(eh_order(indirect_order(lcomm_order(out, o), o), o), o), o), o), o)
+        out = data_order(jumptable_order(literal_order(except_order(cstring_order(eh_order(indirect_order(lcomm_order(out, o), o), o), o), o), o), o), o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
     print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
 
