@@ -938,6 +938,77 @@ def cstring_order(lines, o):
     return out + lines[prev:]
 
 
+def lsda_map(o):
+    """name -> the original's LSDA address, for functions defined once."""
+    if hasattr(o, "lsda_by_name"):
+        return o.lsda_by_name
+    ehs = [x for x in o.m.sections if x.sectname == "__eh_frame"][0]
+    raw = o.m.data[ehs.offset:ehs.offset + ehs.size]
+    at = {}
+    for n, aa in o.byname.items():
+        if len(aa) == 1:
+            at[aa[0]] = n
+    o.lsda_by_name, augs, k = {}, {}, 0
+    while k + 8 <= len(raw):
+        n = struct.unpack_from("<I", raw, k)[0]
+        if not n:
+            break
+        cp = struct.unpack_from("<I", raw, k + 4)[0]
+        if cp == 0:
+            augs[k] = raw[k + 9:raw.index(b"\0", k + 9)]
+        elif b"L" in augs.get(k + 4 - cp, b"") and raw[k + 16] >= 4:
+            pc = (ehs.addr + k + 8 + struct.unpack_from("<i", raw, k + 8)[0]) & 0xffffffff
+            lsda = (ehs.addr + k + 17 + struct.unpack_from("<i", raw, k + 17)[0]) & 0xffffffff
+            if lsda and pc in at:
+                o.lsda_by_name[at[pc]] = lsda
+        k += n + 4
+    return o.lsda_by_name
+
+
+def except_order(lines, o):
+    """Put the object's exception tables in the original's order: GCC
+    writes each after its function, so a moved function leaves its table
+    behind in its old slot."""
+    m = lsda_map(o)
+    fname, func_of = None, {}
+    for i, l in enumerate(lines):
+        lab = LABEL.match(l)
+        if not lab:
+            continue
+        n = lab.group(1)
+        if not n.startswith("L") and not n.startswith("GCC_except") and not n.endswith(".eh"):
+            fname = n
+        elif n.startswith("LFB"):
+            func_of[n[3:]] = fname
+    blocks = []
+    for i, l in enumerate(lines):
+        lab = LABEL.match(l)
+        if not (lab and lab.group(1).startswith("GCC_except_table")):
+            continue
+        j = i + 1
+        while j < len(lines) and not SECTION.match(lines[j]) and \
+                not (LABEL.match(lines[j]) and LABEL.match(lines[j]).group(1).startswith("GCC_except_table")):
+            j += 1
+        nl = LABEL.match(lines[i + 1]) if i + 1 < len(lines) else None
+        f = func_of.get(nl.group(1)[5:]) if nl and nl.group(1).startswith("LLSDA") else None
+        blocks.append((i, j, m.get(f)))
+    if len(blocks) < 2:
+        return lines
+    key, last = [], -1
+    for k, (_, _, a) in enumerate(blocks):
+        if a is not None:
+            last = a
+        key.append((last, k))
+    want = [b for _, b in sorted(zip(key, blocks), key=lambda x: x[0])]
+    if want == blocks:
+        return lines
+    out, prev = [], 0
+    for (i, j, _), (a, b, _) in zip(blocks, want):
+        out += lines[prev:i] + lines[a:b]
+        prev = j
+    return out + lines[prev:]
+
+
 def indirect_order(lines, o):
     """Put stub and non-lazy pointer entries in the original's table order:
     the linker lays them out in the order the objects list them, and the
@@ -998,7 +1069,7 @@ def main(argv):
             print("asmfallback: %s: left compiled (%s)" % (n, e))
     out = prune(fb.f.lines + fb.extra, before) if done else fb.f.lines + fb.extra
     if done:
-        out = cstring_order(eh_order(indirect_order(lcomm_order(out, o), o), o), o)
+        out = except_order(cstring_order(eh_order(indirect_order(lcomm_order(out, o), o), o), o), o)
     open(dst, "w", encoding="latin1", newline="").write("\n".join(out) + "\n")
     print("asmfallback: %s: %d function(s) from the original" % (os.path.basename(src), done))
 
