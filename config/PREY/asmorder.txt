@@ -28,3 +28,4 @@ ui/TabControlWindow_hh.o
 ui/TabWindow_hh.o
 ui/UserInterface.o
 ui/Window.o
+renderer/RenderWorld.o
