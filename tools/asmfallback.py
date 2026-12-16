@@ -1136,6 +1136,30 @@ def jumptable_order(lines, o):
         if isinstance(b[2], bytes):
             near = [x for x in c if lo - 0x200 <= x <= hi + 0x200]
             c[:] = near if len(near) == 1 else []
+    # constant data without a place of its own goes after the last table
+    # of a function the original emits before the function using it
+    funcs, sect = [], None
+    for k2, l in enumerate(lines):
+        m = SECTION.match(l)
+        if m:
+            sect = section_name(m)
+            continue
+        lab = LABEL.match(l)
+        if lab and sect in ("__text", "__textcoal_nt") and not lab.group(1).startswith("L") \
+                and not lab.group(1).endswith(".eh"):
+            funcs.append((k2, lab.group(1)))
+    def faddr(fn):
+        aa = o.byname.get(fn, []) if fn else []
+        return aa[0] if len(aa) == 1 else None
+    tables = [(faddr(b[2]), c[0]) for b, c in zip(blocks, cands)
+              if isinstance(b[2], str) and len(c) == 1 and faddr(b[2]) is not None]
+    for b, c in zip(blocks, cands):
+        if isinstance(b[2], bytes) and not c:
+            nxt = [f for k2, f in funcs if k2 > b[1]]
+            fa = faddr(nxt[0]) if nxt else None
+            before = [t for f, t in tables if fa is not None and f < fa]
+            if before:
+                c[:] = [max(before) + 1]
     key, last = [], -1
     for k, c in enumerate(cands):
         if len(c) == 1:
