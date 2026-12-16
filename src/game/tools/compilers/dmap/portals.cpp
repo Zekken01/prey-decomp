@@ -516,9 +516,9 @@ int		c_floodedleafs;
 
 // HUMANHEAD: globals from the Mac binary's data section. Only
 // c_portalErrorNode is still written, by PlaceOccupant.
-int		c_floodPortalsStackStopPoint = 0;
-bool	g_anyPortalRecursionErrors = false;
 node_t	*c_portalErrorNode = NULL;
+bool	g_anyPortalRecursionErrors = false;
+int		c_floodPortalsStackStopPoint = 0;
 
 /*
 =============
