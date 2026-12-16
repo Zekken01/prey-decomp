@@ -84,8 +84,25 @@ def reorder(lines, order):
     # each block ends at the next block start or section directive
     bounds = sorted(set([s[0] for s in starts]) | breaks | {len(lines)})
     blocks = []
+    startset = {s[0] for s in starts}
     for i, sect, base in starts:
         end = bounds[bounds.index(i) + 1]
+        # a jump table GCC put in .const partway through the function: the
+        # body resumes in the same section afterwards, so the block goes on
+        while end in breaks and end < len(lines):
+            k = end + 1
+            while k < len(lines) and not SECTION.match(lines[k]) and k not in startset:
+                t = lines[k]
+                lab = LABEL.match(t)
+                if NAMED.match(t) or (lab and not lab.group(1).startswith("L")):
+                    break
+                k += 1
+            m = SECTION.match(lines[k]) if k < len(lines) else None
+            if k in startset or m is None or section_of(m) != sect or k == end:
+                break
+            end = bounds[bounds.index(k) + 1] if k in bounds else end
+            if end <= k:
+                break
         blocks.append((i, end, sect, base))
     # permute the blocks of each section across the whole file: each block
     # keeps a slot (GCC switches sections between functions for their
