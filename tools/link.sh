@@ -66,6 +66,16 @@ if [ $mod = game ]; then
 EOS
 fi
 if [ $mod = engine ]; then
+  # Apple's crt1.o is one object, made with ld -r from start.o, crt.o and
+  # dyld_glue.o (Csu Makefile); its symbol table order shows in the output
+  cat >> "$L/link.sh" <<'EOS'
+c=$(grep -n 'runtime__csu__start.o$' filelist.txt | cut -d: -f1)
+mapfile -t csu < <(sed -n "${c},$((c+2))p" filelist.txt)
+/tmp/ld-classic -r -keep_private_externs -arch i386 -o obj/crt1.o "${csu[@]}" 2> ld-r.err
+sed -i "${c},$((c+2))d" filelist.txt
+sed -i "$((c-1))a $PWD/obj/crt1.o" filelist.txt
+[ "$c" = 1 ] && sed -i "1i $PWD/obj/crt1.o" filelist.txt && sed -i '2{/crt1.o$/d}' filelist.txt
+EOS
   cat >> "$L/link.sh" <<'EOS'
 /tmp/ld-classic -arch i386 -dynamic -macosx_version_min 10.4 -syslibroot $SDK \
   -L$SDK/usr/lib/gcc/i686-apple-darwin8/4.0.1 dyld -filelist filelist.txt \
@@ -75,7 +85,7 @@ if [ $mod = engine ]; then
 EOS
   # the original exports only the symbols in this list (game.so imports
   # from it); ld keeps stubs only for exported coalesced functions
-  cp "$ROOT/config/PREY/exports.txt" "$L/exports.txt"
+  ${PYTHON:-python} -I "$ROOT/tools/exportfilter.py" "$ROOT/config/PREY/exports.txt" "$L/filelist.txt" "$L/exports.txt"
   sed -i 's#-o PREY 2> ld.err#-exported_symbols_list exports.txt -o PREY 2> ld.err#' "$L/link.sh"
 fi
 echo 'echo "ld exit $?"; head -40 ld.err' >> "$L/link.sh"
