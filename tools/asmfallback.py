@@ -1038,9 +1038,39 @@ def except_order(lines, o):
             j += 1
         nl = LABEL.match(lines[i + 1]) if i + 1 < len(lines) else None
         f = func_of.get(nl.group(1)[5:]) if nl and nl.group(1).startswith("LLSDA") else None
-        blocks.append((i, j, m.get(f)))
+        blocks.append((i, j, m.get(f), f))
     if len(blocks) < 2:
         return lines
+    # a weak function whose kept copy came from another object: the table
+    # here is an orphan, which stays after the table before it
+    weak = {mm.group(1) for mm in (re.match(r"^\s*\.weak_definition\s+(\S+)", l) for l in lines) if mm}
+    own = [a for _, _, a, f in blocks if a is not None and f not in weak]
+    if own:
+        lo, hi = min(own), max(own)
+        sec = [x for x in o.m.sections if x.sectname == "__gcc_except_tab"][0]
+        tab = o.m.data[sec.offset:sec.offset + sec.size]
+        taken, fixed = set(own), []
+        for i, j, a, f in blocks:
+            if f in weak and a is not None and not lo <= a <= hi:
+                # find this object's own copy: the kept copy's bytes, nearest
+                # to the object's other tables
+                k = a - sec.addr
+                n = 4 + tab[k + 3] if tab[k:k + 3] == b"\xff\xff\x03" and tab[k + 3] < 0x80 else 0
+                hits = []
+                if n:
+                    w0, w1 = max(0, lo - sec.addr - 0x400), min(len(tab), hi - sec.addr + 0x400)
+                    q = tab.find(tab[k:k + n], w0, w1)
+                    while q >= 0:
+                        if sec.addr + q not in taken:
+                            hits.append(sec.addr + q)
+                        q = tab.find(tab[k:k + n], q + 1, w1)
+                dist = lambda v: lo - v if v < lo else (v - hi if v > hi else 0)
+                a = min(hits, key=dist) if hits else None
+                if a is not None:
+                    taken.add(a)
+            fixed.append((i, j, a, f))
+        blocks = fixed
+    blocks = [(i, j, a) for i, j, a, f in blocks]
     key, last = [], -1
     for k, (_, _, a) in enumerate(blocks):
         if a is not None:
