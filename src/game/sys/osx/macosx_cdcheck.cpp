@@ -26,19 +26,15 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
-#include "../../idlib/precompiled.h"
-#include "../sys_local.h"
+// HUMANHEAD: no idLib here; the binary has no static initializer for this file
 
-// HUMANHEAD: the Mac build's editor console stub and CD check, written from the Mac binary
+// HUMANHEAD: the Mac build's CD check, written from the Mac binary
 #include <Carbon/Carbon.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/IOBSD.h>
 #include <IOKit/storage/IOMedia.h>
 #include <IOKit/storage/IOCDMedia.h>
 #include <IOKit/storage/IODVDMedia.h>
-
-void EditorPrintConsole( const char *text ) {
-}
 
 // state shared by the "Insert CD" window and its handlers
 typedef struct {

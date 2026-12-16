@@ -137,7 +137,7 @@ ui/Winvar.cpp
 sys/osx/PickMonitor.cpp
 sys/osx/PreferencesDialog.cpp
 sys/osx/macosx_guids.cpp
-sys/osx/decomp_cie_standin.s
+sys/osx/macosx_editorstub.cpp
 sys/osx/macosx_sound.cpp
 sys/posix/posix_input.cpp
 sys/posix/posix_main.cpp

@@ -11,7 +11,11 @@ assembler, so cctools-622.5.1 classic ld links it correctly.
    entries together; the order of each section's entries comes from the
    .indirect_symbol lines in the assembly the object was made from.
 
-Usage: python tools/oldobj.py <in.o> <out.o> [<in.s>]
+3. With <orig>, put the local symbols in the order the original binary
+   lists them: classic ld keeps each object's order, and LLVM orders them
+   differently from Apple's assembler.
+
+Usage: python tools/oldobj.py <in.o> <out.o> [<in.s> [<orig>]]
 Without <in.s>, step 2 is skipped; the script fails if the object has
 indirect sections whose entries are not already in one run each.
 """
@@ -119,13 +123,105 @@ def convert(data, spath=None):
     return bytes(out)
 
 
+def orig_locals(path):
+    """The original's local symbol names, in symbol table order (cached)."""
+    cache = path + ".locals.txt"
+    if os.path.exists(cache) and os.path.getmtime(cache) >= os.path.getmtime(path):
+        return open(cache, encoding="latin1").read().split("\n")
+    data = open(path, "rb").read()
+    ncmds, off = struct.unpack_from("<I", data, 16)[0], 28
+    for _ in range(ncmds):
+        cmd, size = struct.unpack_from("<2I", data, off)
+        if cmd == LC_SYMTAB:
+            symoff, nsyms, stroff, _ = struct.unpack_from("<4I", data, off + 8)
+        elif cmd == LC_DYSYMTAB:
+            il, nl = struct.unpack_from("<2I", data, off + 8)
+        off += size
+    out = []
+    for i in range(il, il + nl):
+        strx = struct.unpack_from("<I", data, symoff + 12 * i)[0]
+        out.append(data[stroff + strx:data.index(b"\0", stroff + strx)].decode("latin1"))
+    try:
+        open(cache, "w", encoding="latin1").write("\n".join(out))
+    except OSError:
+        pass
+    return out
+
+
+def reorder_locals(data, orig):
+    buf = bytearray(data)
+    ncmds = struct.unpack_from("<I", data, 16)[0]
+    off, sects, symtab, dysym = 28, [], None, None
+    for _ in range(ncmds):
+        cmd, size = struct.unpack_from("<2I", data, off)
+        if cmd == LC_SEGMENT:
+            for i in range(struct.unpack_from("<I", data, off + 48)[0]):
+                so = off + 56 + 68 * i
+                sects.append(struct.unpack_from("<2I", data, so + 48))   # reloff, nreloc
+        elif cmd == LC_SYMTAB:
+            symtab = struct.unpack_from("<4I", data, off + 8)
+        elif cmd == LC_DYSYMTAB:
+            dysym = struct.unpack_from("<18I", data, off + 8)
+        off += size
+    if not symtab or not dysym:
+        return data
+    symoff, nsyms, stroff, _ = symtab
+    il, nl = dysym[0], dysym[1]
+    if nl < 2:
+        return data
+    names = []
+    for i in range(il, il + nl):
+        strx = struct.unpack_from("<I", data, symoff + 12 * i)[0]
+        names.append(data[stroff + strx:data.index(b"\0", stroff + strx)].decode("latin1"))
+    ref = orig_locals(orig)
+    where = {}
+    for k, n in enumerate(ref):
+        where.setdefault(n, []).append(k)
+    # names the original has once fix this object's place in its table; a
+    # name in many objects (___tcf_0) takes its copy inside that place
+    uniq = [where[n][0] for n in names if len(where.get(n, [])) == 1]
+    if not uniq:
+        return data
+    lo, hi = min(uniq), max(uniq)
+    key, last = [], -1
+    for k, n in enumerate(names):
+        c = [x for x in where.get(n, []) if lo <= x <= hi]
+        if len(c) >= 1:
+            last = min(c, key=lambda x: abs(x - last)) if len(c) > 1 else c[0]
+        key.append((last, k))
+    order = sorted(range(nl), key=lambda k: key[k])
+    if order == list(range(nl)):
+        return data
+    remap = {il + old: il + new for new, old in enumerate(order)}
+    for new, old in enumerate(order):
+        buf[symoff + 12 * (il + new):symoff + 12 * (il + new) + 12] = \
+            data[symoff + 12 * (il + old):symoff + 12 * (il + old) + 12]
+    for reloff, nreloc in sects:
+        for r in range(nreloc):
+            a, info = struct.unpack_from("<2I", data, reloff + 8 * r)
+            if a & 0x80000000 or not (info >> 27) & 1:
+                continue                # scattered, or section-based
+            sym = info & 0xFFFFFF
+            if sym in remap:
+                struct.pack_into("<I", buf, reloff + 8 * r + 4, (info & ~0xFFFFFF) | remap[sym])
+    indoff, nind = dysym[12], dysym[13]
+    for k in range(nind):
+        v = struct.unpack_from("<I", data, indoff + 4 * k)[0]
+        if v in remap:
+            struct.pack_into("<I", buf, indoff + 4 * k, remap[v])
+    return bytes(buf)
+
+
 def main(argv):
-    if len(argv) not in (3, 4):
+    if len(argv) not in (3, 4, 5):
         sys.exit(__doc__)
     with open(argv[1], "rb") as f:
         data = f.read()
     with open(argv[2], "wb") as f:
-        f.write(convert(data, argv[3] if len(argv) == 4 else None))
+        out = convert(data, argv[3] if len(argv) >= 4 else None)
+        if len(argv) == 5:
+            out = reorder_locals(out, argv[4])
+        f.write(out)
 
 
 if __name__ == "__main__":

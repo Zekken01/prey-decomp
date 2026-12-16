@@ -45,7 +45,7 @@ while read -r rel; do
     clang --target=i386-apple-darwin8 -c "$o.fb.s" -o "$o.fb.o" 2>&1 | grep -A2 "error:" | head -6
     src="$o.fb.o"; sp="$o.fb.s"
   fi
-  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$src" "$o" "$sp"
+  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$src" "$o" "$sp" "$orig"
 done < "$ROOT/config/$cfg/linkorder.txt"
 }
 FB=0 objects

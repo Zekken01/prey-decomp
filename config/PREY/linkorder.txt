@@ -42,8 +42,8 @@ tools/compilers/dmap/tritools.o
 tools/compilers/dmap/ubrush.o
 tools/compilers/dmap/usurface.o
 sys/osx/macosx_callstack.o
+sys/osx/macosx_editorstub.o
 sys/osx/macosx_guids.o
-sys/osx/decomp_cie_standin.o
 sys/osx/macosx_cdcheck.o
 sys/osx/macosx_misc.o
 sys/osx/PickMonitor.o
