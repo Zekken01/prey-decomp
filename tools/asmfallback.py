@@ -29,6 +29,7 @@ Usage: python -I tools/asmfallback.py <in.s> <original> <out.s> <symbol>...
 """
 import os
 import re
+import struct
 import subprocess
 import sys
 from bisect import bisect_right
@@ -76,6 +77,19 @@ class Original:
         self.ext = {s.name for s in self.m.symbols if s.defined and (s.type & 0x11)}
         self.eh = {s.name[:-3]: s.value for s in self.m.symbols
                    if s.defined and s.name.endswith(".eh") and s.value}
+        # each FDE's function address (pc_begin is pc-relative at +8)
+        self.fde_of = {}
+        ehs = [x for x in self.m.sections if x.sectname == "__eh_frame"][0]
+        raw = self.m.data[ehs.offset:ehs.offset + ehs.size]
+        k = 0
+        while k + 8 <= len(raw):
+            n = struct.unpack_from("<I", raw, k)[0]
+            if not n:
+                break
+            if struct.unpack_from("<I", raw, k + 4)[0]:
+                pc = ehs.addr + k + 8 + struct.unpack_from("<i", raw, k + 8)[0]
+                self.fde_of[pc & 0xffffffff] = ehs.addr + k
+            k += n + 4
         self.eh_all = {}
         for s in self.m.symbols:
             if s.defined and s.name.endswith(".eh") and s.value:
@@ -818,14 +832,39 @@ def eh_order(lines, o):
     uniq = [o.eh[n[:-3]] for _, _, n in blocks if o.eh_count.get(n[:-3]) == 1]
     lo, hi = (min(uniq), max(uniq)) if uniq else (0, 0)
     span = 0x400
+    # a static name defined in many objects (___tcf_0): the copy of the
+    # function nearest the closest uniquely named function in this file,
+    # and that copy's FDE
+    labs, sect = [], None
+    for k2, l in enumerate(lines):
+        m = SECTION.match(l)
+        if m:
+            sect = section_name(m)
+            continue
+        lab = LABEL.match(l)
+        if lab and not lab.group(1).endswith(".eh") and not lab.group(1).startswith("L"):
+            labs.append((k2, lab.group(1), sect))
+    where = {n: (k2, sc) for k2, n, sc in labs}
+    anchors = [(k2, o.byname[n][0], sc) for k2, n, sc in labs
+               if len(o.byname.get(n, [])) == 1]
+    def dup_fde(name):
+        cands = o.byname.get(name, [])
+        if not cands or name not in where:
+            return None
+        here, sc = where[name]
+        same = [x for x in anchors if x[2] == sc]
+        if not same:
+            return None
+        line, near, _ = min(same, key=lambda x: abs(x[0] - here))
+        # the copy on the same side of the anchor as in this file
+        side = [c for c in cands if (c < near) == (here < line)]
+        if not side:
+            return None
+        return o.fde_of.get(min(side, key=lambda c: abs(c - near)))
     key, last = [], -1
     for k, (_, _, name) in enumerate(blocks):
         cands = o.eh_all.get(name[:-3], [])
-        if len(cands) == 1:
-            a = cands[0]
-        else:
-            inside = [c for c in cands if lo - span <= c <= hi + span]
-            a = min(inside, key=lambda c: abs(c - max(last, lo))) if inside else None
+        a = cands[0] if len(cands) == 1 else dup_fde(name[:-3])
         if a is not None:
             last = a
         key.append((last, k))
