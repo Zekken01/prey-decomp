@@ -85,7 +85,7 @@ typedef struct {
 	unsigned char digest[16];
 } MD5_CTX;
 void MD5Init( MD5_CTX *mdContext );
-void MD5Update( MD5_CTX *mdContext, unsigned char *inBuf, unsigned int inLen );
+void MD5Update( MD5_CTX *mdContext, unsigned char *inBuf, unsigned short inLen );
 void MD5Final( MD5_CTX *mdContext );
 
 CFStringRef enc2cfstrNew( const char *enc );
