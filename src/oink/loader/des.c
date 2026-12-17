@@ -110,8 +110,8 @@ static int nibblebit[] = {
 
 /* Lookup tables initialized once only at startup by desinit() */
 static long ( *sp )[64];		/* Combined S and P boxes */
-static char ( *iperm )[16][8];	/* Initial and final permutations */
-static char ( *fperm )[16][8];
+static unsigned char ( *iperm )[16][8];	/* Initial and final permutations */
+static unsigned char ( *fperm )[16][8];
 
 /* Initialize the lookup table for the combined S and P boxes */
 static void spinit( void )
@@ -164,7 +164,7 @@ static unsigned long byteswap( unsigned long x )
 }
 
 /* initialize a perm array */
-static void perminit( char perm[16][16][8], char p[64] )
+static void perminit( unsigned char perm[16][16][8], char p[64] )
 {
 	int l, j, k;
 	int i, m;
@@ -199,13 +199,13 @@ int desinit( void )
 		return -1;
 	}
 	spinit();
-	iperm = (char ( * )[16][8])malloc( sizeof( char ) * 16 * 16 * 8 );
+	iperm = (unsigned char ( * )[16][8])malloc( sizeof( char ) * 16 * 16 * 8 );
 	if ( iperm == NULL ) {
 		free( (char *)sp );
 		return -1;
 	}
 	perminit( iperm, ip );
-	fperm = (char ( * )[16][8])malloc( sizeof( char ) * 16 * 16 * 8 );
+	fperm = (unsigned char ( * )[16][8])malloc( sizeof( char ) * 16 * 16 * 8 );
 	if ( fperm == NULL ) {
 		free( (char *)sp );
 		free( (char *)iperm );
@@ -242,13 +242,13 @@ int desinit2( void *( *alloc )( unsigned long ), void ( *dealloc )( void * ) )
 		return -1;
 	}
 	spinit();
-	iperm = (char ( * )[16][8])alloc( sizeof( char ) * 16 * 16 * 8 );
+	iperm = (unsigned char ( * )[16][8])alloc( sizeof( char ) * 16 * 16 * 8 );
 	if ( iperm == NULL ) {
 		dealloc( (char *)sp );
 		return -1;
 	}
 	perminit( iperm, ip );
-	fperm = (char ( * )[16][8])alloc( sizeof( char ) * 16 * 16 * 8 );
+	fperm = (unsigned char ( * )[16][8])alloc( sizeof( char ) * 16 * 16 * 8 );
 	if ( fperm == NULL ) {
 		dealloc( (char *)sp );
 		dealloc( (char *)iperm );
@@ -323,7 +323,7 @@ static void copyblock( void *to, void *from )
 }
 
 /* Permute inblock with perm */
-static void permute( char *inblock, char perm[16][16][8], char *outblock )
+static void permute( char *inblock, unsigned char perm[16][16][8], char *outblock )
 {
 	int i, j;
 	unsigned char *ib, *ob;	/* ptr to input or output block */
