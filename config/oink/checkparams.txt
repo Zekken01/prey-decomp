@@ -1,0 +1,11 @@
+# The 48-byte block SecuROM's protection tool appended to the bundle in
+# __OINK for Prey: struct checkParams (src/oink/securom/securom.h), the
+# argument do_main() gets. Data, not code. Its first 32 bytes are encrypted
+# with the bundle; checker_key stays in the clear and is also where the
+# loader reads its three DES keys (bytes 0-7, 1-8, 2-9). tools/oinkpack.py.
+unknown0    0x38
+mode        1
+base        0x13e8
+projectID   0x76b63701
+key_base    4cfaa04e534bb821c800000000000000
+checker_key 1ff93ab57bb7cbea6700000000000000

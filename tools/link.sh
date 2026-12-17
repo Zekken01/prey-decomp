@@ -100,5 +100,8 @@ fi
 # ld copies the SDK stubs' time stamps; the originals have the build machine's
 [ -f "$L/$out" ] && ${PYTHON:-python} -I "$ROOT/tools/dylibstamp.py" "$L/$out" "$ROOT/config/$cfg/dylib_stamps.txt"
 # the original engine carries a post-link segment, __OINK (tools/addoink.py)
-[ $mod = engine ] && [ -f "$L/$out" ] && ${PYTHON:-python} -I "$ROOT/tools/addoink.py" "$L/$out" "$orig"
+# its contents come from build/oink/oink.rebuilt.bin when tools/oinkpack.py has
+# rebuilt them from src/oink, else from the original
+oinkseg=""; [ -f "$ROOT/build/oink/oink.rebuilt.bin" ] && oinkseg="$ROOT/build/oink/oink.rebuilt.bin"
+[ $mod = engine ] && [ -f "$L/$out" ] && ${PYTHON:-python} -I "$ROOT/tools/addoink.py" "$L/$out" "$orig" ${oinkseg:+"$oinkseg"}
 true

@@ -6,13 +6,15 @@ loader that links a module from memory, so it is not compiled code and there
 is nothing in it to decompile. The tool that added it padded __LINKEDIT's file
 size to a whole page and put __OINK right after it, in file and in memory.
 
-This does the same with the bytes of the user's own original (orig/ is never
-committed), so the rebuilt PREY carries the segment exactly as shipped. The
+This does the same, with the segment's contents either rebuilt from source
+(tools/oinkpack.py writes build/oink/oink.rebuilt.bin: SecuROM's loader and
+bundle, see src/oink/) or copied from the user's own original (orig/ is never
+committed). The
 tool also pointed static initializers at the loader (the first entry of
 __mod_init_func); those entries are copied the same way, moved with the
 segment.
 
-Usage: python -I tools/addoink.py <linked PREY> <original PREY_i386>
+Usage: python -I tools/addoink.py <linked PREY> <original PREY_i386> [segment contents]
 """
 import struct
 import sys
@@ -34,6 +36,7 @@ def segments(d):
 
 def main(argv):
     path, orig = argv[1:3]
+    rebuilt = argv[3] if len(argv) > 3 else None
     d = bytearray(open(path, "rb").read())
     o = open(orig, "rb").read()
     _, _, osegs = segments(o)
@@ -44,6 +47,10 @@ def main(argv):
     cmd = bytearray(o[ooff:ooff + osize])
     _, _, ofileoff, ofilesize = struct.unpack_from("<4I", cmd, 24)
     data = o[ofileoff:ofileoff + ofilesize]
+    if rebuilt:
+        data = open(rebuilt, "rb").read()
+        if len(data) != ofilesize:
+            sys.exit("addoink: %s is not the segment's size" % rebuilt)
 
     ncmds, sizeofcmds, segs = segments(d)
     if any(s[3] == "__OINK" for s in segs):

@@ -9,7 +9,7 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
 | `PREY` | engine | **7,544 / 7,688 (98.1%)** | 91.2% |
 | SecuROM in `__OINK`: bundle | copy protection | **150 / 150 (100%)** | 100%, links byte-identical |
-| SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | code matches |
+| SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | 100%; the whole `__OINK` rebuilds byte-identical |
 
 Every function in both binaries has source. The 146 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
@@ -172,7 +172,7 @@ Both outputs are byte-identical to the originals. Their source objects are compi
 - **Order** (`tools/asmorder.py`, objects listed in `config/*/asmorder.txt`): puts functions, unwind records, exception tables, jump tables, constants, strings, literals and data in the original's order where GCC's emission order differs. Only the order changes; every function is still the compiled one.
 - **Assembly fallback** (`tools/asmfallback.py`, engine only): each function that `config/PREY/status.txt` lists as `DIFF` is replaced in the assembly by the original's instructions, read from your own `orig/PREY_i386`, with calls and data references turned back into symbols. The function's C stays in the source and is what the scoreboard scores. The link runs twice: the first, plain link gives the names the fallback needs.
 - **Local symbols** (`tools/oldobj.py`): each object's local symbols follow the original's order. A numbered local (`name.1234`) gets the original's number when ours differs: GCC numbers them by counting every declaration before them, headers included.
-- **`__OINK`** (`tools/addoink.py`, engine only): the original engine ends with a 94,376-byte `__OINK` segment added after linking. It is SecuROM for Mac: a small loader, which hooks the first static initializer, and a triple-DES encrypted Mach-O bundle. The link copies it from your own `orig/PREY_i386`, with that initializer entry. Its decompilation is separate; see [SecuROM (`__OINK`)](#securom-__oink).
+- **`__OINK`** (`tools/addoink.py`, engine only): the original engine ends with a 94,376-byte `__OINK` segment added after linking. It is SecuROM for Mac: a small loader, which hooks the first static initializer, and a triple-DES encrypted Mach-O bundle. The link takes it as `tools/oinkpack.py` rebuilds it from `src/oink/` (or, if that has not been run, copies it from your own `orig/PREY_i386`), with that initializer entry; see [SecuROM (`__OINK`)](#securom-__oink).
 - **Exports** (`tools/exportfilter.py`, `config/PREY/exports.txt`): the engine is linked with the original's export list, so the same symbols are private externs.
 - **`crt1.o`**: built with `ld -r` from this repository's `runtime/csu` objects, as Apple shipped it.
 
@@ -221,10 +221,17 @@ The bundle:
 - The bundle's last 7 bytes are encrypted as a full DES block, like the rest (`des3_cbc` runs whole blocks); `tools/oinkextract.py` once kept them as cleartext, which made `set_my_thread_priority` look damaged.
 - The large global arrays carry `SR_NATURAL_ALIGN`: Apple's GCC aligns arrays of 32 bytes or more to 32 bytes, and the original's globals have no such padding.
 
-`tools/oinkloaderlink.sh` links the loader the same way (Csu-58's `crt1.o` made with `ld -r -keep_private_externs`, then `loader.c` and `des.c`) at the default base. `__TEXT` starts where the original's leftover thread state says (`start` at 0x2314), and the image lines up with `__OINK` 0x28ca000 higher: `__cstring`, `__const`, `__data`, `__dyld` and the stubs match byte for byte. Still different:
+`tools/oinkloaderlink.sh` links the loader the same way (Csu-58's `crt1.o` made with `ld -r -keep_private_externs`, then `loader.c` and `des.c`) at the default base; `start` lands at 0x2314, where the original's leftover thread state puts it. Its pointer variables are named `my_BlockMove` and so on: the names are not in the binary, but GCC writes the non-lazy pointer table in hash order of the names, and only that naming gives the original's order.
 
-- The non-lazy pointer table lists `loader.c`'s eleven `p_*` pointers in another order. GCC writes that table in its hash-table order, so the 18 differing `__text` bytes are the code's offsets into it, not code.
-- The protection tool's packing: it moved the image up by 0x28ca000 (the pointers are rebased), pointed `crt1.o`'s `dyld_func_lookup` slot at the engine's own `__dyld`, cleared the Mach-O header, and appended the encrypted bundle and its keys. Until that is redone, the engine link copies `__OINK` from your original. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
+`tools/oinkpack.py` then does what SecuROM's protection tool did and rebuilds the whole 94,376-byte `__OINK`, byte-identical to the original's:
+
+- the loader image goes 0x28ca000 higher, at 0x28cb000; the tool cleared its Mach-O header but for the end of the `LC_UNIXTHREAD` state, and moved the non-lazy pointers up by the same amount;
+- `crt1.o`'s jump through `dyld_func_lookup_pointer` goes through the engine's own `(__DATA,__dyld)` slot instead;
+- the bundle goes at 0x28d1000, followed by its last string-table byte and the 48-byte block `do_main()` is passed (`config/oink/checkparams.txt`, SecuROM's data for Prey); the bundle and that block's first 32 bytes are triple-DES encrypted in CBC mode with a zero IV, with the keys the loader reads from the block's last 16 bytes.
+
+`tools/link.sh engine` uses the rebuilt segment when `build/oink/oink.rebuilt.bin` exists, so the engine's byte-identical link takes `__OINK` from source too.
+
+The run order: `python -I tools/oinkextract.py` (for comparing), `tools/oinklink.sh`, `tools/oinkloaderlink.sh`, `python -I tools/oinkpack.py`.
 
 ### Compiler settings
 
@@ -318,9 +325,8 @@ To fix a function that still differs:
 
 ## Known limitations
 
-- **The engine's byte-identical link uses the original's code for 146 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
+- **The engine's byte-identical link uses the original's code for 146 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
 - **Untested at run time:** neither linked output has been run.
-- **SecuROM:** the bundle rebuilds byte-identical, but the engine link still copies the whole `__OINK` segment from your original instead of building it from `src/oink/`.
 - **146 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**

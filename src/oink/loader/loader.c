@@ -32,18 +32,19 @@ void **mod_init_func_pos = (void **)0x515cec;
 void *mod_init_func_value = (void *)0x49547e;
 void ( *mod_init_func )( void ) = (void ( * )( void ))0x49547e;
 
-/* found by init_imports() */
-void ( *p_BlockMove )( const void *src, void *dst, long n );
-void ( *p_DisposePtr )( void *p );
-void *p_FindSymbol;
-void *p_GetMemFragment;
-void ( *p_MakeDataExecutable )( void *base, unsigned long n );
-void *( *p_NSAddressOfSymbol )( NSSymbol sym );
-short ( *p_NSCreateObjectFileImageFromMemory )( void *address, unsigned long size, NSObjectFileImage *image );
-NSModule ( *p_NSLinkModule )( NSObjectFileImage image, const char *name, unsigned long options );
-NSSymbol ( *p_NSLookupSymbolInModule )( NSModule module, const char *name );
-void *( *p_NewPtr )( unsigned long n );
-void ( *p__Exit )( int status );
+/* found by init_imports(). The names are not in the binary, but GCC's
+ * order for the non-lazy pointer table, which hashes them, fits these. */
+void ( *my_BlockMove )( const void *src, void *dst, long n );
+void ( *my_DisposePtr )( void *p );
+void *my_FindSymbol;
+void *my_GetMemFragment;
+void ( *my_MakeDataExecutable )( void *base, unsigned long n );
+void *( *my_NSAddressOfSymbol )( NSSymbol sym );
+short ( *my_NSCreateObjectFileImageFromMemory )( void *address, unsigned long size, NSObjectFileImage *image );
+NSModule ( *my_NSLinkModule )( NSObjectFileImage image, const char *name, unsigned long options );
+NSSymbol ( *my_NSLookupSymbolInModule )( NSModule module, const char *name );
+void *( *my_NewPtr )( unsigned long n );
+void ( *my__Exit )( int status );
 
 static char trace_buf[0x1000];
 
@@ -189,20 +190,20 @@ void init_imports( void )
 	ret = _dyld_func_lookup( "__dyld_NSLookupSymbolInImage", &lookupSymbolInImage );
 	ret = _dyld_func_lookup( "__dyld_NSIsSymbolNameDefined", &isSymbolNameDefined );
 	ret = _dyld_func_lookup( "__dyld_lookup_and_bind", &lookupAndBind );
-	ret = _dyld_func_lookup( "__dyld_NSLookupSymbolInModule", &p_NSLookupSymbolInModule );
-	ret = _dyld_func_lookup( "__dyld_NSAddressOfSymbol", &p_NSAddressOfSymbol );
+	ret = _dyld_func_lookup( "__dyld_NSLookupSymbolInModule", &my_NSLookupSymbolInModule );
+	ret = _dyld_func_lookup( "__dyld_NSAddressOfSymbol", &my_NSAddressOfSymbol );
 
 	system = addImage( "/System/Library/Frameworks/System.framework/System", 2 );
-	p__Exit = lookup_symbol( system, lookupSymbolInImage, "__Exit" );
+	my__Exit = lookup_symbol( system, lookupSymbolInImage, "__Exit" );
 	carbon = addImage( "/System/Library/Frameworks/Carbon.framework/Carbon", 2 );
-	p_GetMemFragment = lookup_symbol( carbon, lookupSymbolInImage, "_GetMemFragment" );
-	p_MakeDataExecutable = lookup_symbol( carbon, lookupSymbolInImage, "_MakeDataExecutable" );
-	p_NewPtr = lookup_symbol( carbon, lookupSymbolInImage, "_NewPtr" );
-	p_BlockMove = lookup_symbol( carbon, lookupSymbolInImage, "_BlockMove" );
-	p_DisposePtr = lookup_symbol( carbon, lookupSymbolInImage, "_DisposePtr" );
-	p_FindSymbol = lookup_symbol( carbon, lookupSymbolInImage, "_FindSymbol" );
-	lookupAndBind( "_NSCreateObjectFileImageFromMemory", (void **)&p_NSCreateObjectFileImageFromMemory, &module );
-	lookupAndBind( "_NSLinkModule", (void **)&p_NSLinkModule, &module );
+	my_GetMemFragment = lookup_symbol( carbon, lookupSymbolInImage, "_GetMemFragment" );
+	my_MakeDataExecutable = lookup_symbol( carbon, lookupSymbolInImage, "_MakeDataExecutable" );
+	my_NewPtr = lookup_symbol( carbon, lookupSymbolInImage, "_NewPtr" );
+	my_BlockMove = lookup_symbol( carbon, lookupSymbolInImage, "_BlockMove" );
+	my_DisposePtr = lookup_symbol( carbon, lookupSymbolInImage, "_DisposePtr" );
+	my_FindSymbol = lookup_symbol( carbon, lookupSymbolInImage, "_FindSymbol" );
+	lookupAndBind( "_NSCreateObjectFileImageFromMemory", (void **)&my_NSCreateObjectFileImageFromMemory, &module );
+	lookupAndBind( "_NSLinkModule", (void **)&my_NSLinkModule, &module );
 }
 
 int main( void )
@@ -230,7 +231,7 @@ int main( void )
 	init_imports();
 	name = "testl";
 	trace( s_starting );
-	desinit2( p_NewPtr, p_DisposePtr );
+	desinit2( my_NewPtr, my_DisposePtr );
 	for ( i = 0; i < 8; i++ ) {
 		iv[i] = 0;
 	}
@@ -246,28 +247,28 @@ int main( void )
 	trace( s_length );
 	trace( s_block );
 	trace( s_from_to );
-	plain = p_NewPtr( len );
+	plain = my_NewPtr( len );
 	trace( s_from_to );
 	des3_cbc( src, plain, len, kn1, kn2, kn3, iv, 2 );
-	p_BlockMove( plain, src, len );
+	my_BlockMove( plain, src, len );
 	trace( s_start_plain );
 	trace( s_start );
-	p_DisposePtr( plain );
-	desdone2( p_DisposePtr );
+	my_DisposePtr( plain );
+	desdone2( my_DisposePtr );
 	for ( j = 0; j < 10; j++ ) {
 		trace( s_char );
 	}
 	trace( s_newline );
-	ret = p_NSCreateObjectFileImageFromMemory( (void *)payload, payload_len, &image );
-	module = p_NSLinkModule( image, "testl", 2 );
-	sym = p_NSLookupSymbolInModule( module, "_do_main" );
-	do_main = p_NSAddressOfSymbol( sym );
+	ret = my_NSCreateObjectFileImageFromMemory( (void *)payload, payload_len, &image );
+	module = my_NSLinkModule( image, "testl", 2 );
+	sym = my_NSLookupSymbolInModule( module, "_do_main" );
+	do_main = my_NSAddressOfSymbol( sym );
 	result = do_main( (char *)( payload + payload_len + 1 ) );
 	trace( s_ret );
 	if ( result == 1 ) {
 		call_saved_mod_init();
 	} else {
-		p__Exit( 99 );
+		my__Exit( 99 );
 	}
 	return 0;
 }
