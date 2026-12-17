@@ -157,13 +157,13 @@ OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
 	// HUMANHEAD: a local const array; GCC makes it static (kFolderTypePrecendence.206707)
 	const OSType kFolderTypePrecendence[] = { kMusicDocumentsFolderType, kDocumentsFolderType };
 	OSStatus err = noErr;
-	Boolean found = false;
+	bool found = false;
 
 	if ( !libraryRef ) {
 		return paramErr;
 	}
 
-	for ( int i = 0; i < 2; i++ ) {
+	for ( int i = 0; !found && i < 2; i++ ) {
 		FSRef folderRef;
 		err = FSFindFolder( kUserDomain, kFolderTypePrecendence[i], kDontCreateFolder, &folderRef );
 		if ( err == noErr ) {
@@ -183,9 +183,6 @@ OSStatus GetMusicLibraryFile( FSRef *libraryRef ) {
 					CFRelease( fileURL );
 				}
 				CFRelease( folderURL );
-				if ( found ) {
-					break;
-				}
 			}
 		}
 	}
