@@ -25,6 +25,58 @@ typedef struct FSRef {
 	unsigned char hidden[80];
 } FSRef;
 
+typedef long CFIndex;
+typedef struct CFRange {
+	CFIndex location;
+	CFIndex length;
+} CFRange;
+static __inline__ __attribute__( ( always_inline ) ) CFRange CFRangeMake( CFIndex loc, CFIndex len )
+{
+	CFRange range;
+	range.location = loc;
+	range.length = len;
+	return range;
+}
+typedef const struct __CFData *CFDataRef;
+typedef struct __CFDictionary *CFMutableDictionaryRef;
+typedef const struct __CFDictionary *CFDictionaryRef;
+typedef const struct __CFNumber *CFNumberRef;
+typedef const struct __CFBoolean *CFBooleanRef;
+typedef struct { int a[6]; } CFDictionaryKeyCallBacks;
+typedef struct { int a[5]; } CFDictionaryValueCallBacks;
+extern const CFDictionaryKeyCallBacks kCFTypeDictionaryKeyCallBacks;
+extern const CFDictionaryValueCallBacks kCFTypeDictionaryValueCallBacks;
+extern const CFBooleanRef kCFBooleanTrue;
+CFMutableDictionaryRef CFDictionaryCreateMutable( CFAllocatorRef allocator, CFIndex capacity,
+	const CFDictionaryKeyCallBacks *keyCallBacks, const CFDictionaryValueCallBacks *valueCallBacks );
+void CFDictionarySetValue( CFMutableDictionaryRef theDict, const void *key, const void *value );
+CFIndex CFDataGetLength( CFDataRef theData );
+void CFDataGetBytes( CFDataRef theData, CFRange range, unsigned char *buffer );
+Boolean CFNumberGetValue( CFNumberRef number, int theType, void *valuePtr );
+void *CFBundleGetFunctionPointerForName( CFBundleRef bundle, CFStringRef functionName );
+
+typedef unsigned int mach_port_t;
+typedef mach_port_t io_object_t;
+typedef io_object_t io_iterator_t;
+typedef io_object_t io_registry_entry_t;
+typedef io_object_t io_service_t;
+typedef int kern_return_t;
+typedef char io_name_t[128];
+
+/* RSA's MD5 (md5.c, 1990): the digest lives in the context */
+typedef unsigned long UINT4;
+typedef struct {
+	UINT4 i[2];
+	UINT4 buf[4];
+	unsigned char in[64];
+	unsigned char digest[16];
+} MD5_CTX;
+void MD5Init( MD5_CTX *mdContext );
+void MD5Update( MD5_CTX *mdContext, unsigned char *inBuf, unsigned int inLen );
+void MD5Final( MD5_CTX *mdContext );
+
+CFStringRef enc2cfstrNew( const char *enc );
+
 extern const CFAllocatorRef kCFAllocatorSystemDefault;
 extern const CFAllocatorRef kCFAllocatorDefault;
 OSErr FSFindFolder( short vRefNum, unsigned long folderType, Boolean createFolder, FSRef *foundRef );
