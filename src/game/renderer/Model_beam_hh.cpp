@@ -257,8 +257,8 @@ void hhRenderModelBeam::LoadModel() {
 	for ( i = 0; i < 2; i++ ) {
 		quadVerts[i].SetNum( 4 );
 
-		indexes.Clear();
 		indexes.SetNum( 6 );
+		indexes.Clear();
 
 		quadVerts[i][0].xyz.Set( 0.0f, 1.0f, 1.0f );
 		quadVerts[i][1].xyz.Set( 0.0f, 1.0f, -1.0f );
