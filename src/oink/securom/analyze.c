@@ -366,9 +366,9 @@ float compute_secunda_results( struct set *sets, int *ones, int *zeros, int *tot
 	if ( nTotal <= 0 ) {
 		return score;
 	}
-	if ( *lsp >= jitter + jitter / -2.0 && jitter + jitter / 2.0 >= *lsp ) {
+	if ( *lsp >= jitter + jitter / -2.0 && *lsp <= jitter + jitter / 2.0 ) {
 		score = (float)( nOnes - nZeros ) / nTotal;
-	} else if ( *lsp >= jitter + jitter * 5.0 / -6.0 && jitter + jitter * 5.0 / 6.0 >= *lsp ) {
+	} else if ( *lsp >= jitter + jitter * 5.0 / -6.0 && *lsp <= jitter + jitter * 5.0 / 6.0 ) {
 		score = (float)( nOnes - nZeros ) / nTotal - 0.1f;
 	} else {
 		score = (float)( nOnes - nZeros ) / nTotal - 0.2f;
