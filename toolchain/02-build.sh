@@ -21,8 +21,11 @@ fi
 
 # Bison 3 no longer defines YYLEX, which c-parse.in uses; define it as bison 2.x did.
 # Parser behaviour is unchanged. Needed for cc1 and cc1obj.
-grep -q '^#define YYLEX yylex ()' "$SRC/gcc/c-parse.in" || \
-    sed -i 's/^static int  yylex (void);$/&\n#define YYLEX yylex ()/' "$SRC/gcc/c-parse.in"
+# (GCC 4.2 has a hand-written C parser and no c-parse.in.)
+if [ -f "$SRC/gcc/c-parse.in" ]; then
+    grep -q '^#define YYLEX yylex ()' "$SRC/gcc/c-parse.in" || \
+        sed -i 's/^static int  yylex (void);$/&\n#define YYLEX yylex ()/' "$SRC/gcc/c-parse.in"
+fi
 
 mkdir -p "$BLD"
 cd "$BLD"
@@ -39,6 +42,8 @@ if [ ! -f Makefile ]; then
         --prefix=/opt/applegcc/$VER
 fi
 make -j"$(nproc)" all-build-libiberty all-libiberty all-libcpp all-intl
+# GCC 4.2 also needs libdecnumber
+[ -d "$SRC/libdecnumber" ] && make -j"$(nproc)" all-libdecnumber
 make configure-gcc
 # The generated-source rules race under -j; a serial second pass finishes the job.
 make -C gcc -j"$(nproc)" cc1plus || make -C gcc cc1plus
