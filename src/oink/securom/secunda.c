@@ -49,24 +49,72 @@ extern char bWindowsNT;
 extern short last_val[13];
 #define DRIVECAP( n ) ( ( ActDriveCapsFlags >> ( n ) ) & 1 )
 
+/* a SCSI inquiry string, copied whole */
+struct str8 { char s[8]; };
+struct str16 { char s[16]; };
+struct str4 { char s[4]; };
+
+
+/* the drive's inquiry data (DeviceDescriptor, kept scrambled) */
+struct deviceDescriptor {
+	struct str8 vendor;
+	struct str16 product;
+	struct str4 revision;
+	char rest[28];
+};
+extern struct deviceDescriptor DeviceDescriptor;
+extern unsigned int CheckFlags;
+extern char gbEmulatorDetected;
+
+void GetLocalTimeDirect();
+int GetVersionDirect();
+void scramble_message_N();
+void descramble_message_N();
+
 /* one Secunda record as stored with the disc data (0xf4 bytes) */
 struct secundaRecord {
 	unsigned int version;
 	unsigned int size;
 	int skip;
-	unsigned int unknown0c[7];
+	int count;
+	int passCount;
+	int failCount;
+	float score;
+	float avgScore;
+	float minScore;
+	float maxScore;
 	float testTime;
-	unsigned int unknown2c[3];
+	float avgTestTime;
+	float minTestTime;
+	float maxTestTime;
 	float calibTime;
-	unsigned int unknown3c[2];
+	unsigned int unknown3c;
+	int strictFail;
 	int testReadFailed;
 	int calibReadFailed;
 	int testExcessive;
 	int calibExcessive;
-	unsigned int unknown54[15];
+	int marker;
+	char scrambled58[8];
+	unsigned int unknown60;
+	struct str8 vendor;
+	struct str16 product;
+	struct str4 revision;
+	int osVersion;
+	char scrambled84[4];
+	unsigned int checkFlags;
+	unsigned int driveCaps;
 	unsigned short testReadFailedCount;
 	unsigned short testExcessiveCount;
-	unsigned int unknown94[23];
+	int calibRandomEmu;
+	int testRandomEmu;
+	int calibSeekEmu;
+	int testSeekEmu;
+	int flagged;
+	unsigned int unknowna8[2];
+	int emulator;
+	char scrambledb4[4];
+	unsigned int unknownb8[14];
 	unsigned int hash;
 };
 void *analyze_secunda_timings( struct timing *timings, int count, int skip, char *text );
@@ -789,3 +837,155 @@ int CheckSecunda( Boolean strict, int count, unsigned int *binData, char *flag )
 	return 0;
 }
 
+
+/* the measured timings, XORed with their index, for the caller to send on */
+struct secundaData {
+	unsigned int version;
+	unsigned int size;
+	int count;
+	unsigned int timing[90];
+	unsigned int time;
+	unsigned int hash;
+};
+
+struct secundaData *RecordSecundaData( int *size )
+{
+	static struct secundaData rd;
+	int i;
+	unsigned int hash;
+	MD5_CTX ctx;
+
+	memset( &rd, 0, sizeof( rd ) );
+	rd.version = 1;
+	rd.size = sizeof( rd );
+	ignore( "te" );
+	*size = sizeof( rd );
+	rd.count = CountTestTimings;
+	for ( i = 0; i < CountTestTimings; i++ ) {
+		ignore( "te" );
+		rd.timing[i] = *(unsigned int *)&TestTimings[i].time ^ i;
+	}
+	GetLocalTimeDirect( &rd.time );
+	MD5Init( &ctx );
+	MD5Update( &ctx, (unsigned char *)&rd, sizeof( rd ) - 4 );
+	MD5Final( &ctx );
+	hash = *(unsigned int *)&ctx.digest[0];
+	hash ^= *(unsigned int *)&ctx.digest[4];
+	hash ^= *(unsigned int *)&ctx.digest[8];
+	hash ^= *(unsigned int *)&ctx.digest[12];
+	hash = (unsigned char)( hash >> 24 ) + ( ( ( hash >> 16 ) & 0xff ) << 8 ) + ( ( ( hash >> 8 ) & 0xff ) << 16 ) + ( ( hash & 0xff ) << 24 );
+	rd.hash = hash;
+	return &rd;
+}
+
+/* conclude the check and fold the result into the record */
+float DecodeSecunda( unsigned int *binData, char *flag )
+{
+	struct secundaRecord *rec[4];
+	unsigned int hash;
+	float score;
+	char testEmu;
+	char calibEmu;
+	MD5_CTX ctx;
+	char strict = 0;
+	char buf[64];
+
+	rec[0] = (struct secundaRecord *)binData;
+	rec[1] = (struct secundaRecord *)( binData + 61 );
+	rec[2] = (struct secundaRecord *)( binData + 122 );
+	rec[3] = (struct secundaRecord *)( binData + 183 );
+	score = conclude( &strict );
+	if ( init == 1 ) {
+		free_timing_tables();
+		free_key_stuff();
+		init = 0x30;
+	}
+	ignore( "te" );
+	rec[nBinDataIndex]->version = 1;
+	rec[nBinDataIndex]->size = 0xf4;
+	rec[nBinDataIndex]->score = score;
+	scramble_message_N( rec[nBinDataIndex]->scrambled58, 8 );
+	*(struct deviceDescriptor *)buf = DeviceDescriptor;
+	descramble_message_N( buf, sizeof( struct deviceDescriptor ) );
+	memcpy( &rec[nBinDataIndex]->vendor, buf, 8 );
+	scramble_message_N( &rec[nBinDataIndex]->vendor, 8 );
+	memcpy( &rec[nBinDataIndex]->product, &( (struct deviceDescriptor *)buf )->product, 16 );
+	scramble_message_N( &rec[nBinDataIndex]->product, 16 );
+	memcpy( &rec[nBinDataIndex]->revision, &( (struct deviceDescriptor *)buf )->revision, 4 );
+	scramble_message_N( &rec[nBinDataIndex]->revision, 4 );
+	rec[nBinDataIndex]->osVersion = GetVersionDirect();
+	scramble_message_N( rec[nBinDataIndex]->scrambled84, 4 );
+	scramble_message_N( rec[nBinDataIndex]->scrambledb4, 4 );
+	rec[nBinDataIndex]->marker = 1;
+	rec[nBinDataIndex]->checkFlags = CheckFlags;
+	rec[nBinDataIndex]->driveCaps = ActDriveCapsFlags;
+	if ( strict ) {
+		rec[nBinDataIndex]->flagged++;
+	}
+	if ( gbEmulatorDetected ) {
+		rec[nBinDataIndex]->emulator++;
+	}
+	if ( THRESHOLD_FOR_ORIG > score ) {
+		rec[nBinDataIndex]->failCount++;
+		if ( *flag == 1 ) {
+			rec[nBinDataIndex]->strictFail++;
+		}
+		rec[nBinDataIndex]->skip = 0;
+		*flag = 1;
+	} else {
+		rec[nBinDataIndex]->count++;
+		if ( *flag == 1 ) {
+			rec[nBinDataIndex]->passCount++;
+			rec[nBinDataIndex]->skip = opt_skip;
+			if ( rec[nBinDataIndex]->passCount == 1 ) {
+				rec[nBinDataIndex]->minScore = rec[nBinDataIndex]->score;
+				rec[nBinDataIndex]->maxScore = rec[nBinDataIndex]->score;
+			}
+			if ( rec[nBinDataIndex]->passCount == 1 ) {
+				rec[nBinDataIndex]->minTestTime = rec[nBinDataIndex]->testTime;
+				rec[nBinDataIndex]->maxTestTime = rec[nBinDataIndex]->testTime;
+			}
+		}
+		rec[nBinDataIndex]->avgScore = rec[nBinDataIndex]->avgScore * (float)( rec[nBinDataIndex]->count - 1 );
+		rec[nBinDataIndex]->avgScore = rec[nBinDataIndex]->avgScore + rec[nBinDataIndex]->score;
+		rec[nBinDataIndex]->avgScore = rec[nBinDataIndex]->avgScore / (float)rec[nBinDataIndex]->count;
+		rec[nBinDataIndex]->avgTestTime = rec[nBinDataIndex]->avgTestTime * (float)( rec[nBinDataIndex]->count - 1 );
+		rec[nBinDataIndex]->avgTestTime = rec[nBinDataIndex]->avgTestTime + rec[nBinDataIndex]->testTime;
+		rec[nBinDataIndex]->avgTestTime = rec[nBinDataIndex]->avgTestTime / (float)rec[nBinDataIndex]->count;
+		rec[nBinDataIndex]->minScore = rec[nBinDataIndex]->score < rec[nBinDataIndex]->minScore ? rec[nBinDataIndex]->score : rec[nBinDataIndex]->minScore;
+		rec[nBinDataIndex]->maxScore = rec[nBinDataIndex]->score < rec[nBinDataIndex]->maxScore ? rec[nBinDataIndex]->maxScore : rec[nBinDataIndex]->score;
+		rec[nBinDataIndex]->minTestTime = rec[nBinDataIndex]->testTime < rec[nBinDataIndex]->minTestTime ? rec[nBinDataIndex]->testTime : rec[nBinDataIndex]->minTestTime;
+		rec[nBinDataIndex]->maxTestTime = rec[nBinDataIndex]->testTime < rec[nBinDataIndex]->maxTestTime ? rec[nBinDataIndex]->maxTestTime : rec[nBinDataIndex]->testTime;
+	}
+	calibEmu = calib_extra_random_read / 2 < calib_extra_random_read_failed && calib_extra_random_read > 2;
+	testEmu = test_extra_random_read / 2 < test_extra_random_read_failed && test_extra_random_read > 2;
+	if ( testEmu || calibEmu ) {
+		gbEmulatorDetected = 1;
+		if ( calib_extra_random_read / 2 < calib_extra_random_read_failed ) {
+			rec[nBinDataIndex]->calibRandomEmu++;
+		}
+		if ( test_extra_random_read / 2 < test_extra_random_read_failed ) {
+			rec[nBinDataIndex]->testRandomEmu++;
+		}
+	}
+	if ( calib_seek_read / 2 < calib_seek_read_failed || test_seek_read / 2 < test_seek_read_failed ) {
+		if ( calib_seek_read / 2 < calib_seek_read_failed ) {
+			rec[nBinDataIndex]->calibSeekEmu++;
+		}
+		if ( test_seek_read / 2 < test_seek_read_failed ) {
+			rec[nBinDataIndex]->testSeekEmu++;
+		}
+		gbEmulatorDetected = 1;
+	}
+	MD5Init( &ctx );
+	MD5Update( &ctx, (unsigned char *)rec[nBinDataIndex], rec[nBinDataIndex]->size - 4 );
+	MD5Final( &ctx );
+	hash = *(unsigned int *)&ctx.digest[0];
+	hash ^= *(unsigned int *)&ctx.digest[4];
+	hash ^= *(unsigned int *)&ctx.digest[8];
+	hash ^= *(unsigned int *)&ctx.digest[12];
+	hash = (unsigned char)( hash >> 24 ) + ( ( ( hash >> 16 ) & 0xff ) << 8 ) + ( ( ( hash >> 8 ) & 0xff ) << 16 ) + ( ( hash & 0xff ) << 24 );
+	rec[nBinDataIndex]->hash = hash;
+	ignore( "te" );
+	return score;
+}

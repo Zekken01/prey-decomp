@@ -234,7 +234,6 @@ int GetDwordCheckSum( void *data, int size );
 int GenerateHash( void *data, int len );
 int CheckSecunda( Boolean b, int count, unsigned int *binData, char *flag );
 float DecodeSecunda( unsigned int *binData, char *flag );
-int RecordSecundaData( unsigned char *buf );
 
 /* preferences, see prefs.c and prefsX.c */
 int initPreferencesFrameworkX( CFBundleRef bundle );
