@@ -6,6 +6,7 @@
 #define SECUROM_H
 
 #include <string.h>
+void bzero( void *s, size_t n );
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -188,8 +189,6 @@ typedef struct LSPMOD {
 } LSPMOD;
 #pragma options align=reset
 
-extern LSPMOD LspModif[];
-extern LSPMOD origLspModif[];
 extern unsigned char hwid[64];
 extern unsigned char protectiontitle[8];
 extern unsigned char protectiontext[0xb7];
@@ -198,8 +197,6 @@ extern unsigned char hwprotectiontitle[0xc];
 extern unsigned char hwprotectiontext[0x7c];
 extern int base;
 extern int projectID;
-extern KEY key_base;
-extern KEY checker_key;
 
 /* functions defined in other files */
 int *loadPreferences( void );

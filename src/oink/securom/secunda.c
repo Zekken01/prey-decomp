@@ -11,7 +11,9 @@ extern unsigned char *readbuf;
 /* one timed read: how long it took and where */
 struct timing {
 	float time;
-	int unknown[3];
+	int index;
+	int unknown;
+	char bit; /* the key bit this measurement checks, '0' or '1' */
 	int sector;
 };
 
@@ -20,6 +22,22 @@ extern int **CountCalibTimings;
 extern UInt64 ClockFreq;
 extern struct timing *TestTimings;
 extern int CountTestTimings;
+extern int MaxTestTimings;
+extern int **MaxCalibTimings;
+/* this file's view of the disc layout: signed block numbers */
+#pragma options align=mac68k
+struct lspmod {
+	int start;
+	int end;
+	int gap[8];
+};
+#pragma options align=reset
+extern struct lspmod LspModif[4][9];
+extern unsigned char key_base[];
+
+char m2kbc( char *code, int i );
+void *analyze_secunda_timings( struct timing *timings, int count, int skip, char *text );
+float compute_secunda_results( void *analysis, int *a, int *b, int *c, int *d, float jitter, char *text );
 
 float secunda_decision( struct timing *timings, int count, int gap, int zero, float jitter );
 
@@ -54,7 +72,7 @@ int RescanBus = 0;
 int AspiAdapters = -1;
 char HaveAspi = 0;
 char HaveSpti = 0;
-int OFFSET_SECTORS = 150;
+unsigned int OFFSET_SECTORS = 150;
 float THRESHOLD_FOR_ORIG = 0.0f;
 int nBinDataIndex = 0;
 int calib_shortcut = 1;
@@ -68,7 +86,7 @@ int count_excessive_readtime = 0;
 int count_measurement_points = 0;
 int *measurement_points = 0;
 int keybase_code_length = -1;
-unsigned char *keybase_code = 0;
+char *keybase_code = 0;
 int SectionCount = 4;
 int opt_skip = 0;
 int opt_section = 0;
@@ -430,4 +448,167 @@ void line_speed_test( int skip, int section )
 		TestTimings[CountTestTimings].sector = sector;
 		CountTestTimings++;
 	}
+}
+
+float conclude( char *flag )
+{
+	float result = -1.0f;
+	void *analysis;
+	int unused = 0;
+	float jitter;
+	int a;
+	int b;
+	int c;
+	int d;
+	char text1[128];
+	char text2[128];
+
+	bzero( text1, sizeof( text1 ) );
+	bzero( text2, sizeof( text2 ) );
+	memset( text1, ' ', 90 );
+	memset( text2, ' ', 90 );
+	analysis = analyze_secunda_timings( TestTimings, CountTestTimings, opt_skip, text1 );
+	jitter = CheckIfDVD() ? 0.02f : 0.03f;
+	result = compute_secunda_results( analysis, &a, &b, &c, &d, jitter, text1 );
+	*flag = 0;
+	memset( text1, 0, sizeof( text1 ) );
+	memset( text2, 0, sizeof( text2 ) );
+	free( analysis );
+	return result;
+}
+
+void free_key_stuff( void )
+{
+	free( measurement_points );
+	measurement_points = 0;
+	free( keybase_code );
+	keybase_code = 0;
+}
+
+/* the measurement points (from the disc layout) and the key as a bit string */
+void init_key_stuff( void )
+{
+	int s;
+	int j;
+	int k;
+	int n;
+	int mask;
+	int count;
+
+	count = -1;
+	ignore( "te" );
+	count = 360;
+	measurement_points = malloc( count * 4 );
+	n = 0;
+	for ( s = 0; s < 4; s++ ) {
+		for ( j = 0; j < 9; j++ ) {
+			measurement_points[n] = LspModif[s][j].start - OFFSET_SECTORS;
+			n++;
+			measurement_points[n] = LspModif[s][j].end - OFFSET_SECTORS;
+			n++;
+			for ( k = 0; k < 8; k++ ) {
+				measurement_points[n] = LspModif[s][j].gap[k] - OFFSET_SECTORS;
+				n++;
+			}
+		}
+	}
+	keybase_code_length = 72;
+	keybase_code = malloc( keybase_code_length );
+	n = 0;
+	for ( s = 0; s < 9; s++ ) {
+		mask = 0x80;
+		for ( j = 0; j < 8; j++ ) {
+			keybase_code[n++] = ( key_base[s] & mask ) ? '1' : '0';
+			mask >>= 1;
+		}
+	}
+}
+
+void free_timing_tables( void )
+{
+	int s;
+	int g;
+
+	free( readbuf );
+	free( TestTimings );
+	TestTimings = 0;
+	for ( s = 0; s < 4; s++ ) {
+		for ( g = 0; g < GapCount[s]; g++ ) {
+			free( CalibTimings[s][g] );
+			CalibTimings[s][g] = 0;
+		}
+		free( CalibTimings[s] );
+		CalibTimings[s] = 0;
+		free( CountCalibTimings[s] );
+		CountCalibTimings[s] = 0;
+		free( MaxCalibTimings[s] );
+		MaxCalibTimings[s] = 0;
+	}
+	free( CalibTimings );
+	CalibTimings = 0;
+	free( CountCalibTimings );
+	CountCalibTimings = 0;
+	free( MaxCalibTimings );
+	MaxCalibTimings = 0;
+}
+
+int init_timing_tables( void )
+{
+	int s;
+	int i;
+	int g;
+
+	readbuf = malloc( 0x1000 );
+	MaxCalibTimings = malloc( SectionCount * 4 );
+	CountCalibTimings = malloc( SectionCount * 4 );
+	CalibTimings = malloc( SectionCount * 4 );
+	for ( s = 0; s < 4; s++ ) {
+		GapCount[s] = compute_gap_count( s );
+		MaxCalibTimings[s] = malloc( GapCount[s] * 4 );
+		CountCalibTimings[s] = malloc( GapCount[s] * 4 );
+		memset( CountCalibTimings[s], 0, GapCount[s] * sizeof( int ) );
+		CalibTimings[s] = malloc( GapCount[s] * 4 );
+		for ( g = 0; g < GapCount[s]; g++ ) {
+			MaxCalibTimings[s][g] = 90;
+			CalibTimings[s][g] = malloc( MaxCalibTimings[s][g] * sizeof( struct timing ) );
+			if ( CalibTimings[s][g] == 0 ) {
+				return 0;
+			}
+			memset( CalibTimings[s][g], 0, MaxCalibTimings[s][g] * sizeof( struct timing ) );
+			for ( i = 0; i < MaxCalibTimings[s][g]; i++ ) {
+				CalibTimings[s][g][i].index = i;
+				CalibTimings[s][g][i].bit = m2kbc( keybase_code, i );
+			}
+		}
+	}
+	MaxTestTimings = 90;
+	CountTestTimings = 0;
+	TestTimings = malloc( MaxTestTimings * sizeof( struct timing ) );
+	ignore( "te" );
+	if ( TestTimings == 0 ) {
+		return 0;
+	}
+	memset( TestTimings, 0, MaxTestTimings * sizeof( struct timing ) );
+	for ( i = 0; i < MaxTestTimings; i++ ) {
+		TestTimings[i].index = i;
+		TestTimings[i].bit = m2kbc( keybase_code, i );
+	}
+	if ( TestTimings == 0 || CalibTimings == 0 || MaxCalibTimings == 0 || CountCalibTimings == 0 ) {
+		return 0;
+	}
+	return 1;
+}
+
+int init_engine_parameters( void )
+{
+	boost_priority = 1;
+	calib_shortcut = 1;
+	calib_readsector_shortcut = 1;
+	test_readsector_shortcut = 1;
+	return 1;
+}
+
+int init_clock( void )
+{
+	return 1;
 }

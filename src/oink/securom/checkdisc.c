@@ -4,6 +4,11 @@
  */
 #include "securom.h"
 
+extern LSPMOD LspModif[];
+extern LSPMOD origLspModif[];
+extern KEY key_base;
+extern KEY checker_key;
+
 /*
  * checkdisc's view of CalcLspModif (see lspmodif.c): the original passes its
  * byte buffers and keys without conversions, so it was declared with these
