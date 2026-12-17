@@ -8,7 +8,8 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
 | `PREY` | engine | **7,542 / 7,688 (98.1%)** | 91.2% |
-| SecuROM bundle in `__OINK` | copy protection | **148 / 150 (98.7%)** | in progress |
+| SecuROM in `__OINK`: bundle | copy protection | **148 / 150 (98.7%)** | in progress |
+| SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | code matches |
 
 Every function in both binaries has source. The 146 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
@@ -179,12 +180,24 @@ Neither output has been run: that needs an Intel Mac with Mac OS X 10.4 to macOS
 
 ### SecuROM (`__OINK`)
 
-The decrypted SecuROM bundle is decompiled on its own, in `src/oink/`. It was built with the same GCC, but at `-O0` (`tools/flags_oink.txt`), and it keeps its symbol table. One name in it is damaged (`set_my_thread_p` followed by garbage); `compare.py` reports that function as missing, and its code matches.
+`__OINK` holds two programs, both decompiled on their own in `src/oink/`: a small loader, which runs first and decrypts the second, and the SecuROM bundle itself. Both were built with the same GCC, but at `-O0` (`tools/flags_oink.txt`). The bundle keeps its symbol table; the loader has none, so `tools/oinkloader.py` wraps it in a Mach-O file with the names in `config/oink/loader.txt`, most of them ours. One name in it is damaged (`set_my_thread_p` followed by garbage); `compare.py` reports that function as missing, and its code matches.
 
 ```
 python tools/oinkextract.py                  # writes build/oink/payload.bundle from orig/PREY_i386
 tools/oinkcc.sh securom/secunda.c            # compile one file and compare it with the bundle
+python tools/oinkloader.py                   # writes build/oink/loader.macho, the loader with names
+OINK_TARGET=build/oink/loader.macho tools/oinkcc.sh loader/des.c   # compare against the loader
 ```
+
+The loader:
+
+| File | What it does | Functions matching |
+|---|---|---|
+| `csu/start.s`, `crt.c`, `dyld.s` | Apple's Csu-58 start code (`crt.c` built `-O -DCRT1`), not the engine's newer Csu | 1 / 1, 2 / 2, 2 / 2 |
+| `loader/loader.c` | finds dyld and Carbon functions, decrypts the bundle, links it from memory, calls its `do_main`, then puts back and runs the engine initializer it took over; debug messages are stored scrambled and never printed | 6 / 6 |
+| `loader/des.c` | Phil Karn's public-domain DES, adapted for triple DES in CBC mode | 18 / 18 |
+
+The bundle:
 
 | File | What it does | Functions matching |
 |---|---|---|
@@ -200,7 +213,7 @@ tools/oinkcc.sh securom/secunda.c            # compile one file and compare it w
 | `securom/prefs.c`, `prefsX.c` | stored results (CFPreferences) | 9 / 9, 7 / 7 |
 | `securom/md5.c` | RSA's 1990 MD5 | 4 / 5 |
 
-Still to do: the two differing functions (`MD5Final`, `compute_secunda_results`); the wrapper loader, which has no symbols; and a whole-bundle link. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
+Still to do: the bundle's two differing functions (`MD5Final`, `compute_secunda_results`), the loader's data, and linking both programs to compare them whole. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
 
 ### Compiler settings
 
@@ -311,7 +324,7 @@ All trademarks and copyrights belong to their owners. This project is not affili
 - **Prey SDK**: Human Head Studios. Its code is used under the SDK's own licence (`EULA.Development Kit.rtf`). The releases are archived on the [duke4ever Prey files page](https://duke4ever.altervista.org/prey/files.html).
 - **Doom 3**: id Software. Its source is released under the [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html) at [github.com/id-Software/DOOM-3](https://github.com/id-Software/DOOM-3).
 - **PunkBuster**: Even Balance, Inc.
-- **SecuROM**: Sony DADC. Its MD5 code is RSA Data Security's 1990 reference implementation.
+- **SecuROM**: Sony DADC. Its MD5 code is RSA Data Security's 1990 reference implementation; its loader's DES is Phil Karn's public-domain DES (1986), and its start code is Apple's Csu-58 ([apple-oss-distributions/Csu](https://github.com/apple-oss-distributions/Csu), APSL).
 - **[libcurl](https://curl.se/)**: Daniel Stenberg and contributors.
 - **[Ogg Vorbis](https://xiph.org/vorbis/)**: Xiph.Org Foundation.
 - **[libjpeg](https://ijg.org/)**: the Independent JPEG Group.
