@@ -103,6 +103,26 @@ def mutations(body, modes):
         for e in re.finditer(r"^(\t+)if \( (.+) \) \{\n\1\t([A-Za-z_][\w\.\[\]>-]*) = ([^;\n]+);\n\1\} else \{\n\1\t\3 = ([^;\n]+);\n\1\}", body, re.M):
             ind, c, x, p1, p2 = e.groups()
             out.append((e.start(), e.end(), "%s%s = ( %s ) ? %s : %s;" % (ind, x, c, p1, p2), "untern@%d" % e.start()))
+    if "linemove" in modes:
+        lines = body.split("\n")
+        pos, offs = 0, []
+        for l in lines:
+            offs.append(pos)
+            pos += len(l) + 1
+        simple = re.compile(r"^(\t+)(?!return|break|continue|case|default|if|for|while|do|else|goto)[^{}]*;\s*$")
+        for k in range(len(lines)):
+            m1 = simple.match(lines[k])
+            if not m1:
+                continue
+            for d in (2, 3, 4):
+                j = k + d
+                if j >= len(lines) or not all(simple.match(lines[t]) and simple.match(lines[t]).group(1) == m1.group(1)
+                                              for t in range(k + 1, j + 1)):
+                    break
+                seg = lines[k + 1:j + 1] + [lines[k]]
+                out.append((offs[k], offs[j] + len(lines[j]), "\n".join(seg), "down%d@%d" % (d, k)))
+                seg = [lines[j]] + lines[k:j]
+                out.append((offs[k], offs[j] + len(lines[j]), "\n".join(seg), "up%d@%d" % (d, j)))
     return out
 
 
