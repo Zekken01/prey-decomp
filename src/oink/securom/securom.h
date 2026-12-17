@@ -14,6 +14,27 @@ typedef short SInt16;
 typedef unsigned short UInt16;
 typedef const unsigned char *ConstStringPtr;
 typedef void *ModalFilterUPP;
+typedef short OSErr;
+typedef long OSStatus;
+typedef const struct __CFString *CFStringRef;
+typedef struct __CFBundle *CFBundleRef;
+typedef const struct __CFURL *CFURLRef;
+typedef const struct __CFAllocator *CFAllocatorRef;
+typedef const void *CFTypeRef;
+typedef struct FSRef {
+	unsigned char hidden[80];
+} FSRef;
+
+extern const CFAllocatorRef kCFAllocatorSystemDefault;
+extern const CFAllocatorRef kCFAllocatorDefault;
+OSErr FSFindFolder( short vRefNum, unsigned long folderType, Boolean createFolder, FSRef *foundRef );
+CFURLRef CFURLCreateFromFSRef( CFAllocatorRef allocator, const FSRef *fsRef );
+CFURLRef CFURLCreateCopyAppendingPathComponent( CFAllocatorRef allocator, CFURLRef url, CFStringRef pathComponent, Boolean isDirectory );
+CFBundleRef CFBundleCreate( CFAllocatorRef allocator, CFURLRef bundleURL );
+Boolean CFBundleLoadExecutable( CFBundleRef bundle );
+void CFBundleUnloadExecutable( CFBundleRef bundle );
+void CFRelease( CFTypeRef cf );
+#define CFSTR( s ) ( (CFStringRef)__builtin___CFStringMakeConstantString( "" s "" ) )
 
 #pragma options align=mac68k
 typedef struct AlertStdAlertParamRec {
@@ -54,6 +75,13 @@ struct hwParams {
 };
 
 /* data */
+typedef struct LSPMOD {
+	int range[2];
+	int gap[8];
+} LSPMOD;
+
+extern LSPMOD LspModif[];
+extern LSPMOD origLspModif[];
 extern unsigned char hwid[64];
 extern unsigned char protectiontitle[8];
 extern unsigned char protectiontext[0xb7];
@@ -66,19 +94,47 @@ extern KEY key_base;
 extern KEY checker_key;
 
 /* functions defined in other files */
-unsigned char *loadPreferences( void );
+int *loadPreferences( void );
 void storePreferences( void );
-void printBinData( unsigned char *data );
-void initReadFramework( void );
-void finalizeReadFramework( void );
-void initReadDevices( void );
-void closeDevice( void );
+void printBinData( int *data );
+int initReadFramework( void );
+int finalizeReadFramework( void );
+Boolean initReadDevices( void );
+Boolean closeDevice( void );
 Boolean hasMoreReadDevices( void );
-void nextReadDevice( void );
+Boolean nextReadDevice( void );
 void initClockFramework( void );
-int checkdisc( unsigned char *binData );
+int checkdisc( int *binData );
 char *enc2strNew( unsigned char *enc );
+char *enc2strNew_r( unsigned char *enc, char *out, int size );
+char *pascal2cstring( unsigned char *s );
 unsigned char *cstring2pascal( char *s );
 void get_HWID( unsigned char *out );
+Boolean CheckIfDVD( void );
+int getStartBlock( void );
+void getSector16( unsigned char *buf );
+Boolean doRead( unsigned char *buf, int sector, int count );
+int CalcLspModif( int base, KEY *keyBase, KEY *checkerKey, Boolean b, unsigned char *out1,
+	LSPMOD *lsp, unsigned char *out2, unsigned char *buf1, unsigned char *buf2, int zero, Boolean isDVD );
+int CheckSector16SecurityAddOn( unsigned char *sector );
+int GetDwordCheckSum( unsigned char *data, int size );
+int CheckSecunda( Boolean b, int count, int *binData, char *flag );
+float DecodeSecunda( int *binData, char *flag );
+int RecordSecundaData( unsigned char *buf );
+
+/* the device layer (CD/DVD reading), see readX.c */
+int initReadFrameworkX( CFBundleRef bundle );
+Boolean initReadDevicesX( void );
+Boolean hasMoreReadDevicesX( void );
+Boolean nextReadDeviceX( void );
+Boolean doReadX( unsigned char *buf, int sector, int count );
+Boolean closeDeviceX( void );
+void getSector16X( unsigned char *buf );
+Boolean hasReadDeviceX( void );
+int getStartBlockX( void );
+Boolean CheckIfDVDX( void );
+int getInterfaceX( void );
+Boolean hasReadDevice( void );
+int getInterface( void );
 
 #endif

@@ -73,7 +73,7 @@ static void ignore( const char *s )
 
 static int secheck( void )
 {
-	unsigned char *binData;
+	int *binData;
 	SInt16 itemHit;
 	AlertStdAlertParamRec param;
 
