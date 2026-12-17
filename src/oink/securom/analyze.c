@@ -20,6 +20,17 @@ struct timing {
 	int sector;
 };
 
+/* a run of reads with similar times (28 bytes) */
+struct set {
+	int boundary;
+	int start;
+	int end;
+	int count;
+	int ones;
+	int zeros;
+	float lsp;
+};
+
 static void ignore( const char *s )
 {
 	char buf[1028];
@@ -167,4 +178,89 @@ float calc_lsp( struct timing *out, struct timing *t, int n )
 		f = k * 0.001f;
 	}
 	return best;
+}
+
+/*
+ * One set of reads: take the line speed factor out of the reads whose key
+ * bit is 1 and see whether each read then looks like a 1 or a 0. Counts how
+ * many reads agree with the key, and how many look like a 0.
+ */
+float analyze_set( struct timing *t, int n, int skip, int *ones, int *zeros, char *text )
+{
+	int i;
+	struct timing *norm;
+	struct timing *lsp;
+	float ref;
+	float scaled;
+	char c1;
+	char c2;
+	int nOnes;
+	int nZeros;
+	float f;
+	float half;
+	float avgL;
+	float avgN;
+
+	if ( n <= 15 ) {
+		return 0.0f;
+	}
+	norm = malloc( n * sizeof( struct timing ) );
+	memcpy( norm, t, n * sizeof( struct timing ) );
+	for ( i = 0; i < n; i++ ) {
+		norm[i].time = normalize_measurement( t[i], skip );
+	}
+	lsp = malloc( n * sizeof( struct timing ) );
+	memcpy( lsp, norm, n * sizeof( struct timing ) );
+	f = calc_lsp( lsp, norm, n );
+	half = f / 2.0f;
+	for ( i = 0; i < n; i++ ) {
+		lsp[i].time = norm[i].time / (float)( norm[i].bit == '1' ? f + 1.0 : 1.0 );
+	}
+	nOnes = 0;
+	nZeros = 0;
+	for ( i = 0; i < n; i++ ) {
+		avgL = calc_avg( lsp, n, i );
+		avgN = calc_avg( norm, n, i );
+		ref = avgL;
+		scaled = ( f + 1.0f ) * avgL;
+		if ( fabsf( scaled - norm[i].time ) < scaled * half ) {
+			c1 = '1';
+		} else if ( fabsf( ref - norm[i].time ) < ref * half ) {
+			c1 = '0';
+		} else {
+			c1 = 'x';
+		}
+		ref = avgN;
+		if ( fabsf( ref - norm[i].time ) < ref * half ) {
+			c2 = '0';
+		} else {
+			c2 = 'x';
+		}
+		if ( text ) {
+			text[norm[i].pos] = c1;
+		}
+		if ( norm[i].bit == c1 ) {
+			nOnes++;
+		}
+		if ( c2 == '0' ) {
+			nZeros++;
+		}
+	}
+	free( lsp );
+	free( norm );
+	*ones = nOnes;
+	*zeros = nZeros;
+	return f;
+}
+
+int count_sets( struct set *sets )
+{
+	int i;
+
+	for ( i = 0; i <= 99; i++ ) {
+		if ( sets[i].boundary == 0 && sets[i].count == 0 ) {
+			break;
+		}
+	}
+	return i;
 }
