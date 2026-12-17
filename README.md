@@ -8,7 +8,7 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
 | `PREY` | engine | **7,542 / 7,688 (98.1%)** | 91.2% |
-| SecuROM bundle in `__OINK` | copy protection | **145 / 150 (96.7%)** | in progress |
+| SecuROM bundle in `__OINK` | copy protection | **148 / 150 (98.7%)** | in progress |
 
 Every function in both binaries has source. The 146 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
@@ -179,7 +179,7 @@ Neither output has been run: that needs an Intel Mac with Mac OS X 10.4 to macOS
 
 ### SecuROM (`__OINK`)
 
-The decrypted SecuROM bundle is decompiled on its own, in `src/oink/`. It was built with the same GCC, but at `-O0` (`tools/flags_oink.txt`), and it keeps its symbol table.
+The decrypted SecuROM bundle is decompiled on its own, in `src/oink/`. It was built with the same GCC, but at `-O0` (`tools/flags_oink.txt`), and it keeps its symbol table. One name in it is damaged (`set_my_thread_p` followed by garbage); `compare.py` reports that function as missing, and its code matches.
 
 ```
 python tools/oinkextract.py                  # writes build/oink/payload.bundle from orig/PREY_i386
@@ -195,12 +195,12 @@ tools/oinkcc.sh securom/secunda.c            # compile one file and compare it w
 | `securom/lspmodif.c` | the expected disc layout from the key | 8 / 8 |
 | `securom/checksum.c` | sector 16 and hash checks | 5 / 5 |
 | `securom/secunda.c` | timed reads across the disc's gaps ("Secunda") | 22 / 22 |
-| `securom/analyze.c` | scoring the timings | 13 / 14 |
+| `securom/analyze.c` | scoring the timings | 16 / 17 |
 | `securom/hwid.c`, `clock.c` | hardware ID, timer | 11 / 11, 6 / 6 |
 | `securom/prefs.c`, `prefsX.c` | stored results (CFPreferences) | 9 / 9, 7 / 7 |
 | `securom/md5.c` | RSA's 1990 MD5 | 4 / 5 |
 
-Still to do: `set_my_thread_priority`, `high_priority` and `low_priority`; the two differing functions (`MD5Final`, `compute_secunda_results`); the wrapper loader, which has no symbols; and a whole-bundle link. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
+Still to do: the two differing functions (`MD5Final`, `compute_secunda_results`); the wrapper loader, which has no symbols; and a whole-bundle link. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
 
 ### Compiler settings
 

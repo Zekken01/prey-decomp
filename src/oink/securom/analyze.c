@@ -396,3 +396,35 @@ float secunda_decision( struct timing *t, int count, int skip, char *text, float
 	free( sets );
 	return score;
 }
+
+/*
+ * Key bit for measurement point i: of every ten points the first reads a
+ * 0 and the second a 1 (references), the other eight carry a key byte.
+ */
+int m2kbc( char *code, int i )
+{
+	if ( i % 10 == 0 ) {
+		return '0';
+	}
+	if ( i % 10 == 1 ) {
+		return '1';
+	}
+	return code[i / 10 * 8 + i % 10 - 2];
+}
+
+/*
+ * The Mac build leaves the thread priority alone. The bundle's symbol table
+ * has this name partly overwritten ("set_my_thread_p" and garbage).
+ */
+int set_my_thread_priority( void )
+{
+	return 0;
+}
+
+void high_priority( void )
+{
+}
+
+void low_priority( void )
+{
+}
