@@ -95,6 +95,10 @@ static __inline__ __attribute__( ( always_inline ) ) UInt16 CFSwapInt16BigToHost
 {
 	return CFSwapInt16( arg );
 }
+static __inline__ __attribute__( ( always_inline ) ) unsigned int CFSwapInt32LittleToHost( unsigned int arg )
+{
+	return arg;
+}
 const unsigned char *CFDataGetBytePtr( CFDataRef theData );
 Boolean CFStringGetCString( CFStringRef theString, char *buffer, CFIndex bufferSize, unsigned long encoding );
 
@@ -230,6 +234,7 @@ struct lspParams {
 
 int CheckSector16SecurityAddOn( unsigned char *sector );
 int GetDwordCheckSum( void *data, int size );
+int GenerateHash( void *data, int len );
 int CheckSecunda( Boolean b, int count, unsigned int *binData, char *flag );
 float DecodeSecunda( unsigned int *binData, char *flag );
 int RecordSecundaData( unsigned char *buf );
