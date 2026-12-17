@@ -76,6 +76,19 @@ def mutations(body, modes):
             nb = body[:e.start()] + "for ( %s = " % v + body[e.start() + len(e.group(0)):]
             out.append((0, len(body), "\n\tint %s;" % v + nb if not nb.startswith("\n") else "\n\tint %s;" % v + nb,
                         "hoist@%d:%s" % (e.start(), v)))
+    if "nest" in modes:
+        # if ( A && B ) {  ->  if ( A ) if ( B ) {   (only when no else follows)
+        for e in re.finditer(r"\bif \( ([^()&|]+(?:\([^()]*\))?[^()&|]*) && ([^()&|]+(?:\([^()]*\))?[^()&|]*) \) \{", body):
+            close = body.find("\n", e.end())
+            out.append((e.start(), e.end(), "if ( %s ) if ( %s ) {" % (e.group(1).strip(), e.group(2).strip()),
+                        "nest@%d" % e.start()))
+    if "notcmp" in modes:
+        for e in re.finditer(r"\( !([A-Za-z_][\w\.\[\]>-]*(?:\(\s*\))?) \)", body):
+            out.append((e.start(), e.end(), "( %s == 0 )" % e.group(1), "not0@%d" % e.start()))
+        for e in re.finditer(r"\( ([A-Za-z_][\w\.\[\]>-]*(?:\(\s*\))?) == (?:0|NULL) \)", body):
+            out.append((e.start(), e.end(), "( !%s )" % e.group(1), "eq0@%d" % e.start()))
+        for e in re.finditer(r"\( ([A-Za-z_][\w\.\[\]>-]*(?:\(\s*\))?) != (?:0|NULL) \)", body):
+            out.append((e.start(), e.end(), "( %s )" % e.group(1), "ne0@%d" % e.start()))
     return out
 
 
