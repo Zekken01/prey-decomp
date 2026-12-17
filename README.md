@@ -221,7 +221,10 @@ The bundle:
 - The bundle's last 7 bytes are encrypted as a full DES block, like the rest (`des3_cbc` runs whole blocks); `tools/oinkextract.py` once kept them as cleartext, which made `set_my_thread_priority` look damaged.
 - The large global arrays carry `SR_NATURAL_ALIGN`: Apple's GCC aligns arrays of 32 bytes or more to 32 bytes, and the original's globals have no such padding.
 
-The loader's own data (`loader.c`, `des.c`, the scrambled strings, the jump tables) matches too. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
+`tools/oinkloaderlink.sh` links the loader the same way (Csu-58's `crt1.o` made with `ld -r -keep_private_externs`, then `loader.c` and `des.c`) at the default base. `__TEXT` starts where the original's leftover thread state says (`start` at 0x2314), and the image lines up with `__OINK` 0x28ca000 higher: `__cstring`, `__const`, `__data`, `__dyld` and the stubs match byte for byte. Still different:
+
+- The non-lazy pointer table lists `loader.c`'s eleven `p_*` pointers in another order. GCC writes that table in its hash-table order, so the 18 differing `__text` bytes are the code's offsets into it, not code.
+- The protection tool's packing: it moved the image up by 0x28ca000 (the pointers are rebased), pointed `crt1.o`'s `dyld_func_lookup` slot at the engine's own `__dyld`, cleared the Mach-O header, and appended the encrypted bundle and its keys. Until that is redone, the engine link copies `__OINK` from your original. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
 
 ### Compiler settings
 

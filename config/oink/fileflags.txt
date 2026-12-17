@@ -3,3 +3,7 @@
 mixer/pstring/pstring.c /Volumes/Projects/Projekte/subversion/mixer/src/pstring -g -feliminate-unused-debug-symbols
 mixer/enc2str/enc2strNew.cpp /Volumes/Projects/Projekte/subversion/mixer/src/enc2str -g -feliminate-unused-debug-symbols
 csu/bundle1.s /SourceCache/Csu/Csu-58.1.1 -g
+# The loader's start code is Csu-58's crt1.o (start.s, crt.c, dyld.s built -O -DCRT1).
+csu/start.s /SourceCache/Csu/Csu-58.1.1 -O -DCRT1
+csu/crt.c /SourceCache/Csu/Csu-58.1.1 -O -DCRT1
+csu/dyld.s /SourceCache/Csu/Csu-58.1.1 -O -DCRT1
