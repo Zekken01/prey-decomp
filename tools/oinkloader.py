@@ -13,7 +13,7 @@ import os
 import struct
 
 VM = 0x28cb000
-TEXT = (0x28cc314, 0x28cdcac)
+TEXT = (0x28cc314, 0x28cdca8)  # then 4 bytes of padding
 CSTRING = (0x28cdcac, 0x28cdea8)
 
 

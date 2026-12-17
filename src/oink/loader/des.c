@@ -149,7 +149,7 @@ static void spinit( void )
 /* Byte swap a long */
 static unsigned long byteswap( unsigned long x )
 {
-	register char *cp, tmp;
+	char *cp, tmp;
 
 	cp = (char *)&x;
 	tmp = cp[3];
@@ -166,7 +166,7 @@ static unsigned long byteswap( unsigned long x )
 /* initialize a perm array */
 static void perminit( char perm[16][16][8], char p[64] )
 {
-	register int l, j, k;
+	int l, j, k;
 	int i, m;
 
 	/* Clear the permutation array */
@@ -280,7 +280,7 @@ void setkey( char *key, char kn[16][8] )
 {
 	char pc1m[56];		/* place to modify pc1 into */
 	char pcr[56];		/* place to rotate pc1 into */
-	register int i, j, l;
+	int i, j, l;
 	int m;
 	unsigned char *k = (unsigned char *)key;
 
@@ -325,9 +325,9 @@ static void copyblock( void *to, void *from )
 /* Permute inblock with perm */
 static void permute( char *inblock, char perm[16][16][8], char *outblock )
 {
-	register int i, j;
-	register unsigned char *ib, *ob;	/* ptr to input or output block */
-	register char *p, *q;
+	int i, j;
+	unsigned char *ib, *ob;	/* ptr to input or output block */
+	char *p, *q;
 
 	if ( perm == NULL ) {
 		/* No permutation, just copy */
@@ -352,7 +352,7 @@ static void permute( char *inblock, char perm[16][16][8], char *outblock )
 /* The nonlinear function f(r,k), the heart of DES */
 static long f( unsigned long r, unsigned char subkey[8] )
 {
-	register unsigned long rval, rt;
+	unsigned long rval, rt;
 
 	/* Run E(R) ^ K through the combined S & P boxes
 	 * This code takes advantage of a convenient regularity in
@@ -388,7 +388,7 @@ static void round( int num, unsigned long *block, char kn[16][8] )
 }
 
 /* the 16 rounds on an already permuted block: 1 encrypts, 2 decrypts */
-static void des_rounds( char *block, char kn[16][8], int mode )
+static void des_rounds( unsigned long *block, char kn[16][8], int mode )
 {
 	unsigned long work[2];
 	int i;
@@ -422,35 +422,35 @@ static void des_rounds( char *block, char kn[16][8], int mode )
 /* triple DES, encrypt-decrypt-encrypt */
 void des3_encrypt( char *block, char kn1[16][8], char kn2[16][8], char kn3[16][8] )
 {
-	char work[8];
+	unsigned long work[2];
 
-	permute( block, iperm, work );
+	permute( block, iperm, (char *)work );
 	des_rounds( work, kn1, 1 );
 	des_rounds( work, kn2, 2 );
 	des_rounds( work, kn3, 1 );
-	permute( work, fperm, block );
+	permute( (char *)work, fperm, block );
 }
 
 /* triple DES, decrypt-encrypt-decrypt */
 void des3_decrypt( char *block, char kn1[16][8], char kn2[16][8], char kn3[16][8] )
 {
-	char work[8];
+	unsigned long work[2];
 
-	permute( block, iperm, work );
+	permute( block, iperm, (char *)work );
 	des_rounds( work, kn1, 2 );
 	des_rounds( work, kn2, 1 );
 	des_rounds( work, kn3, 2 );
-	permute( work, fperm, block );
+	permute( (char *)work, fperm, block );
 }
 
 /* single DES on one block */
 void des_block( char *block, char kn[16][8], int mode )
 {
-	char work[8];
+	unsigned long work[2];
 
-	permute( block, iperm, work );
+	permute( block, iperm, (char *)work );
 	des_rounds( work, kn, mode );
-	permute( work, fperm, block );
+	permute( (char *)work, fperm, block );
 }
 
 /* triple DES in CBC mode over len bytes: 1 encrypts, 2 decrypts */
@@ -490,9 +490,9 @@ void des3_cbc( char *in, char *out, int len, char kn1[16][8], char kn2[16][8], c
 }
 
 /* single DES on one block, leaving the input alone */
-void des_ecb( unsigned long *in, unsigned long *out, char kn[16][8], int mode )
+void des_ecb( char *in, char *out, char kn[16][8], int mode )
 {
-	out[0] = in[0];
-	out[1] = in[1];
-	des_block( (char *)out, kn, mode );
+	((unsigned long *)out)[0] = ((unsigned long *)in)[0];
+	((unsigned long *)out)[1] = ((unsigned long *)in)[1];
+	des_block( out, kn, mode );
 }
