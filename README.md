@@ -7,9 +7,9 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,540 / 7,688 (98.1%)** | 91.2% |
+| `PREY` | engine | **7,542 / 7,688 (98.1%)** | 91.2% |
 
-Every function in both binaries has source. The 148 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
+Every function in both binaries has source. The 146 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
 Both linked binaries rebuild byte-identical to the originals:
 
@@ -268,9 +268,9 @@ To fix a function that still differs:
 ## Known limitations
 
 - **Hardcoded paths:** `tools/one.sh`, `tools/build.ps1` and `tools/link.sh` work from any checkout, but `tools/flagtest.sh`, `tools/trace.sh`, `tools/offsets.py` and `tools/sweep.ps1` still expect `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
-- **The engine's byte-identical link uses the original's code for 148 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
+- **The engine's byte-identical link uses the original's code for 146 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
 - **Untested at run time:** neither linked output has been run.
-- **148 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
+- **146 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
   - `sys/osx/apple_bool.h` is an empty stand-in, because the original is not public.

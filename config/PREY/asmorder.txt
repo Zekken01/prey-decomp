@@ -32,3 +32,4 @@ renderer/RenderWorld.o
 framework/DeclParticle.o
 framework/DemoFile.o
 renderer/RenderSystem_init.o
+renderer/tr_rendertools.o
