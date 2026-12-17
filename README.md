@@ -213,7 +213,12 @@ The bundle:
 | `securom/prefs.c`, `prefsX.c` | stored results (CFPreferences) | 9 / 9, 7 / 7 |
 | `securom/md5.c` | RSA's 1990 MD5 | 4 / 5 |
 
-Still to do: the bundle's two differing functions (`MD5Final`, `compute_secunda_results`), the loader's data, and linking both programs to compare them whole. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
+`tools/oinklink.sh` links the bundle from source with classic `ld` (objects in `config/oink/linkorder.txt` order, Apple's Csu-58 `bundle1.s` first) and compares it with the decrypted original. Load commands, dylibs and every section but two match in size; the bundle is not byte-identical yet:
+
+- `__text` is 26 bytes short: `MD5Final` and `compute_secunda_results` still differ.
+- `__data` is 128 bytes larger: every Apple GCC we have (builds 5026 to 5664) aligns global arrays of 32 bytes or more to 32 bytes; the original's global arrays have no such padding (its static arrays do).
+
+All three look like the compiler SecuROM was built with, not the source: no source form tried changes them, under any of those eleven compilers. The loader's own data (`loader.c`, `des.c`, the scrambled strings, the jump tables) matches. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
 
 ### Compiler settings
 
