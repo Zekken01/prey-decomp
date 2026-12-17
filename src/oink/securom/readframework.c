@@ -13,7 +13,7 @@ Boolean ( *closeDeviceProc )( void );
 void ( *getSector16Device )( unsigned char *buf );
 Boolean ( *hasReadDeviceProc )( void );
 int ( *getStartBlockProc )( void );
-Boolean ( *CheckIfDVDProc )( void );
+int ( *CheckIfDVDProc )( void );
 int ( *getInterfaceProc )( void );
 CFBundleRef theOSXSystemBundle;
 

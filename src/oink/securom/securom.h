@@ -85,6 +85,28 @@ typedef io_object_t io_service_t;
 typedef int kern_return_t;
 typedef char io_name_t[128];
 
+/* CFByteOrder.h, 10.4 SDK */
+static __inline__ __attribute__( ( always_inline ) ) UInt16 CFSwapInt16( UInt16 arg )
+{
+	__asm__( "xchgb %h0, %b0" : "+q"( arg ) );
+	return arg;
+}
+static __inline__ __attribute__( ( always_inline ) ) UInt16 CFSwapInt16BigToHost( UInt16 arg )
+{
+	return CFSwapInt16( arg );
+}
+const unsigned char *CFDataGetBytePtr( CFDataRef theData );
+Boolean CFStringGetCString( CFStringRef theString, char *buffer, CFIndex bufferSize, unsigned long encoding );
+
+/* one CD or DVD drive found through IOKit, see readX.c */
+struct device {
+	int type; /* 2 = CD (IOCDMedia), 1 = DVD (IODVDMedia) */
+	int startBlock;
+	unsigned int blockSize;
+	char path[256];
+	struct device *next;
+};
+
 /* RSA's MD5 (md5.c, 1990): the digest lives in the context */
 typedef unsigned long UINT4;
 typedef struct {
@@ -201,7 +223,7 @@ char *loadPreferenceX( const char *name, int *size );
 OSErr storePreferenceX( const char *name, char *data, int size );
 
 /* the device layer (CD/DVD reading), see readX.c */
-int initReadFrameworkX( CFBundleRef bundle );
+void initReadFrameworkX( CFBundleRef bundle );
 Boolean initReadDevicesX( void );
 Boolean hasMoreReadDevicesX( void );
 Boolean nextReadDeviceX( void );
@@ -210,7 +232,8 @@ Boolean closeDeviceX( void );
 void getSector16X( unsigned char *buf );
 Boolean hasReadDeviceX( void );
 int getStartBlockX( void );
-Boolean CheckIfDVDX( void );
+Boolean nextReadDeviceXB( Boolean keep );
+int CheckIfDVDX( void );
 int getInterfaceX( void );
 Boolean hasReadDevice( void );
 int getInterface( void );
