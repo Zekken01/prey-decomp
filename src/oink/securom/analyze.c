@@ -325,3 +325,74 @@ struct set *analyze_secunda_timings( struct timing *t, int n, int skip, char *te
 	free( sorted );
 	return sets;
 }
+
+/*
+ * The score: (reads that agree with the key - reads that look like a 0) /
+ * reads, from all sets of more than 16 reads, less 0.1 or 0.2 when the line
+ * speed factor of the biggest set is off the expected jitter. Below -1 means
+ * there was nothing to score.
+ */
+float compute_secunda_results( struct set *sets, int *ones, int *zeros, int *total, float *lsp, float jitter, char *text )
+{
+	int i;
+	int nOnes;
+	int nZeros;
+	int nTotal;
+	int all;
+	int best;
+	int bestCount;
+	float score;
+
+	best = 0;
+	bestCount = 0;
+	all = nTotal = nZeros = nOnes = 0;
+	for ( i = 0; i < count_sets( sets ); i++ ) {
+		if ( sets[i].count > bestCount ) {
+			best = i;
+			bestCount = sets[i].count;
+		}
+		if ( sets[i].count > 16 ) {
+			nTotal += sets[i].count;
+			nOnes += sets[i].ones;
+			nZeros += sets[i].zeros;
+		}
+		all += sets[i].count;
+	}
+	*ones = nOnes;
+	*zeros = nZeros;
+	*total = nTotal;
+	*lsp = sets[best].lsp;
+	score = -1.0f;
+	if ( nTotal <= 0 ) {
+		return score;
+	}
+	if ( *lsp >= jitter + jitter / -2.0 && jitter + jitter / 2.0 >= *lsp ) {
+		score = (float)( nOnes - nZeros ) / nTotal;
+	} else if ( *lsp >= jitter + jitter * 5.0 / -6.0 && jitter + jitter * 5.0 / 6.0 >= *lsp ) {
+		score = (float)( nOnes - nZeros ) / nTotal - 0.1f;
+	} else {
+		score = (float)( nOnes - nZeros ) / nTotal - 0.2f;
+	}
+	if ( score < 0.0f && (float)nOnes / nTotal > 0.6 && (float)nZeros / nTotal < 0.6 ) {
+		score = 0.1f;
+	}
+	if ( nOnes < nTotal / 90.0f * 20.0f ) {
+		score = -0.99f;
+	}
+	return score;
+}
+
+float secunda_decision( struct timing *t, int count, int skip, char *text, float jitter )
+{
+	struct set *sets;
+	float score;
+	int ones;
+	int zeros;
+	int total;
+	float lsp;
+
+	sets = analyze_secunda_timings( t, count, skip, text );
+	score = compute_secunda_results( sets, &ones, &zeros, &total, &lsp, jitter, text );
+	free( sets );
+	return score;
+}
