@@ -396,8 +396,7 @@ OSStatus CopyMusicLibrary( CFDictionaryRef *library ) {
 	OSStatus err = GetMusicLibraryFile( &libraryRef );
 	if ( err == noErr ) {
 		CFDataRef data = NULL;
-		err = CopyDataForkContents( &libraryRef, &data );
-		if ( err == noErr ) {
+		if ( ( err = CopyDataForkContents( &libraryRef, &data ) ) == noErr ) {
 			*library = (CFDictionaryRef)CFPropertyListCreateFromXMLData( NULL, data, kCFPropertyListImmutable, NULL );
 		}
 		if ( data ) {
