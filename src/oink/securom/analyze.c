@@ -5,6 +5,11 @@
  * from its symbol table.
  */
 #include "securom.h"
+#include <math.h>
+
+#define MIN( a, b ) ( ( a ) < ( b ) ? ( a ) : ( b ) )
+
+float sqr( float x );
 
 /* one timed read (see secunda.c) */
 struct timing {
@@ -78,4 +83,88 @@ float normalize_measurement( struct timing m, int n )
 		return 0.0f;
 	}
 	return m.time;
+}
+
+/*
+ * The average read time around one position: up to four neighbours on each
+ * side (as many on both sides), dropping the fastest and slowest when there
+ * are more than four.
+ */
+float calc_avg( struct timing *t, int count, int pos )
+{
+	int before;
+	int after;
+	int i;
+	int n;
+	float avg;
+	float vals[9];
+
+	before = MIN( pos, 4 );
+	after = MIN( count - pos - 1, 4 );
+	before = MIN( before, after );
+	after = before;
+	n = 0;
+	for ( i = pos - before; i <= pos + after; i++ ) {
+		if ( i >= 0 && i < count ) {
+			vals[n++] = t[i].time;
+		}
+	}
+	qsort( vals, n, sizeof( float ), compare_float );
+	avg = 0.0f;
+	if ( n > 4 ) {
+		for ( i = 1; i < n - 1; i++ ) {
+			avg += vals[i];
+		}
+		avg /= n - 2;
+	} else {
+		for ( i = 0; i < n; i++ ) {
+			avg += vals[i];
+		}
+		avg = avg / n;
+	}
+	return avg;
+}
+
+/*
+ * The line speed factor: the slowdown f (0 to 0.099) that, taken out of the
+ * reads whose key bit is 1, leaves the smoothest timing curve.
+ */
+float calc_lsp( struct timing *out, struct timing *t, int n )
+{
+	int k;
+	float bestErr;
+	float err;
+	float f;
+	float best;
+	int i;
+	float a;
+	float b;
+
+	best = 0.0f;
+	k = 0;
+	bestErr = HUGE_VAL;
+	f = 0.0f;
+	while ( k <= 99 ) {
+		for ( i = 0; i < n; i++ ) {
+			out[i].time = t[i].time / (float)( t[i].bit == '1' ? f + 1.0 : 1.0 );
+		}
+		err = 0.0f;
+		for ( i = 0; i < n; i++ ) {
+			a = out[i].time;
+			if ( i == n - 1 ) {
+				b = ( out + i - 1 )->time;
+			} else {
+				b = ( out + i + 1 )->time;
+			}
+			err += sqr( a - b );
+		}
+		err = sqrt( err );
+		if ( err < bestErr ) {
+			bestErr = err;
+			best = f;
+		}
+		k++;
+		f = k * 0.001f;
+	}
+	return best;
 }
