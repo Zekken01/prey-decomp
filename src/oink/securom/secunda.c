@@ -125,8 +125,6 @@ float secunda_decision( struct timing *timings, int count, int gap, int zero, fl
 /* decision thresholds, CD and DVD (the same values) */
 const float CD_LOW_THRESHOLD_FOR_ORIG = -0.1f;
 const float DVD_LOW_THRESHOLD_FOR_ORIG = -0.1f;
-const int OSX = 10;
-const int OS9 = 9;
 const float CD_VERY_STRICT_THRESHOLD_FOR_ORIG = 0.25f;
 const float DVD_VERY_STRICT_THRESHOLD_FOR_ORIG = 0.25f;
 const float CD_STRICT_THRESHOLD_FOR_ORIG = 0.2f;
@@ -152,14 +150,14 @@ unsigned int OFFSET_SECTORS = 150;
 float THRESHOLD_FOR_ORIG = 0.0f;
 int nBinDataIndex = 0;
 int calib_shortcut = 1;
-int calib_readsector_shortcut = 0;
-int test_readsector_shortcut = 0;
+int calib_readsector_shortcut = 1;
+int test_readsector_shortcut = 1;
 int dummy_reads_shortcut = 0;
 int boost_priority = 0;
 int count_read_sector_failed = 0;
 float EXCESSIVE_READTIME = 350.0f;
 int count_excessive_readtime = 0;
-int count_measurement_points = 0;
+int count_measurement_points = -1;
 int *measurement_points = 0;
 int keybase_code_length = -1;
 char *keybase_code = 0;

@@ -12,7 +12,7 @@ out="$ROOT/build/oink/obj/${rel%.*}"
 mkdir -p "$(dirname "$out")"
 rm -f "$out.s"
 wsl -d prey-decomp -u root -- bash -c \
-  "cd '$WR/src/oink' && '$WR/toolchain/cc.sh' -b \${CCBUILD:-5363} '$rel' '$WR/build/oink/obj/${rel%.*}.s' -I'$WR/src/oink' $flags" 2> "$out.err" </dev/null
+  "cd '$WR/src/oink' && '$WR/toolchain/cc.sh' -b ${CCBUILD:-5341} '$rel' '$WR/build/oink/obj/${rel%.*}.s' -I'$WR/src/oink' $flags" 2> "$out.err" </dev/null
 if grep -q "error:" "$out.err"; then grep -m5 "error:" "$out.err"; exit 1; fi
 [ -s "$out.s" ] || { echo "compile failed"; head -5 "$out.err"; exit 1; }
 ${PYTHON:-python} "$ROOT/tools/asfix.py" "$out.s" "$out.fixed.s" && clang --target=i386-apple-darwin8 -c "$out.fixed.s" -o "$out.o" 2>/dev/null || { echo "assemble failed"; exit 1; }

@@ -1,0 +1,2 @@
+_do_main
+_main

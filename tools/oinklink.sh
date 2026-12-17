@@ -25,7 +25,8 @@ cd "$W/build/oink/link"
 /tmp/ld-classic -arch i386 -bundle -macosx_version_min 10.4 -syslibroot \$SDK \\
   -L\$SDK/usr/lib/gcc/i686-apple-darwin8/4.0.1 -filelist filelist.txt \\
   -framework CoreServices -framework CoreFoundation -framework Carbon \\
-  -lstdc++ -lgcc_s.1 -lgcc -lSystem -o payload.bundle 2> ld.err
+  -lstdc++ -lgcc_s.1 -lgcc -lSystem -exported_symbols_list "$W/config/oink/exports.txt" \\
+  -o payload.bundle 2> ld.err
 echo "ld exit \$?"
 EOS
 MSYS_NO_PATHCONV=1 wsl -d prey-decomp -u root -- bash "$W/build/oink/link/link.sh" </dev/null

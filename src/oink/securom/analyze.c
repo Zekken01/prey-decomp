@@ -6,6 +6,10 @@
  */
 #include "securom.h"
 #include <math.h>
+/* fenv.h carries "#pragma GCC fenv", which turns Apple GCC's default
+   -fno-trapping-math off for the rest of the file: compute_secunda_results
+   only matches with trapping math on. */
+#include <fenv.h>
 
 #define MIN( a, b ) ( ( a ) < ( b ) ? ( a ) : ( b ) )
 
@@ -266,6 +270,62 @@ int count_sets( struct set *sets )
 }
 
 /*
+ * The score: (reads that agree with the key - reads that look like a 0) /
+ * reads, from all sets of more than 16 reads, less 0.1 or 0.2 when the line
+ * speed factor of the biggest set is off the expected jitter. Below -1 means
+ * there was nothing to score.
+ */
+float compute_secunda_results( struct set *sets, int *ones, int *zeros, int *total, float *lsp, float jitter, char *text )
+{
+	int i;
+	int nOnes;
+	int nZeros;
+	int nTotal;
+	int all;
+	int best;
+	int bestCount;
+	float score;
+
+	best = 0;
+	bestCount = 0;
+	all = nTotal = nZeros = nOnes = 0;
+	for ( i = 0; i < count_sets( sets ); i++ ) {
+		if ( sets[i].count > bestCount ) {
+			best = i;
+			bestCount = sets[i].count;
+		}
+		if ( sets[i].count > 16 ) {
+			nTotal += sets[i].count;
+			nOnes += sets[i].ones;
+			nZeros += sets[i].zeros;
+		}
+		all += sets[i].count;
+	}
+	*ones = nOnes;
+	*zeros = nZeros;
+	*total = nTotal;
+	*lsp = sets[best].lsp;
+	score = -1.0f;
+	if ( nTotal <= 0 ) {
+		return score;
+	}
+	if ( *lsp >= jitter + jitter / -2.0 && *lsp <= jitter + jitter / 2.0 ) {
+		score = (float)( nOnes - nZeros ) / nTotal;
+	} else if ( *lsp >= jitter + jitter * 5.0 / -6.0 && *lsp <= jitter + jitter * 5.0 / 6.0 ) {
+		score = (float)( nOnes - nZeros ) / nTotal - 0.1f;
+	} else {
+		score = (float)( nOnes - nZeros ) / nTotal - 0.2f;
+	}
+	if ( score < 0.0f && (float)nOnes / nTotal > 0.6 && (float)nZeros / nTotal < 0.6 ) {
+		score = 0.1f;
+	}
+	if ( nOnes < nTotal / 90.0f * 20.0f ) {
+		score = -0.99f;
+	}
+	return score;
+}
+
+/*
  * Sort the reads by time and split them into sets wherever the time jumps
  * by more than 5%, then analyse each set of more than 15 reads.
  */
@@ -324,62 +384,6 @@ struct set *analyze_secunda_timings( struct timing *t, int n, int skip, char *te
 	free( byset );
 	free( sorted );
 	return sets;
-}
-
-/*
- * The score: (reads that agree with the key - reads that look like a 0) /
- * reads, from all sets of more than 16 reads, less 0.1 or 0.2 when the line
- * speed factor of the biggest set is off the expected jitter. Below -1 means
- * there was nothing to score.
- */
-float compute_secunda_results( struct set *sets, int *ones, int *zeros, int *total, float *lsp, float jitter, char *text )
-{
-	int i;
-	int nOnes;
-	int nZeros;
-	int nTotal;
-	int all;
-	int best;
-	int bestCount;
-	float score;
-
-	best = 0;
-	bestCount = 0;
-	all = nTotal = nZeros = nOnes = 0;
-	for ( i = 0; i < count_sets( sets ); i++ ) {
-		if ( sets[i].count > bestCount ) {
-			best = i;
-			bestCount = sets[i].count;
-		}
-		if ( sets[i].count > 16 ) {
-			nTotal += sets[i].count;
-			nOnes += sets[i].ones;
-			nZeros += sets[i].zeros;
-		}
-		all += sets[i].count;
-	}
-	*ones = nOnes;
-	*zeros = nZeros;
-	*total = nTotal;
-	*lsp = sets[best].lsp;
-	score = -1.0f;
-	if ( nTotal <= 0 ) {
-		return score;
-	}
-	if ( *lsp >= jitter + jitter / -2.0 && *lsp <= jitter + jitter / 2.0 ) {
-		score = (float)( nOnes - nZeros ) / nTotal;
-	} else if ( *lsp >= jitter + jitter * 5.0 / -6.0 && *lsp <= jitter + jitter * 5.0 / 6.0 ) {
-		score = (float)( nOnes - nZeros ) / nTotal - 0.1f;
-	} else {
-		score = (float)( nOnes - nZeros ) / nTotal - 0.2f;
-	}
-	if ( score < 0.0f && (float)nOnes / nTotal > 0.6 && (float)nZeros / nTotal < 0.6 ) {
-		score = 0.1f;
-	}
-	if ( nOnes < nTotal / 90.0f * 20.0f ) {
-		score = -0.99f;
-	}
-	return score;
 }
 
 float secunda_decision( struct timing *t, int count, int skip, char *text, float jitter )

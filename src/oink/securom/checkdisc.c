@@ -152,3 +152,8 @@ int checkdisc( int *binData )
 	}
 	return 1;
 }
+
+/* operating system ids; the bundle keeps them in this file's 4-byte
+   literals, right after its own constants */
+const int OSX = 10;
+const int OS9 = 9;
