@@ -160,7 +160,7 @@ extern KEY checker_key;
 
 /* functions defined in other files */
 int *loadPreferences( void );
-void storePreferences( void );
+int storePreferences( void );
 void printBinData( int *data );
 int initReadFramework( void );
 int finalizeReadFramework( void );
@@ -181,10 +181,15 @@ Boolean doRead( unsigned char *buf, int sector, int count );
 int CalcLspModif( int base, KEY *keyBase, KEY *checkerKey, Boolean b, unsigned char *out1,
 	LSPMOD *lsp, unsigned char *out2, unsigned char *buf1, unsigned char *buf2, int zero, Boolean isDVD );
 int CheckSector16SecurityAddOn( unsigned char *sector );
-int GetDwordCheckSum( unsigned char *data, int size );
+int GetDwordCheckSum( void *data, int size );
 int CheckSecunda( Boolean b, int count, int *binData, char *flag );
 float DecodeSecunda( int *binData, char *flag );
 int RecordSecundaData( unsigned char *buf );
+
+/* preferences, see prefs.c and prefsX.c */
+int initPreferencesFrameworkX( CFBundleRef bundle );
+char *loadPreferenceX( const char *name, int *size );
+OSErr storePreferenceX( const char *name, char *data, int size );
 
 /* the device layer (CD/DVD reading), see readX.c */
 int initReadFrameworkX( CFBundleRef bundle );
