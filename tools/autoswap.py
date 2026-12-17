@@ -9,6 +9,7 @@ keeps the change only when the file's matching-function count rises. Each
 kept change is committed on its own.
 
 usage: python -I tools/autoswap.py [max_variants_per_function]
+(AUTOSWAP_FROM=<name> resumes at a function; AUTOSWAP_FILE=<part of path> limits to files)
 """
 import os
 import re
@@ -167,6 +168,8 @@ def main():
             start = None
         rel = objsyms.get(sym)
         if not rel or not rel.endswith((".cpp", ".c", ".mm")):
+            continue
+        if os.environ.get("AUTOSWAP_FILE") and os.environ["AUTOSWAP_FILE"] not in rel:
             continue
         name = dm.get(sym, sym)
         qual = name.split("(")[0].split(" ")[-1]
