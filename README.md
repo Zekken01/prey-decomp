@@ -7,7 +7,7 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,539 / 7,688 (98.1%)** | 90.8% |
+| `PREY` | engine | **7,539 / 7,688 (98.1%)** | 91.1% |
 
 Every function in both binaries has source. The 149 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
@@ -49,7 +49,7 @@ The repository contains source code only. It contains no game data, no original 
 
 ## Setup
 
-The scripts currently expect the repository at `F:\fuck around\prey-decomp`, which WSL sees as `/mnt/f/fuck around/prey-decomp`. See [Known limitations](#known-limitations).
+The build, compare and link scripts work from any checkout on a drive WSL can see. A few side tools still expect `F:\fuck around\prey-decomp`; see [Known limitations](#known-limitations).
 
 ### 1. Original binaries
 
@@ -128,12 +128,7 @@ python tools/relink.py build/game   orig/game_i386.so build/relink/game_i386.so
 python tools/relink.py build/engine orig/PREY_i386    build/relink/PREY_i386
 ```
 
-| Binary | Functions relinked | Wrong | Not resolvable yet |
-|---|---|---|---|
-| `game.so` | 12,169 (100% of code bytes) | 0 | 0 |
-| `PREY` | 7,516 (90.5% of code bytes) | 0 | 13 |
-
-For `game.so` the rebuilt file is byte-identical to the original.
+The full link from source ([Linking from source](#linking-from-source)) now supersedes this check: both rebuilt files are byte-identical to the originals, so every matching function sits at its original address with every reference resolved.
 
 Some references are settled by content rather than by address: about 2,400 in `game.so` and 2,100 in `PREY`. These point to strings, constants or CFString records that the original keeps in several identical copies. The original's copy is accepted when it holds the same bytes.
 
@@ -267,12 +262,12 @@ To fix a function that still differs:
 1. **Pick a function.** Choose a `DIFF` entry in `config/PREY/status.txt`.
 2. **Compare.** Compile its file with `tools/one.sh`, then diff the function with `ndiff.py` or `fdiff.py`.
 3. **Check the structure first.** If calls or field reads differ, read the original with `picdis.py` and `calltrace.py`.
-4. **Then check the codegen.** If only registers, slots or operand order differ, use the table above, `ordmove.py` (definition order) and `build/_fnvar.py`-style variant scripts.
+4. **Then check the codegen.** If only registers, slots or operand order differ, use the table above, `ordmove.py` and `anneal.py` (definition order), `autoswap.py` (unattended one-site source rewrites: operand swaps, casts, split declarations, adjacent-line swaps, compound assignments, hoisted loop counters; each kept only if the file's match count rises, and committed) and `build/_fnvar.py`-style variant scripts.
 5. **Commit.** Make one commit per fix, and check that the file's match count did not drop.
 
 ## Known limitations
 
-- **Hardcoded paths:** scripts hardcode the checkout path `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
+- **Hardcoded paths:** `tools/one.sh`, `tools/build.ps1` and `tools/link.sh` work from any checkout, but `tools/flagtest.sh`, `tools/trace.sh`, `tools/offsets.py` and `tools/sweep.ps1` still expect `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
 - **The engine's byte-identical link uses the original's code for 149 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
 - **Untested at run time:** neither linked output has been run.
 - **149 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
