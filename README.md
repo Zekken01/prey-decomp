@@ -11,16 +11,16 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | SecuROM in `__OINK`: bundle | copy protection | **150 / 150 (100%)** | 100%, links byte-identical |
 | SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | 100%; the whole `__OINK` rebuilds byte-identical |
 
-Every function in both binaries has source. The 146 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
+Every function in all three programs has source. The 144 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, compare operand order or block layout. See [How matching works](#how-matching-works).
 
-Both linked binaries rebuild byte-identical to the originals:
+Both linked binaries rebuild byte-identical to the originals, the engine's SecuROM segment included:
 
 | Output | SHA-256 |
 |---|---|
 | `build/game/link/game.so` | `44aa7701ec304ff8…` (same as `game_i386.so`) |
 | `build/engine/link/PREY` | `463d2d9d56374780fb1661dfb361ddf23a4a95b6b90e28fd7bf4c653a17f9306` (same as `PREY_i386`) |
 
-For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 146 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
+For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 144 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
 
 The repository contains source code only. It contains no game data, no original binaries and no Apple software. To build and verify it you need your own copy of Prey for Mac.
 
@@ -51,7 +51,7 @@ The repository contains source code only. It contains no game data, no original 
 
 ## Setup
 
-The build, compare and link scripts work from any checkout on a drive WSL can see. A few side tools still expect `F:\fuck around\prey-decomp`; see [Known limitations](#known-limitations).
+All scripts work from any checkout on a drive WSL can see; they find the repository from their own location.
 
 ### 1. Original binaries
 
@@ -74,7 +74,7 @@ wsl -d prey-decomp -u root -- bash toolchain/03-rebuild-and-test.sh 5363 clean
 
 Details, rootfs hash and debug builds are in [`toolchain/README.md`](toolchain/README.md).
 
-Build 5363 is the one that matches. Build 5341 does not match `ShortSwap`, and build 5367 (Xcode 2.4.1) matches about 4% fewer functions.
+Build 5363 is the one that matches the game and engine. Build 5341 does not match `ShortSwap`, and builds 5367 and 5370 match about 4% fewer functions; on the files that still differ, none of 5341, 5367 or 5370 does better than 5363. SecuROM was built with 5341 (see [SecuROM](#securom-__oink)).
 
 ### 3. Mac OS X 10.4u SDK
 
@@ -257,10 +257,12 @@ src/game/            all source for both binaries, laid out like Prey's own tree
 src/oink/            SecuROM for Mac, the payload of the engine's __OINK segment
 config/PREY/         engine: symbols, build list, per-directory flags, scoreboard
 config/game/         game.so: the same
+config/oink/         SecuROM: link order, exports, dylib stamps, the checkParams block
 tools/               build, compare and analysis scripts
 toolchain/           compiler build scripts and notes
 orig/                original binaries (not committed)
 upstream/            pristine source trees (not committed)
+build/               objects, links and scratch output (not committed)
 ```
 
 Comment markers in the source:
@@ -310,6 +312,9 @@ The code was compiled with Apple GCC 4.0 at `-O3`, which decides some details fr
 | Swapped `cmp`/`test` operands | `fold` puts the lower SSA version first, on every pass | Copy a value to a local; write it as a PHI; dead code that frees SSA names |
 | Stack slot order | Locals sorted by size; ties keep declaration order through BSD `qsort` | Reorder declarations |
 | Count-up vs count-down loops | ivopts takes candidates in SSA-version order | Free SSA names earlier |
+| Shared vs duplicated return blocks, extra register copies | crossjumping and register coalescing on the whole function | None found yet |
+
+Emission order can be read off the compiler: build the debug compiler (`toolchain/04-build-dbg.sh`), dump the call graph with `-fdump-ipa-cgraph`, and replay it. A function is emitted at the newest node it contains, so inline copies (clones) made late move it late. Static destructors (`___tcf_N`) are created after every function is parsed and before inlining, so where the original puts them shows which functions contain no inline copies at all.
 
 The fixes that are not natural code are marked `DECOMP` in the source.
 
@@ -325,9 +330,10 @@ To fix a function that still differs:
 
 ## Known limitations
 
-- **The engine's byte-identical link uses the original's code for 146 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
+- **The engine's byte-identical link uses the original's code for 144 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
 - **Untested at run time:** neither linked output has been run.
-- **146 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
+- **144 engine functions differ.** They sit in 59 files; the largest groups are `tr_hhdeform` (13), `RenderWorld_portals` (9), `draw_common` (6), `snd_world` (5) and `tr_render` (5). Almost all differ only in operand order, register choice, stack slots or block layout. Source rewrites, definition-order searches, dead-code padding and other compiler builds have been tried on each; what remains depends on numbering across the whole file rather than on any one line.
+- **`tr_hhdeform` emission order:** the original emits the file's two cvar destructors right after `HH_DeformTurbulent`, which means its first nine deform functions contain no inline copies of helper functions. Ours contain copies of every helper they use. C++ in this GCC always compiles a whole file at once, so how the original avoided those copies is not known; it accounts for most of that file's differences.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
   - `sys/osx/apple_bool.h` is an empty stand-in, because the original is not public.
