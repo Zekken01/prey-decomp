@@ -488,7 +488,7 @@ void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srf
 	float amount = 1.0f - ( now - ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] ) / ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
 	if ( amount < 0.0f ) {
 		amount = 0.0f;
-	} else if ( amount >= 1.0f ) {
+	} else if ( amount > 1.0f ) {
 		return;
 	}
 
