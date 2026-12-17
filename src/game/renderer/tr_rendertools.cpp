@@ -2493,11 +2493,11 @@ void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	RB_ShowTris( drawSurfs, numDrawSurfs );
 	RB_ShowUnsmoothedTangents( drawSurfs, numDrawSurfs );
 	RB_ShowSurfaceInfo( drawSurfs, numDrawSurfs );
+	RB_ShowTextureVectors( drawSurfs, numDrawSurfs );
 	RB_ShowEdges( drawSurfs, numDrawSurfs );
 	RB_ShowNormals( drawSurfs, numDrawSurfs );
 	RB_ShowViewEntitys( backEnd.viewDef->viewEntitys );
 	RB_ShowLights();
-	RB_ShowTextureVectors( drawSurfs, numDrawSurfs );
 	RB_ShowDominantTris( drawSurfs, numDrawSurfs );
 	if ( r_testGamma.GetInteger() > 0 ) {	// test here so stack check isn't so damn slow on debug builds
 		RB_TestGamma();
