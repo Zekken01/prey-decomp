@@ -8,7 +8,7 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
 | `PREY` | engine | **7,544 / 7,688 (98.1%)** | 91.2% |
-| SecuROM in `__OINK`: bundle | copy protection | **148 / 150 (98.7%)** | in progress |
+| SecuROM in `__OINK`: bundle | copy protection | **150 / 150 (100%)** | 100%, links byte-identical |
 | SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | code matches |
 
 Every function in both binaries has source. The 146 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
@@ -180,7 +180,7 @@ Neither output has been run: that needs an Intel Mac with Mac OS X 10.4 to macOS
 
 ### SecuROM (`__OINK`)
 
-`__OINK` holds two programs, both decompiled on their own in `src/oink/`: a small loader, which runs first and decrypts the second, and the SecuROM bundle itself. Both were built with the same GCC, but at `-O0` (`tools/flags_oink.txt`). The bundle keeps its symbol table; the loader has none, so `tools/oinkloader.py` wraps it in a Mach-O file with the names in `config/oink/loader.txt`, most of them ours. One name in it is damaged (`set_my_thread_p` followed by garbage); `compare.py` reports that function as missing, and its code matches.
+`__OINK` holds two programs, both decompiled on their own in `src/oink/`: a small loader, which runs first and decrypts the second, and the SecuROM bundle itself. Both were built at `-O0` (`tools/flags_oink.txt`) with Apple GCC build 5341 (Xcode 2.3), not the 5363 that built the game: 5363 loads 16-bit values at `-O0` with `movzwl` where 5341, like the original, uses `movl`. `toolchain/10-cc1-5341.sh` builds that compiler. The objects are assembled with Apple's classic `as` (cctools-622.5.1, ported by `toolchain/11-cctools-as.sh`), which keeps the stabs of the files SecuROM built with `-g`. The bundle keeps its symbol table; the loader has none, so `tools/oinkloader.py` wraps it in a Mach-O file with the names in `config/oink/loader.txt`, most of them ours.
 
 ```
 python tools/oinkextract.py                  # writes build/oink/payload.bundle from orig/PREY_i386
@@ -204,21 +204,23 @@ The bundle:
 | `crt/darwin-crt3.c` | GCC's bundle start-up code | 11 / 11 |
 | `securom/secheck.c` | entry point, messages, keys | 6 / 6 |
 | `securom/checkdisc.c` | the disc check | 3 / 3 |
-| `securom/readframework.c`, `readX.c` | raw sector reads through IOKit | 19 / 19, 21 / 21 |
-| `securom/lspmodif.c` | the expected disc layout from the key | 8 / 8 |
+| `securom/readframework.c`, `readX.c` | raw sector reads through IOKit | 15 / 15, 21 / 21 |
+| `mixer/pstring/pstring.c`, `mixer/enc2str/enc2strNew.cpp` | Pascal strings, scrambled-string decoding; built `-g` in SecuROM's own tree, rebuilt line for line from their stabs | 2 / 2, 3 / 3 |
+| `securom/lspmodif.c`, `lspcalc.c` | the expected disc layout from the key | 7 / 7, 2 / 2 |
 | `securom/checksum.c` | sector 16 and hash checks | 5 / 5 |
 | `securom/secunda.c` | timed reads across the disc's gaps ("Secunda") | 22 / 22 |
-| `securom/analyze.c` | scoring the timings | 16 / 17 |
+| `securom/analyze.c`, `priority.c` | scoring the timings, thread-priority hooks | 15 / 15, 3 / 3 |
 | `securom/hwid.c`, `clock.c` | hardware ID, timer | 11 / 11, 6 / 6 |
 | `securom/prefs.c`, `prefsX.c` | stored results (CFPreferences) | 9 / 9, 7 / 7 |
-| `securom/md5.c` | RSA's 1990 MD5 | 4 / 5 |
+| `securom/md5.c` | RSA's 1990 MD5 | 5 / 5 |
 
-`tools/oinklink.sh` links the bundle from source with classic `ld` (objects in `config/oink/linkorder.txt` order, Apple's Csu-58 `bundle1.s` first) and compares it with the decrypted original. Load commands, dylibs and every section but two match in size; the bundle is not byte-identical yet:
+`tools/oinklink.sh` links the bundle from source with classic `ld` (objects in `config/oink/linkorder.txt` order, Apple's Csu-58 `bundle1.s` first, exports limited to `config/oink/exports.txt`) and sets the dylib time stamps and versions of SecuROM's build machine (`config/oink/dylib_stamps.txt`). The result is byte-identical to the decrypted original, symbol table and stabs included. What it took, besides the source:
 
-- `__text` is 26 bytes short: `MD5Final` and `compute_secunda_results` still differ.
-- `__data` is 128 bytes larger: every Apple GCC we have (builds 5026 to 5664) aligns global arrays of 32 bytes or more to 32 bytes; the original's global arrays have no such padding (its static arrays do).
+- `CalcLspModif` and the thread-priority hooks were object files of their own (the file names `lspcalc.c` and `priority.c` are ours): the symbol table groups each object's symbols, and theirs stand apart.
+- Two symbol names are given as asm labels. `rd.33692`: GCC numbers a function's static by its declaration count, which depends on headers we do not have. `set_my_thread_p` plus 7 bytes of garbage: the original's name is damaged; `tools/oinkcc.sh` quotes such labels for `as`.
+- The large global arrays carry `SR_NATURAL_ALIGN`: Apple's GCC aligns arrays of 32 bytes or more to 32 bytes, and the original's globals have no such padding.
 
-All three look like the compiler SecuROM was built with, not the source: no source form tried changes them, under any of those eleven compilers. The loader's own data (`loader.c`, `des.c`, the scrambled strings, the jump tables) matches. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
+The loader's own data (`loader.c`, `des.c`, the scrambled strings, the jump tables) matches too. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
 
 ### Compiler settings
 
@@ -314,7 +316,7 @@ To fix a function that still differs:
 
 - **The engine's byte-identical link uses the original's code for 146 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
 - **Untested at run time:** neither linked output has been run.
-- **SecuROM is not finished:** see [SecuROM (`__OINK`)](#securom-__oink).
+- **SecuROM:** the bundle rebuilds byte-identical, but the engine link still copies the whole `__OINK` segment from your original instead of building it from `src/oink/`.
 - **146 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
