@@ -63,6 +63,13 @@ KEY key_base = { { 0x19811352, 0xb0ac7bd7, 0x0000000e, 0x00000000 } };
 KEY checker_key = { { 0x13a00064, 0xb69c15b4, 0x00000046, 0x00000000 } };
 int projectID = 0x46360660;
 
+/* shared with the Secunda code (secunda.c) */
+char *executables_name = 0;
+int OperatingSystem = 0;
+char bASPI = 0;
+char bWindowsNT = 0;
+short last_val[13] = { 0x42 };
+
 
 static void ignore( const char *s )
 {

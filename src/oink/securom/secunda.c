@@ -36,6 +36,39 @@ extern struct lspmod LspModif[4][9];
 extern unsigned char key_base[];
 
 char m2kbc( char *code, int i );
+void high_priority( void );
+void low_priority( void );
+
+/* drive capability flags */
+extern unsigned int ActDriveCapsFlags;
+/* defined in secheck.c */
+extern char *executables_name;
+extern int OperatingSystem;
+extern char bASPI;
+extern char bWindowsNT;
+extern short last_val[13];
+#define DRIVECAP( n ) ( ( ActDriveCapsFlags >> ( n ) ) & 1 )
+
+/* one Secunda record as stored with the disc data (0xf4 bytes) */
+struct secundaRecord {
+	unsigned int version;
+	unsigned int size;
+	int skip;
+	unsigned int unknown0c[7];
+	float testTime;
+	unsigned int unknown2c[3];
+	float calibTime;
+	unsigned int unknown3c[2];
+	int testReadFailed;
+	int calibReadFailed;
+	int testExcessive;
+	int calibExcessive;
+	unsigned int unknown54[15];
+	unsigned short testReadFailedCount;
+	unsigned short testExcessiveCount;
+	unsigned int unknown94[23];
+	unsigned int hash;
+};
 void *analyze_secunda_timings( struct timing *timings, int count, int skip, char *text );
 float compute_secunda_results( void *analysis, int *a, int *b, int *c, int *d, float jitter, char *text );
 
@@ -55,11 +88,6 @@ const float DVD_NORMAL_THRESHOLD_FOR_ORIG = 0.0f;
 const float CD_VERY_LOW_THRESHOLD_FOR_ORIG = -0.15f;
 const float DVD_VERY_LOW_THRESHOLD_FOR_ORIG = -0.15f;
 
-char *executables_name = 0;
-int OperatingSystem = 0;
-char bASPI = 0;
-char bWindowsNT = 0;
-short last_val[13] = { 0x42 };
 int calib_extra_random_read = 0;
 int calib_extra_random_read_failed = 0;
 int test_extra_random_read = 0;
@@ -612,3 +640,152 @@ int init_clock( void )
 {
 	return 1;
 }
+
+/*
+ * One Secunda check: calibrate the drive, then time reads at the chosen gap.
+ * binData holds four records of 61 words (0xf4 bytes); the first word is the
+ * version, the second the size, the third the chosen gap, the last an MD5 of
+ * the rest. The results go back into the record.
+ */
+int CheckSecunda( Boolean strict, int count, unsigned int *binData, char *flag )
+{
+	struct secundaRecord *rec[4];
+	char oldFlag;
+	float calibTime;
+	float testTime;
+	int retry;
+	int i;
+	unsigned int hash;
+	float calibScore;
+	float testScore;
+	float jitter;
+	UInt64 t0;
+	UInt64 t1;
+	UInt64 t2;
+	UInt64 t3;
+	unsigned char buf[4096];
+	MD5_CTX ctx;
+
+	rec[0] = (struct secundaRecord *)binData;
+	rec[1] = (struct secundaRecord *)( binData + 61 );
+	rec[2] = (struct secundaRecord *)( binData + 122 );
+	rec[3] = (struct secundaRecord *)( binData + 183 );
+	nBinDataIndex = count / 67500;
+	if ( nBinDataIndex > 3 ) {
+		nBinDataIndex = 3;
+	}
+	nBinDataIndex = 0;
+	THRESHOLD_FOR_ORIG = SwitchValue_CD_DVD_float( CD_NORMAL_THRESHOLD_FOR_ORIG, DVD_NORMAL_THRESHOLD_FOR_ORIG );
+	if ( DRIVECAP( 0 ) ) {
+		register int *ls = SwitchValue_CD_DVD_IntPointer( CD_LongSkipGaps, DVD_LongSkipGaps );
+		*(int *)( (char *)SwitchValue_CD_DVD_IntPointer( &CD_Gaps[0][0], &DVD_Gaps[0][0] ) + nBinDataIndex * 64 ) = *ls;
+	}
+	if ( DRIVECAP( 7 ) ) {
+		THRESHOLD_FOR_ORIG = SwitchValue_CD_DVD_float( CD_LOW_THRESHOLD_FOR_ORIG, DVD_LOW_THRESHOLD_FOR_ORIG );
+	}
+	if ( DRIVECAP( 9 ) ) {
+		THRESHOLD_FOR_ORIG = SwitchValue_CD_DVD_float( CD_VERY_LOW_THRESHOLD_FOR_ORIG, DVD_VERY_LOW_THRESHOLD_FOR_ORIG );
+	}
+	oldFlag = *flag;
+	if ( *flag == 0 ) {
+		if ( rec[nBinDataIndex]->version == 1 ) {
+			if ( rec[nBinDataIndex]->size == 0xf4 ) {
+				MD5Init( &ctx );
+				MD5Update( &ctx, (unsigned char *)rec[nBinDataIndex], rec[nBinDataIndex]->size - 4 );
+				MD5Final( &ctx );
+				hash = *(unsigned int *)&ctx.digest[0];
+				hash ^= *(unsigned int *)&ctx.digest[4];
+				hash ^= *(unsigned int *)&ctx.digest[8];
+				hash ^= *(unsigned int *)&ctx.digest[12];
+				hash = (unsigned char)( hash >> 24 ) + ( ( ( hash >> 16 ) & 0xff ) << 8 ) + ( ( ( hash >> 8 ) & 0xff ) << 16 ) + ( ( hash & 0xff ) << 24 );
+				if ( rec[nBinDataIndex]->hash == hash ) {
+					if ( rec[nBinDataIndex]->skip == 0 ) {
+						*flag = 1;
+					}
+				} else {
+					*flag = 1;
+					memset( rec[nBinDataIndex], 0, 0xf4 );
+				}
+			} else {
+				*flag = 1;
+				memset( rec[nBinDataIndex], 0, 0xf4 );
+			}
+		} else {
+			*flag = 1;
+			memset( rec[nBinDataIndex], 0, 0xf4 );
+		}
+	}
+	opt_skip = rec[nBinDataIndex]->skip;
+	for ( i = 0; (unsigned int)i < 16; i++ ) {
+		if ( ( *(GAPS *)SwitchValue_CD_DVD_IntPointer( &CD_Gaps[0][0], &DVD_Gaps[0][0] ) )[nBinDataIndex][i] == opt_skip ) {
+			break;
+		}
+	}
+	if ( i == 16 ) {
+		*flag = 1;
+	}
+	if ( init == 0x30 ) {
+		init_engine_parameters();
+		init_clock();
+		init_key_stuff();
+		ignore( "te" );
+		init_timing_tables();
+		ignore( "te" );
+		init = 1;
+	}
+	if ( boost_priority ) {
+		high_priority();
+	}
+	if ( *flag == 1 ) {
+		clock_counter( &t0 );
+		count_read_sector_failed = 0;
+		count_excessive_readtime = 0;
+		retry = 1;
+		do {
+			line_speed_calib( nBinDataIndex, nBinDataIndex );
+			calibScore = determine_opt_skip( &opt_skip, &opt_section );
+		} while ( !( calibScore > SwitchValue_CD_DVD_float( CD_STRICT_THRESHOLD_FOR_ORIG, DVD_STRICT_THRESHOLD_FOR_ORIG ) ) &&
+			( count_read_sector_failed > 0 || count_excessive_readtime > 0 ) && retry-- > 0 );
+		clock_counter( &t1 );
+		determine_opt_skip( &opt_skip, &opt_section );
+		if ( count_read_sector_failed > 0 ) {
+			rec[nBinDataIndex]->calibReadFailed++;
+		}
+		if ( count_excessive_readtime > 0 ) {
+			rec[nBinDataIndex]->calibExcessive++;
+		}
+		calibTime = clock_ms( t0, t1, ClockFreq );
+		rec[nBinDataIndex]->calibTime = calibTime;
+		if ( !bWindowsNT && !bASPI ) {
+			for ( i = 16; i < 1040; i++ ) {
+				doRead( buf, i, 1 );
+			}
+		}
+	}
+	clock_counter( &t2 );
+	count_read_sector_failed = 0;
+	count_excessive_readtime = 0;
+	retry = 1;
+	do {
+		jitter = CheckIfDVD() ? 0.02f : 0.03f;
+		line_speed_test( opt_skip, nBinDataIndex );
+		testScore = secunda_decision( TestTimings, CountTestTimings, opt_skip, 0, jitter );
+	} while ( !( testScore > SwitchValue_CD_DVD_float( CD_STRICT_THRESHOLD_FOR_ORIG, DVD_STRICT_THRESHOLD_FOR_ORIG ) ) &&
+		( count_read_sector_failed > 0 || count_excessive_readtime > 0 ) && retry-- > 0 );
+	clock_counter( &t3 );
+	if ( boost_priority ) {
+		low_priority();
+	}
+	rec[nBinDataIndex]->testReadFailedCount = count_read_sector_failed;
+	if ( count_read_sector_failed > 0 ) {
+		rec[nBinDataIndex]->testReadFailed++;
+	}
+	rec[nBinDataIndex]->testExcessiveCount = count_excessive_readtime;
+	if ( count_excessive_readtime > 0 ) {
+		rec[nBinDataIndex]->testExcessive++;
+	}
+	testTime = clock_ms( t2, t3, ClockFreq );
+	rec[nBinDataIndex]->testTime = testTime;
+	return 0;
+}
+
