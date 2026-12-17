@@ -18,6 +18,8 @@ struct timing {
 extern struct timing ***CalibTimings;
 extern int **CountCalibTimings;
 extern UInt64 ClockFreq;
+extern struct timing *TestTimings;
+extern int CountTestTimings;
 
 float secunda_decision( struct timing *timings, int count, int gap, int zero, float jitter );
 
@@ -332,4 +334,100 @@ void line_speed_calib( int first, int last )
 			}
 		}
 	} while ( !done );
+}
+
+/* time reads across the chosen gap at one section's 90 measurement points */
+void line_speed_test( int skip, int section )
+{
+	int ok;
+	int p;
+	int p0;
+	int p1;
+	int sector;
+	float tGap;
+	float tSeek;
+	float score;
+	float jitter;
+	float tExtra;
+	int extra;
+	unsigned char buf[2048];
+	UInt64 t0;
+	UInt64 t1;
+	UInt64 t2;
+	UInt64 t3;
+	UInt64 t4;
+	UInt64 t5;
+
+	p0 = section * 90;
+	p1 = section * 90 + 89;
+	CountTestTimings = 0;
+	test_extra_random_read = 0;
+	test_extra_random_read_failed = 0;
+	test_seek_read = 0;
+	test_seek_read_failed = 0;
+	for ( p = p0; p <= p1; p++ ) {
+		if ( test_readsector_shortcut && ( CountTestTimings == 30 || CountTestTimings == 45 || CountTestTimings == 60 ) ) {
+			score = -1.0f;
+			jitter = CheckIfDVD() ? 0.02f : 0.03f;
+			if ( CountTestTimings == 30 ) {
+				score = secunda_decision( TestTimings, CountTestTimings, skip, 0, jitter );
+				if ( score > SwitchValue_CD_DVD_float( CD_VERY_STRICT_THRESHOLD_FOR_ORIG, DVD_VERY_STRICT_THRESHOLD_FOR_ORIG ) ) {
+					break;
+				}
+			} else if ( CountTestTimings == 45 ) {
+				score = secunda_decision( TestTimings, CountTestTimings, opt_skip, 0, jitter );
+				if ( score > SwitchValue_CD_DVD_float( CD_VERY_STRICT_THRESHOLD_FOR_ORIG, DVD_VERY_STRICT_THRESHOLD_FOR_ORIG ) ) {
+					break;
+				}
+			} else if ( CountTestTimings == 60 ) {
+				score = secunda_decision( TestTimings, CountTestTimings, opt_skip, 0, jitter );
+				if ( score > SwitchValue_CD_DVD_float( CD_STRICT_THRESHOLD_FOR_ORIG, DVD_STRICT_THRESHOLD_FOR_ORIG ) ) {
+					break;
+				}
+			}
+		}
+		sector = measurement_points[p] - skip;
+		sector -= rand() % 11;
+		clock_counter( &t0 );
+		ok = read_sector( sector, 0x800, buf );
+		if ( ok == 0 ) {
+			count_read_sector_failed++;
+		}
+		clock_counter( &t1 );
+		tSeek = clock_ms( t0, t1, ClockFreq );
+		test_seek_read++;
+		if ( tSeek < 1.0f ) {
+			test_seek_read_failed++;
+		}
+		sector += skip;
+		clock_counter( &t2 );
+		ok = read_sector( sector, 0x800, buf );
+		clock_counter( &t3 );
+		if ( ok == 0 ) {
+			count_read_sector_failed++;
+		}
+		tGap = clock_ms( t2, t3, ClockFreq );
+		if ( tGap > EXCESSIVE_READTIME ) {
+			count_excessive_readtime++;
+		}
+		if ( rand() % 7 == 0 && !CheckIfDVD() ) {
+			extra = rand() % 5 + 9;
+			if ( extra != 9 && extra != 13 ) {
+				test_extra_random_read++;
+			}
+			clock_counter( &t4 );
+			ok = read_sector( sector + extra, 0x800, buf );
+			if ( ok == 0 ) {
+				count_read_sector_failed++;
+			}
+			clock_counter( &t5 );
+			tExtra = clock_ms( t4, t5, ClockFreq );
+			if ( tExtra < 1.0f ) {
+				test_extra_random_read_failed++;
+			}
+		}
+		TestTimings[CountTestTimings].time = tGap;
+		TestTimings[CountTestTimings].sector = sector;
+		CountTestTimings++;
+	}
 }
