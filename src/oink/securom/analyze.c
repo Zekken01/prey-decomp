@@ -83,7 +83,7 @@ int compare_float( const void *a, const void *b )
 	return 0;
 }
 
-float normalize_measurement( struct timing m, int n )
+static float normalize_measurement( struct timing m, int n )
 {
 	/* four locals the original allocates but never uses */
 	int unused1;
@@ -105,7 +105,7 @@ float normalize_measurement( struct timing m, int n )
  * side (as many on both sides), dropping the fastest and slowest when there
  * are more than four.
  */
-float calc_avg( struct timing *t, int count, int pos )
+static float calc_avg( struct timing *t, int count, int pos )
 {
 	int before;
 	int after;
@@ -144,7 +144,7 @@ float calc_avg( struct timing *t, int count, int pos )
  * The line speed factor: the slowdown f (0 to 0.099) that, taken out of the
  * reads whose key bit is 1, leaves the smoothest timing curve.
  */
-float calc_lsp( struct timing *out, struct timing *t, int n )
+static float calc_lsp( struct timing *out, struct timing *t, int n )
 {
 	int k;
 	float bestErr;
@@ -189,7 +189,7 @@ float calc_lsp( struct timing *out, struct timing *t, int n )
  * bit is 1 and see whether each read then looks like a 1 or a 0. Counts how
  * many reads agree with the key, and how many look like a 0.
  */
-float analyze_set( struct timing *t, int n, int skip, int *ones, int *zeros, char *text )
+static float analyze_set( struct timing *t, int n, int skip, int *ones, int *zeros, char *text )
 {
 	int i;
 	struct timing *norm;
@@ -257,7 +257,7 @@ float analyze_set( struct timing *t, int n, int skip, int *ones, int *zeros, cha
 	return f;
 }
 
-int count_sets( struct set *sets )
+static int count_sets( struct set *sets )
 {
 	int i;
 
@@ -414,21 +414,4 @@ int m2kbc( char *code, int i )
 		return '1';
 	}
 	return code[i / 10 * 8 + i % 10 - 2];
-}
-
-/*
- * The Mac build leaves the thread priority alone. The bundle's symbol table
- * has this name partly overwritten ("set_my_thread_p" and garbage).
- */
-int set_my_thread_priority( void )
-{
-	return 0;
-}
-
-void high_priority( void )
-{
-}
-
-void low_priority( void )
-{
 }

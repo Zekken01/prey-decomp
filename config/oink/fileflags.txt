@@ -1,0 +1,5 @@
+# <file under src/oink> <directory it was built in> <extra flags>
+# Files the bundle's stabs show were built with -g, in SecuROM's own tree.
+mixer/pstring/pstring.c /Volumes/Projects/Projekte/subversion/mixer/src/pstring -g -feliminate-unused-debug-symbols
+mixer/enc2str/enc2strNew.cpp /Volumes/Projects/Projekte/subversion/mixer/src/enc2str -g -feliminate-unused-debug-symbols
+csu/bundle1.s /SourceCache/Csu/Csu-58.1.1 -g

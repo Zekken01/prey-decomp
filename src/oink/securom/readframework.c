@@ -17,7 +17,6 @@ int ( *CheckIfDVDProc )( void );
 int ( *getInterfaceProc )( void );
 CFBundleRef theOSXSystemBundle;
 
-static char gEnc2StrBuf[4096];
 
 static void ignore( const char *s )
 {
@@ -130,59 +129,6 @@ Boolean CheckIfDVD( void )
 	return CheckIfDVDProc();
 }
 
-char *pascal2cstring( unsigned char *s )
-{
-	char *c;
-	int len;
-
-	len = (char)s[0];
-	c = malloc( len + 1 );
-	memset( c, 0, len + 1 );
-	strncpy( c, (char *)&s[1], len );
-	return c;
-}
-
-unsigned char *cstring2pascal( char *s )
-{
-	unsigned char *p;
-
-	p = malloc( strlen( s ) + 1 );
-	p[0] = strlen( s );
-	memcpy( p + 1, s, strlen( s ) );
-	return p;
-}
-
-char *enc2strNew_r( unsigned char *enc, char *out, int size )
-{
-	int i;
-	int len;
-	unsigned char *src;
-	int n;
-	unsigned char buf[4096];
-
-	src = enc + 4;
-	len = *(int *)enc;
-	if ( len > 0xfff || len < 0 ) {
-		return (char *)enc;
-	}
-	memset( buf, 0, sizeof( buf ) );
-	memcpy( buf, src, len );
-	for ( i = len - 2; i >= 0; i-- ) {
-		buf[i] = buf[i] ^ buf[i + 1];
-	}
-	n = len + 1;
-	if ( n > size ) {
-		n = size;
-	}
-	memcpy( out, buf, n );
-	return out;
-}
-
-char *enc2strNew( unsigned char *enc )
-{
-	return enc2strNew_r( enc, gEnc2StrBuf, 4096 );
-}
-
 /*
  * The bundle has empty __constructor and __destructor sections, placed
  * between the first 4-byte literals (checkdisc.c) and the first __const
@@ -190,3 +136,8 @@ char *enc2strNew( unsigned char *enc )
  * files. Nothing is in them.
  */
 asm( ".section __TEXT,__constructor\n\t.section __TEXT,__destructor\n\t.text" );
+
+/* Platform ids the secheck code compares OperatingSystem against. */
+const int OSX = 10;
+const int OS9 = 9;
+int OperatingSystem = 0;

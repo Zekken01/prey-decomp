@@ -59,7 +59,7 @@ int initPreferencesFramework( void )
 	return 0;
 }
 
-int calc_checksum( char *data, int size )
+static int calc_checksum( char *data, int size )
 {
 	int sum = 0;
 

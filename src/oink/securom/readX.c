@@ -172,7 +172,7 @@ Boolean closeDeviceX( void )
 	return 1;
 }
 
-int getBlockSizeX( io_object_t media )
+static int getBlockSizeX( io_object_t media )
 {
 	CFNumberRef number;
 	int size;
@@ -183,7 +183,7 @@ int getBlockSizeX( io_object_t media )
 }
 
 /* the start of the last session: the highest lead-out (point 0xB0) in the TOC */
-unsigned int readTocX( io_object_t media )
+static unsigned int readTocX( io_object_t media )
 {
 	const unsigned char *bytes;
 	int i;
@@ -226,7 +226,7 @@ unsigned int readTocX( io_object_t media )
 	return maxBlock;
 }
 
-kern_return_t FindEjectableCDMedia( io_iterator_t *mediaIterator, const char *mediaClass )
+static kern_return_t FindEjectableCDMedia( io_iterator_t *mediaIterator, const char *mediaClass )
 {
 	kern_return_t kernResult;
 	CFMutableDictionaryRef classesToMatch;
@@ -249,7 +249,7 @@ kern_return_t FindEjectableCDMedia( io_iterator_t *mediaIterator, const char *me
 	return kernResult;
 }
 
-kern_return_t GetBSDPath( io_object_t media, struct device *dev, CFIndex maxPathSize )
+static kern_return_t GetBSDPath( io_object_t media, struct device *dev, CFIndex maxPathSize )
 {
 	kern_return_t kernResult = 5;
 	CFTypeRef bsdPathAsCFString;
@@ -273,7 +273,7 @@ kern_return_t GetBSDPath( io_object_t media, struct device *dev, CFIndex maxPath
 	return kernResult;
 }
 
-void buildPaths( io_iterator_t mediaIterator, int type )
+static void buildPaths( io_iterator_t mediaIterator, int type )
 {
 	kern_return_t kernResult;
 	io_object_t nextMedia;
@@ -301,7 +301,7 @@ void buildPaths( io_iterator_t mediaIterator, int type )
 	}
 }
 
-Boolean nextReadDeviceXB( Boolean keep )
+static Boolean nextReadDeviceXB( Boolean keep )
 {
 	if ( keep == 0 ) {
 		ignore( "te" );

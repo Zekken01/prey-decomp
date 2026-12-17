@@ -260,7 +260,6 @@ Boolean closeDeviceX( void );
 void getSector16X( unsigned char *buf );
 Boolean hasReadDeviceX( void );
 int getStartBlockX( void );
-Boolean nextReadDeviceXB( Boolean keep );
 int CheckIfDVDX( void );
 int getInterfaceX( void );
 Boolean hasReadDevice( void );

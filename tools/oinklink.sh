@@ -14,7 +14,8 @@ while read -r rel; do
   "$ROOT/tools/oinkcc.sh" "$rel" > /dev/null || { echo "compile failed: $rel"; exit 1; }
   b="$ROOT/build/oink/obj/${rel%.*}"
   o="$L/$(echo "${rel%.*}" | tr / _).o"
-  ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$b.o" "$o" "$b.fixed.s"
+  if [ "${OINK_AS:-classic}" = classic ]; then cp "$b.o" "$o"
+  else ${PYTHON:-python} -I "$ROOT/tools/oldobj.py" "$b.o" "$o" "$b.fixed.s"; fi
   echo "$W/build/oink/link/$(basename "$o")" >> "$L/filelist.txt"
 done < "$ROOT/config/oink/linkorder.txt"
 cat > "$L/link.sh" <<EOS
@@ -30,6 +31,7 @@ cd "$W/build/oink/link"
 echo "ld exit \$?"
 EOS
 MSYS_NO_PATHCONV=1 wsl -d prey-decomp -u root -- bash "$W/build/oink/link/link.sh" </dev/null
+[ -f "$L/payload.bundle" ] && ${PYTHON:-python} -I "$ROOT/tools/dylibstamp.py" "$L/payload.bundle" "$ROOT/config/oink/dylib_stamps.txt"
 head -5 "$L/ld.err"
 cmp -l "$L/payload.bundle" "$ROOT/build/oink/payload.bundle" | wc -l
 ls -l "$L/payload.bundle" "$ROOT/build/oink/payload.bundle"

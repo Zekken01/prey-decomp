@@ -1,0 +1,7 @@
+# install name	time stamp	current version, from the SecuROM bundle's LC_LOAD_DYLIB (the build machine's libraries)
+/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices	1151480426	cur=18.0.0
+/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation	1151480426	cur=368.27.0
+/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon	1154509458	cur=128.0.0
+/usr/lib/libstdc++.6.dylib	1151480426	cur=7.4.0
+/usr/lib/libgcc_s.1.dylib	1147796187	cur=1.0.0
+/usr/lib/libSystem.B.dylib	1151480426	cur=88.1.6

@@ -65,10 +65,6 @@ int projectID = 0x46360660;
 
 /* shared with the Secunda code (secunda.c) */
 char *executables_name = 0;
-int OperatingSystem = 0;
-char bASPI = 0;
-char bWindowsNT = 0;
-short last_val[13] = { 0x42 };
 
 
 static void ignore( const char *s )

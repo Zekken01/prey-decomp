@@ -3,13 +3,17 @@ crt/darwin-crt3.c
 securom/secheck.c
 securom/checkdisc.c
 securom/readframework.c
+mixer/pstring/pstring.c
+mixer/enc2str/enc2strNew.cpp
 securom/hwid.c
 securom/clock.c
 securom/prefs.c
 securom/lspmodif.c
+securom/lspcalc.c
 securom/checksum.c
 securom/secunda.c
 securom/readX.c
 securom/md5.c
 securom/prefsX.c
 securom/analyze.c
+securom/priority.c

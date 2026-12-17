@@ -191,7 +191,7 @@ static void ignore( const char *s )
 	snprintf( buf, sizeof( buf ), "oink" );
 }
 
-float SwitchValue_CD_DVD_float( float cd, float dvd )
+static float SwitchValue_CD_DVD_float( float cd, float dvd )
 {
 	if ( CheckIfDVD() ) {
 		return dvd;
@@ -199,12 +199,12 @@ float SwitchValue_CD_DVD_float( float cd, float dvd )
 	return cd;
 }
 
-int *SwitchValue_CD_DVD_IntPointer( int *cd, int *dvd )
+static int *SwitchValue_CD_DVD_IntPointer( int *cd, int *dvd )
 {
 	return CheckIfDVD() ? dvd : cd;
 }
 
-Boolean read_sector( int sector, int size, void *buf )
+static Boolean read_sector( int sector, int size, void *buf )
 {
 	Boolean ok;
 
@@ -213,7 +213,7 @@ Boolean read_sector( int sector, int size, void *buf )
 	return ok;
 }
 
-int compute_gap_count( int section )
+static int compute_gap_count( int section )
 {
 	int n;
 
@@ -222,7 +222,7 @@ int compute_gap_count( int section )
 	return n;
 }
 
-int compute_fitting_gaps( int section, int start, int factor )
+static int compute_fitting_gaps( int section, int start, int factor )
 {
 	int limit;
 	int total;
@@ -242,7 +242,7 @@ int compute_fitting_gaps( int section, int start, int factor )
 	return n - 1;
 }
 
-int compute_sectors_used( int section, int from, int to )
+static int compute_sectors_used( int section, int from, int to )
 {
 	int total;
 	int n;
@@ -255,7 +255,7 @@ int compute_sectors_used( int section, int from, int to )
 }
 
 /* the gap whose calibration timings separate best */
-float determine_opt_skip( int *skip, int *section )
+static float determine_opt_skip( int *skip, int *section )
 {
 	int s;
 	float best;
@@ -288,7 +288,7 @@ float determine_opt_skip( int *skip, int *section )
  * until every section's gaps have been covered, or until the timings already
  * separate well enough.
  */
-void line_speed_calib( int first, int last )
+static void line_speed_calib( int first, int last )
 {
 	int ok;
 	int i;
@@ -429,7 +429,7 @@ void line_speed_calib( int first, int last )
 }
 
 /* time reads across the chosen gap at one section's 90 measurement points */
-void line_speed_test( int skip, int section )
+static void line_speed_test( int skip, int section )
 {
 	int ok;
 	int p;
@@ -524,7 +524,7 @@ void line_speed_test( int skip, int section )
 	}
 }
 
-float conclude( char *flag )
+static float conclude( char *flag )
 {
 	float result = -1.0f;
 	void *analysis;
@@ -551,7 +551,7 @@ float conclude( char *flag )
 	return result;
 }
 
-void free_key_stuff( void )
+static void free_key_stuff( void )
 {
 	free( measurement_points );
 	measurement_points = 0;
@@ -560,7 +560,7 @@ void free_key_stuff( void )
 }
 
 /* the measurement points (from the disc layout) and the key as a bit string */
-void init_key_stuff( void )
+static void init_key_stuff( void )
 {
 	int s;
 	int j;
@@ -598,7 +598,7 @@ void init_key_stuff( void )
 	}
 }
 
-void free_timing_tables( void )
+static void free_timing_tables( void )
 {
 	int s;
 	int g;
@@ -626,7 +626,7 @@ void free_timing_tables( void )
 	MaxCalibTimings = 0;
 }
 
-int init_timing_tables( void )
+static int init_timing_tables( void )
 {
 	int s;
 	int i;
@@ -673,7 +673,7 @@ int init_timing_tables( void )
 	return 1;
 }
 
-int init_engine_parameters( void )
+static int init_engine_parameters( void )
 {
 	boost_priority = 1;
 	calib_shortcut = 1;
@@ -682,7 +682,7 @@ int init_engine_parameters( void )
 	return 1;
 }
 
-int init_clock( void )
+static int init_clock( void )
 {
 	return 1;
 }
@@ -848,7 +848,10 @@ struct secundaData {
 
 struct secundaData *RecordSecundaData( int *size )
 {
-	static struct secundaData rd;
+	/* GCC names a function's static "rd.<DECL_UID>". The original's number,
+	   33692, counts the declarations of headers we do not have (our
+	   securom.h stands in for them), so the name is given here. */
+	static struct secundaData rd __asm__( "_rd.33692" );
 	int i;
 	unsigned int hash;
 	MD5_CTX ctx;
