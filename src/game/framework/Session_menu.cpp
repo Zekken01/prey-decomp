@@ -1871,7 +1871,7 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 			} else {
 				severity = "MustFix_Viewnotes/";
 			}
-			fileName += severity;
+			fileName = fileName + severity;
 
 			const idDecl *mapDecl = declManager->FindType(DECL_ENTITYDEF, mapSpawnData.serverInfo.GetString( "si_map" ), false );
 			const idDeclEntityDef *mapInfo = static_cast<const idDeclEntityDef *>(mapDecl);
