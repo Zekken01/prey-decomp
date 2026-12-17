@@ -94,6 +94,15 @@ def mutations(body, modes):
             out.append((e.start(), e.end(), "( !%s )" % e.group(1), "eq0@%d" % e.start()))
         for e in re.finditer(r"\( ([A-Za-z_][\w\.\[\]>-]*(?:\(\s*\))?) != (?:0|NULL) \)", body):
             out.append((e.start(), e.end(), "( %s )" % e.group(1), "ne0@%d" % e.start()))
+    if "tern" in modes:
+        for e in re.finditer(r"^(\t+)([A-Za-z_][\w\.\[\]>-]*) = ([^;?\n]+?) \? ([^;:\n]+?) : ([^;\n]+);$", body, re.M):
+            ind, x, c, p1, p2 = e.groups()
+            out.append((e.start(), e.end(), "%sif ( %s ) {\n%s\t%s = %s;\n%s} else {\n%s\t%s = %s;\n%s}"
+                        % (ind, c.strip(" ()") if c.strip().startswith("(") and c.strip().endswith(")") else c.strip(),
+                           ind, x, p1.strip(), ind, ind, x, p2.strip(), ind), "tern@%d" % e.start()))
+        for e in re.finditer(r"^(\t+)if \( (.+) \) \{\n\1\t([A-Za-z_][\w\.\[\]>-]*) = ([^;\n]+);\n\1\} else \{\n\1\t\3 = ([^;\n]+);\n\1\}", body, re.M):
+            ind, c, x, p1, p2 = e.groups()
+            out.append((e.start(), e.end(), "%s%s = ( %s ) ? %s : %s;" % (ind, x, c, p1, p2), "untern@%d" % e.start()))
     return out
 
 
