@@ -20,14 +20,14 @@ typedef struct __NSSymbol *NSSymbol;
 int _dyld_func_lookup( const char *dyld_func_name, void *address );
 
 void setkey( char *key, unsigned char kn[16][8] );
-int desinit2( void *( *alloc )( unsigned long ), void ( *dealloc )( void * ) );
-void desdone2( void ( *dealloc )( void * ) );
+int desinit2( void *( *alloc )( unsigned long ), void ( *dealloc )( char * ) );
+void desdone2( void ( *dealloc )( char * ) );
 void des3_cbc( char *in, char *out, int len, unsigned char kn1[16][8], unsigned char kn2[16][8], unsigned char kn3[16][8], char *iv, int mode );
 
 /* Patched in by the protection tool: where the encrypted bundle is, how long
  * it is, and the engine initializer it took out of __mod_init_func. */
 int payload = 0x28d1000;
-int payload_len = 0x1106f;
+unsigned long payload_len = 0x1106f;
 void **mod_init_func_pos = (void **)0x515cec;
 void *mod_init_func_value = (void *)0x49547e;
 void ( *mod_init_func )( void ) = (void ( * )( void ))0x49547e;

@@ -233,7 +233,7 @@ void desdone( void )
 }
 
 /* desinit() with the caller's allocator (the loader passes NewPtr) */
-int desinit2( void *( *alloc )( unsigned long ), void ( *dealloc )( void * ) )
+int desinit2( void *( *alloc )( unsigned long ), void ( *dealloc )( char * ) )
 {
 	if ( sp != NULL ) {
 		return 0;
@@ -259,7 +259,7 @@ int desinit2( void *( *alloc )( unsigned long ), void ( *dealloc )( void * ) )
 }
 
 /* desdone() with the caller's deallocator (DisposePtr) */
-void desdone2( void ( *dealloc )( void * ) )
+void desdone2( void ( *dealloc )( char * ) )
 {
 	if ( sp == NULL )
 		return;
