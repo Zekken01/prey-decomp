@@ -8,6 +8,7 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
 | `PREY` | engine | **7,542 / 7,688 (98.1%)** | 91.2% |
+| SecuROM bundle in `__OINK` | copy protection | **145 / 150 (96.7%)** | in progress |
 
 Every function in both binaries has source. The 146 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, or compare operand order. See [How matching works](#how-matching-works).
 
@@ -170,11 +171,36 @@ Both outputs are byte-identical to the originals. Their source objects are compi
 - **Order** (`tools/asmorder.py`, objects listed in `config/*/asmorder.txt`): puts functions, unwind records, exception tables, jump tables, constants, strings, literals and data in the original's order where GCC's emission order differs. Only the order changes; every function is still the compiled one.
 - **Assembly fallback** (`tools/asmfallback.py`, engine only): each function that `config/PREY/status.txt` lists as `DIFF` is replaced in the assembly by the original's instructions, read from your own `orig/PREY_i386`, with calls and data references turned back into symbols. The function's C stays in the source and is what the scoreboard scores. The link runs twice: the first, plain link gives the names the fallback needs.
 - **Local symbols** (`tools/oldobj.py`): each object's local symbols follow the original's order. A numbered local (`name.1234`) gets the original's number when ours differs: GCC numbers them by counting every declaration before them, headers included.
-- **`__OINK`** (`tools/addoink.py`, engine only): the original engine ends with a 94,376-byte `__OINK` segment added after linking: a packed payload and a loader, which hooks the first static initializer. It is copied from your own `orig/PREY_i386`, with that initializer entry. Nothing in it is compiled code.
+- **`__OINK`** (`tools/addoink.py`, engine only): the original engine ends with a 94,376-byte `__OINK` segment added after linking. It is SecuROM for Mac: a small loader, which hooks the first static initializer, and a triple-DES encrypted Mach-O bundle. The link copies it from your own `orig/PREY_i386`, with that initializer entry. Its decompilation is separate; see [SecuROM (`__OINK`)](#securom-__oink).
 - **Exports** (`tools/exportfilter.py`, `config/PREY/exports.txt`): the engine is linked with the original's export list, so the same symbols are private externs.
 - **`crt1.o`**: built with `ld -r` from this repository's `runtime/csu` objects, as Apple shipped it.
 
 Neither output has been run: that needs an Intel Mac with Mac OS X 10.4 to macOS 10.14, and the game data.
+
+### SecuROM (`__OINK`)
+
+The decrypted SecuROM bundle is decompiled on its own, in `src/oink/`. It was built with the same GCC, but at `-O0` (`tools/flags_oink.txt`), and it keeps its symbol table.
+
+```
+python tools/oinkextract.py                  # writes build/oink/payload.bundle from orig/PREY_i386
+tools/oinkcc.sh securom/secunda.c            # compile one file and compare it with the bundle
+```
+
+| File | What it does | Functions matching |
+|---|---|---|
+| `crt/darwin-crt3.c` | GCC's bundle start-up code | 11 / 11 |
+| `securom/secheck.c` | entry point, messages, keys | 6 / 6 |
+| `securom/checkdisc.c` | the disc check | 3 / 3 |
+| `securom/readframework.c`, `readX.c` | raw sector reads through IOKit | 19 / 19, 21 / 21 |
+| `securom/lspmodif.c` | the expected disc layout from the key | 8 / 8 |
+| `securom/checksum.c` | sector 16 and hash checks | 5 / 5 |
+| `securom/secunda.c` | timed reads across the disc's gaps ("Secunda") | 22 / 22 |
+| `securom/analyze.c` | scoring the timings | 13 / 14 |
+| `securom/hwid.c`, `clock.c` | hardware ID, timer | 11 / 11, 6 / 6 |
+| `securom/prefs.c`, `prefsX.c` | stored results (CFPreferences) | 9 / 9, 7 / 7 |
+| `securom/md5.c` | RSA's 1990 MD5 | 4 / 5 |
+
+Still to do: `set_my_thread_priority`, `high_priority` and `low_priority`; the two differing functions (`MD5Final`, `compute_secunda_results`); the wrapper loader, which has no symbols; and a whole-bundle link. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.
 
 ### Compiler settings
 
@@ -197,6 +223,7 @@ src/game/            all source for both binaries, laid out like Prey's own tree
   framework/ renderer/ sound/ ui/ sys/ tools/   engine (Doom 3 GPL + Human Head changes)
   punkbuster/        PunkBuster client/server glue (from disassembly)
   curl/ runtime/     libcurl, C runtime start files
+src/oink/            SecuROM for Mac, the payload of the engine's __OINK segment
 config/PREY/         engine: symbols, build list, per-directory flags, scoreboard
 config/game/         game.so: the same
 tools/               build, compare and analysis scripts
@@ -269,6 +296,7 @@ To fix a function that still differs:
 
 - **The engine's byte-identical link uses the original's code for 146 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
 - **Untested at run time:** neither linked output has been run.
+- **SecuROM is not finished:** see [SecuROM (`__OINK`)](#securom-__oink).
 - **146 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
@@ -283,6 +311,7 @@ All trademarks and copyrights belong to their owners. This project is not affili
 - **Prey SDK**: Human Head Studios. Its code is used under the SDK's own licence (`EULA.Development Kit.rtf`). The releases are archived on the [duke4ever Prey files page](https://duke4ever.altervista.org/prey/files.html).
 - **Doom 3**: id Software. Its source is released under the [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html) at [github.com/id-Software/DOOM-3](https://github.com/id-Software/DOOM-3).
 - **PunkBuster**: Even Balance, Inc.
+- **SecuROM**: Sony DADC. Its MD5 code is RSA Data Security's 1990 reference implementation.
 - **[libcurl](https://curl.se/)**: Daniel Stenberg and contributors.
 - **[Ogg Vorbis](https://xiph.org/vorbis/)**: Xiph.Org Foundation.
 - **[libjpeg](https://ijg.org/)**: the Independent JPEG Group.
