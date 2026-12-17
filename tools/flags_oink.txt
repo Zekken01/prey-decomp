@@ -1,1 +1,1 @@
--O0 -march=prescott -mfpmath=sse -fPIC
+-O0 -march=pentium-m -mtune=prescott -mfpmath=sse -fPIC

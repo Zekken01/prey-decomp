@@ -25,6 +25,19 @@ typedef struct FSRef {
 	unsigned char hidden[80];
 } FSRef;
 
+typedef unsigned long UInt32;
+typedef unsigned long long UInt64;
+typedef struct UnsignedWide {
+	UInt32 lo;
+	UInt32 hi;
+} UnsignedWide;
+typedef UnsignedWide AbsoluteTime;
+typedef UnsignedWide Nanoseconds;
+AbsoluteTime UpTime( void );
+Nanoseconds AbsoluteToNanoseconds( AbsoluteTime absoluteTime );
+int initClockFramework( void );
+int clock_counter( UInt64 *counter );
+float clock_ms( UInt64 start, UInt64 end, UInt64 freq );
 typedef long CFIndex;
 typedef struct CFRange {
 	CFIndex location;
@@ -155,7 +168,6 @@ Boolean initReadDevices( void );
 Boolean closeDevice( void );
 Boolean hasMoreReadDevices( void );
 Boolean nextReadDevice( void );
-void initClockFramework( void );
 int checkdisc( int *binData );
 char *enc2strNew( unsigned char *enc );
 char *enc2strNew_r( unsigned char *enc, char *out, int size );
