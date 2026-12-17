@@ -9,7 +9,7 @@ foreach ($f in $FlagSets) {
     if (Test-Path $out) { Remove-Item -Recurse -Force $out }
     $env:WSLENV = "OUTDIR/p:CCBUILD"
     $env:OUTDIR = $out
-    $args2 = @("-d", "prey-decomp", "-u", "root", "--", "bash", "/mnt/f/fuck around/prey-decomp/tools/compile_all.sh", $Dir) + ($f -split ' ')
+    $args2 = @("-d", "prey-decomp", "-u", "root", "--", "bash", ((wsl -d prey-decomp -u root -- wslpath -u ($root -replace '\\','/')).Trim() + "/tools/compile_all.sh"), $Dir) + ($f -split ' ')
     $c = & wsl @args2 2>&1 | Select-String "compiled clean"
     $r = python (Join-Path $root "tools\check.py") $out (Join-Path $root $Orig) 2>$null | Select-String "unique functions"
     "{0} | {1} | {2}" -f $f, $c, $r

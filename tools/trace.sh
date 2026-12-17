@@ -8,6 +8,7 @@
 set -uo pipefail
 command -v wsl >/dev/null 2>&1 || export PATH="$PATH:/c/Windows/System32"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+WR="/mnt/$(echo "$ROOT" | sed -E 's#^/?([a-zA-Z]):?/#\L\1/#')"
 mod="$1"; rel="$2"; force="${3:-}"; tag="${4:-}"
 if [ "$mod" = game ]; then
     defs="-DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG"; flags="$ROOT/tools/flags.txt"
@@ -23,6 +24,6 @@ fi
 out="$ROOT/build/$mod/${rel%.*}"
 mkdir -p "$(dirname "$out")"
 WSLENV="DEFS:PEEP2_FORCE" PEEP2_FORCE="$force" DEFS="$defs" wsl -d prey-decomp -u root -- bash -c \
-  "cd '/mnt/f/fuck around/prey-decomp/src/game' && PEEP2_TRACE=1 /mnt/f/fuck\ around/prey-decomp/toolchain/cc.sh -b 5363t '$rel' '/mnt/f/fuck around/prey-decomp/build/$mod/${rel%.*}.trace$tag.s' \$DEFS -I'/mnt/f/fuck around/prey-decomp/src/game/game' -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers $(tr -d '\r\n' < "$flags")" 2>&1 | grep '^PEEP2' > "$out$tag.peep2"
+  "cd '$WR/src/game' && PEEP2_TRACE=1 '$WR/toolchain/cc.sh' -b 5363t '$rel' '$WR/build/$mod/${rel%.*}.trace$tag.s' \$DEFS -I'$WR/src/game/game' -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers $(tr -d '\r\n' < "$flags")" 2>&1 | grep '^PEEP2' > "$out$tag.peep2"
 python "$ROOT/tools/asfix.py" "$out.trace$tag.s" "$out.trace$tag.fixed.s" && clang --target=i386-apple-darwin8 -c "$out.trace$tag.fixed.s" -o "$out.trace$tag.o" 2>/dev/null || echo "assemble failed"
 wc -l < "$out$tag.peep2"

@@ -267,7 +267,6 @@ To fix a function that still differs:
 
 ## Known limitations
 
-- **Hardcoded paths:** `tools/one.sh`, `tools/build.ps1` and `tools/link.sh` work from any checkout, but `tools/flagtest.sh`, `tools/trace.sh`, `tools/offsets.py` and `tools/sweep.ps1` still expect `F:\fuck around\prey-decomp` (`/mnt/f/fuck around/prey-decomp` in WSL).
 - **The engine's byte-identical link uses the original's code for 146 functions** (the assembly fallback) and the original's `__OINK` segment. Both come from your own copy of the game at link time; neither is in this repository.
 - **Untested at run time:** neither linked output has been run.
 - **146 engine functions differ.** They are mostly in the renderer, the GUI windows and PunkBuster. The causes are compiler state: emission order, inlining ownership and block layout.

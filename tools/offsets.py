@@ -18,6 +18,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src", "game")
 OUT = os.path.join(ROOT, "build", "probe")
 
+
+def wsl_path(p):
+    """WSL view of a Windows path: F:\\a b -> /mnt/f/a b."""
+    p = os.path.abspath(p).replace("\\", "/")
+    return "/mnt/" + p[0].lower() + p[2:] if p[1:2] == ":" else p
+
 DECL = re.compile(r"^\s*(?:mutable\s+)?(?!return|typedef|friend|using|static|virtual|enum|class|struct|public|private|protected)"
                   r"[A-Za-z_][\w:<>, \*&]*?[\s\*&]+(\**[A-Za-z_]\w*)\s*(\[[^\]]*\])*\s*(,\s*\**[A-Za-z_]\w*\s*(\[[^\]]*\])*\s*)*;")
 
@@ -76,7 +82,7 @@ def main(header, classes, skip=()):
         flags = open(os.path.join(ROOT, "tools", "flags_engine.txt" if ENGINE else "flags.txt")).read().split()
         defs = "-DMACOS_X -D__DOOM_DLL__ -DID_ENABLE_CURL=1 -DHUMANHEAD -DNDEBUG" if ENGINE else "-DMACOS_X -D__DOOM__ -DGAME_DLL -DHUMANHEAD -DNDEBUG"
         cmd = ["wsl", "-d", "prey-decomp", "-u", "root", "--", "bash", "-c",
-               f"cd '/mnt/f/fuck around/prey-decomp/src/game' && ../../toolchain/cc.sh _probe.cpp ../../build/probe/probe.s "
+               f"cd '{wsl_path(SRC)}' && ../../toolchain/cc.sh _probe.cpp ../../build/probe/probe.s "
                f"{defs} -I game "
                f"-I /opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers " + " ".join(flags)]
         p = subprocess.run(cmd, capture_output=True, text=True)

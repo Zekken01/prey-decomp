@@ -2,7 +2,7 @@
 # Compile one C, C++, Objective-C or Objective-C++ file to Darwin i386 assembly
 # with Apple GCC 4.0.1. The compiler proper is picked from the file extension.
 # Runs inside the `prey-decomp` WSL distro. From Windows:
-#   wsl -d prey-decomp -u root -- bash "/mnt/f/fuck around/prey-decomp/toolchain/cc.sh" [-b 5367] in.cpp out.s [flags...]
+#   wsl -d prey-decomp -u root -- bash "<repo in WSL>/toolchain/cc.sh" [-b 5367] in.cpp out.s [flags...]
 #
 # Header search order mirrors the real Apple driver:
 #   libstdc++ (SDK), libstdc++ target dir, the compiler's own headers
