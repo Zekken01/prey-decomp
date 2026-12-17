@@ -276,7 +276,7 @@ void desdone2( void ( *dealloc )( void * ) )
 }
 
 /* Set key (initialize key schedule array) */
-void setkey( char *key, char kn[16][8] )
+void setkey( char *key, unsigned char kn[16][8] )
 {
 	char pc1m[56];		/* place to modify pc1 into */
 	char pcr[56];		/* place to rotate pc1 into */
@@ -327,7 +327,7 @@ static void permute( char *inblock, unsigned char perm[16][16][8], char *outbloc
 {
 	int i, j;
 	unsigned char *ib, *ob;	/* ptr to input or output block */
-	char *p, *q;
+	unsigned char *p, *q;
 
 	if ( perm == NULL ) {
 		/* No permutation, just copy */
@@ -368,7 +368,7 @@ static long f( unsigned long r, unsigned char subkey[8] )
 	rval |= sp[4][( ( rt >> 10 ) ^ *subkey++ ) & 0x3f];
 	rval |= sp[5][( ( rt >> 6 ) ^ *subkey++ ) & 0x3f];
 	rval |= sp[6][( ( rt >> 2 ) ^ *subkey++ ) & 0x3f];
-	rt = ( r << 1 ) | ( r >> 31 );
+	rt = ( r * 2 ) | ( r >> 31 );
 	rval |= sp[7][( rt ^ *subkey ) & 0x3f];
 	return rval;
 }
