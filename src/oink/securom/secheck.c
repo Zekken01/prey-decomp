@@ -214,3 +214,9 @@ int do_main( void *arg )
 	}
 	return checkHardware( (struct hwParams *)p ) == 0;
 }
+
+/* common symbols the bundle allocates with this file's (the linker keeps
+   each object's commons together, in name order) */
+char AddDataHeader[0x90];
+char gbEmulatorDetected;
+unsigned char hwid[64];

@@ -37,6 +37,8 @@ def fix(text):
     # hand-written assembly (Csu-58's start.s) carries .stabs debug lines,
     # which LLVM's assembler rejects; they put nothing in the code
     text = STABS.sub("", text)
+    # old Apple as took "jmpl %eax" for an indirect jump
+    text = re.sub(r"^([ \t]*)jmpl([ \t]+)%(e[a-ds][xpi])", r"\1jmp\2*%\3", text, flags=re.M)
     # the old assembler kept an explicit 0(%esp) as an 8-bit displacement
     text = ZERO_ESP.sub(lambda m: "\t.byte 0x89, 0x%02x, 0x24, 0x00" % (0x44 | REGS.index(m.group(1)) << 3), text)
     text = X87_NOSUFFIX.sub(r"\1\2s\3", text)

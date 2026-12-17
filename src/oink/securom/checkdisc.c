@@ -4,8 +4,8 @@
  */
 #include "securom.h"
 
-extern LSPMOD LspModif[];
-extern LSPMOD origLspModif[];
+LSPMOD LspModif[4 * 9];
+LSPMOD origLspModif[4 * 9];
 extern KEY key_base;
 extern KEY checker_key;
 

@@ -1,0 +1,15 @@
+csu/bundle1.s
+crt/darwin-crt3.c
+securom/secheck.c
+securom/checkdisc.c
+securom/readframework.c
+securom/hwid.c
+securom/clock.c
+securom/prefs.c
+securom/lspmodif.c
+securom/checksum.c
+securom/secunda.c
+securom/readX.c
+securom/md5.c
+securom/prefsX.c
+securom/analyze.c

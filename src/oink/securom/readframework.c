@@ -182,3 +182,11 @@ char *enc2strNew( unsigned char *enc )
 {
 	return enc2strNew_r( enc, gEnc2StrBuf, 4096 );
 }
+
+/*
+ * The bundle has empty __constructor and __destructor sections, placed
+ * between the first 4-byte literals (checkdisc.c) and the first __const
+ * (hwid.c), so they came from this file; old GCC emitted them for some
+ * files. Nothing is in them.
+ */
+asm( ".section __TEXT,__constructor\n\t.section __TEXT,__destructor\n\t.text" );

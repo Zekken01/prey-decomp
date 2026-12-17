@@ -63,3 +63,8 @@ void scramble_message_N( void )
 void descramble_message_N( void )
 {
 }
+
+/* the drive's state, first in the bundle's data after MD5's padding */
+unsigned int ActDriveCapsFlags = 0;
+unsigned int CheckFlags = 0;
+char DeviceDescriptor[64] = "/dev/rdisk1";

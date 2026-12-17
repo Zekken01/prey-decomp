@@ -109,6 +109,9 @@ def convert(data, spath=None):
                         new.append(index[nm])
                     elif nm in local and typ == 6:
                         new.append(INDIRECT_SYMBOL_LOCAL)
+                    elif nm in local and typ == 8:
+                        # a stub for a static function (SecuROM's -O0 PIC code)
+                        new.append(index[nm])
                     else:
                         raise ValueError("%s: no symbol %s" % (name, nm))
                 struct.pack_into("<I", cmds, hoff + 60, pos)     # reserved1

@@ -7,7 +7,7 @@
  */
 #include "securom.h"
 
-extern unsigned char *readbuf;
+unsigned char *readbuf;
 /* one timed read: how long it took and where */
 struct timing {
 	float time;
@@ -17,13 +17,13 @@ struct timing {
 	int sector;
 };
 
-extern struct timing ***CalibTimings;
-extern int **CountCalibTimings;
-extern UInt64 ClockFreq;
-extern struct timing *TestTimings;
-extern int CountTestTimings;
-extern int MaxTestTimings;
-extern int **MaxCalibTimings;
+struct timing ***CalibTimings;
+int **CountCalibTimings;
+UInt64 ClockFreq;
+struct timing *TestTimings;
+int CountTestTimings;
+int MaxTestTimings;
+int **MaxCalibTimings;
 /* this file's view of the disc layout: signed block numbers */
 #pragma options align=mac68k
 struct lspmod {
