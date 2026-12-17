@@ -7,7 +7,7 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,542 / 7,688 (98.1%)** | 91.2% |
+| `PREY` | engine | **7,543 / 7,688 (98.1%)** | 91.2% |
 | SecuROM in `__OINK`: bundle | copy protection | **148 / 150 (98.7%)** | in progress |
 | SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | code matches |
 

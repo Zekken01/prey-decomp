@@ -89,16 +89,15 @@ int Sys_DLL_Load( const char *path ) {
 			bundle = CFBundleCreate( kCFAllocatorDefault, bundleURL );
 			CFRelease( bundleURL );
 			CFRelease( bundleString );
-			if ( bundle ) {
-				if ( CFBundleLoadExecutable( bundle ) ) {
-					return (int)bundle;
-				}
-				CFRelease( bundle );
-				bundle = NULL;
-			}
 		}
 	}
-	Sys_Printf( "CFBundleCreate '%s' failed\n", path );
+	if ( bundle && !CFBundleLoadExecutable( bundle ) ) {
+		CFRelease( bundle );
+		bundle = NULL;
+	}
+	if ( !bundle ) {
+		Sys_Printf( "CFBundleCreate '%s' failed\n", path );
+	}
 	return (int)bundle;
 }
 
