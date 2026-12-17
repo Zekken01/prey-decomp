@@ -217,7 +217,8 @@ The bundle:
 `tools/oinklink.sh` links the bundle from source with classic `ld` (objects in `config/oink/linkorder.txt` order, Apple's Csu-58 `bundle1.s` first, exports limited to `config/oink/exports.txt`) and sets the dylib time stamps and versions of SecuROM's build machine (`config/oink/dylib_stamps.txt`). The result is byte-identical to the decrypted original, symbol table and stabs included. What it took, besides the source:
 
 - `CalcLspModif` and the thread-priority hooks were object files of their own (the file names `lspcalc.c` and `priority.c` are ours): the symbol table groups each object's symbols, and theirs stand apart.
-- Two symbol names are given as asm labels. `rd.33692`: GCC numbers a function's static by its declaration count, which depends on headers we do not have. `set_my_thread_p` plus 7 bytes of garbage: the original's name is damaged; `tools/oinkcc.sh` quotes such labels for `as`.
+- `rd.33692` is given as an asm label: GCC numbers a function's static by its declaration count, which depends on headers we do not have.
+- The bundle's last 7 bytes are encrypted as a full DES block, like the rest (`des3_cbc` runs whole blocks); `tools/oinkextract.py` once kept them as cleartext, which made `set_my_thread_priority` look damaged.
 - The large global arrays carry `SR_NATURAL_ALIGN`: Apple's GCC aligns arrays of 32 bytes or more to 32 bytes, and the original's globals have no such padding.
 
 The loader's own data (`loader.c`, `des.c`, the scrambled strings, the jump tables) matches too. Nothing here changes or bypasses the protection: the engine link uses the original segment unchanged.

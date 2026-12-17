@@ -35,10 +35,7 @@ if [ "${OINK_AS:-classic}" = classic ]; then
   # assembly built with -g was fed to "as -g" through a pipe ({standard input})
   b0="$(basename "${rel%.*}")"
   case "$rel $flags" in *.s*" -g"*) asg="/tmp/as-classic -g -o '$b0.o' < '$b0.cls.s'";; *) asg="/tmp/as-classic '$b0.cls.s' -o '$b0.o'";; esac
-  sed -E 's/^([[:space:]]*xchg[bwl]?[[:space:]]+)(%[a-z]+),[[:space:]]*(%[a-z]+)[[:space:]]*$/\1\3, \2/' "$out.s" |
-    # a label holding bytes no identifier can (a name the original's symbol
-    # table has damaged) is written quoted, which Apple's as accepts
-    LC_ALL=C sed -E 's/^(_[^[:space:]:"]*[^[:print:]][^[:space:]:"]*):$/"\1":/' > "$out.cls.s"
+  sed -E 's/^([[:space:]]*xchg[bwl]?[[:space:]]+)(%[a-z]+),[[:space:]]*(%[a-z]+)[[:space:]]*$/\1\3, \2/' "$out.s" > "$out.cls.s"
   wsl -d prey-decomp -u root -- bash -c \
     "cp '$WR/toolchain/bin/as-classic' /tmp/as-classic 2>/dev/null; chmod +x /tmp/as-classic; cd '$WR/build/oink/obj/$(dirname "$rel")' && $asg" </dev/null 2>"$out.as.err" || { echo "assemble failed"; head -3 "$out.as.err"; exit 1; }
 else

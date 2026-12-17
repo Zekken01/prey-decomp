@@ -54,7 +54,9 @@ def main(argv):
     end = p + length
     # three overlapping 8-byte keys, 0x21 bytes past the data
     k1, k2, k3 = (seg[end + 0x21 + i:end + 0x29 + i] for i in range(3))
-    body = seg[p:p + length // 8 * 8]
+    # des3_cbc runs whole blocks: the last, partial one is decrypted as a
+    # full block too, reading one byte past the stored length
+    body = seg[p:p + (length + 7) // 8 * 8]
     d1 = DES.new(k3, DES.MODE_ECB).decrypt
     e2 = DES.new(k2, DES.MODE_ECB).encrypt
     d3 = DES.new(k1, DES.MODE_ECB).decrypt
@@ -65,11 +67,9 @@ def main(argv):
         x = d3(e2(d1(c)))
         plain += bytes(a ^ b for a, b in zip(x, prev))
         prev = c
-    # the tail shorter than a block is stored in the clear
-    plain += seg[p + len(body):end]
     if plain[:4] != b"\xce\xfa\xed\xfe":
         sys.exit("oinkextract: decrypted data is not a Mach-O file")
-    # the string table's last byte lies past the stored length
+    # the string table can end past the decrypted data
     ncmds = struct.unpack_from("<I", plain, 16)[0]
     off, need = 28, len(plain)
     for _ in range(ncmds):
