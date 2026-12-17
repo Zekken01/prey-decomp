@@ -264,3 +264,64 @@ int count_sets( struct set *sets )
 	}
 	return i;
 }
+
+/*
+ * Sort the reads by time and split them into sets wherever the time jumps
+ * by more than 5%, then analyse each set of more than 15 reads.
+ */
+struct set *analyze_secunda_timings( struct timing *t, int n, int skip, char *text )
+{
+	struct timing *sorted;
+	struct timing *byset;
+	struct set *sets;
+	int nsets;
+	int i;
+	int j;
+	int totalOnes;
+	int totalZeros;
+	int total;
+	int end;
+	int start;
+	float lsp;
+
+	sorted = malloc( n * sizeof( struct timing ) );
+	memcpy( sorted, t, n * sizeof( struct timing ) );
+	qsort( sorted, n, sizeof( struct timing ), compare_measurement_time );
+	sets = malloc( 100 * sizeof( struct set ) );
+	memset( sets, 0, 100 * sizeof( struct set ) );
+	nsets = 0;
+	for ( i = 1; i < n; i++ ) {
+		if ( sorted[i].time > ( sorted + i - 1 )->time * 1.05 ) {
+			sets[nsets].boundary = i;
+			nsets++;
+		}
+	}
+	for ( i = 0; i < nsets + 1; i++ ) {
+		end = i != nsets ? sets[i].boundary : n;
+		start = i != 0 ? ( sets + i - 1 )->boundary : 0;
+		sets[i].start = start;
+		sets[i].end = end;
+		sets[i].count = end - start;
+		for ( j = start; j < end; j++ ) {
+			sorted[j].set = i + 1;
+		}
+	}
+	byset = malloc( n * sizeof( struct timing ) );
+	memcpy( byset, sorted, n * sizeof( struct timing ) );
+	qsort( byset, n, sizeof( struct timing ), compare_measurement_setpos );
+	totalOnes = 0;
+	totalZeros = 0;
+	total = 0;
+	for ( i = 0; i <= nsets; i++ ) {
+		if ( sets[i].count > 15 ) {
+			lsp = analyze_set( &byset[sets[i].start], sets[i].count, skip, &sets[i].ones, &sets[i].zeros, text );
+			sets[i].lsp = lsp;
+			totalOnes += sets[i].ones;
+			totalZeros += sets[i].zeros;
+			total += sets[i].count;
+		}
+	}
+	free( byset );
+	free( sorted );
+	return sets;
+}
