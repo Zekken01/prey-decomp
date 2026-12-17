@@ -171,10 +171,18 @@ struct hwParams {
 };
 
 /* data */
+/*
+ * One measurement range and its gaps. Declared with 68K alignment (2 bytes):
+ * that is what makes GCC fold the field offset into the address the way the
+ * bundle's code does (expand_assignment's MEM_ALIGN test).
+ */
+#pragma options align=mac68k
 typedef struct LSPMOD {
-	int range[2];
-	int gap[8];
+	unsigned int start;
+	unsigned int end;
+	unsigned int gap[8];
 } LSPMOD;
+#pragma options align=reset
 
 extern LSPMOD LspModif[];
 extern LSPMOD origLspModif[];
@@ -209,12 +217,21 @@ Boolean CheckIfDVD( void );
 int getStartBlock( void );
 void getSector16( unsigned char *buf );
 Boolean doRead( unsigned char *buf, int sector, int count );
-int CalcLspModif( int base, KEY *keyBase, KEY *checkerKey, Boolean b, unsigned char *out1,
-	LSPMOD *lsp, unsigned char *out2, unsigned char *buf1, unsigned char *buf2, int zero, Boolean isDVD );
+/* the timing parameters CalcLspModif hands back (14 bytes, packed) */
+#pragma pack( 1 )
+struct lspParams {
+	short gapStep;
+	short gapStep2;
+	short gapStep3;
+	float jitter;
+	float factor;
+};
+#pragma pack()
+
 int CheckSector16SecurityAddOn( unsigned char *sector );
 int GetDwordCheckSum( void *data, int size );
-int CheckSecunda( Boolean b, int count, int *binData, char *flag );
-float DecodeSecunda( int *binData, char *flag );
+int CheckSecunda( Boolean b, int count, unsigned int *binData, char *flag );
+float DecodeSecunda( unsigned int *binData, char *flag );
 int RecordSecundaData( unsigned char *buf );
 
 /* preferences, see prefs.c and prefsX.c */

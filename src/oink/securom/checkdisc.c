@@ -4,6 +4,14 @@
  */
 #include "securom.h"
 
+/*
+ * checkdisc's view of CalcLspModif (see lspmodif.c): the original passes its
+ * byte buffers and keys without conversions, so it was declared with these
+ * types where it was called.
+ */
+void CalcLspModif( int base, KEY *keyBase, KEY *checkerKey, Boolean b, unsigned char *out1,
+	LSPMOD *lsp, unsigned char *out2, unsigned char *buf1, unsigned char *buf2, int zero, Boolean isDVD );
+
 static void ignore( const char *s )
 {
 	char buf[1028];
@@ -19,7 +27,7 @@ int checkdisc( int *binData )
 	Boolean b = 0;
 	int count;
 	int done = 0;
-	int startBlock;
+	unsigned int startBlock;
 	int addOn;
 	int checksum;
 	int n;
@@ -49,8 +57,8 @@ int checkdisc( int *binData )
 	startBlock = getStartBlock();
 	ignore( "te" );
 	for ( n = 0; n < 9; n++ ) {
-		LspModif[n].range[0] = origLspModif[n].range[0] + startBlock;
-		LspModif[n].range[1] = origLspModif[n].range[1] + startBlock;
+		LspModif[n].start = origLspModif[n].start + startBlock;
+		LspModif[n].end = origLspModif[n].end + startBlock;
 		for ( k = 0; k < 8; k++ ) {
 			LspModif[n].gap[k] = origLspModif[n].gap[k] + startBlock;
 		}
@@ -74,7 +82,6 @@ int checkdisc( int *binData )
 			ignore( "te" );
 		}
 		if ( checksum == projectID || checksum == 0 ) {
-			ignore( "te" );
 			ignore( "te" );
 			ignore( "te" );
 			ignore( "te" );
