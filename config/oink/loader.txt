@@ -1,0 +1,29 @@
+# Functions of the __OINK loader program (no symbol table survives).
+# Names are ours, except where the comment says otherwise.
+28cc314 start          # Csu start
+28cc33e _start         # Csu
+28cc43d __call_mod_init_funcs # guess
+28cc47a decode_string
+28cc58f trace
+28cc5be call_saved_mod_init
+28cc663 lookup_symbol
+28cc6a3 init_imports
+28cc8db main
+28ccc4f spinit         # des.c: Phil Karn's public-domain DES, adapted
+28ccda5 byteswap
+28cce02 perminit
+28ccf60 desinit
+28cd084 desdone
+28cd10e desinit2
+28cd232 desdone2
+28cd2bc setkey
+28cd4ed copyblock
+28cd529 permute
+28cd634 f
+28cd81b round
+28cd891 des_rounds
+28cd97d des3_encrypt
+28cda19 des3_decrypt
+28cdab5 des_block
+28cdb1c des3_cbc
+28cdc6d des_ecb
