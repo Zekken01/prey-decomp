@@ -67,6 +67,15 @@ CFIndex CFDataGetLength( CFDataRef theData );
 void CFDataGetBytes( CFDataRef theData, CFRange range, unsigned char *buffer );
 Boolean CFNumberGetValue( CFNumberRef number, int theType, void *valuePtr );
 void *CFBundleGetFunctionPointerForName( CFBundleRef bundle, CFStringRef functionName );
+typedef CFTypeRef CFPropertyListRef;
+extern const CFStringRef kCFPreferencesAnyApplication;
+extern const CFStringRef kCFPreferencesCurrentUser;
+extern const CFStringRef kCFPreferencesAnyHost;
+CFStringRef CFStringCreateWithCString( CFAllocatorRef alloc, const char *cStr, unsigned long encoding );
+CFDataRef CFDataCreate( CFAllocatorRef allocator, const unsigned char *bytes, CFIndex length );
+CFPropertyListRef CFPreferencesCopyValue( CFStringRef key, CFStringRef applicationID, CFStringRef userName, CFStringRef hostName );
+void CFPreferencesSetValue( CFStringRef key, CFPropertyListRef value, CFStringRef applicationID, CFStringRef userName, CFStringRef hostName );
+Boolean CFPreferencesSynchronize( CFStringRef applicationID, CFStringRef userName, CFStringRef hostName );
 
 typedef unsigned int mach_port_t;
 typedef mach_port_t io_object_t;
