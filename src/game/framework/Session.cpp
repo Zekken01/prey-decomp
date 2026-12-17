@@ -3039,7 +3039,7 @@ void idSessionLocal::Draw() {
 		}
 		
 		// draw the menus full screen
-		if ( guiActive == guiTakeNotes && !com_skipGameDraw.GetBool() ) {
+		if ( guiActive == guiTakeNotes ) if ( !com_skipGameDraw.GetBool() ) {
 			game->Draw( GetLocalClientNum() );
 		}
 
