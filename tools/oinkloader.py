@@ -36,7 +36,8 @@ def main():
     for addr, name in syms:
         sect = 1 if TEXT[0] <= addr < TEXT[1] else 2
         nl += struct.pack("<IBBhI", len(strtab), 0x0f, sect, 0, addr)
-        strtab += b"_" + name.encode() + b"\0"
+        # "=name" is a symbol without C's leading underscore (assembly labels)
+        strtab += (name[1:] if name.startswith("=") else "_" + name).encode() + b"\0"
     symoff = base + len(seg)
     stroff = symoff + len(nl)
     symtab = struct.pack("<6I", 2, 24, symoff, len(syms), stroff, len(strtab))

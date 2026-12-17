@@ -1,8 +1,10 @@
 # Functions of the __OINK loader program (no symbol table survives).
 # Names are ours, except where the comment says otherwise.
-28cc314 start          # Csu start
-28cc33e _start         # Csu
-28cc43d __call_mod_init_funcs # guess
+28cc314 =start         # Csu-58 start.s
+28cc33e _start         # Csu-58 crt.c (crt1.o)
+28cc43d _call_mod_init_funcs
+28cc468 =dyld_stub_binding_helper # Csu-58 dyld.s
+28cc474 _dyld_func_lookup
 28cc47a decode_string
 28cc58f trace
 28cc5be call_saved_mod_init
