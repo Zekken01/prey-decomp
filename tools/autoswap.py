@@ -79,7 +79,12 @@ def mutations(body, modes):
     if "nest" in modes:
         # if ( A && B ) {  ->  if ( A ) if ( B ) {   (only when no else follows)
         for e in re.finditer(r"\bif \( ([^()&|]+(?:\([^()]*\))?[^()&|]*) && ([^()&|]+(?:\([^()]*\))?[^()&|]*) \) \{", body):
-            close = body.find("\n", e.end())
+            depth, k = 1, e.end()
+            while k < len(body) and depth:
+                depth += {"{": 1, "}": -1}.get(body[k], 0)
+                k += 1
+            if re.match(r"\s*else\b", body[k:]):
+                continue
             out.append((e.start(), e.end(), "if ( %s ) if ( %s ) {" % (e.group(1).strip(), e.group(2).strip()),
                         "nest@%d" % e.start()))
     if "notcmp" in modes:
