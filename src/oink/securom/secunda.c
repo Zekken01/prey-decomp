@@ -166,21 +166,21 @@ char *keybase_code = 0;
 int SectionCount = 4;
 int opt_skip = 0;
 int opt_section = 0;
-int GapCount[11] = { -1, -1, -1, -1 };
-int CD_Gaps[4][16] = {
+int GapCount[11] SR_NATURAL_ALIGN( 4 ) = { -1, -1, -1, -1 };
+int CD_Gaps[4][16] SR_NATURAL_ALIGN( 4 ) = {
 	{ 29, 39, 13, 9, 64, 83, 121, 125 },
 	{ 29, 39, 13, 9, 64, 83, 121, 125 },
 	{ 29, 39, 13, 9, 64, 83, 121, 125 },
 	{ 29, 39, 13, 9, 64, 83, 121, 125 }
 };
-int CD_LongSkipGaps[16] = { 83, 121, 125 };
-int DVD_Gaps[4][16] = {
+int CD_LongSkipGaps[16] SR_NATURAL_ALIGN( 4 ) = { 83, 121, 125 };
+int DVD_Gaps[4][16] SR_NATURAL_ALIGN( 4 ) = {
 	{ 16, 32, 64, 160, 128 },
 	{ 16, 32, 64, 160, 128 },
 	{ 16, 32, 64, 160, 128 },
 	{ 16, 32, 64, 160, 128 }
 };
-int DVD_LongSkipGaps[16] = { 16, 32, 64, 160, 128 };
+int DVD_LongSkipGaps[16] SR_NATURAL_ALIGN( 4 ) = { 16, 32, 64, 160, 128 };
 int init = 0x30;
 
 /* the gap tables, one row of up to 16 gaps per section */

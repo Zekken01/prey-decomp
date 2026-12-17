@@ -175,6 +175,16 @@ struct hwParams {
 	unsigned char id[3][16];
 };
 
+/*
+ * The bundle's global arrays carry no extra alignment: GCC's i386 rule that
+ * aligns any aggregate of 32 bytes or more to 32 bytes (ix86_data_alignment)
+ * was not applied to them, though it was to the static arrays. Every Apple
+ * GCC we have applies it; an explicit alignment attribute is the only way
+ * to keep it off, so the large globals are marked with their natural
+ * alignment.
+ */
+#define SR_NATURAL_ALIGN( n ) __attribute__(( aligned( n ) ))
+
 /* data */
 /*
  * One measurement range and its gaps. Declared with 68K alignment (2 bytes):

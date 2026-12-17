@@ -67,4 +67,4 @@ void descramble_message_N( void )
 /* the drive's state, first in the bundle's data after MD5's padding */
 unsigned int ActDriveCapsFlags = 0;
 unsigned int CheckFlags = 0;
-char DeviceDescriptor[64] = "/dev/rdisk1";
+char DeviceDescriptor[64] SR_NATURAL_ALIGN( 1 ) = "/dev/rdisk1";
