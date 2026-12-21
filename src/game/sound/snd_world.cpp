@@ -444,7 +444,7 @@ for AVIdemo writing
 ===================
 */
 void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *finalMixBuffer ) {
-	int i, j;
+	int i, j, k;
 	idSoundEmitterLocal *sound;
 	bool isMenuWorld = ( this == sessLocal.menuSoundWorld );	// HUMANHEAD
 
@@ -535,7 +535,7 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 						if ( area == listenerArea ) {
 							float closestDist = 3.402823466e+38f;
 							int closest = 4;
-							for ( int k = 1; k < 4; k++ ) {
+							for ( k = 1; k < 4; k++ ) {
 								if ( dists[k] < closestDist ) {
 									closestDist = dists[k];
 									closest = k;
@@ -636,7 +636,7 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 						if ( area == listenerArea ) {
 							float closestDist = 3.402823466e+38f;
 							int closest = 4;
-							for ( int k = 1; k < 4; k++ ) {
+							for ( k = 1; k < 4; k++ ) {
 								if ( dists[k] < closestDist ) {
 									closestDist = dists[k];
 									closest = k;
