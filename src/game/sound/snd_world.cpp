@@ -483,7 +483,6 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 			int				areas[4];
 			exitPortal_t	portals[4];
 			bool			slotAvailable[4];
-			idBounds		bounds;
 
 			areas[0] = listenerArea;
 			areas[1] = -1;
@@ -526,13 +525,15 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 				for ( j = 0; j < 4; j++ ) {
 					if ( areas[j] != -1 && soundSystemLocal.efxSlotEnvironment[i] == areas[j] ) {
 						int area = areas[j];
+						EAXREVERBPROPERTIES EnvironmentParameters;
+						idVec3 pan;
 						idSoundEffect *effect = NULL;
 						int EnvironmentID = -1;
-						idVec3 pan;
+						idBounds bounds;
 
 						if ( area == listenerArea ) {
-							int closest = 4;
 							float closestDist = 3.402823466e+38f;
+							int closest = 4;
 							for ( int k = 1; k < 4; k++ ) {
 								if ( dists[k] < closestDist ) {
 									closestDist = dists[k];
@@ -553,9 +554,9 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 								if ( dir.LengthSqr() != 0.0f ) {
 									dir.Normalize();
 								}
-								pan.x = dir * listenerAxis[0];
-								pan.y = dir * listenerAxis[1];
-								pan.z = dir * listenerAxis[2];
+								pan[0] = dir * listenerAxis[0];
+								pan[1] = dir * listenerAxis[1];
+								pan[2] = dir * listenerAxis[2];
 								pan *= ( edge0 * edge1 + 1.0f ) * 0.3185f - 0.637f;
 							} else {
 								pan.Set( 0.0f, 0.0f, 0.0f );
@@ -574,11 +575,16 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 							if ( dir.LengthSqr() != 0.0f ) {
 								dir.Normalize();
 							}
-							pan.x = dir * listenerAxis[0];
-							pan.y = dir * listenerAxis[1];
-							pan.z = dir * listenerAxis[2];
+							pan[0] = dir * listenerAxis[0];
+							pan[1] = dir * listenerAxis[1];
+							pan[2] = dir * listenerAxis[2];
 							pan *= ( edge0 * edge1 + 1.0f ) * 0.181f + 0.637f;
 						}
+
+						EAXVECTOR eaxPan;
+						eaxPan.x = -pan.y;
+						eaxPan.y = pan.z;
+						eaxPan.z = pan.x;
 
 						idStr areaStr( area );
 						idStr defaultStr( "default" );
@@ -591,19 +597,16 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 							soundSystemLocal.EFXDatabase.FindEffect( defaultStr, &effect, &EnvironmentID );
 						}
 
-						EAXREVERBPROPERTIES EnvironmentParameters;
 						if ( ( effect ) && ( effect->data ) && ( memcpy( &EnvironmentParameters, effect->data, effect->datasize ) ) ) {
 							soundSystemLocal.efxSlotEnvironment[i] = area;
 							slotAvailable[i] = false;
 							if ( soundSystemLocal.s_muteEAXReverb.GetBool() ) {
-								EnvironmentParameters.lRoom = ( area == listenerArea ) ? -10000 : EnvironmentParameters.lRoom;
+								if ( area == listenerArea ) {
+									EnvironmentParameters.lRoom = -10000;
+								}
 							}
-							EnvironmentParameters.vReflectionsPan.x = -pan.y;
-							EnvironmentParameters.vReflectionsPan.y = pan.z;
-							EnvironmentParameters.vReflectionsPan.z = pan.x;
-							EnvironmentParameters.vReverbPan.x = -pan.y;
-							EnvironmentParameters.vReverbPan.y = pan.z;
-							EnvironmentParameters.vReverbPan.z = pan.x;
+							EnvironmentParameters.vReflectionsPan = eaxPan;
+							EnvironmentParameters.vReverbPan = eaxPan;
 							areas[j] = -1;
 							dists[j] = 3.402823466e+38f;
 							if ( soundSystemLocal.alEAXSet ) {
@@ -622,13 +625,15 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 				for ( i = 0; i < 4; i++ ) {
 					if ( slotAvailable[i] ) {
 						int area = areas[j];
+						EAXREVERBPROPERTIES EnvironmentParameters;
+						idVec3 pan;
 						idSoundEffect *effect = NULL;
 						int EnvironmentID = -1;
-						idVec3 pan;
+						idBounds bounds;
 
 						if ( area == listenerArea ) {
-							int closest = 4;
 							float closestDist = 3.402823466e+38f;
+							int closest = 4;
 							for ( int k = 1; k < 4; k++ ) {
 								if ( dists[k] < closestDist ) {
 									closestDist = dists[k];
@@ -649,9 +654,9 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 								if ( dir.LengthSqr() != 0.0f ) {
 									dir.Normalize();
 								}
-								pan.x = dir * listenerAxis[0];
-								pan.y = dir * listenerAxis[1];
-								pan.z = dir * listenerAxis[2];
+								pan[0] = dir * listenerAxis[0];
+								pan[1] = dir * listenerAxis[1];
+								pan[2] = dir * listenerAxis[2];
 								pan *= ( edge0 * edge1 + 1.0f ) * 0.3185f - 0.637f;
 							} else {
 								pan.Set( 0.0f, 0.0f, 0.0f );
@@ -670,11 +675,16 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 							if ( dir.LengthSqr() != 0.0f ) {
 								dir.Normalize();
 							}
-							pan.x = dir * listenerAxis[0];
-							pan.y = dir * listenerAxis[1];
-							pan.z = dir * listenerAxis[2];
+							pan[0] = dir * listenerAxis[0];
+							pan[1] = dir * listenerAxis[1];
+							pan[2] = dir * listenerAxis[2];
 							pan *= ( edge0 * edge1 + 1.0f ) * 0.181f + 0.637f;
 						}
+
+						EAXVECTOR eaxPan;
+						eaxPan.x = -pan.y;
+						eaxPan.y = pan.z;
+						eaxPan.z = pan.x;
 
 						idStr areaStr( area );
 						idStr defaultStr( "default" );
@@ -687,19 +697,16 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 							soundSystemLocal.EFXDatabase.FindEffect( defaultStr, &effect, &EnvironmentID );
 						}
 
-						EAXREVERBPROPERTIES EnvironmentParameters;
 						if ( ( effect ) && ( effect->data ) && ( memcpy( &EnvironmentParameters, effect->data, effect->datasize ) ) ) {
 							soundSystemLocal.efxSlotEnvironment[i] = area;
 							slotAvailable[i] = false;
 							if ( soundSystemLocal.s_muteEAXReverb.GetBool() ) {
-								EnvironmentParameters.lRoom = ( area == listenerArea ) ? -10000 : EnvironmentParameters.lRoom;
+								if ( area == listenerArea ) {
+									EnvironmentParameters.lRoom = -10000;
+								}
 							}
-							EnvironmentParameters.vReflectionsPan.x = -pan.y;
-							EnvironmentParameters.vReflectionsPan.y = pan.z;
-							EnvironmentParameters.vReflectionsPan.z = pan.x;
-							EnvironmentParameters.vReverbPan.x = -pan.y;
-							EnvironmentParameters.vReverbPan.y = pan.z;
-							EnvironmentParameters.vReverbPan.z = pan.x;
+							EnvironmentParameters.vReflectionsPan = eaxPan;
+							EnvironmentParameters.vReverbPan = eaxPan;
 							areas[j] = -1;
 							dists[j] = 3.402823466e+38f;
 							if ( soundSystemLocal.alEAXSet ) {
@@ -714,14 +721,14 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 			// the listener's area is the primary slot
 			for ( i = 0; i < 4; i++ ) {
 				if ( soundSystemLocal.efxSlotEnvironment[i] == listenerArea ) {
-					if ( soundSystemLocal.alEAXSet ) {
-						if ( soundSystemLocal.efxCurrentSlot == 6 ) {
-							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Context, EAXCONTEXT_PRIMARYFXSLOTID, 0, &soundSystemLocal.efxSlotObjects[i], sizeof( GUID ) );
-						} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
-							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Context, EAXCONTEXT_PRIMARYFXSLOTID, 0, &soundSystemLocal.efxSlotObjects[i], sizeof( GUID ) );
-						}
-					}
 					break;
+				}
+			}
+			if ( i < 4 && soundSystemLocal.alEAXSet ) {
+				if ( soundSystemLocal.efxCurrentSlot == 6 ) {
+					soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Context, EAXCONTEXT_PRIMARYFXSLOTID, 0, &soundSystemLocal.efxSlotObjects[i], sizeof( GUID ) );
+				} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
+					soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Context, EAXCONTEXT_PRIMARYFXSLOTID, 0, &soundSystemLocal.efxSlotObjects[i], sizeof( GUID ) );
 				}
 			}
 		}
