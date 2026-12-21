@@ -10,6 +10,7 @@ toolchain/*
 !toolchain/*.sh
 !toolchain/README.md
 !toolchain/ldcompat/
+!toolchain/applecc/
 wsl/
 
 # IDA databases
