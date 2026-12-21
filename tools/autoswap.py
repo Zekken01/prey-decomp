@@ -206,7 +206,7 @@ def main():
                 b = a + len(nb)
                 run(["git", "add", "src/game/" + rel])
                 run(["git", "commit", "-qm", "%s: source form found by autoswap.py (%d match)\n\n"
-                     "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" % (qual, s)])
+                     "Co-Authored-By: Claude Code <noreply@anthropic.com>" % (qual, s)])
         # leave the file as the best state and its object rebuilt
         open(path, "w", encoding="latin1", newline="").write(text.replace("\n", "\r\n") if crlf else text)
         score(rel)
