@@ -780,6 +780,8 @@ ProcessDemoCommand
 */
 extern bool g_scratchRendering;
 extern const char *g_rdRenderScratch;	// HUMANHEAD
+extern int g_rdRenderCrop[3];			// HUMANHEAD
+extern bool g_rdRenderUncrop;			// HUMANHEAD
 
 bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t *renderView, int *demoTimeOffset ) {
 	if ( !readDemo ) {
@@ -939,18 +941,24 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		if ( r_showDemo.GetBool() ) {
 			common->Printf( "DC_CROP_RENDER\n" );
 		}
-		int	size[3];
-		readDemo->ReadInt( size[0] );
-		readDemo->ReadInt( size[1] );
-		readDemo->ReadInt( size[2] );
-		renderSystem->CropRenderSize( size[0], size[1], size[2] != 0 );
+		// HUMANHEAD: while scratch rendering, the session crops before it captures
+		readDemo->ReadInt( g_rdRenderCrop[0] );
+		readDemo->ReadInt( g_rdRenderCrop[1] );
+		readDemo->ReadInt( g_rdRenderCrop[2] );
+		if ( !g_scratchRendering ) {
+			renderSystem->CropRenderSize( g_rdRenderCrop[0], g_rdRenderCrop[1], g_rdRenderCrop[2] != 0 );
+		}
 		break;
 
 	case DC_UNCROP_RENDER:
 		if ( r_showDemo.GetBool() ) {
 			common->Printf( "DC_UNCROP\n" );
 		}
-		renderSystem->UnCrop();
+		if ( g_scratchRendering ) {	// HUMANHEAD: the session uncrops after the capture
+			g_rdRenderUncrop = true;
+		} else {
+			renderSystem->UnCrop();
+		}
 		break;
 
 	case DC_GUI_MODEL:
@@ -988,6 +996,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		
 		break;
 	case DC_END_FRAME:
+		readDemo->FrameRead();	// HUMANHEAD
 		return true;
 
 	// HUMANHEAD: Prey demo commands
