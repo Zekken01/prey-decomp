@@ -827,17 +827,20 @@ This is only valid for a given view, not all views in a frame
 */
 void idRenderWorldLocal::BuildConnectedAreas( void ) {
 	int		i;
-	viewDef_t *vd = tr.viewDef;
 
-	vd->connectedAreas = (bool *)R_FrameAlloc( numPortalAreas * sizeof( vd->connectedAreas[0] ) );
-	if ( vd->areaNum == -1 ) {
+	tr.viewDef->connectedAreas = (bool *)R_FrameAlloc( numPortalAreas * sizeof( tr.viewDef->connectedAreas[0] ) );
+
+	// if we are outside the world, we can see all areas
+	if ( tr.viewDef->areaNum == -1 ) {
 		for ( i = 0 ; i < numPortalAreas ; i++ ) {
-			vd->connectedAreas[i] = true;
+			tr.viewDef->connectedAreas[i] = true;
 		}
 		return;
 	}
-	memset( vd->connectedAreas, 0, numPortalAreas * sizeof( vd->connectedAreas[0] ) );
-	BuildConnectedAreas_r( vd->areaNum );
+
+	// start with none visible, and flood fill from the current area
+	memset( tr.viewDef->connectedAreas, 0, numPortalAreas * sizeof( tr.viewDef->connectedAreas[0] ) );
+	BuildConnectedAreas_r( tr.viewDef->areaNum );
 }
 
 /*
