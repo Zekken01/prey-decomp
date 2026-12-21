@@ -609,7 +609,7 @@ false once the system will never emit again.
 ================
 */
 __attribute__((noinline)) bool hhRenderDemoSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemStartTime, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
-	bool continues = false;
+	bool	continues = false;
 
 	if ( !tr.primaryView || !smoke ) {
 		return false;
@@ -617,61 +617,63 @@ __attribute__((noinline)) bool hhRenderDemoSmokeParticles::EmitSmoke( const idDe
 
 	idRandom steppingRandom( 0xffff * diversity );
 
-	for ( int stageNum = 0 ; stageNum < smoke->stages.Num() ; stageNum++ ) {
+	// for each stage in the smoke that is still emitting particles, emit a new demoSmoke_t
+	for ( int stageNum = 0; stageNum < smoke->stages.Num(); stageNum++ ) {
 		const idParticleStage *stage = smoke->stages[stageNum];
 
-		if ( !stage->cycleMsec || !stage->material || stage->particleLife <= 0 ) {
+		if ( !stage->cycleMsec ) {
 			continue;
 		}
 
-		int systemTime = tr.primaryView->renderView.time - systemStartTime - SEC2MS( stage->timeOffset );
-		int cycle = systemTime / stage->cycleMsec;
-		if ( stage->cycles && cycle + 1 > stage->cycles ) {
+		if ( !stage->material ) {
 			continue;
 		}
-		int inCycleTime = systemTime - cycle * stage->cycleMsec;
 
-		float frac = MS2SEC( inCycleTime ) / stage->particleLife;
-		if ( frac < 0.0f || frac > 1.0f ) {
+		if ( stage->particleLife <= 0 ) {
+			continue;
+		}
+
+		// see how many particles we should emit this tic
+		int		systemTime = tr.primaryView->renderView.time - systemStartTime - SEC2MS( stage->timeOffset );
+		int		currentCycle = ( systemTime / stage->cycleMsec ) + 1;
+
+		if ( stage->cycles && currentCycle > stage->cycles ) {
+			// all done with this stage
+			continue;
+		}
+
+		int		inCycleTime = systemTime - ( currentCycle - 1 ) * stage->cycleMsec;
+		float	currentStageFrac = MS2SEC( inCycleTime ) / stage->particleLife;
+		if ( currentStageFrac < 0.0f ) {
+			// this stage hasn't started yet
+			continues = true;
+			continue;
+		} else if ( currentStageFrac > 1.0f ) {
+			// this stage is in its deadTime
 			continues = true;
 			continue;
 		}
 
-		// emit at least one frame's worth
-		if ( inCycleTime < 16 ) {
-			inCycleTime = 16;
-		}
-		int bunchMsec = (int)( SEC2MS( stage->particleLife ) * stage->spawnBunching );
-		if ( bunchMsec < 16 ) {
-			bunchMsec = 16;
-		}
-		float bunchSec = MS2SEC( bunchMsec );
+		// we assume that inCycleTime >= 0
+		inCycleTime = hhMath::hhMax<int>( 16, inCycleTime );
+		int		finalParticleTime = hhMath::hhMax<int>( 16, SEC2MS( stage->particleLife ) * stage->spawnBunching );
 
-		float finalFrac = MS2SEC( inCycleTime ) / bunchSec;
-		int finalParticle = (int)floorf( finalFrac * stage->totalParticles );
-		if ( finalParticle < 0 ) {
-			finalParticle = 0;
-		}
-		if ( finalParticle > stage->totalParticles ) {
-			finalParticle = stage->totalParticles;
-		}
+		float	currentBunchingFrac = MS2SEC( inCycleTime ) / MS2SEC( finalParticleTime );
+		int		nowCount = floor( currentBunchingFrac * stage->totalParticles );
+		nowCount = hhMath::ClampInt( 0, stage->totalParticles, nowCount );
 
-		float prevFrac = finalFrac - MS2SEC( 16 ) / bunchSec;
-		int prevParticle = (int)floorf( prevFrac * stage->totalParticles );
-		if ( prevParticle < -1 ) {
-			prevParticle = -1;
-		}
-		if ( prevParticle > stage->totalParticles ) {
-			prevParticle = stage->totalParticles;
-		}
+		float	previousBunchingFrac = currentBunchingFrac - MS2SEC( 16 ) / MS2SEC( finalParticleTime );
+		int		prevCount = floor( previousBunchingFrac * stage->totalParticles );
+		prevCount = hhMath::ClampInt( -1, stage->totalParticles, prevCount );
 
-		if ( finalFrac > 1.0f && prevFrac > 1.0f ) {
-			continues = true;
+		continues = true;
+		if ( currentBunchingFrac > 1.0f && previousBunchingFrac > 1.0f ) {
+			// don't spawn any more particles until next cycle
 			continue;
 		}
 
-		// find or add the active stage
-		demoSmokeStage_t *active = NULL;
+		// find an active stage that matches this
+		demoSmokeStage_t	*active;
 		int i;
 		for ( i = 0 ; i < activeStages.Num() ; i++ ) {
 			active = &activeStages[i];
@@ -680,23 +682,26 @@ __attribute__((noinline)) bool hhRenderDemoSmokeParticles::EmitSmoke( const idDe
 			}
 		}
 		if ( i == activeStages.Num() ) {
-			demoSmokeStage_t newActive;
-			newActive.stage = stage;
+			// add a new one
+			demoSmokeStage_t	newActive;
+
 			newActive.smokes = NULL;
+			newActive.stage = stage;
 			i = activeStages.Append( newActive );
 			active = &activeStages[i];
 		}
 
-		for ( int prevIndex = prevParticle + 1 ; prevIndex <= finalParticle ; prevIndex++ ) {
+		// add all the required particles
+		for ( prevCount++ ; prevCount <= nowCount ; prevCount++ ) {
 			if ( !freeSmokes ) {
 				common->Printf( "idSmokeParticles::EmitSmoke: no free smokes with %d active stages\n", activeStages.Num() );
 				return true;
 			}
-			demoSmoke_t *newSmoke = freeSmokes;
+			demoSmoke_t	*newSmoke = freeSmokes;
 			freeSmokes = freeSmokes->next;
 			numActiveSmokes++;
 
-			newSmoke->index = prevIndex;
+			newSmoke->index = prevCount;
 			newSmoke->axis = axis;
 			newSmoke->origin = origin;
 			newSmoke->random = steppingRandom;
@@ -704,10 +709,8 @@ __attribute__((noinline)) bool hhRenderDemoSmokeParticles::EmitSmoke( const idDe
 			newSmoke->next = active->smokes;
 			active->smokes = newSmoke;
 
-			steppingRandom.RandomInt();
+			steppingRandom.RandomInt();	// advance the random
 		}
-
-		continues = true;
 	}
 
 	return continues;
