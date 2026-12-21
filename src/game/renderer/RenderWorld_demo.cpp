@@ -883,8 +883,9 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 			float fovX = renderView->fov_y / 9.0f + renderView->fov_y + renderView->fov_x / 16.0f + renderView->fov_x / renderView->fov_y;
 			float x = 640.0f / tan( fovX / 360.0f * idMath::PI );
 			float y = atan2( 480.0f, x );
+			float fovY = y * 360.0f / idMath::PI;
 			renderView->fov_x = fovX;
-			renderView->fov_y = y * 360.0f / idMath::PI;
+			renderView->fov_y = fovY;
 		} else if ( r_demoAspectHack.GetInteger() ) {
 			float fovY = renderView->fov_y;
 			float x = 9.0f / tan( fovY / 360.0f * idMath::PI );
