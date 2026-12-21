@@ -2291,6 +2291,7 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 			coverage = MC_TRANSLUCENT;
 			surfaceFlags |= SURF_NOIMPACT;
 			allowOverlays = false;
+			contentFlags &= ~CONTENTS_SOLID;
 			// HUMANHEAD END
 			continue;
 		}
@@ -2311,10 +2312,11 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 		else if ( !token.Icmp( "DECAL_ALPHATEST_MACRO" ) ) {
 			surfaceFlags |= SURF_DISCRETE;
 			contentFlags &= ~CONTENTS_SOLID;
-			sort = SS_DECAL;
 			SetMaterialFlag( MF_NOSHADOWS );
 			coverage = MC_TRANSLUCENT;
+			sort = SS_DECAL;
 			surfaceFlags |= SURF_NOIMPACT;
+			contentFlags &= ~CONTENTS_SOLID;
 			allowOverlays = false;
 			continue;
 		}
@@ -2323,10 +2325,11 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 			polygonOffset = 1;
 			surfaceFlags |= SURF_DISCRETE;
 			contentFlags &= ~CONTENTS_SOLID;
-			sort = SS_DECAL;
 			SetMaterialFlag( MF_NOSHADOWS );
-			coverage = MC_TRANSLUCENT;
+			sort = SS_DECAL;
 			surfaceFlags |= SURF_NOIMPACT;
+			coverage = MC_TRANSLUCENT;
+			contentFlags &= ~CONTENTS_SOLID;
 			allowOverlays = false;
 			continue;
 		}
@@ -2361,14 +2364,16 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 			coverage = MC_TRANSLUCENT;
 			deform = DFRM_SPRITE;
 			cullType = CT_TWO_SIDED;
+			SetMaterialFlag( MF_NOSHADOWS );
 			continue;
 		}
 		else if ( !token.Icmp( "SKYBOX_MACRO" ) ) {
+			surfaceFlags |= SURF_NOFRAGMENT;
 			SetMaterialFlag( MF_NOSHADOWS );
 			SetMaterialFlag( MF_NOSELFSHADOW );
 			allowOverlays = false;
 			coverage = MC_OPAQUE;
-			surfaceFlags |= SURF_NOIMPACT | SURF_NOFRAGMENT;
+			surfaceFlags |= SURF_NOIMPACT;
 			continue;
 		}
 		// HUMANHEAD END
@@ -2411,8 +2416,8 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 
 	// currently a surface can only have one unique texgen for all the stages on old hardware
 	// HUMANHEAD: stages drawn only in or out of the scope view may use another texgen
-	texgen_t firstGen = TG_EXPLICIT;
 	bool viewDependent = false;
+	texgen_t firstGen = TG_EXPLICIT;
 	for ( i = 0; i < numStages; i++ ) {
 		if ( pd->parseStages[i].texture.texgen != TG_EXPLICIT ) {
 			if ( pd->parseStages[i].isNotScopeView || pd->parseStages[i].isScopeView ) {
