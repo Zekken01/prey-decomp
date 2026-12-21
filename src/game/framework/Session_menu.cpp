@@ -1871,7 +1871,7 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 			} else {
 				severity = "MustFix_Viewnotes/";
 			}
-			fileName = fileName + severity;
+			fileName += severity;
 
 			const idDecl *mapDecl = declManager->FindType(DECL_ENTITYDEF, mapSpawnData.serverInfo.GetString( "si_map" ), false );
 			const idDeclEntityDef *mapInfo = static_cast<const idDeclEntityDef *>(mapDecl);
@@ -1879,7 +1879,8 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 			if ( mapInfo ) {
 				fileName += mapInfo->dict.GetString( "devname" );
 			} else {
-				fileName += mapSpawnData.serverInfo.GetString( "si_map" );
+				const char *mapName = mapSpawnData.serverInfo.GetString( "si_map" );
+				fileName += mapName;
 				fileName.StripFileExtension();
 			}
 
