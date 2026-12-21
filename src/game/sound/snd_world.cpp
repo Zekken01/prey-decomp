@@ -527,6 +527,7 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 						int area = areas[j];
 						EAXREVERBPROPERTIES EnvironmentParameters;
 						idVec3 pan;
+						idVec3 edge0, edge1, dir;
 						idSoundEffect *effect = NULL;
 						int EnvironmentID = -1;
 						idBounds bounds;
@@ -542,15 +543,15 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 							}
 							if ( closest < 4 ) {
 								portals[closest].w->GetBounds( bounds );
-								idVec3 edge0 = bounds[0] - listenerQU;
+								edge0 = bounds[0] - listenerQU;
 								if ( edge0.LengthSqr() != 0.0f ) {
 									edge0.Normalize();
 								}
-								idVec3 edge1 = bounds[1] - listenerQU;
+								edge1 = bounds[1] - listenerQU;
 								if ( edge1.LengthSqr() != 0.0f ) {
 									edge1.Normalize();
 								}
-								idVec3 dir = portals[closest].w->GetCenter() - listenerQU;
+								dir = portals[closest].w->GetCenter() - listenerQU;
 								if ( dir.LengthSqr() != 0.0f ) {
 									dir.Normalize();
 								}
@@ -563,15 +564,15 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 							}
 						} else {
 							portals[j].w->GetBounds( bounds );
-							idVec3 edge0 = bounds[0] - listenerQU;
+							edge0 = bounds[0] - listenerQU;
 							if ( edge0.LengthSqr() != 0.0f ) {
 								edge0.Normalize();
 							}
-							idVec3 edge1 = bounds[1] - listenerQU;
+							edge1 = bounds[1] - listenerQU;
 							if ( edge1.LengthSqr() != 0.0f ) {
 								edge1.Normalize();
 							}
-							idVec3 dir = portals[j].w->GetCenter() - listenerQU;
+							dir = portals[j].w->GetCenter() - listenerQU;
 							if ( dir.LengthSqr() != 0.0f ) {
 								dir.Normalize();
 							}
@@ -627,6 +628,7 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 						int area = areas[j];
 						EAXREVERBPROPERTIES EnvironmentParameters;
 						idVec3 pan;
+						idVec3 edge0, edge1, dir;
 						idSoundEffect *effect = NULL;
 						int EnvironmentID = -1;
 						idBounds bounds;
@@ -642,15 +644,15 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 							}
 							if ( closest < 4 ) {
 								portals[closest].w->GetBounds( bounds );
-								idVec3 edge0 = bounds[0] - listenerQU;
+								edge0 = bounds[0] - listenerQU;
 								if ( edge0.LengthSqr() != 0.0f ) {
 									edge0.Normalize();
 								}
-								idVec3 edge1 = bounds[1] - listenerQU;
+								edge1 = bounds[1] - listenerQU;
 								if ( edge1.LengthSqr() != 0.0f ) {
 									edge1.Normalize();
 								}
-								idVec3 dir = portals[closest].w->GetCenter() - listenerQU;
+								dir = portals[closest].w->GetCenter() - listenerQU;
 								if ( dir.LengthSqr() != 0.0f ) {
 									dir.Normalize();
 								}
@@ -663,15 +665,15 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 							}
 						} else {
 							portals[j].w->GetBounds( bounds );
-							idVec3 edge0 = bounds[0] - listenerQU;
+							edge0 = bounds[0] - listenerQU;
 							if ( edge0.LengthSqr() != 0.0f ) {
 								edge0.Normalize();
 							}
-							idVec3 edge1 = bounds[1] - listenerQU;
+							edge1 = bounds[1] - listenerQU;
 							if ( edge1.LengthSqr() != 0.0f ) {
 								edge1.Normalize();
 							}
-							idVec3 dir = portals[j].w->GetCenter() - listenerQU;
+							dir = portals[j].w->GetCenter() - listenerQU;
 							if ( dir.LengthSqr() != 0.0f ) {
 								dir.Normalize();
 							}
