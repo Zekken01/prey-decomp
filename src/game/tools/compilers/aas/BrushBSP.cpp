@@ -912,12 +912,13 @@ void idBrushBSP::BuildGrid_r( idList<idBrushBSPNode *> &gridCells, idBrushBSPNod
 
 	bounds = node->volume->GetBounds();
 	halfSize = (bounds[1] - bounds[0]) * 0.5f;
+	// HUMANHEAD: the binary does not scale the grid plane distances back up by BSP_GRID_SIZE
 	for ( axis = 0; axis < 3; axis++ ) {
 		if ( halfSize[axis] > BSP_GRID_SIZE ) {
-			dist = BSP_GRID_SIZE * ( floor( (bounds[0][axis] + halfSize[axis]) / BSP_GRID_SIZE ) + 1 );
+			dist = ( floor( (bounds[0][axis] + halfSize[axis]) / BSP_GRID_SIZE ) + 1 );
 		}
 		else {
-			dist = BSP_GRID_SIZE * ( floor( bounds[0][axis] / BSP_GRID_SIZE ) + 1 );
+			dist = ( floor( bounds[0][axis] / BSP_GRID_SIZE ) + 1 );
 		}
 		if ( dist > bounds[0][axis] + 1.0f && dist < bounds[1][axis] - 1.0f ) {
 			break;

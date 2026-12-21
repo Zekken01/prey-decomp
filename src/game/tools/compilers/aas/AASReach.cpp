@@ -903,15 +903,22 @@ void idAASReach::Reachability_Teleport( idAASFileLocal *file ) {
 
 		int fromAreaNum = file->PointAreaNum( start );
 		int toAreaNum = file->PointAreaNum( end );
-		if ( fromAreaNum && toAreaNum ) {
-		idReachability *reach = new idReachability;
-		reach->travelType = TFL_WALK;
-		reach->toAreaNum = toAreaNum;
-		reach->fromAreaNum = fromAreaNum;
-		reach->travelTime = 1;
-		reach->start = start;
-		reach->end = end;
-		AddReachabilityToArea( reach, fromAreaNum );
+		// DECOMP: a switch, because the binary treats a non-zero start area as the likely path
+		switch ( fromAreaNum ) {
+			case 0:
+				break;
+			default:
+				if ( toAreaNum ) {
+					idReachability *reach = new idReachability;
+					reach->travelType = TFL_WALK;
+					reach->toAreaNum = toAreaNum;
+					reach->fromAreaNum = fromAreaNum;
+					reach->travelTime = 1;
+					reach->start = start;
+					reach->end = end;
+					AddReachabilityToArea( reach, fromAreaNum );
+				}
+				break;
 		}
 	}
 }
