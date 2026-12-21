@@ -200,7 +200,7 @@ void idEditField::AutoComplete( void ) {
 	int start = ( buffer[0] == '/' || buffer[0] == '\\' );
 	if ( !idStr::Icmpn( buffer + start, "pb_", 3 ) ) {
 		const char *cmd = buffer + start;
-		char pbCommand[MAX_EDIT_LINE];
+		char pbCommand[MAX_EDIT_LINE + 9];	// size from the binary's stack frame
 		strncpy( pbCommand, cmd, MAX_EDIT_LINE - 1 );
 		pbCommand[MAX_EDIT_LINE - 1] = '\0';
 		if ( !idStr::Icmpn( pbCommand, "pb_sv_", 6 ) ) {
