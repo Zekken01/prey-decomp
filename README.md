@@ -7,11 +7,11 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,546 / 7,688 (98.2%)** | 91.2% |
+| `PREY` | engine | **7,556 / 7,688 (98.3%)** | 92.0% |
 | SecuROM in `__OINK`: bundle | copy protection | **150 / 150 (100%)** | 100%, links byte-identical |
 | SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | 100%; the whole `__OINK` rebuilds byte-identical |
 
-Every function in all three programs has source. The 142 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, compare operand order or block layout. See [How matching works](#how-matching-works) and [Known limitations](#known-limitations).
+Every function in all three programs has source. In the 132 engine functions that still differ, almost every difference comes from compiler state: register choice, function emission order, compare operand order or block layout. See [How matching works](#how-matching-works) and [Known limitations](#known-limitations).
 
 Both linked binaries rebuild byte-identical to the originals, the engine's SecuROM segment included:
 
@@ -20,7 +20,7 @@ Both linked binaries rebuild byte-identical to the originals, the engine's SecuR
 | `build/game/link/game.so` | `44aa7701ec304ff8…` (same as `game_i386.so`) |
 | `build/engine/link/PREY` | `463d2d9d56374780fb1661dfb361ddf23a4a95b6b90e28fd7bf4c653a17f9306` (same as `PREY_i386`) |
 
-For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 142 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
+For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 132 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
 
 The repository contains source code only. It contains no game data, no original binaries and no Apple software. To build and verify it you need your own copy of Prey for Mac.
 
@@ -311,6 +311,7 @@ The code was compiled with Apple GCC 4.0 at `-O3`, which decides some details fr
 | Function emission order | Call-graph postorder and inline-clone ownership, not definition order | Move definitions; change which inline helpers a function uses |
 | Swapped `cmp`/`test` operands | `fold` puts the lower SSA version first, on every pass | Copy a value to a local; write it as a PHI; dead code that frees SSA names |
 | Stack slot order | Locals sorted by size; ties keep declaration order through BSD `qsort` | Reorder declarations |
+| A small conditional block placed inline or out of line | Branch prediction from the form of the test | `> 0` instead of `!= 0`; a `switch` with `case 0: break;` |
 | Count-up vs count-down loops | ivopts takes candidates in SSA-version order | Free SSA names earlier |
 | Shared vs duplicated return blocks, extra register copies | crossjumping and register coalescing on the whole function | None found yet |
 
@@ -327,16 +328,18 @@ To fix a function that still differs:
 3. **Check the structure first.** If calls or field reads differ, read the original with `picdis.py` and `calltrace.py`. In functions written from the disassembly, compare:
    - **Call sequences:** run `picdis.py` on the original and on `build/engine/link/pass1`, our own link, so stub calls resolve to names in both.
    - **Cleanup blocks:** the destructor calls before each `_Unwind_Resume` list the objects and temporaries alive at that point. Two `idStr::FreeData` calls straight after a call mean two temporaries rather than a local.
+   - **Frame size and slot gaps:** an unexplained gap between two locals gives a buffer's real size (`idEditField::AutoComplete`), and a local that stays in memory in the original but not in ours points to a `memset` (`ParseMesh`).
+   - **Field offsets and constants:** compare them as a set, ignoring registers. A field or constant that only one side uses is a logic error, not codegen.
    - **Allocation size arithmetic:** `_alloca16` adds 15 bytes before rounding and `_alloca` does not, so the constant in the size calculation shows which one the original used.
 4. **Then check the codegen.** If only registers, slots or operand order differ, use the table above, `ordmove.py` and `anneal.py` (definition order), `autoswap.py` (unattended one-site source rewrites: operand swaps, casts, split declarations, adjacent-line swaps, compound assignments, hoisted loop counters; each kept only if the file's match count rises, and committed) and `build/_fnvar.py`-style variant scripts.
 5. **Commit.** Make one commit per fix, and check that the file's match count did not drop.
 
 ## Known limitations
 
-- **The engine's byte-identical link uses the original's code for 142 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
+- **The engine's byte-identical link uses the original's code for 132 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
 - **Untested at run time:** neither linked output has been run.
-- **142 engine functions differ.** They sit in 58 files; the largest groups are `tr_hhdeform` (13), `RenderWorld_portals` (11), `draw_common` (6), `snd_world` (5) and `tr_render` (5). Almost all differ only in operand order, register choice, stack slots or block layout. Source rewrites, definition-order searches, dead-code padding and other compiler builds have been tried on each; what remains depends on numbering across the whole file rather than on any one line.
-- **Behaviour of the differing functions:** stripped of registers, stack offsets, jump targets and instruction order, 56 of the 142 run exactly the original's operations. Of the other 86, every case examined differs only by register-allocation side effects: an extra copy or spill, a different frame size, or a return path duplicated in one build and shared in the other. Eight collision-model functions (`Translation`, `Rotation180`, `TestTrmInPolygon`, `RotateTrmThroughPolygon` and others) perform a few more float-to-double conversions than the original; the likely cause is a conversion done twice instead of reused, which gives the same results, but this has not been confirmed for each one. The byte-identical link takes all 142 from the original, so it is unaffected either way.
+- **132 engine functions differ.** They sit in 55 files; the largest groups are `tr_hhdeform` (13), `RenderWorld_portals` (11), `draw_common` (6), `snd_world` (5) and `tr_render` (5). Almost all differ only in operand order, register choice, stack slots or block layout. Source rewrites, definition-order searches, dead-code padding and other compiler builds have been tried on each; what remains depends on numbering across the whole file rather than on any one line.
+- **Behaviour of the differing functions:** stripped of registers, stack offsets, jump targets and instruction order, about half of the 132 run exactly the original's operations. The rest mostly differ by register-allocation side effects: an extra copy or spill, a different frame size, or a return path duplicated in one build and shared in the other. This is not a proof that they behave the same. Functions once thought to differ only in codegen have turned out to hold real errors: `idMD5Mesh::ParseMesh` read the duplicated-vertex list where the original reads the mirrored one, and `idBrushBSP::BuildGrid_r` scaled a distance the original does not. Both are fixed and match. A build that uses this source instead of the original's instructions could still contain others, most likely in the large functions written from the disassembly. The byte-identical link takes all 132 from the original, so it is unaffected.
 - **`tr_hhdeform` emission order:** the original emits the file's two cvar destructors right after `HH_DeformTurbulent`, which means its first nine deform functions contain no inline copies of helper functions. Ours contain copies of every helper they use. C++ in this GCC always compiles a whole file at once, so how the original avoided those copies is not known; it accounts for most of that file's differences.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
