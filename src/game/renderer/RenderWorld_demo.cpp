@@ -824,8 +824,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 			bool precache = com_precache.GetBool();
 			com_precache.SetBool( false );
 			idMapFile *mapFile = new idMapFile;
-			idStr mapName( header.mapname );
-			if ( !mapFile->Parse( mapName + ".map" ) ) {
+			if ( !mapFile->Parse( idStr( header.mapname ) + ".map" ) ) {
 				delete mapFile;
 				common->Error( "Couldn't load map: %s\n", header.mapname );
 			}
