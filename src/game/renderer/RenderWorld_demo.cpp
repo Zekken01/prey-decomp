@@ -799,7 +799,10 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 	switch( dc ) {
 	case DC_LOADMAP:
 		// read the initial data
+		bool			view;
+		float			fadeDepth;
 		demoHeader_t	header;
+		bool			hasMaterial;
 
 		readDemo->ReadInt( header.version );
 		readDemo->ReadInt( header.sizeofRenderEntity );
@@ -868,7 +871,6 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		 }
 
 		// HUMANHEAD: the scope and shuttle view flags travel with the view
-		bool view;
 		readDemo->Read( &view, 1 );
 		renderSystem->SetScopeView( view );
 		readDemo->Read( &view, 1 );
@@ -1002,20 +1004,18 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	// HUMANHEAD: Prey demo commands
 	case DC_PROJECT_DECAL: {
-		idFixedWinding	winding;
-		int				entityHandle;
-		int				numPoints;
-		idVec3			projectionOrigin;
-		bool			parallel;
-		float			fadeDepth;
 		int				startTime;
-		bool			hasMaterial;
+		idVec5			point;
+		int				numPoints;
+		int				entityHandle;
+		bool			parallel;
+		idFixedWinding	winding;
+		idVec3			projectionOrigin;
 		const idMaterial *material;
 
 		readDemo->ReadInt( entityHandle );
 		readDemo->ReadInt( numPoints );
 		for ( int i = 0; i < numPoints; i++ ) {
-			idVec5 point;
 			readDemo->ReadVec5( point );
 			winding.AddPoint( point );
 		}
@@ -1041,9 +1041,9 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		return false;
 
 	case DC_SMOKE_EVENT: {
-		idMat3		axis;
 		idVec3		origin;
 		int			systemTimeOffset;
+		idMat3		axis;
 		float		diversity;
 
 		const idDeclParticle *smoke = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, readDemo->ReadHashString() ) );
