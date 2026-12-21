@@ -399,8 +399,8 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 	// HUMANHEAD: alien text draws the quad once per pass, each copy pushed
 	// further along alienOffset
 	if ( alienPasses ) {
-		idDrawVert *alienVerts = (idDrawVert *)_alloca16( alienPasses * 4 * sizeof( idDrawVert ) );
-		glIndex_t *alienIndexes = (glIndex_t *)_alloca16( alienPasses * 6 * sizeof( glIndex_t ) );
+		idDrawVert *alienVerts = (idDrawVert *)_alloca( alienPasses * 4 * sizeof( idDrawVert ) );
+		glIndex_t *alienIndexes = (glIndex_t *)_alloca( alienPasses * 6 * sizeof( glIndex_t ) );
 		float scale = alienSpread;
 		for ( pass = 0; pass < alienPasses; pass++ ) {
 			idVec3 offset = alienOffset * scale;
