@@ -7,11 +7,11 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,544 / 7,688 (98.1%)** | 91.2% |
+| `PREY` | engine | **7,546 / 7,688 (98.2%)** | 91.2% |
 | SecuROM in `__OINK`: bundle | copy protection | **150 / 150 (100%)** | 100%, links byte-identical |
 | SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | 100%; the whole `__OINK` rebuilds byte-identical |
 
-Every function in all three programs has source. The 144 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, compare operand order or block layout. See [How matching works](#how-matching-works).
+Every function in all three programs has source. The 142 engine functions that still differ have the right logic. Their differences come from compiler state: register choice, function emission order, compare operand order or block layout. See [How matching works](#how-matching-works) and [Known limitations](#known-limitations).
 
 Both linked binaries rebuild byte-identical to the originals, the engine's SecuROM segment included:
 
@@ -20,7 +20,7 @@ Both linked binaries rebuild byte-identical to the originals, the engine's SecuR
 | `build/game/link/game.so` | `44aa7701ec304ff8…` (same as `game_i386.so`) |
 | `build/engine/link/PREY` | `463d2d9d56374780fb1661dfb361ddf23a4a95b6b90e28fd7bf4c653a17f9306` (same as `PREY_i386`) |
 
-For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 144 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
+For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 142 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
 
 The repository contains source code only. It contains no game data, no original binaries and no Apple software. To build and verify it you need your own copy of Prey for Mac.
 
@@ -330,9 +330,10 @@ To fix a function that still differs:
 
 ## Known limitations
 
-- **The engine's byte-identical link uses the original's code for 144 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
+- **The engine's byte-identical link uses the original's code for 142 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
 - **Untested at run time:** neither linked output has been run.
-- **144 engine functions differ.** They sit in 59 files; the largest groups are `tr_hhdeform` (13), `RenderWorld_portals` (9), `draw_common` (6), `snd_world` (5) and `tr_render` (5). Almost all differ only in operand order, register choice, stack slots or block layout. Source rewrites, definition-order searches, dead-code padding and other compiler builds have been tried on each; what remains depends on numbering across the whole file rather than on any one line.
+- **142 engine functions differ.** They sit in 59 files; the largest groups are `tr_hhdeform` (13), `RenderWorld_portals` (9), `draw_common` (6), `snd_world` (5) and `tr_render` (5). Almost all differ only in operand order, register choice, stack slots or block layout. Source rewrites, definition-order searches, dead-code padding and other compiler builds have been tried on each; what remains depends on numbering across the whole file rather than on any one line.
+- **Behaviour of the differing functions:** stripped of registers, stack offsets, jump targets and instruction order, 56 of the 142 run exactly the original's operations. Of the other 86, every case examined differs only by register-allocation side effects: an extra copy or spill, a different frame size, or a return path duplicated in one build and shared in the other. Eight collision-model functions (`Translation`, `Rotation180`, `TestTrmInPolygon`, `RotateTrmThroughPolygon` and others) perform a few more float-to-double conversions than the original; the likely cause is a conversion done twice instead of reused, which gives the same results, but this has not been confirmed for each one. The byte-identical link takes all 142 from the original, so it is unaffected either way.
 - **`tr_hhdeform` emission order:** the original emits the file's two cvar destructors right after `HH_DeformTurbulent`, which means its first nine deform functions contain no inline copies of helper functions. Ours contain copies of every helper they use. C++ in this GCC always compiles a whole file at once, so how the original avoided those copies is not known; it accounts for most of that file's differences.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
