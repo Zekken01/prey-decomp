@@ -3546,6 +3546,8 @@ void idWindow::WriteToDemoFile( class idDemoFile *f ) {
 	if ( !demoState ) {
 		demoState = new hhDemoState;
 	}
+	idVec4 color;
+	idVec2 v;
 	hhDemoState state;
 	state.InitFromWin( this );
 	bool same = ( state == *demoState );
@@ -3553,8 +3555,6 @@ void idWindow::WriteToDemoFile( class idDemoFile *f ) {
 
 	int bits;
 	idRectangle r;
-	idVec2 v;
-	idVec4 color;
 	if ( same ) {
 		f->Log( "State unchanged - Writing USE_LAST\n" );
 		bits = DEMO_USE_LAST;
