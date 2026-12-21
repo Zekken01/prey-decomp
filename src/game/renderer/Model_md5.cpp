@@ -119,11 +119,13 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel( const struct renderEnt
 	}
 
 	// HUMANHEAD: fast skinning works from joints already moved into skinning space
-	const idJointMat *skinJoints = ent->joints;
+	const idJointMat *skinJoints;
 	if ( r_useFastSkinning.GetInteger() > 0 && ent->shaderParms[ SHADERPARM_ANY_DEFORM ] == 0.0f ) {
 		idJointMat *mats = (idJointMat *) _alloca16( joints.Num() * sizeof( idJointMat ) );
 		SIMDProcessor->MultiplyJoints( mats, ent->joints, skinSpaceToLocalMats, joints.Num() );
 		skinJoints = mats;
+	} else {
+		skinJoints = ent->joints;
 	}
 	// HUMANHEAD END
 
@@ -160,8 +162,10 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel( const struct renderEnt
 
 		mesh->UpdateSurface( view, ent, skinJoints, surf, true );
 
-		staticModel->bounds.AddPoint( surf->geometry->bounds[0] );
-		staticModel->bounds.AddPoint( surf->geometry->bounds[1] );
+		if ( surf->geometry ) {	// HUMANHEAD: deformations can leave the surface without geometry
+			staticModel->bounds.AddPoint( surf->geometry->bounds[0] );
+			staticModel->bounds.AddPoint( surf->geometry->bounds[1] );
+		}
 	}
 
 	return staticModel;
