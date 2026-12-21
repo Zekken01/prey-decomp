@@ -224,7 +224,7 @@ void hhRenderModelBeam::LoadModel() {
 	idDrawVert *v = verts.Ptr();
 	float st = 0.0f;
 	float stStep = 1.0f / ( declBeam->numNodes - 1 );
-	for ( i = 0; i < declBeam->numNodes; i++ ) {
+	for ( i = 0; i < declBeam->numNodes; i++, st += stStep ) {
 		v[i].xyz.Set( 0.0f, 0.0f, 0.0f );
 		v[i + declBeam->numNodes].xyz.Set( 0.0f, 0.0f, 0.0f );
 		v[i + declBeam->numNodes * 2].xyz.Set( 0.0f, 0.0f, 0.0f );
@@ -233,22 +233,22 @@ void hhRenderModelBeam::LoadModel() {
 		v[i + declBeam->numNodes].st.Set( st, 0.5f );
 		v[i + declBeam->numNodes * 2].st.Set( st, 1.0f );
 
-		st += stStep;
 	}
 
+	int *idx = indexes.Ptr();
 	for ( i = 0; i < declBeam->numNodes - 1; i++ ) {
-		indexes[i * 12 + 0] = i;
-		indexes[i * 12 + 1] = i + 1;
-		indexes[i * 12 + 2] = i + declBeam->numNodes;
-		indexes[i * 12 + 3] = i + declBeam->numNodes;
-		indexes[i * 12 + 4] = i + 1;
-		indexes[i * 12 + 5] = i + declBeam->numNodes + 1;
-		indexes[i * 12 + 6] = i + declBeam->numNodes;
-		indexes[i * 12 + 7] = i + declBeam->numNodes + 1;
-		indexes[i * 12 + 8] = i + declBeam->numNodes * 2;
-		indexes[i * 12 + 9] = i + declBeam->numNodes * 2;
-		indexes[i * 12 + 10] = i + declBeam->numNodes + 1;
-		indexes[i * 12 + 11] = i + declBeam->numNodes * 2 + 1;
+		idx[i * 12 + 0] = i;
+		idx[i * 12 + 1] = i + 1;
+		idx[i * 12 + 2] = i + declBeam->numNodes;
+		idx[i * 12 + 3] = i + declBeam->numNodes;
+		idx[i * 12 + 4] = i + 1;
+		idx[i * 12 + 5] = i + declBeam->numNodes + 1;
+		idx[i * 12 + 6] = i + declBeam->numNodes;
+		idx[i * 12 + 7] = i + declBeam->numNodes + 1;
+		idx[i * 12 + 8] = i + declBeam->numNodes * 2;
+		idx[i * 12 + 9] = i + declBeam->numNodes * 2;
+		idx[i * 12 + 10] = i + declBeam->numNodes + 1;
+		idx[i * 12 + 11] = i + declBeam->numNodes * 2 + 1;
 	}
 
 	deformInfo = R_BuildDeformInfo( verts.Num(), verts.Ptr(), indexes.Num(), indexes.Ptr(), true );
@@ -257,22 +257,22 @@ void hhRenderModelBeam::LoadModel() {
 	for ( i = 0; i < 2; i++ ) {
 		quadVerts[i].SetNum( 4 );
 
-		indexes.SetNum( 6 );
 		indexes.Clear();
+		indexes.SetNum( 6 );
 
-		quadVerts[i][0].xyz.Set( 0.0f, 1.0f, 1.0f );
-		quadVerts[i][1].xyz.Set( 0.0f, 1.0f, -1.0f );
-		quadVerts[i][2].xyz.Set( 0.0f, -1.0f, -1.0f );
-		quadVerts[i][3].xyz.Set( 0.0f, -1.0f, 1.0f );
-
-		quadVerts[i][0].st[0] = 0.0f;
-		quadVerts[i][0].st[1] = 0.0f;
-		quadVerts[i][1].st[0] = 0.0f;
-		quadVerts[i][1].st[1] = 1.0f;
-		quadVerts[i][2].st[0] = 1.0f;
-		quadVerts[i][2].st[1] = 1.0f;
-		quadVerts[i][3].st[0] = 1.0f;
-		quadVerts[i][3].st[1] = 0.0f;
+		idDrawVert *qv = quadVerts[i].Ptr();
+		qv[0].xyz.Set( 0.0f, 1.0f, 1.0f );
+		qv[1].xyz.Set( 0.0f, 1.0f, -1.0f );
+		qv[2].xyz.Set( 0.0f, -1.0f, -1.0f );
+		qv[3].xyz.Set( 0.0f, -1.0f, 1.0f );
+		qv[0].st[0] = 0.0f;
+		qv[0].st[1] = 0.0f;
+		qv[1].st[0] = 0.0f;
+		qv[1].st[1] = 1.0f;
+		qv[2].st[0] = 1.0f;
+		qv[2].st[1] = 1.0f;
+		qv[3].st[0] = 1.0f;
+		qv[3].st[1] = 0.0f;
 
 		indexes[0] = 0;
 		indexes[1] = 3;
