@@ -2,7 +2,7 @@
 # Build a tracing copy of cc1plus (build 5363) at /opt/build/gcc-5363t.
 # The copy prints every peephole2 scratch-register pick to stderr when
 # PEEP2_TRACE is set:
-#   PEEP2 <function> <regno>     a register was found
+#   PEEP2 <function> <regno> <next search_ofs>   a register was found
 #   PEEP2 <function> FAIL        none free; search_ofs reset to 0
 # peep2_find_free_register keeps a static search_ofs for the whole
 # translation unit, so these lines show where two compiles diverge.
@@ -24,7 +24,7 @@ a = '''	  search_ofs = raw_regno;
 b = '''	  search_ofs = raw_regno;
 
 	  if (getenv ("PEEP2_TRACE"))
-	    fprintf (stderr, "PEEP2 %s %d\\n", IDENTIFIER_POINTER (DECL_ASSEMBLER_NAME (current_function_decl)), regno);
+	    fprintf (stderr, "PEEP2 %s %d %d\\n", IDENTIFIER_POINTER (DECL_ASSEMBLER_NAME (current_function_decl)), regno, raw_regno);
 	  return gen_rtx_REG (mode, regno);'''
 assert s.count(a) == 1
 s = s.replace(a, b)

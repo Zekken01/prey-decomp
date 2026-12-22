@@ -13,6 +13,20 @@ void hhKeyBindWindow::CommonInit() {
 	groupColor = colorWhite;
 }
 
+hhKeyBindWindow::hhKeyBindWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idBindWindow( d, g ) {
+	dc = d;
+	gui = g;
+	CommonInit();
+}
+
+hhKeyBindWindow::hhKeyBindWindow( idUserInterfaceLocal *g ) : idBindWindow( g ) {
+	gui = g;
+	CommonInit();
+}
+
+hhKeyBindWindow::~hhKeyBindWindow() {
+}
+
 void hhKeyBindWindow::SetDefaults( void ) {
 	idBindWindow::SetDefaults();
 }
@@ -32,18 +46,4 @@ bool hhKeyBindWindow::ParseInternalVar( const char *_name, idParser *src ) {
 		return true;
 	}
 	return idBindWindow::ParseInternalVar( _name, src );
-}
-
-hhKeyBindWindow::hhKeyBindWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idBindWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-hhKeyBindWindow::hhKeyBindWindow( idUserInterfaceLocal *g ) : idBindWindow( g ) {
-	gui = g;
-	CommonInit();
-}
-
-hhKeyBindWindow::~hhKeyBindWindow() {
 }
