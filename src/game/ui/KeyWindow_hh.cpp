@@ -16,6 +16,13 @@ void hhKeyWindow::CommonInit() {
 	titleWindow = NULL;
 }
 
+idWinVar *hhKeyWindow::GetWinVarByName( const char *_name, bool fixup, drawWin_t** owner ) {
+	if ( idStr::Icmp( _name, "key" ) == 0 ) {
+		return &key;
+	}
+	return idWindow::GetWinVarByName( _name, fixup, owner );
+}
+
 
 void hhKeyWindow::SetDefaults( void ) {
 	idWindow::SetDefaults();
@@ -36,13 +43,6 @@ void hhKeyWindow::SetDefaults( void ) {
 	ClearFlag( WIN_BORDER );
 }
 
-idWinVar *hhKeyWindow::GetWinVarByName( const char *_name, bool fixup, drawWin_t** owner ) {
-	if ( idStr::Icmp( _name, "key" ) == 0 ) {
-		return &key;
-	}
-	return idWindow::GetWinVarByName( _name, fixup, owner );
-}
-
 void hhKeyWindow::SetBinding( const char *binding ) {
 	bindWindow = NULL;
 	titleWindow = NULL;
@@ -58,23 +58,6 @@ void hhKeyWindow::SetBindWindow( idWindow *win ) {
 
 void hhKeyWindow::Draw( int time, float x, float y ) {
 	idWindow::Draw( time, x, y );
-}
-
-void hhKeyWindow::DrawBackground( const idRectangle &drawRect ) {
-	const idMaterial *oldBackground = background;
-	if ( idKeyInput::IsDown( idKeyInput::StringToKeyNum( key.GetName() ) ) && downMat ) {
-		background = downMat;
-	}
-	if ( hoverMat ) {
-		if ( bindWindow && bindWindow->IsReallyVisible() && bindWindow->Contains( gui->CursorX(), gui->CursorY() ) ) {
-			background = hoverMat;
-		}
-		if ( titleWindow && titleWindow->IsReallyVisible() && titleWindow->Contains( gui->CursorX(), gui->CursorY() ) ) {
-			background = hoverMat;
-		}
-	}
-	idWindow::DrawBackground( drawRect );
-	background = oldBackground;
 }
 
 bool hhKeyWindow::ParseInternalVar( const char *_name, idParser *src ) {
@@ -101,6 +84,20 @@ void hhKeyWindow::PostParse( void ) {
 	key.Update();
 }
 
+hhKeyWindow::hhKeyWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWindow( d, g ) {
+	dc = d;
+	gui = g;
+	CommonInit();
+}
+
+hhKeyWindow::hhKeyWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
+	gui = g;
+	CommonInit();
+}
+
+hhKeyWindow::~hhKeyWindow() {
+}
+
 void hhKeyWindow::SetMatColor( idVec4 color ) {
 	matColor = color;
 }
@@ -114,16 +111,19 @@ void hhKeyWindow::DrawBorderAndCaption( const idRectangle &drawRect ) {
 	idWindow::DrawBorderAndCaption( drawRect );
 }
 
-hhKeyWindow::hhKeyWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-hhKeyWindow::hhKeyWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
-	gui = g;
-	CommonInit();
-}
-
-hhKeyWindow::~hhKeyWindow() {
+void hhKeyWindow::DrawBackground( const idRectangle &drawRect ) {
+	const idMaterial *oldBackground = background;
+	if ( idKeyInput::IsDown( idKeyInput::StringToKeyNum( key.GetName() ) ) && downMat ) {
+		background = downMat;
+	}
+	if ( hoverMat ) {
+		if ( bindWindow && bindWindow->IsReallyVisible() && bindWindow->Contains( gui->CursorX(), gui->CursorY() ) ) {
+			background = hoverMat;
+		}
+		if ( titleWindow && titleWindow->IsReallyVisible() && titleWindow->Contains( gui->CursorX(), gui->CursorY() ) ) {
+			background = hoverMat;
+		}
+	}
+	idWindow::DrawBackground( drawRect );
+	background = oldBackground;
 }
