@@ -1242,7 +1242,7 @@ int	idParticleStage::ParticleVerts( particleGen_t *g, idVec3 origin, idDrawVert 
 	}
 
 	angle = angle / 180 * idMath::PI;
-	float c, s;
+	float s, c;
 	idMath::SinCos16( angle, s, c );	// HUMANHEAD
 
 	if ( orientation  == POR_Z ) {

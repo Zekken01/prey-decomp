@@ -160,6 +160,9 @@ rm -r "$T"
             if t is not None:
                 first.setdefault(t, i)
         done = dict(zip(first.values(), ex.map(score, first.values())))
+    for i, (t, e) in enumerate(texts):
+        if t is not None and first[t] != i:
+            shutil.copyfile("%s/%d.o" % (out, first[t]), "%s/%d.o" % (out, i))
     res = [(None, e) if t is None else (done[first[t]], None) for t, e in texts]
     base = res[0][0]
     if base is None:
