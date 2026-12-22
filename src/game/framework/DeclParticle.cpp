@@ -101,10 +101,12 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particl
 	g.renderEnt = &renderEntity;
 	g.renderView = &renderView;
 	g.origin.Zero();
-	g.axis = mat3_identity;
+	g.axis.Identity();
 
 	idRandom	steppingRandom;
 	steppingRandom.SetSeed( 0 );
+	float maxSize = 0;		// DECOMP: unused leftover of the Doom 3 version, seen only through compiler numbering
+	idVec3 pts[2];
 
 	for ( i = 0 ; i < 100 ; i++ ) {
 		steppingRandom.RandomInt();
@@ -130,36 +132,38 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particl
 			int numVerts = stage->ParticleVerts( &g, origin, particleVerts );
 
 			for ( j = 0 ; j < numVerts ; j += 4 ) {
-				idVec3 center = ( particleVerts[j].xyz + particleVerts[j+1].xyz + particleVerts[j+2].xyz + particleVerts[j+3].xyz ) * 0.25f;
-				float radius = ( center - particleVerts[j].xyz ).Length();
+				idVec3 center;
+				float radius;
+				center = particleVerts[j].xyz + particleVerts[j+1].xyz + particleVerts[j+2].xyz + particleVerts[j+3].xyz;
+				center *= 0.25f;
+				radius = ( center - particleVerts[j].xyz ).Length();
 
-				idBounds quad;
 				switch ( stage->orientation ) {
 					case POR_X:
-						quad[0].Set( center.x, center.y - radius, center.z - radius );
-						quad[1].Set( center.x, center.y + radius, center.z + radius );
+						pts[0][0] = center.x; pts[0][1] = center.y - radius; pts[0][2] = center.z - radius;
+						pts[1][0] = center.x; pts[1][1] = center.y + radius; pts[1][2] = center.z + radius;
 						break;
 					case POR_Y:
-						quad[0].Set( center.x - radius, center.y, center.z - radius );
-						quad[1].Set( center.x + radius, center.y, center.z + radius );
+						pts[0][0] = center.x - radius; pts[0][1] = center.y; pts[0][2] = center.z - radius;
+						pts[1][0] = center.x + radius; pts[1][1] = center.y; pts[1][2] = center.z + radius;
 						break;
 					case POR_Z:
-						quad[0].Set( center.x - radius, center.y - radius, center.z );
-						quad[1].Set( center.x + radius, center.y + radius, center.z );
+						pts[0][0] = center.x - radius; pts[0][1] = center.y - radius; pts[0][2] = center.z;
+						pts[1][0] = center.x + radius; pts[1][1] = center.y + radius; pts[1][2] = center.z;
 						break;
 					default:
-						quad[0].Set( center.x - radius, center.y - radius, center.z - radius );
-						quad[1].Set( center.x + radius, center.y + radius, center.z + radius );
+						pts[0][0] = center.x - radius; pts[0][1] = center.y - radius; pts[0][2] = center.z - radius;
+						pts[1][0] = center.x + radius; pts[1][1] = center.y + radius; pts[1][2] = center.z + radius;
 						break;
 				}
-				stage->bounds.AddPoint( quad[0] );
-				stage->bounds.AddPoint( quad[1] );
+				stage->bounds.AddPoint( pts[0] );
+				stage->bounds.AddPoint( pts[1] );
 			}
 		}
 	}
 
 	// users can specify a per-stage bounds expansion to handle odd cases
-	stage->bounds.ExpandSelf( stage->bounds.GetRadius() * 0.05f + stage->boundsExpansion );
+	stage->bounds.ExpandSelf( stage->boundsExpansion + stage->bounds.GetRadius() * 0.05f );
 
 	// pull in runaway bounds
 	for ( i = 0 ; i < 3 ; i++ ) {

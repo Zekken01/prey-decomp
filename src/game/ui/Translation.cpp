@@ -268,13 +268,10 @@ idWindow::IsReallyVisible
 */
 bool idWindow::IsReallyVisible( void ) {
 	bool parentVisible = true;
-	if ( parent ) {
-		parentVisible = parent->IsReallyVisible();
+	if ( parent && !parent->IsReallyVisible() ) {
+		parentVisible = false;
 	}
-	if ( visible && parentVisible ) {
-		return true;
-	}
-	return false;
+	return visible && parentVisible;
 }
 
 /*
