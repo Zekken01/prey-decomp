@@ -732,12 +732,14 @@ void idDeviceContext::PaintChar(float x,float y,float width,float height,float s
 
 
 void idDeviceContext::SetFontByScale(float scale) {
+	const float smallScreenBias = -0.3f;
+
 	// HUMANHEAD: the medium font gives way to the large one sooner on
 	// screens smaller than 1280x1024
 	float smallLimit = gui_smallFontLimit.GetFloat();
 	float mediumLimit = gui_mediumFontLimit.GetFloat();
 	float screenScale = ( renderSystem->GetScreenWidth() / 1280.0f ) * ( renderSystem->GetScreenHeight() / 1024.0f );
-	mediumLimit += ( screenScale > 1.0f ? 1.0f : screenScale ) * -0.3f;
+	mediumLimit += ( screenScale > 1.0f ? 1.0f : screenScale ) * smallScreenBias;
 
 	if (scale <= smallLimit) {
 		useFont = &activeFont->fontInfoSmall;
