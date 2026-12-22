@@ -268,12 +268,12 @@ void RB_ARB2_CreateDrawInteractions( const drawSurf_t *surf ) {
 		if ( !r_correctSpecular.GetBool() ) {
 			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMP );
 			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMP );
-		} else if ( !r_cubemapNormalize.GetBool() ) {
-			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMPH );
-			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMPH );
-		} else {
+		} else if ( r_cubemapNormalize.GetBool() ) {
 			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_ALL );
 			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_ALL );
+		} else {
+			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMPH );
+			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMPH );
 		}
 	} else if ( !r_correctSpecular.GetBool() ) {
 		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION );

@@ -646,11 +646,8 @@ void PutPrimitivesInAreas( uEntity_t *e ) {
 				continue;
 			}
 			const char *modelName = entity->mapEntity->epairs.GetString( "model" );
-			if ( !modelName || !modelName[0] ) {
-				continue;
-			}
 			// brush models carry the entity's own name and can't be inlined
-			if ( !idStr::Icmp( modelName, entityName ) ) {
+			if ( !modelName || !modelName[0] || !idStr::Icmp( modelName, entityName ) ) {
 				continue;
 			}
 			idRenderModel	*model = renderModelManager->FindModel( modelName );

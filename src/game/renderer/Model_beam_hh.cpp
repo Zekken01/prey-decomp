@@ -257,7 +257,7 @@ void hhRenderModelBeam::LoadModel() {
 	for ( i = 0; i < 2; i++ ) {
 		quadVerts[i].SetNum( 4 );
 
-		indexes.Clear();
+		indexes.SetNum( 0 );
 		indexes.SetNum( 6 );
 
 		idDrawVert *qv = quadVerts[i].Ptr();

@@ -1838,10 +1838,13 @@ RB_STD_FogAllLights
 void RB_STD_FogAllLights( void ) {
 	viewLight_t	*vLight;
 
-	if ( r_skipFogLights.GetBool() || r_showOverDraw.GetInteger() != 0 
-		 || backEnd.viewDef->isXraySubview /* dont fog in xray mode*/
-		 || backEnd.viewDef->isGlowView	// HUMANHEAD
-		 ) {
+	if ( r_skipFogLights.GetBool() || r_showOverDraw.GetInteger() != 0 ) {
+		return;
+	}
+	if ( backEnd.viewDef->isXraySubview ) { /* dont fog in xray mode*/
+		return;
+	}
+	if ( backEnd.viewDef->isGlowView ) {	// HUMANHEAD
 		return;
 	}
 

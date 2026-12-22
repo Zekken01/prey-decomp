@@ -1110,7 +1110,10 @@ Written from the Mac binary.
 ================
 */
 void R_RenderSceneGlow( viewDef_t *parms ) {
-	if ( r_skipGlowOverlay.GetBool() || parms->isEditor ) {
+	if ( r_skipGlowOverlay.GetBool() ) {
+		return;
+	}
+	if ( parms->isEditor ) {
 		return;
 	}
 

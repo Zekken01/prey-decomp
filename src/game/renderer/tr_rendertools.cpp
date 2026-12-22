@@ -575,61 +575,56 @@ void RB_ShowLightCount( void ) {
 				// HUMANHEAD: count the interaction passes this surface takes, as
 				// RB_CreateSingleDrawInteractions would draw them. Written from the Mac binary.
 				const idMaterial	*surfaceShader = surf->material;
+				bool				diffuse = false;
+				bool				specular = false;
 				int					passes = 0;
-				int					numStages = surfaceShader->GetNumStages();
-				if ( numStages > 0 ) {
-					bool	diffuse = false;
-					bool	specular = false;
-					for ( int j = 0 ; j < numStages ; j++ ) {
-						const shaderStage_t	*stage = surfaceShader->GetStage( j );
-						switch ( stage->lighting ) {
-							case SL_BUMP:
-								if ( !surf->shaderRegisters[ stage->conditionRegister ] ) {
-									break;
-								}
-								if ( diffuse || specular ) {
-									passes++;
-								}
-								diffuse = specular = false;
+				for ( int j = 0 ; j < surfaceShader->GetNumStages() ; j++ ) {
+					const shaderStage_t	*stage = surfaceShader->GetStage( j );
+					switch ( stage->lighting ) {
+						case SL_BUMP:
+							if ( !surf->shaderRegisters[ stage->conditionRegister ] ) {
 								break;
-							case SL_DIFFUSE:
-								if ( !surf->shaderRegisters[ stage->conditionRegister ] ) {
-									break;
-								}
-								if ( diffuse ) {
-									passes++;
-								} else {
-									diffuse = true;
-								}
+							}
+							if ( diffuse || specular ) {
+								passes++;
+							}
+							diffuse = specular = false;
+							break;
+						case SL_DIFFUSE:
+							if ( !surf->shaderRegisters[ stage->conditionRegister ] ) {
 								break;
-							case SL_SPECULAR:
-								if ( !surf->shaderRegisters[ stage->conditionRegister ] ) {
-									break;
-								}
-								if ( specular ) {
-									passes++;
-								} else {
-									specular = true;
-								}
+							}
+							if ( diffuse ) {
+								passes++;
+							}
+							diffuse = true;
+							break;
+						case SL_SPECULAR:
+							if ( !surf->shaderRegisters[ stage->conditionRegister ] ) {
 								break;
-							case SL_SHADER:
-								if ( surf->shaderRegisters[ stage->conditionRegister ] ) {
-									passes++;
-								}
-								break;
-							default:
-								break;
-						}
+							}
+							if ( specular ) {
+								passes++;
+							}
+							specular = true;
+							break;
+						case SL_SHADER:
+							if ( surf->shaderRegisters[ stage->conditionRegister ] ) {
+								passes++;
+							}
+							break;
 					}
-					if ( diffuse || specular ) {
-						passes++;
-					}
+				}
+				if ( diffuse || specular ) {
+					passes++;
 				}
 
 				const idDrawVert	*ac = (idDrawVert *)vertexCache.Position( surf->geo->ambientCache );
 				qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), &ac->xyz );
-				for ( int j = 0 ; j < passes ; j++ ) {
-					RB_DrawElementsWithCounters( surf->geo );
+				if ( passes > 0 ) {
+					for ( int j = 0 ; j < passes ; j++ ) {
+						RB_DrawElementsWithCounters( surf->geo );
+					}
 				}
 				// HUMANHEAD END
 			}
@@ -1139,6 +1134,7 @@ static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	int			i, j;
 	drawSurf_t	*drawSurf;
 	const srfTriangles_t	*tri;
+	float		b, g, r;
 
 	if ( !r_showTextureSize.GetInteger() ) {
 		return;
@@ -1164,8 +1160,8 @@ static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		}
 
 		const idMaterial *material = drawSurf->material;
-		int width = 0;
-		int height = 0;
+		int width, height;
+		width = height = 0;
 		int numStages = material->GetNumStages();
 		for ( j = 0 ; j < numStages ; j++ ) {
 			const shaderStage_t *stage = material->GetStage( j );
@@ -1179,30 +1175,30 @@ static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 			}
 		}
 
-		float r, g, b;
 		int size = width * height;
 		if ( size <= 128 * 64 ) {
-			r = 1; g = 1; b = 1;
+			b = 1; g = 1; r = 1;
 		} else if ( size == 128 * 128 ) {
-			r = 0; g = 0; b = 1;
+			b = 1; g = 0; r = 0;
 		} else if ( size == 256 * 128 ) {
-			r = 0; g = 1; b = 1;
+			b = 1; g = 1; r = 0;
 		} else if ( size == 256 * 256 ) {
-			r = 0; g = 1; b = 0;
+			b = 0; g = 1; r = 0;
 		} else if ( size == 512 * 256 ) {
-			r = 1; g = 1; b = 0;
+			b = 0; g = 1; r = 1;
 		} else if ( size == 512 * 512 ) {
-			r = 1; g = 0.5f; b = 0;
+			b = 0; g = 0.5f; r = 1;
 		} else if ( size > 512 * 512 ) {
-			r = 1; g = 0; b = 0;
+			b = 0; g = 0; r = 1;
 		} else {
-			r = 0; g = 0; b = 0;
+			b = 0; g = 0; r = 0;
 		}
 
 		qglBegin( GL_TRIANGLES );
 		for ( j = 0 ; j < tri->numIndexes ; j++ ) {
+			const float *xyz = tri->verts[ tri->indexes[j] ].xyz.ToFloatPtr();
 			qglColor4f( r, g, b, alpha );
-			qglVertex3fv( tri->verts[ tri->indexes[j] ].xyz.ToFloatPtr() );
+			qglVertex3fv( xyz );
 		}
 		qglEnd();
 	}

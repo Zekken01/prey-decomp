@@ -503,7 +503,8 @@ void idServerScan::GUIAdd( int id, const networkServer_t server ) {
 	name += "\t";
 	// DECOMP: atoi( GetString() ), not GetInt(): the original has no GetInt inline
 	// clone here, which puts GUIAdd before IsFiltered in emission order.
-	name += va( "%i/%i\t", server.clients, atoi( server.serverInfo.GetString( "si_maxPlayers", "0" ) ) );
+	int maxPlayers = atoi( server.serverInfo.GetString( "si_maxPlayers", "0" ) );
+	name += va( "%i/%i\t", server.clients, maxPlayers );
 	name += ( server.ping > -1 ) ? va( "%i\t", server.ping ) : "na\t";
 	name += server.serverInfo.GetString( "si_gametype" );
 	name += "\t";

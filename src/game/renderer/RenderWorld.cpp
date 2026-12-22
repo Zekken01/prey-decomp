@@ -637,7 +637,8 @@ idRenderWorldLocal::ProjectDecal
 void idRenderWorldLocal::ProjectDecal( qhandle_t entityHandle, const idFixedWinding &winding, const idVec3 &projectionOrigin, const bool parallel, const float fadeDepth, const idMaterial *material, const int startTime ) {
 	decalProjectionInfo_t info, localInfo;
 
-	if ( entityHandle < 0 || entityHandle >= entityDefs.Num() ) {
+	bool validHandle = ( entityHandle >= 0 && entityHandle < entityDefs.Num() );
+	if ( validHandle == false ) {
 		common->Error( "idRenderWorld::ProjectOverlay: index = %i", entityHandle );
 		return;
 	}
