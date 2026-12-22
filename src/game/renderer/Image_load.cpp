@@ -458,8 +458,8 @@ void idImage::GetDownsize( int &scaled_width, int &scaled_height ) const {
 	}
 
 	// HUMANHEAD: one step down for images over the soft limit
-	int softLimit = globalImages->image_downSizeSoftLimit.GetInteger();
-	if ( softLimit && allowDownSize ) {
+	if ( globalImages->image_downSizeSoftLimit.GetInteger() && allowDownSize ) {
+		int softLimit = globalImages->image_downSizeSoftLimit.GetInteger();
 		if ( scaled_width > softLimit || scaled_height > softLimit ) {
 			scaled_width >>= 1;
 			scaled_height >>= 1;

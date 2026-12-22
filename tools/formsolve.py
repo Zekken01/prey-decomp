@@ -68,6 +68,17 @@ def block_end(s, i):
     return i
 
 
+def scope_end(s, i):
+    """Position of the brace that closes the block around i."""
+    d = 1
+    while i < len(s):
+        d += {"{": 1, "}": -1}.get(s[i], 0)
+        if not d:
+            break
+        i += 1
+    return i
+
+
 def negate(c):
     c = c.strip()
     m = re.match(r"^([^&|()]+(?:\([^()]*\))?[^&|()]*?) (==|!=|<=|>=|<|>) ([^&|()]+(?:\([^()]*\))?[^&|()]*)$", c)
@@ -217,6 +228,33 @@ def mutations(body):
             if not re.match(r"^[\w\.>\[\]-]+(\([^()]*\))?$", ex):
                 ex = "( " + ex + " )"
             out.append((d.start(), uses[0].end(), body[d.end():uses[0].start()] + ex, "inline@%d:%s" % (d.start(), d.group(3))))
+    # T x = E;  used several times  ->  E at every use, a value the compiler names itself;
+    # and the reverse: an expression that is written more than once gets a name
+    for d in re.finditer(r"^(\t+)(?:const )?([A-Za-z_][\w:]*(?: ?\*| )) ?(\w+) = ([^;{}\n]+);\n", body, re.M):
+        z = scope_end(body, d.end())
+        rest, v, ex = body[d.end():z], d.group(3), d.group(4).strip()
+        if len(re.findall(r"\b%s\b" % v, rest)) < 2 or re.search(r"&%s\b|\b%s\s*([-+*/|&^]|<<|>>)?=(?!=)|(\+\+|--)%s\b|\b%s(\+\+|--)" % (v, v, v, v), rest):
+            continue
+        if not re.match(r"^[\w\.>\[\]-]+(\([^()]*\))?$", ex):
+            ex = "( " + ex + " )"
+        out.append((d.start(), z, re.sub(r"(?<![\w.>])%s\b" % v, lambda _: ex, rest), "dup@%d:%s" % (d.start(), v)))
+    seen = {}
+    for e in re.finditer(r"[A-Za-z_]\w*(?:(?:->|\.)\w+|\[ ?\w+ ?\])+(?:\(\))?", body):
+        if not re.match(r"\s*(=(?!=)|[-+*/|&]=|\+\+|--|\()", body[e.end():]):
+            seen.setdefault(e.group(0), []).append(e)
+    for ex, es in seen.items():
+        if len(es) < 2:
+            continue
+        for i, e in enumerate(es[:-1]):
+            st = body.rfind("\n", 0, e.start()) + 1
+            m = re.match(r"\t+(?!else|case|\}|for|while)", body[st:])
+            if not m or re.search(r"[;{]\s*$", body[:st]) is None:
+                continue
+            z = scope_end(body, st)
+            if es[i + 1].start() < z:
+                v = "v%d" % (body.count("\n", 0, st) + 1)
+                out.append((st, z, "%s__typeof__( %s ) %s = %s;\n" % (m.group(0), ex, v, ex) + body[st:z].replace(ex, v),
+                            "cse@%d:%s" % (st, ex)))
     # plain declarations move to the top of the function
     top = re.match(r"\n*", body).end()
     for d in re.finditer(r"^\t+((?:const )?[A-Za-z_][\w:]*[ \t\*]+\w+(?:\[[^\]]*\])?);\n", body, re.M):
