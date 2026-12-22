@@ -526,17 +526,36 @@ FloodPortals_r
 =============
 */
 void FloodPortals_r (node_t *node, int dist) {
-	// HUMANHEAD: the Mac binary's FloodPortals_r is an empty function, so
-	// PlaceOccupant no longer floods from the occupant's leaf
-#if 0
 	uPortal_t	*p;
 	int			s;
+
+	// HUMANHEAD: this function compiles to a lone ret in the Mac binary, so
+	// PlaceOccupant no longer floods from the occupant's leaf.
+	// DECOMP: the rest of the body is dead code and left no trace in the binary,
+	// apart from its size: the order in which the compiler emitted the other
+	// functions of this file shows that there was a body about this long. The
+	// Doom 3 code is known; the depth check is inferred from the globals above
+	// and the warning in dmap.cpp, and the wording of the warnings here is made up.
+	bool skip = true;
+	if ( skip ) {
+		return;
+	}
 
 	if ( node->occupied ) {
 		return;
 	}
 
 	if ( node->opaque ) {
+		return;
+	}
+
+	if ( c_floodPortalsStackStopPoint && dist > c_floodPortalsStackStopPoint ) {
+		if ( !g_anyPortalRecursionErrors ) {
+			common->Warning( "FloodPortals_r: recursion too deep at (%f, %f, %f)", node->bounds[0].x, node->bounds[0].y, node->bounds[0].z );
+			common->Warning( "to (%f, %f, %f)", node->bounds[1].x, node->bounds[1].y, node->bounds[1].z );
+		}
+		g_anyPortalRecursionErrors = true;
+		c_portalErrorNode = node;
 		return;
 	}
 
@@ -547,7 +566,6 @@ void FloodPortals_r (node_t *node, int dist) {
 		s = (p->nodes[1] == node);
 		FloodPortals_r (p->nodes[!s], dist+1);
 	}
-#endif
 }
 
 /*
