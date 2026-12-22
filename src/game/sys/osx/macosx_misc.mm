@@ -458,9 +458,9 @@ The file system paths of the tracks in the "Prey" playlist, read once.
 ==================
 */
 OSStatus OSX_GetiTunesMusic( std::vector<std::string> &music ) {
-	static std::vector<std::string> sMusicString;
-	static bool sRunOnce = false;
 	static OSStatus sErr;
+	static bool sRunOnce = false;
+	static std::vector<std::string> sMusicString;
 
 	if ( !sRunOnce ) {
 		EnterMovies();
