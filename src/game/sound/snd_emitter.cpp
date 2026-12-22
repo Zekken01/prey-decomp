@@ -1185,7 +1185,7 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 		inRange = false;
 	}
 
-	int start, end, slot;
+	int i, start, end, slot;
 	if ( !subtitleActive[ch] ) {
 		if ( !inRange ) {
 			return;
@@ -1220,7 +1220,7 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 				if ( end - start == 1 ) {
 					subtitleLast[ch] = -2;
 				} else {
-					for ( int i = start; i < end; i++ ) {
+					for ( i = start; i < end; i++ ) {
 						if ( session->subtitles[i].unknown00 == listenerId ) {
 							session->subtitles[i].endTime = 0;
 							session->subtitles[i].unknown00 = 0;

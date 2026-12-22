@@ -128,7 +128,8 @@ rm -r "$T"
     env = dict(os.environ, MSYS_NO_PATHCONV="1")
     subprocess.run(["wsl", "-d", "prey-decomp", "-u", "root", "--", "bash", W + "/build/" + sd + "/run.sh"],
                    stdin=subprocess.DEVNULL, env=env)
-    want = dis(ORIG[mod], sym)
+    syms = sym.split(",")	# several symbols: the diff column is their sum, then each one
+    want = [dis(ORIG[mod], y) for y in syms]
 
     orig = MachO(ORIG[mod])
     compare._orig_index(orig)
@@ -150,8 +151,9 @@ rm -r "$T"
         open(o + ".fixed.s", "w", encoding="latin1", newline="\n").write(t)
         subprocess.run(["clang", "--target=i386-apple-darwin8", "-c", o + ".fixed.s", "-o", o + ".o"], capture_output=True)
         rows = compare.analyse(o + ".o", orig)[2]
+        d = [ndiff(w, dis(o + ".o", y)) for w, y in zip(want, syms)]
         bad = {r["name"] for r in rows if r["status"] == "DIFF"}
-        return sum(r["status"] == "MATCH" for r in rows), ndiff(want, dis(o + ".o", sym)), bad
+        return sum(r["status"] == "MATCH" for r in rows), sum(d), bad, d
 
     with cf.ThreadPoolExecutor(12) as ex:
         texts = list(ex.map(text_of, range(len(jobs))))
@@ -174,10 +176,10 @@ rm -r "$T"
             continue
         gain = sorted(base[2] - r[2])
         lost = sorted(r[2] - base[2])
-        rows.append((n != "base", -r[0], r[1], n, gain, lost))
+        rows.append((n != "base", -r[0], r[1], n, gain, lost, r[3]))
     rows.sort()
     for x in rows[:top + 1 if top else None]:
-        print("%-40s match %d  diff %d%s%s" % (x[3], -x[1], x[2],
+        print("%-40s match %d  diff %d%s%s%s" % (x[3], -x[1], x[2], " " + str(x[6]) if len(syms) > 1 else "",
               "  +" + ",".join(g[-60:] for g in x[4]) if x[4] else "", "  -" + ",".join(g[-60:] for g in x[5]) if x[5] else ""))
     print("%d variants, %d different outputs, scratch in build/%s" % (len(jobs) - 1, len(first), sd))
 
