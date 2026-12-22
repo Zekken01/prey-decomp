@@ -97,20 +97,20 @@ void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 		return;
 	}
 
-		if ( backEnd.viewDef && !backEnd.viewDef->isGlowView ) {
-			backEnd.pc.c_drawElements++;
-			backEnd.pc.c_drawIndexes += tri->numIndexes;
-			backEnd.pc.c_drawVertexes += tri->numVerts;
-		}
+	if ( backEnd.viewDef && !backEnd.viewDef->isGlowView ) {
+		backEnd.pc.c_drawElements++;
+		backEnd.pc.c_drawIndexes += tri->numIndexes;
+		backEnd.pc.c_drawVertexes += tri->numVerts;
+	}
 
-		if ( tri->ambientSurface != NULL  ) {
-			if ( tri->indexes == tri->ambientSurface->indexes ) {
-				backEnd.pc.c_drawRefIndexes += tri->numIndexes;
-			}
-			if ( tri->verts == tri->ambientSurface->verts ) {
-				backEnd.pc.c_drawRefVertexes += tri->numVerts;
-			}
+	if ( tri->ambientSurface != NULL  ) {
+		if ( tri->indexes == tri->ambientSurface->indexes ) {
+			backEnd.pc.c_drawRefIndexes += tri->numIndexes;
 		}
+		if ( tri->verts == tri->ambientSurface->verts ) {
+			backEnd.pc.c_drawRefVertexes += tri->numVerts;
+		}
+	}
 
 	if ( tri->indexCache && r_useIndexBuffers.GetBool() ) {
 		qglDrawElements( GL_TRIANGLES, 

@@ -928,15 +928,17 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 
 	// adjust the start time based on diversity for looping sounds, so they don't all start
 	// at the same point
-	if ( chan->parms.soundShaderFlags & SSF_LOOPING && !chan->leadinSample->LengthIn44kHzSamples() ) {
-		chan->trigger44kHzTime -= diversity * length;
-		chan->trigger44kHzTime &= ~7;		// so we don't have to worry about the 22kHz and 11kHz expansions
-											// starting in fractional samples
-		chan->triggerGame44kHzTime -= diversity * length;
-		chan->triggerGame44kHzTime &= ~7;
-		// HUMANHEAD: OpenAL streaming starts at the same point
-		chan->openalStreamingOffset = diversity * length;
-		chan->openalStreamingOffset &= ~7;
+	if ( chan->parms.soundShaderFlags & SSF_LOOPING ) {
+		if ( !chan->leadinSample->LengthIn44kHzSamples() ) {
+			chan->trigger44kHzTime -= diversity * length;
+			chan->trigger44kHzTime &= ~7;		// so we don't have to worry about the 22kHz and 11kHz expansions
+												// starting in fractional samples
+			chan->triggerGame44kHzTime -= diversity * length;
+			chan->triggerGame44kHzTime &= ~7;
+			// HUMANHEAD: OpenAL streaming starts at the same point
+			chan->openalStreamingOffset = diversity * length;
+			chan->openalStreamingOffset &= ~7;
+		}
 	}
 
 	// HUMANHEAD pdm: voices lower the other sound classes while they play
