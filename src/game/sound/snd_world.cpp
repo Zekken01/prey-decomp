@@ -1063,7 +1063,7 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 			continue;
 		}
 
-		// HUMANHEAD: game portals carry the sound from their source to their destination
+		// HUMANHEAD: game portals carry the sound from one side to the other
 		if ( rw->IsGamePortal( re.portalHandle ) ) {
 			if ( !def->ShouldFlowThroughGamePortals() ) {
 				continue;
@@ -1072,7 +1072,7 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 			occlusions++;
 			idVec3 portalSrc = rw->GetGamePortalSrc( re.portalHandle );
 			idVec3 portalDst = rw->GetGamePortalDst( re.portalHandle );
-			ResolveOrigin( stackDepth+1, &newStack, otherArea, dist+(portalSrc-soundOrigin).LengthFast()+occlusionDistance, occlusions, portalDst, def );
+			ResolveOrigin( stackDepth+1, &newStack, otherArea, dist+(portalDst-soundOrigin).LengthFast()+occlusionDistance, occlusions, portalSrc, def );
 			continue;
 		}
 
