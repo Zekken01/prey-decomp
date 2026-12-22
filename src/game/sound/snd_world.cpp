@@ -2049,7 +2049,9 @@ void idSoundWorldLocal::PlayShaderDirectly( const char *shaderName, int channel 
 		localSound = AllocLocalSoundEmitter();
 		// HUMANHEAD: record the allocation so demo playback has the emitter
 		if ( writeDemo ) {
-			int index = localSound->index;
+			// DECOMP: the const references here and below are inferred from the operand order
+			// in the inlined AllocLocalSoundEmitter
+			const int &index = int( localSound->index );
 			writeDemo->WriteInt( DS_SOUND );
 			writeDemo->WriteInt( SCMD_ALLOC_EMITTER );
 			writeDemo->WriteInt( index );
@@ -2058,7 +2060,7 @@ void idSoundWorldLocal::PlayShaderDirectly( const char *shaderName, int channel 
 	}
 
 	static idRandom	rnd;
-	float	diversity = rnd.RandomFloat();
+	const float &diversity = rnd.RandomFloat();
 
 	localSound->StartSound( shader, ( channel == -1 ) ? SCHANNEL_ONE : channel , diversity, SSF_GLOBAL );
 
