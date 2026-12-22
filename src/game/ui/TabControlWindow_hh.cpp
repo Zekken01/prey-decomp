@@ -90,59 +90,6 @@ idRectangle hhTabControlWindow::GetButtonRect( idWindow *button ) {
 	return r;
 }
 
-void hhTabControlWindow::ActivateTab( int tab ) {
-	activeTab = idMath::ClampInt( 0, tabs.Num() - 1, tab );
-	for ( int i = 0; i < tabs.Num(); i++ ) {
-		bool isActive = ( i == activeTab );
-		static_cast<hhTabWindow *>( tabs[i] )->SetActive( isActive );
-		static_cast<hhTabButtonWindow *>( buttons[i] )->SetActive( isActive );
-	}
-}
-
-
-bool hhTabControlWindow::ParseInternalVar( const char *_name, idParser *src ) {
-	if ( idStr::Icmp( _name, "tabMargins" ) == 0 ) {
-		tabMargins[0] = src->ParseFloat();
-		src->ExpectTokenString( "," );
-		tabMargins[1] = src->ParseFloat();
-		return true;
-	}
-	if ( idStr::Icmp( _name, "horizontal" ) == 0 ) {
-		horizontal = src->ParseBool();
-		return true;
-	}
-	if ( idStr::Icmp( _name, "tabHeight" ) == 0 ) {
-		tabHeight = src->ParseInt();
-		return true;
-	}
-	if ( idStr::Icmp( _name, "activetab" ) == 0 ) {
-		activeTab = src->ParseInt();
-		return true;
-	}
-	if ( idStr::Icmp( _name, "sepcolor" ) == 0 ) {
-		ParseVec4( src, sepColor );
-		return true;
-	}
-	return idWindow::ParseInternalVar( _name, src );
-}
-
-void hhTabControlWindow::RegisterTab( idWindow *tab ) {
-	tabs.Append( tab );
-
-	hhTabButtonWindow *button = new hhTabButtonWindow( dc, gui );
-	AddChild( button );
-	button->SetParent( this );
-	drawWin_t dw;
-	dw.simp = NULL;
-	dw.win = button;
-	drawWindows.Append( dw );
-	buttons.Append( button );
-
-	idDict dict;
-	static_cast<hhTabWindow *>( tab )->FillDictionaryWithButtonProperties( dict );
-	button->UpdateFromDictionary( dict );
-}
-
 
 hhTabControlWindow::~hhTabControlWindow() {
 	tabs.Clear();
@@ -172,4 +119,58 @@ hhTabControlWindow::hhTabControlWindow( idDeviceContext *d, idUserInterfaceLocal
 hhTabControlWindow::hhTabControlWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	gui = g;
 	CommonInit();
+}
+
+void hhTabControlWindow::RegisterTab( idWindow *tab ) {
+	tabs.Append( tab );
+
+	hhTabButtonWindow *button = new hhTabButtonWindow( dc, gui );
+	AddChild( button );
+	button->SetParent( this );
+	drawWin_t dw;
+	dw.simp = NULL;
+	dw.win = button;
+	drawWindows.Append( dw );
+	buttons.Append( button );
+
+	idDict dict;
+	static_cast<hhTabWindow *>( tab )->FillDictionaryWithButtonProperties( dict );
+	button->UpdateFromDictionary( dict );
+}
+
+void hhTabControlWindow::ActivateTab( int tab ) {
+	activeTab = idMath::ClampInt( 0, tabs.Num() - 1, tab );
+	for ( int i = 0; i < tabs.Num(); i++ ) {
+		bool isActive = ( i == activeTab );
+		static_cast<hhTabWindow *>( tabs[i] )->SetActive( isActive );
+		static_cast<hhTabButtonWindow *>( buttons[i] )->SetActive( isActive );
+	}
+}
+
+
+
+bool hhTabControlWindow::ParseInternalVar( const char *_name, idParser *src ) {
+	if ( idStr::Icmp( _name, "tabMargins" ) == 0 ) {
+		tabMargins[0] = src->ParseFloat();
+		src->ExpectTokenString( "," );
+		tabMargins[1] = src->ParseFloat();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "horizontal" ) == 0 ) {
+		horizontal = src->ParseBool();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "tabHeight" ) == 0 ) {
+		tabHeight = src->ParseInt();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "activetab" ) == 0 ) {
+		activeTab = src->ParseInt();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "sepcolor" ) == 0 ) {
+		ParseVec4( src, sepColor );
+		return true;
+	}
+	return idWindow::ParseInternalVar( _name, src );
 }

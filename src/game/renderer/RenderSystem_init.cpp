@@ -2564,8 +2564,10 @@ idRenderSystemLocal::SupportsFragmentPrograms
 ========================
 */
 bool idRenderSystemLocal::SupportsFragmentPrograms( void ) {
-	if ( !r_skipPostProcess.GetBool() && r_shaderLevel.GetBool() && !r_skipNewAmbient.GetBool() &&
-		glConfig.ARBFragmentProgramAvailable && backEndRenderer == BE_ARB2 ) {
+	if ( r_skipPostProcess.GetBool() || !r_shaderLevel.GetBool() || r_skipNewAmbient.GetBool() ) {
+		return false;
+	}
+	if ( glConfig.ARBFragmentProgramAvailable && backEndRenderer == BE_ARB2 ) {
 		return true;
 	}
 	return false;
