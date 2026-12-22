@@ -1459,14 +1459,14 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 	idDict args;
 	idDict targetArgs;
 	idMapEntity *targetEnt;
-	int i;
-	idList<portalInfo_t> portals;
 
 	if ( !mapFile ) {
 		return;
 	}
 
-	for ( i = 0; i < mapFile->GetNumEntities(); i++ ) {
+	idList<portalInfo_t> portals;
+
+	for ( int i = 0; i < mapFile->GetNumEntities(); i++ ) {
 		idMapEntity *mapEnt = mapFile->GetEntity( i );
 		DictionaryForMapEnt( mapEnt, args );
 
@@ -1535,7 +1535,7 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 
 	common->Printf( "%d total game portals ++++++++++++++++++++++\n", numGamePortals );
 
-	for ( i = 0; i < numGamePortals; i++ ) {
+	for ( int i = 0; i < numGamePortals; i++ ) {
 		const portalInfo_t &info = portals[i];
 		DictionaryForMapEnt( info.entity, args );
 
