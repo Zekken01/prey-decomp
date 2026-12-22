@@ -9,9 +9,10 @@ still differ (addresses masked). Combinations are reached because a form that
 scores equal may be kept too.
 
 Usage: python -I tools/formsolve.py engine|game <path under src/game> <symbol>
-           [seconds] [also=<name>,...] [control] [apply]
+           [seconds] [also=<name>,...] [from=<file>] [control] [apply]
 also= lists further functions of the file to rewrite, such as helpers the
-function inlines. "control" limits the search to tests and guards. With "apply" an improvement is written to the source.
+function inlines. from= starts from another text of the file, such as a pvar.py
+variant (build/_pvar/<n>.cpp). "control" limits the search to tests and guards. With "apply" an improvement is written to the source.
 Review an applied form: it must read like something a person wrote.
 """
 import difflib
@@ -334,7 +335,8 @@ def main():
     subprocess.run(["rsync", "-a", "--exclude=zzfs*", "src/game/", SRC + "/"])
     link_cases()
     defs, fl = ordsolve.setup(mod, rel)
-    raw = open("src/game/" + rel, encoding="latin1", newline="").read()
+    start = next((a[5:] for a in sys.argv if a.startswith("from=")), "src/game/" + rel)
+    raw = open(start, encoding="latin1", newline="").read()
     crlf = "\r\n" in raw
     text = raw.replace("\r\n", "\n")
     ordsolve.worker_init(mod)
