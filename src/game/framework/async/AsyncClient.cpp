@@ -714,7 +714,9 @@ void idAsyncClient::SendUsercmdsToServer( void ) {
 	// generated in between go out with the next packet
 	static int lastUsercmds = 0;
 	static int dropTime = 0;
-	numUsercmds += lastUsercmds;
+	if ( lastUsercmds ) {
+		numUsercmds += lastUsercmds;
+	}
 	if ( dropTime >= com_frameTime ) {
 		lastUsercmds = numUsercmds;
 		return;
