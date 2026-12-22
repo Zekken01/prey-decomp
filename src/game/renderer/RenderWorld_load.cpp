@@ -130,10 +130,10 @@ idRenderModel *idRenderWorldLocal::ParseModel( idLexer *src ) {
 	model = renderModelManager->AllocModel();
 	// HUMANHEAD: the deathwalk map's area 0 becomes the world's last area
 	if ( loadingDeathwalkMap && token.Icmp( "_area0" ) == 0 ) {
-		if ( numPortalAreas ) {
-			model->InitEmpty( va( "_area%i", numPortalAreas - 1 ) );
-		} else {
+		if ( !numPortalAreas ) {
 			model->InitEmpty( "_area1" );
+		} else {
+			model->InitEmpty( va( "_area%i", numPortalAreas - 1 ) );
 		}
 	} else {
 		model->InitEmpty( token );
