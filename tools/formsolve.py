@@ -431,7 +431,7 @@ def main():
 
     if not spans(text):
         sys.exit("no definition of " + names[0])
-    pool = mp.Pool(int(os.environ.get("PVJOBS", 14)))
+    pool = mp.Pool(int(os.environ.get("PVJOBS") or 14))
     _, sc, err = pool.apply(run, ((0, text),))
     if sc is None:
         sys.exit("base does not compile: " + err)
@@ -439,7 +439,7 @@ def main():
     best, bs, bl = text, sc, []
     cur, cs, cl = text, sc, []
     seen = {hash(text)}
-    rnd = random.Random(int(os.environ.get("SEED", "1")))
+    rnd = random.Random(int(os.environ.get("SEED") or 1))
     t0, tried, stale = time.time(), 0, 0
 
     def step(t):

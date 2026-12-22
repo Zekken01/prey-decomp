@@ -122,7 +122,7 @@ one() { bash "$W/toolchain/cc.sh" -b ${CCBUILD:-5363} "$D/$1$EXT" "$W/build/_pva
 export -f one
 seq 0 %d | xargs -P PVJOBS -I{} bash -c 'one {}'
 rm -r "$T"
-'''.replace("_pvar", sd).replace("PVJOBS", str(int(os.environ.get("PVJOBS", 14)))) % (W, rel, ext, defs + " -Igame -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers "
+'''.replace("_pvar", sd).replace("PVJOBS", str(int(os.environ.get("PVJOBS") or 14))) % (W, rel, ext, defs + " -Igame -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers "
        + open(flags).read().replace("\n", " ").strip(), len(jobs) - 1)
     open(out + "/run.sh", "w", newline="\n").write(script)
     env = dict(os.environ, MSYS_NO_PATHCONV="1")
