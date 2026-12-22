@@ -1511,47 +1511,6 @@ void Com_SetMachineSpec_f( const idCmdArgs &args ) {
 	commonLocal.SetMachineSpec();
 }
 
-// HUMANHEAD: iTunes jukebox wrappers; the OSX_ functions live in the Mac sys code
-bool	OSX_PlayiTunesTrack( int track, idList<idVec3> &speakers );
-void	OSX_StopiTunesControlThread( void );
-void	OSX_StopiTunesTrack( void );
-void	OSX_PauseiTunesTrack( void );
-void	OSX_UnPauseiTunesTrack( void );
-float	OSX_GetCurrentAmplitude( void );
-int		OSX_GetNumiTunesTracks( void );
-void	OSX_SetiTunesJukeboxVolume( float volume );
-
-bool idCommonLocal::SetiTunesTrack( int track, idList<idVec3> &speakers ) {
-	return OSX_PlayiTunesTrack( track, speakers );
-}
-
-void idCommonLocal::StopiTunesControlThread( void ) {
-	OSX_StopiTunesControlThread();
-}
-
-void idCommonLocal::StopiTunesTrack( void ) {
-	OSX_StopiTunesTrack();
-}
-
-void idCommonLocal::PauseiTunesTrack( void ) {
-	OSX_PauseiTunesTrack();
-}
-
-void idCommonLocal::UnPauseiTunesTrack( void ) {
-	OSX_UnPauseiTunesTrack();
-}
-
-float idCommonLocal::GetCurrentiTunesAmplitude( void ) {
-	return OSX_GetCurrentAmplitude();
-}
-
-int idCommonLocal::GetNumiTunesTracks( void ) {
-	return OSX_GetNumiTunesTracks();
-}
-
-void idCommonLocal::SetiTunesJukeboxVolume( float volume ) {
-	OSX_SetiTunesJukeboxVolume( volume );
-}
 
 /*
 =================
@@ -3569,4 +3528,46 @@ void idCommonLocal::ShutdownGame( bool reloading ) {
 
 	// shut down the file system
 	fileSystem->Shutdown( reloading );
+}
+
+// HUMANHEAD: iTunes jukebox wrappers; the OSX_ functions live in the Mac sys code
+bool	OSX_PlayiTunesTrack( int track, idList<idVec3> &speakers );
+void	OSX_StopiTunesControlThread( void );
+void	OSX_StopiTunesTrack( void );
+void	OSX_PauseiTunesTrack( void );
+void	OSX_UnPauseiTunesTrack( void );
+float	OSX_GetCurrentAmplitude( void );
+int		OSX_GetNumiTunesTracks( void );
+void	OSX_SetiTunesJukeboxVolume( float volume );
+
+bool idCommonLocal::SetiTunesTrack( int track, idList<idVec3> &speakers ) {
+	return OSX_PlayiTunesTrack( track, speakers );
+}
+
+void idCommonLocal::StopiTunesControlThread( void ) {
+	OSX_StopiTunesControlThread();
+}
+
+void idCommonLocal::StopiTunesTrack( void ) {
+	OSX_StopiTunesTrack();
+}
+
+void idCommonLocal::PauseiTunesTrack( void ) {
+	OSX_PauseiTunesTrack();
+}
+
+void idCommonLocal::UnPauseiTunesTrack( void ) {
+	OSX_UnPauseiTunesTrack();
+}
+
+float idCommonLocal::GetCurrentiTunesAmplitude( void ) {
+	return OSX_GetCurrentAmplitude();
+}
+
+int idCommonLocal::GetNumiTunesTracks( void ) {
+	return OSX_GetNumiTunesTracks();
+}
+
+void idCommonLocal::SetiTunesJukeboxVolume( float volume ) {
+	OSX_SetiTunesJukeboxVolume( volume );
 }
