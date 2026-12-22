@@ -141,9 +141,8 @@ parm1: start time in milliseconds, parm2: duration in milliseconds.
 void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
 	float now = SEC2MS( tr.frameShaderTime );
 	float amount = 1.0f - ( now - ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] ) / ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	if ( amount < 0.0f ) {
-		amount = 0.0f;
-	} else if ( amount > 1.0f ) {
+	amount = Min( 1.0f, Max( 0.0f, amount ) );
+	if ( amount >= 1.0f ) {
 		return;
 	}
 
