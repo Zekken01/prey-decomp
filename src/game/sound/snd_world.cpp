@@ -314,8 +314,9 @@ void idSoundWorldLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
 			// append a brand new one
 			def = new idSoundEmitterLocal;
 			emitters.Append( def );
+		} else {
+			def = emitters[ index ];
 		}
-		def = emitters[ index ];
 		def->Clear();
 		def->index = index;
 		def->removeStatus = REMOVE_STATUS_ALIVE;

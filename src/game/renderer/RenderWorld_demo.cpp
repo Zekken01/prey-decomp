@@ -1502,11 +1502,11 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 	// HUMANHEAD: beams, the remote view, the guis and the overlay go into the demo too
 	if ( ent->declBeam ) {
 		session->writeDemo->WriteHashString( ent->declBeam->GetName() );
-		if ( ent->beamNodes ) {
-			for ( int i = 0; i < ent->declBeam->numBeams; i++ ) {
-				for ( int j = 0; j < MAX_BEAM_NODES; j++ ) {
-					session->writeDemo->WriteVec3( ent->beamNodes[i].nodes[j] );
-				}
+	}
+	if ( ent->beamNodes ) {
+		for ( int i = 0; i < ent->declBeam->numBeams; i++ ) {
+			for ( int j = 0; j < MAX_BEAM_NODES; j++ ) {
+				session->writeDemo->WriteVec3( ent->beamNodes[i].nodes[j] );
 			}
 		}
 	}
