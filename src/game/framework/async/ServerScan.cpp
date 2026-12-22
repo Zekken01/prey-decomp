@@ -482,15 +482,16 @@ void idServerScan::GUIAdd( int id, const networkServer_t server ) {
 	usePass = server.serverInfo.GetInt( "si_usePass" );
 	pb = server.serverInfo.GetString( "sv_punkbuster" )[ 0 ];
 
-	if ( idStr::Icmp( server.serverInfo.GetString( "fs_game" ), "pxp" ) &&
-		 idStr::Icmp( server.serverInfo.GetString( "fs_game_base" ), "pxp" ) ) {
-		if ( !mod ) {
-			name += "mtr_preyIcon";
-		} else {
-			name += "mtr_modIcon";
-		}
-	} else {
+	bool xp = false;
+	if ( !idStr::Icmp( server.serverInfo.GetString( "fs_game" ), "pxp" ) || !idStr::Icmp( server.serverInfo.GetString( "fs_game_base" ), "pxp" ) ) {
+		xp = true;
+	}
+	if ( xp ) {
 		name += "mtr_preyXPIcon";
+	} else if ( mod ) {
+		name += "mtr_modIcon";
+	} else {
+		name += "mtr_preyIcon";
 	}
 	name += "\t";
 	if ( pb == '1' ) {

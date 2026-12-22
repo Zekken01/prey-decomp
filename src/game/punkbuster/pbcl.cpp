@@ -511,7 +511,7 @@ int isPbClEnabled( void ) {
 	if ( pbsdk == NULL ) {
 		return 0;
 	}
-	return pbsdk->cl.AddEvent( 0x71, 0, NULL );
+	return (int)pbsdk->cl.AddEvent( 0x71, 0, NULL );
 }
 
 /*
@@ -523,7 +523,7 @@ int getPbGuidAge( void ) {
 	if ( !isPbClEnabled() ) {
 		return -2;
 	}
-	return pbsdk->cl.AddEvent( 0x77, 0, NULL );
+	return (int)pbsdk->cl.AddEvent( 0x77, 0, NULL );
 }
 
 /*

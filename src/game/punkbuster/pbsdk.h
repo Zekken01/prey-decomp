@@ -164,26 +164,26 @@ struct stPbCl {							// 0x3b0 bytes
 		m_ReloadDll = 0;
 		return NULL;
 	}
-	unsigned int AddEvent( int event, int datalen, char *data ) {	// return type UNVERIFIED, see stPbSv::AddEvent
+	char *AddEvent( int event, int datalen, char *data, int retry = 0 ) {
 		if ( m_GameCommand == NULL ) {
-			return 0;
+			return NULL;
 		}
 		if ( m_ReloadDll || m_hDll == NULL ) {
 			if ( m_hDll != NULL ) {
 				unloadDll();
-				return 0;
+				return NULL;
 			}
 			// a failed load hands back the loader's message, except to the
-			// enabled check (event 0x71), which reads 0; form UNVERIFIED
+			// enabled check (event 0x71), which reads 0
 			char *err = loadDll();
 			if ( err != NULL ) {
 				if ( event == 0x71 ) {
-					return 0;
+					return NULL;
 				}
-				return (unsigned int)err;
+				return err;
 			}
 		}
-		return m_AddEvent( this, event, datalen, data, 0 );
+		return (char *)m_AddEvent( this, event, datalen, data, retry );
 	}
 	int ProcessEvents( int level ) {
 		if ( m_GameCommand == NULL ) {
@@ -191,7 +191,7 @@ struct stPbCl {							// 0x3b0 bytes
 		}
 		if ( m_hDll == NULL ) {
 			if ( m_ReloadDll ) {
-				return AddEvent( 16, 0, "" );
+				return (unsigned int)AddEvent( 16, 0, "" );
 			}
 			return 0;
 		}
