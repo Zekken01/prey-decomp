@@ -1540,72 +1540,6 @@ void idSoundWorldLocal::ReadFromSaveGameSoundShaderParams( idFile *saveGame, sou
 
 
 /*
-===============
-idSoundWorldLocal::CalcEars
-
-Determine the volumes from each speaker for a given sound emitter
-===============
-*/
-void idSoundWorldLocal::CalcEars( int numSpeakers, idVec3 spatializedOrigin, idVec3 listenerPos,
-								 idMat3 listenerAxis, float ears[6], float spatialize ) {
-	idVec3 svec = spatializedOrigin - listenerPos;
-	idVec3 ovec;
-
-	ovec[0] = svec * listenerAxis[0];
-	ovec[1] = svec * listenerAxis[1];
-	ovec[2] = svec * listenerAxis[2];
-
-	// HUMANHEAD: leave a zero vector alone
-	if ( ovec.LengthSqr() != 0.0f ) {
-		ovec.Normalize();
-	}
-
-	if ( numSpeakers == 6 ) {
-		static idVec3	speakerVector[6] = {
-			idVec3(  0.707f,  0.707f, 0.0f ),	// front left
-			idVec3(  0.707f, -0.707f, 0.0f ),	// front right
-			idVec3(  0.707f,  0.0f,   0.0f ),	// front center
-			idVec3(  0.0f,    0.0f,   0.0f ),	// sub
-			idVec3( -0.707f,  0.707f, 0.0f ),	// rear left
-			idVec3( -0.707f, -0.707f, 0.0f )	// rear right
-		};
-		for ( int i = 0 ; i < 6 ; i++ ) {
-			if ( i == 3 ) {
-				ears[i] = idSoundSystemLocal::s_subFraction.GetFloat();		// subwoofer
-				continue;
-			}
-			float dot = ovec * speakerVector[i];
-			ears[i] = (idSoundSystemLocal::s_dotbias6.GetFloat() + dot) / ( 1.0f + idSoundSystemLocal::s_dotbias6.GetFloat() );
-			if ( ears[i] < idSoundSystemLocal::s_minVolume6.GetFloat() ) {
-				ears[i] = idSoundSystemLocal::s_minVolume6.GetFloat();
-			}
-		}
-	} else {
-		float dot = ovec.y;
-		float dotBias = idSoundSystemLocal::s_dotbias2.GetFloat();
-
-		// when we are inside the minDistance, start reducing the amount of spatialization
-		// so NPC voices right in front of us aren't quieter that off to the side
-		dotBias += ( idSoundSystemLocal::s_spatializationDecay.GetFloat() - dotBias ) * ( 1.0f - spatialize );
-
-		ears[0] = (idSoundSystemLocal::s_dotbias2.GetFloat() + dot) / ( 1.0f + dotBias );
-		ears[1] = (idSoundSystemLocal::s_dotbias2.GetFloat() - dot) / ( 1.0f + dotBias );
-
-		if ( ears[0] < idSoundSystemLocal::s_minVolume2.GetFloat() ) {
-			ears[0] = idSoundSystemLocal::s_minVolume2.GetFloat();
-		}
-		if ( ears[1] < idSoundSystemLocal::s_minVolume2.GetFloat() ) {
-			ears[1] = idSoundSystemLocal::s_minVolume2.GetFloat();
-		}
-
-		ears[2] = 
-		ears[3] = 
-		ears[4] = 
-		ears[5] = 0.0f;
-	}
-}
-
-/*
  ===================
  idSoundWorldLocal::WriteToSaveGameSoundShaderParams
  ===================
@@ -2067,6 +2001,72 @@ void idSoundWorldLocal::PlayShaderDirectly( const char *shaderName, int channel 
 
 	// in case we are at the console without a game doing updates, force an update
 	ForegroundUpdate( soundSystemLocal.GetCurrent44kHzTime() );
+}
+
+/*
+===============
+idSoundWorldLocal::CalcEars
+
+Determine the volumes from each speaker for a given sound emitter
+===============
+*/
+void idSoundWorldLocal::CalcEars( int numSpeakers, idVec3 spatializedOrigin, idVec3 listenerPos,
+								 idMat3 listenerAxis, float ears[6], float spatialize ) {
+	idVec3 svec = spatializedOrigin - listenerPos;
+	idVec3 ovec;
+
+	ovec[0] = svec * listenerAxis[0];
+	ovec[1] = svec * listenerAxis[1];
+	ovec[2] = svec * listenerAxis[2];
+
+	// HUMANHEAD: leave a zero vector alone
+	if ( ovec.LengthSqr() != 0.0f ) {
+		ovec.Normalize();
+	}
+
+	if ( numSpeakers == 6 ) {
+		static idVec3	speakerVector[6] = {
+			idVec3(  0.707f,  0.707f, 0.0f ),	// front left
+			idVec3(  0.707f, -0.707f, 0.0f ),	// front right
+			idVec3(  0.707f,  0.0f,   0.0f ),	// front center
+			idVec3(  0.0f,    0.0f,   0.0f ),	// sub
+			idVec3( -0.707f,  0.707f, 0.0f ),	// rear left
+			idVec3( -0.707f, -0.707f, 0.0f )	// rear right
+		};
+		for ( int i = 0 ; i < 6 ; i++ ) {
+			if ( i == 3 ) {
+				ears[i] = idSoundSystemLocal::s_subFraction.GetFloat();		// subwoofer
+				continue;
+			}
+			float dot = ovec * speakerVector[i];
+			ears[i] = (idSoundSystemLocal::s_dotbias6.GetFloat() + dot) / ( 1.0f + idSoundSystemLocal::s_dotbias6.GetFloat() );
+			if ( ears[i] < idSoundSystemLocal::s_minVolume6.GetFloat() ) {
+				ears[i] = idSoundSystemLocal::s_minVolume6.GetFloat();
+			}
+		}
+	} else {
+		float dot = ovec.y;
+		float dotBias = idSoundSystemLocal::s_dotbias2.GetFloat();
+
+		// when we are inside the minDistance, start reducing the amount of spatialization
+		// so NPC voices right in front of us aren't quieter that off to the side
+		dotBias += ( idSoundSystemLocal::s_spatializationDecay.GetFloat() - dotBias ) * ( 1.0f - spatialize );
+
+		ears[0] = (idSoundSystemLocal::s_dotbias2.GetFloat() + dot) / ( 1.0f + dotBias );
+		ears[1] = (idSoundSystemLocal::s_dotbias2.GetFloat() - dot) / ( 1.0f + dotBias );
+
+		if ( ears[0] < idSoundSystemLocal::s_minVolume2.GetFloat() ) {
+			ears[0] = idSoundSystemLocal::s_minVolume2.GetFloat();
+		}
+		if ( ears[1] < idSoundSystemLocal::s_minVolume2.GetFloat() ) {
+			ears[1] = idSoundSystemLocal::s_minVolume2.GetFloat();
+		}
+
+		ears[2] = 
+		ears[3] = 
+		ears[4] = 
+		ears[5] = 0.0f;
+	}
 }
 
 /*
