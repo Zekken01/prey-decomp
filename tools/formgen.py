@@ -6,6 +6,9 @@ compiler's temporaries. FORMFN names the function (start of its definition line)
 
 FORMFN may list several functions separated by '|', for helpers that are inlined into the target.
 FORMPAIRS=n also tries pairs, keeping at most n variants in all (default 0: single rewrites only).
+FORMRAND=n adds n random combinations of 2 to 6 rewrites (FORMSEED picks another set). Useful when
+only a loop counter's form differs: ivopts then has two equally good counters and takes the one with
+the lower SSA version, which depends on every name the function has freed before that point.
 
 Rewrites:
   merge     if ( a ) { X } if ( b ) { X }   ->  if ( a || b ) { X }     (X = continue/return/break)
@@ -14,15 +17,19 @@ Rewrites:
   unnest    the reverse
   declset   T x = expr;                     ->  T x; x = expr;
   setdecl   the reverse
-  tmp       x = f( a, b );                  ->  x = a-with-local variants of a call's expression
+  hoist     the declaration moved to the top of the function, the assignment left in place
+  tmp       x = ( a + b ) * c;              ->  __typeof__( a + b ) formTmp = a + b; x = formTmp * c;
+  acc       T x = a + b;                    ->  T x = a; x += b;
+  vec       the same as tmp for a vector whose length is taken
+  set       x = idVec3( a, b, c );         <->  x.Set( a, b, c );
   compound  a = a + b;                     <->  a += b;
   tern      x = c ? a : b;                 <->  if ( c ) { x = a; } else { x = b; }
-  incr      i++                            <->  ++i, i += 1   (statement position)
 
 A match is still the only proof that a rewrite is right: read the result before keeping it.
 """
 import itertools
 import os
+import random
 import re
 
 TYPES = r"(?:const\s+)?(?:unsigned\s+)?(?:struct\s+)?[A-Za-z_]\w*(?:<[^;=]*>)?(?:\s+const)?"
@@ -155,6 +162,7 @@ def rewrites(b):
             continue
         ln = b.count("\n", 0, m.start())
         yield "declset%d.%s" % (ln, name), m.start(), m.end(), "%s%s%s%s;\n%s%s = %s;" % (m[1], ty, ptr, name, m[1], name, ex)
+        yield "hoist%d.%s" % (ln, name), m.start(), m.end(), "%s%s = %s;" % (m[1], name, ex), "\n\t%s%s%s;" % (ty, ptr, name)
         c = re.fullmatch(r"(.+?) \? (.+) : (.+)", ex)
         if c and "?" not in c[2] + c[3]:
             yield "if%d.%s" % (ln, name), m.start(), m.end(), "%s%s%s%s;\nif ( %s ) {\n%s = %s;\n} else {\n%s = %s;\n}" % (m[1], ty, ptr, name, c[1], name, c[2], name, c[3])
@@ -180,6 +188,27 @@ def rewrites(b):
     for m in re.finditer(r"(?m)^([ \t]*)([\w.>\[\]-]+) ([-+*/|&])= ([^;]+);", b):
         ex = m[4] if re.fullmatch(r"[\w.>\[\]()-]+", m[4]) else "( %s )" % m[4]
         yield "expand%d" % b.count("\n", 0, m.start()), m.start(), m.end(), "%s%s = %s %s %s;" % (m[1], m[2], m[2], m[3], ex)
+    for m in re.finditer(r"(?m)^([ \t]*)([\w.>\[\]-]+) = idVec3\( ([^;]+) \);", b):
+        yield "set%d" % b.count("\n", 0, m.start()), m.start(), m.end(), "%s%s.Set( %s );" % (m[1], m[2], m[3])
+    for m in re.finditer(r"(?m)^([ \t]*)([\w.>\[\]-]+)\.Set\( ([^;]+) \);", b):
+        if len(split_top(m[3], ",")) == 3:
+            yield "unset%d" % b.count("\n", 0, m.start()), m.start(), m.end(), "%s%s = idVec3( %s );" % (m[1], m[2], m[3])
+    # any parenthesised sub-expression of a plain assignment, given its own local
+    for m in re.finditer(r"(?m)^([ \t]*)((?:%s[ \t]+)?[\w.>\[\]-]+) ([-+*/]?)= ([^;{}\n]+);[ \t]*$" % TYPES, b):
+        if m[2].split()[0] in KEYWORDS or " ? " in m[4] or "&&" in m[4] or "||" in m[4]:
+            continue
+        ln = b.count("\n", 0, m.start())
+        for k, q in enumerate(re.finditer(r"\(", m[4])):
+            e = cond_of(m[4], q.start())
+            inner = m[4][q.start() + 1:e - 1].strip()
+            cast = re.fullmatch(r"(?:unsigned )?[A-Za-z_]\w*(?: \*)?", inner)
+            if e < 0 or not inner or cast or not re.search(r" [-+*/] ", inner) or len(split_top(inner, ",")) > 1:
+                continue
+            call = re.search(r"\w$", m[4][:q.start()])
+            new = m[4][:q.start()] + ("( formTmp )" if call else "formTmp") + m[4][e:]
+            t = "formTmp%d_%d" % (ln, k)
+            yield "tmp%d.%d" % (ln, k), m.start(), m.end(), "%s__typeof__( %s ) %s = %s;\n%s%s %s= %s;" % (
+                m[1], inner, t, inner, m[1], m[2], m[3], new.replace("formTmp", t))
     # a parenthesised sub-expression with operators, given its own idVec3 or float
     for m in re.finditer(r"(?m)^([ \t]*)[^\n;]*?(\( [^()\n]*(?:\([^()\n]*\)[^()\n]*)* \))\.(Length\w*|Normalize\w*)\(\)", b):
         if re.match(r"\s*(?:if|while|for|else|return)\b", b[m.start():m.end()]):
@@ -192,6 +221,18 @@ def rewrites(b):
         yield "vecset%d" % ln, m.start(), m.end(), "%sidVec3 formTmp;\n%sformTmp = %s;\n%s" % (m[1], m[1], m[2][1:-1].strip(), new)
 
 
+def apply(t, edits):
+    """edits: (start, end, replacement); None if two of them overlap"""
+    edits = sorted(edits)
+    out, at = [], 0
+    for s, e, r in edits:
+        if s < at:
+            return None
+        out += [t[at:s], r]
+        at = e
+    return "".join(out) + t[at:]
+
+
 def V(t):
     spans = []
     for f in os.environ["FORMFN"].split("|"):
@@ -201,17 +242,28 @@ def V(t):
         spans.append((o, block_end(t, o)))
     R = []
     for k, (a, z) in enumerate(spans):
-        for n, s, e, r in rewrites(t[a:z]):
-            R.append(("%s%s" % (n, "" if len(spans) == 1 else "@%d" % k), a + s, a + e, r))
-    out = [(n, t[:s] + r + t[e:]) for n, s, e, r in R]
+        for n, s, e, r, *top in rewrites(t[a:z]):
+            ed = [(a + s, a + e, r)] + [(a + 1, a + 1, x) for x in top]
+            R.append(("%s%s" % (n, "" if len(spans) == 1 else "@%d" % k), ed))
+    out = [(n, apply(t, ed)) for n, ed in R]
     cap = int(os.environ.get("FORMPAIRS", "0"))
-    if cap:
-        for (n1, s1, e1, r1), (n2, s2, e2, r2) in itertools.combinations(R, 2):
-            if len(out) >= cap:
-                break
-            if s2 < s1:
-                n1, s1, e1, r1, n2, s2, e2, r2 = n2, s2, e2, r2, n1, s1, e1, r1
-            if e1 > s2:
-                continue
-            out.append((n1 + "+" + n2, t[:s1] + r1 + t[e1:s2] + r2 + t[e2:]))
+    for (n1, e1), (n2, e2) in itertools.combinations(R, 2):
+        if len(out) >= cap:
+            break
+        x = apply(t, e1 + e2)
+        if x is not None:
+            out.append((n1 + "+" + n2, x))
+    rnd = random.Random(int(os.environ.get("FORMSEED", "1")))
+    want = int(os.environ.get("FORMRAND", "0"))
+    seen = set()
+    for _ in range(want * 20 if len(R) > 2 else 0):
+        if len(seen) >= want:
+            break
+        p = sorted(rnd.sample(range(len(R)), min(len(R), rnd.randint(2, 6))))
+        if tuple(p) in seen:
+            continue
+        x = apply(t, [q for i in p for q in R[i][1]])
+        if x is not None:
+            seen.add(tuple(p))
+            out.append(("+".join(R[i][0] for i in p), x))
     return out

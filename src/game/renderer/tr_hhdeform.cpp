@@ -216,7 +216,7 @@ void HH_DeformPortal( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 		bounds.AddPoint( tri->verts[i].xyz );
 	}
 
-	idVec3 worldCenter = ent->origin + bounds.GetCenter() * ent->axis;
+	idVec3 worldCenter = bounds.GetCenter() * ent->axis + ent->origin;
 
 	if ( r_debugDeformations.GetBool() && view->renderWorld ) {
 		view->renderWorld->DebugArrow( colorRed, worldCenter - idVec3( 0.0f, 0.0f, 10.0f ), worldCenter, 5, 0 );
