@@ -1137,10 +1137,6 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				UpdateScreen();
 				if ( cvarSystem->GetCVarBool( "s_useEAXReverb" ) ) {
 					switch ( soundSystem->IsEAXAvailable() ) {
-					case 2:
-						// OpenAL subsystem load failed
-						MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_07238" ), common->GetLanguageDict()->GetString( "#str_07231" ), true );
-						break;
 					case -1:
 						cvarSystem->SetCVarBool( "s_useEAXReverb", false );
 						// disabled
@@ -1150,6 +1146,10 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 						cvarSystem->SetCVarBool( "s_useEAXReverb", false );
 						// not available
 						MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_07232" ), common->GetLanguageDict()->GetString( "#str_07231" ), true );
+						break;
+					case 2:
+						// OpenAL subsystem load failed
+						MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_07238" ), common->GetLanguageDict()->GetString( "#str_07231" ), true );
 						break;
 					}
 				}
