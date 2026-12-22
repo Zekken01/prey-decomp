@@ -327,12 +327,8 @@ void idWindow::Draw( int time, float x, float y ) {
 		alien = ( fontNum == dc->FindFont( "fonts/alien" ) );
 		if ( alien ) {
 			translated = gui->State().GetBool( "translationProject", "1" );
-			float minAlpha = 0.0f;
-			float alphaScale = 1.0f;
-			if ( translated ) {
-				minAlpha = 0.2f;
-				alphaScale = 0.8f;
-			}
+			float minAlpha = translated ? 0.2f : 0.0f;
+			float alphaScale = 1.0f - minAlpha;
 			color.w *= minAlpha + alphaScale * ( 1.0f - translation );
 		}
 	} else {
