@@ -615,6 +615,7 @@ HUMANHEAD: fills the main menu's audio option state. Written from the Mac binary
 ===============
 */
 void idSessionLocal::UpdateSoundOptions() {
+	bool canUseOpenAL;
 	guiMainMenu->SetStateString( "device_name", "Apple OpenAL" );
 
 	bool openALDLL = Sys_LoadOpenAL();
@@ -634,7 +635,7 @@ void idSessionLocal::UpdateSoundOptions() {
 		supportsEax = 1;
 	}
 
-	bool canUseOpenAL = common->CanUseOpenAL();
+	canUseOpenAL = common->CanUseOpenAL();
 	bool oldAudioDriver = !canUseOpenAL;
 
 	if ( useEAX && !( canUseOpenAL && useOpenAL && eaxAvailable ) ) {
