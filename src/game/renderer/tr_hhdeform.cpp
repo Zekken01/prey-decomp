@@ -183,9 +183,8 @@ void HH_DeformPortal( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 	}
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		float d = tri->verts[i].xyz.x - bounds[1].x;
-		if ( fabsf( d ) > ( bounds[1].x - bounds[0].x ) * 0.5f ) {
-			tri->verts[i].xyz.x = bounds[1].x + d * scale;
+		if ( fabsf( tri->verts[i].xyz.x - bounds[1].x ) > ( bounds[1].x - bounds[0].x ) * 0.5f ) {
+			tri->verts[i].xyz.x = bounds[1].x + ( tri->verts[i].xyz.x - bounds[1].x ) * scale;
 		}
 	}
 }
