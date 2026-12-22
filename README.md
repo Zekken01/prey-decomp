@@ -20,7 +20,7 @@ Both linked binaries rebuild byte-identical to the originals, the engine's SecuR
 | `build/game/link/game.so` | `44aa7701ec304ff8…` (same as `game_i386.so`) |
 | `build/engine/link/PREY` | `463d2d9d56374780fb1661dfb361ddf23a4a95b6b90e28fd7bf4c653a17f9306` (same as `PREY_i386`) |
 
-For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 1 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
+For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the order of some functions and data, some local symbol numbers and the export list are taken from the original. Every instruction comes from this repository's source.
 
 The repository contains source code only. It contains no game data, no original binaries and no Apple software. To build and verify it you need your own copy of Prey for Mac.
 
@@ -74,7 +74,7 @@ wsl -d prey-decomp -u root -- bash toolchain/03-rebuild-and-test.sh 5363 clean
 
 Details, rootfs hash and debug builds are in [`toolchain/README.md`](toolchain/README.md).
 
-Build 5363 is the one that matches the game and engine. Build 5341 does not match `ShortSwap`, and builds 5367 and 5370 match about 4% fewer functions; on the files that still differ, none of 5341, 5367 or 5370 does better than 5363. SecuROM was built with 5341 (see [SecuROM](#securom-__oink)).
+Build 5363 is the one that matches the game and engine. Build 5341 does not match `ShortSwap`, and builds 5367 and 5370 match about 4% fewer functions; none of 5341, 5367 or 5370 did better than 5363 on the files that were hardest to match. SecuROM was built with 5341 (see [SecuROM](#securom-__oink)).
 
 ### 3. Mac OS X 10.4u SDK
 
@@ -167,10 +167,10 @@ bash tools/link.sh engine
 
 Neither module is linked with `-dead_strip`: the originals keep every global function.
 
-Both outputs are byte-identical to the originals. Their source objects are compiled from this repository; these link-time aids fill the gaps the source cannot yet close:
+Both outputs are byte-identical to the originals. Their source objects are compiled from this repository; these link-time aids fill the gaps the source does not close:
 
 - **Order** (`tools/asmorder.py`, objects listed in `config/*/asmorder.txt`): puts functions, unwind records, exception tables, jump tables, constants, strings, literals and data in the original's order where GCC's emission order differs. Only the order changes; every function is still the compiled one.
-- **Assembly fallback** (`tools/asmfallback.py`, engine only): each function that `config/PREY/status.txt` lists as `DIFF` is replaced in the assembly by the original's instructions, read from your own `orig/PREY_i386`, with calls and data references turned back into symbols. The function's C stays in the source and is what the scoreboard scores. The link runs twice: the first, plain link gives the names the fallback needs.
+- **Assembly fallback** (`tools/asmfallback.py`, engine only): no longer used, because no function is listed as `DIFF` in `config/PREY/status.txt`. If a change makes a function differ and it is listed there again, the link takes that function's instructions from your own `orig/PREY_i386`, so the rest of the file can still be compared.
 - **Local symbols** (`tools/oldobj.py`): each object's local symbols follow the original's order. A numbered local (`name.1234`) gets the original's number when ours differs: GCC numbers them by counting every declaration before them, headers included.
 - **`__OINK`** (`tools/addoink.py`, engine only): the original engine ends with a 94,376-byte `__OINK` segment added after linking. It is SecuROM for Mac: a small loader, which hooks the first static initializer, and a triple-DES encrypted Mach-O bundle. The link takes it as `tools/oinkpack.py` rebuilds it from `src/oink/` (or, if that has not been run, copies it from your own `orig/PREY_i386`), with that initializer entry; see [SecuROM (`__OINK`)](#securom-__oink).
 - **Exports** (`tools/exportfilter.py`, `config/PREY/exports.txt`): the engine is linked with the original's export list, so the same symbols are private externs.
@@ -324,13 +324,13 @@ The fixes that are not natural code are marked `DECOMP` in the source.
 
 ## Contributing
 
-To fix a function that still differs:
+All functions match, so a change should keep them matching. If an edit makes a function differ, or you want to replace a `DECOMP` form with more natural code:
 
-1. **Pick a function.** Choose a `DIFF` entry in `config/PREY/status.txt`.
+1. **Pick a function.** `tools/compare.py` lists the functions of an object that differ.
 2. **Compare.** Compile its file with `tools/one.sh`, then diff the function with `ndiff.py` or `fdiff.py`.
 3. **Check the structure first.** If calls or field reads differ, read the original with `picdis.py` and `calltrace.py`. In functions written from the disassembly, compare:
    - **Control flow:** run `tools/cfgwalk.py <function name>`. It walks both versions in parallel and reports branches and blocks that really differ, whatever the layout.
-   - **Call sequences:** run `picdis.py` on the original and on `build/engine/link/pass1`, our own link, so stub calls resolve to names in both.
+   - **Call sequences:** run `picdis.py` on the original and on our own link (`build/engine/link/PREY`, or `pass1` beside it when the fallback is in use), so stub calls resolve to names in both.
    - **Cleanup blocks:** the destructor calls before each `_Unwind_Resume` list the objects and temporaries alive at that point. Two `idStr::FreeData` calls straight after a call mean two temporaries rather than a local.
    - **Frame size and slot gaps:** an unexplained gap between two locals gives a buffer's real size (`idEditField::AutoComplete`), and a local that stays in memory in the original but not in ours points to a `memset` (`ParseMesh`).
    - **Field offsets and constants:** compare them as a set, ignoring registers. A field or constant that only one side uses is a logic error, not codegen.
@@ -346,20 +346,8 @@ To fix a function that still differs:
 
 ## Known limitations
 
-- **The engine's byte-identical link uses the original's code for 1 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
 - **Untested at run time:** neither linked output has been run.
-- **1 engine function differs:** `RegisterGamePortals`. Almost all differ only in operand order, register choice, stack slots or block layout.
-- **Behaviour of the differing functions:** `tools/cfgwalk.py` compares control flow and operations with layout, registers and stack slots masked. 1 of the 1 have exactly the original's control flow and operations. This is not a proof of equal behaviour, because call targets and stack slots are not checked. Several functions once thought to differ only in codegen held real source differences, all fixed now:
-  - `idSoundWorldLocal::ResolveOrigin` had a portal's source and destination positions swapped.
-  - `idRenderWorldLocal::WriteRenderEntity` wrote beam nodes only when a beam declaration was set.
-  - `idSoundWorldLocal::ProcessDemoCommand` re-read a new emitter from the list instead of using it directly (same result).
-  - `idMD5Mesh::ParseMesh` read the duplicated-vertex list where the original reads the mirrored one.
-  - `idBrushBSP::BuildGrid_r` scaled a distance the original does not.
-  - `idInteraction::AddActiveInteraction` ignored the entity's `noSelfShadow` flag.
-  - `GetFileList` had a trailing-path check from the later Doom 3 release that Prey never had.
-  - `GetFileList`, `RB_FogPass` and `RB_RenderDebugTools` had statements moved by an earlier version of the automated search (`autoswap.py`), which changed what they do.
-
-  A build that uses this source instead of the original's instructions could still contain others, most likely in the large functions written from the disassembly. The byte-identical link takes all 1 from the original, so it is unaffected.
+- **Matching does not recover the original text.** Several source forms can compile to the same code. Names, comments and some statement forms in the functions written from the disassembly are inferred.
 - **Scoring correction:** until December 2026 `check.py` also counted scratch objects left by compiler experiments, which marked four engine functions as matching when they were not (`FillOutside_r`, `MakeTreePortals_r`, `FloodAreas`, `RB_SetGL2D`). It now scores only the objects that are linked.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
