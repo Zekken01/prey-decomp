@@ -82,6 +82,7 @@ idDeclParticle::GetStageBounds
 */
 void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particleVerts ) {
 	int i;
+	int numVerts;
 	int inCycleTime;
 	int j;
 	// HUMANHEAD rdr: PARTICLE_BOUNDS. Bounds come from the generated quads, not just the
@@ -105,7 +106,8 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particl
 
 	idRandom	steppingRandom;
 	steppingRandom.SetSeed( 0 );
-	float maxSize = 0;		// DECOMP: unused leftover of the Doom 3 version, seen only through compiler numbering
+	float minSize = 0;		// DECOMP: neither is used; two unused values are needed to match
+	float maxSize = 0;
 	idVec3 pts[2];
 
 	for ( i = 0 ; i < 100 ; i++ ) {
@@ -129,32 +131,31 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particl
 
 			idVec3	origin;
 			stage->ParticleOrigin( &g, origin );
-			int numVerts = stage->ParticleVerts( &g, origin, particleVerts );
+			numVerts = stage->ParticleVerts( &g, origin, particleVerts );
 
 			for ( j = 0 ; j < numVerts ; j += 4 ) {
-				idVec3 center, dir;
-				float radius;
+				idVec3 center;
 				center = particleVerts[j].xyz + particleVerts[j+1].xyz + particleVerts[j+2].xyz + particleVerts[j+3].xyz;
 				center *= 0.25f;
-				dir = center - particleVerts[j].xyz;
-				radius = dir.Length();
+				idVec3 dir = center - particleVerts[j].xyz;
+				float radius = dir.Length();
 
 				switch ( stage->orientation ) {
 					case POR_X:
-						pts[0][0] = center.x; pts[0][1] = center.y - radius; pts[0][2] = center.z - radius;
-						pts[1][0] = center.x; pts[1][1] = center.y + radius; pts[1][2] = center.z + radius;
+						pts[0].x = center.x; pts[0].y = center.y - radius; pts[0].z = center.z - radius;
+						pts[1].x = center.x; pts[1].y = center.y + radius; pts[1].z = center.z + radius;
 						break;
 					case POR_Y:
-						pts[0][0] = center.x - radius; pts[0][1] = center.y; pts[0][2] = center.z - radius;
-						pts[1][0] = center.x + radius; pts[1][1] = center.y; pts[1][2] = center.z + radius;
+						pts[0].x = center.x - radius; pts[0].y = center.y; pts[0].z = center.z - radius;
+						pts[1].x = center.x + radius; pts[1].y = center.y; pts[1].z = center.z + radius;
 						break;
 					case POR_Z:
-						pts[0][0] = center.x - radius; pts[0][1] = center.y - radius; pts[0][2] = center.z;
-						pts[1][0] = center.x + radius; pts[1][1] = center.y + radius; pts[1][2] = center.z;
+						pts[0].x = center.x - radius; pts[0].y = center.y - radius; pts[0].z = center.z;
+						pts[1].x = center.x + radius; pts[1].y = center.y + radius; pts[1].z = center.z;
 						break;
 					default:
-						pts[0][0] = center.x - radius; pts[0][1] = center.y - radius; pts[0][2] = center.z - radius;
-						pts[1][0] = center.x + radius; pts[1][1] = center.y + radius; pts[1][2] = center.z + radius;
+						pts[0].x = center.x - radius; pts[0].y = center.y - radius; pts[0].z = center.z - radius;
+						pts[1].x = center.x + radius; pts[1].y = center.y + radius; pts[1].z = center.z + radius;
 						break;
 				}
 				stage->bounds.AddPoint( pts[0] );

@@ -371,7 +371,7 @@ void HH_DeformRippleCenter( const viewDef_t *view, const renderEntity_t *ent, sr
 		v.z = 0.0f;
 		float len = v.NormalizeFast();
 		float r = idMath::Sin( height * idMath::TWO_PI / radius + time ) * amplitude * falloff * falloff + len;
-		v *= r;
+		v = v * r;
 		v.z = height;
 		tri->verts[i].xyz = v + center;
 	}
@@ -704,11 +704,11 @@ void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, sr
 		case DEFORMTYPE_ALPHAGLOW:
 			HH_DeformAlphaGlow( view, ent, tri );
 			break;
-		case DEFORMTYPE_FATTEN:
-			HH_DeformFatten( view, ent, tri );
-			break;
 		case DEFORMTYPE_MELT:
 			HH_DeformMelt( view, ent, tri );
+			break;
+		case DEFORMTYPE_FATTEN:
+			HH_DeformFatten( view, ent, tri );
 			break;
 		case DEFORMTYPE_POD:
 			HH_DeformPod( view, ent, tri );
@@ -716,16 +716,16 @@ void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, sr
 		case DEFORMTYPE_DEATHEFFECT:
 			HH_DeformDeathEffect( view, ent, tri );
 			break;
+		case DEFORMTYPE_PORTAL:
+			if ( surf->shader && surf->shader->GetSubviewClass() == SC_PORTAL ) {
+				HH_DeformPortal( view, ent, tri );
+			}
+			break;
 		case DEFORMTYPE_WINDBLAST:
 			HH_DeformWindBlast( view, ent, tri );
 			break;
 		case DEFORMTYPE_PINCHPOINT:
 			HH_DeformPinchPoint( view, ent, tri );
-			break;
-		case DEFORMTYPE_PORTAL:
-			if ( surf->shader && surf->shader->GetSubviewClass() == SC_PORTAL ) {
-				HH_DeformPortal( view, ent, tri );
-			}
 			break;
 	}
 }
