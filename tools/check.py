@@ -51,6 +51,17 @@ def main(argv):
     files = sorted(os.path.join(dp, f) for dp, _, fs in os.walk(root) for f in fs
                    if f.endswith(".s") and not f.endswith(".fixed.s") and not f.startswith("_")
                    and os.sep + "link" not in dp and "/link" not in dp)
+    # Score only the objects the module links. Experiments leave other assembly
+    # next to them (the *.trace_p*.s files are compiled with a forced register
+    # phase), and a match there says nothing about the source.
+    order = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config",
+                         {"engine": "PREY"}.get(os.path.basename(os.path.normpath(root)),
+                                                os.path.basename(os.path.normpath(root))),
+                         "linkorder.txt")
+    if os.path.exists(order):
+        linked = {os.path.splitext(l.strip())[0].replace("\\", "/") for l in open(order) if l.strip()}
+        files = [f for f in files
+                 if os.path.splitext(os.path.relpath(f, root))[0].replace("\\", "/") in linked]
     with cf.ThreadPoolExecutor(os.cpu_count()) as ex:
         objs = list(ex.map(assemble, files))
     total = {"MATCH": 0, "DIFF": 0, "MISSING": 0}
