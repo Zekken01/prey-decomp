@@ -799,10 +799,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 	switch( dc ) {
 	case DC_LOADMAP:
 		// read the initial data
-		bool			view;
-		float			fadeDepth;
 		demoHeader_t	header;
-		bool			hasMaterial;
 
 		readDemo->ReadInt( header.version );
 		readDemo->ReadInt( header.sizeofRenderEntity );
@@ -871,6 +868,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		 }
 
 		// HUMANHEAD: the scope and shuttle view flags travel with the view
+		bool view;
 		readDemo->Read( &view, 1 );
 		renderSystem->SetScopeView( view );
 		readDemo->Read( &view, 1 );
@@ -906,6 +904,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 	case DC_UPDATE_ENTITYDEF:
 		ReadRenderEntity();
 		break;
+
 	case DC_DELETE_ENTITYDEF:
 		if ( !readDemo->ReadInt( h ) ) {
 			return false;
@@ -915,9 +914,11 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		}
 		FreeEntityDef( h );
 		break;
+
 	case DC_UPDATE_LIGHTDEF:
 		ReadRenderLight();
 		break;
+
 	case DC_DELETE_LIGHTDEF:
 		if ( !readDemo->ReadInt( h ) ) {
 			return false;
@@ -927,6 +928,75 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		}
 		FreeLightDef( h );
 		break;
+
+	// HUMANHEAD: Prey demo commands
+	case DC_PROJECT_DECAL: {
+		int				entityHandle;
+		idVec5			point;
+		int				numPoints;
+		bool			parallel;
+		int				startTime;
+		idFixedWinding	winding;
+		idVec3			projectionOrigin;
+		float			fadeDepth;
+		bool			hasMaterial;
+		const idMaterial *material;
+
+		readDemo->ReadInt( entityHandle );
+		readDemo->ReadInt( numPoints );
+		for ( int i = 0; i < numPoints; i++ ) {
+			readDemo->ReadVec5( point );
+			winding.AddPoint( point );
+		}
+		readDemo->ReadVec3( projectionOrigin );
+		readDemo->ReadBool( parallel );
+		readDemo->ReadFloat( fadeDepth );
+		readDemo->ReadInt( startTime );
+		readDemo->ReadBool( hasMaterial );
+		material = NULL;
+		if ( hasMaterial ) {
+			material = declManager->FindMaterial( readDemo->ReadHashString() );
+		}
+		if ( entityHandle == -1 ) {
+			ProjectDecalOntoWorld( winding, projectionOrigin, parallel, fadeDepth, material, renderView->time + startTime );
+		} else {
+			ProjectDecal( entityHandle, winding, projectionOrigin, parallel, fadeDepth, material, renderView->time + startTime );
+		}
+		return false;
+	}
+
+	case DC_LOG_VIEW_RENDER:
+		readDemo->ReadBool( g_scratchRendering );
+		return false;
+
+	case DC_SMOKE_EVENT: {
+		int			systemTimeOffset;
+		float		diversity;
+		idVec3		origin;
+		idMat3		axis;
+
+		const idDeclParticle *smoke = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, readDemo->ReadHashString() ) );
+		readDemo->ReadInt( systemTimeOffset );
+		readDemo->ReadFloat( diversity );
+		readDemo->ReadFloat( origin.x );
+		readDemo->ReadFloat( origin.y );
+		readDemo->ReadFloat( origin.z );
+		readDemo->ReadFloat( axis[0].x );
+		readDemo->ReadFloat( axis[0].y );
+		readDemo->ReadFloat( axis[0].z );
+		readDemo->ReadFloat( axis[1].x );
+		readDemo->ReadFloat( axis[1].y );
+		readDemo->ReadFloat( axis[1].z );
+		readDemo->ReadFloat( axis[2].x );
+		readDemo->ReadFloat( axis[2].y );
+		readDemo->ReadFloat( axis[2].z );
+		if ( !smoke ) {
+			return false;
+		}
+		g_rdSmokeParticles.EmitSmoke( smoke, renderView->time - systemTimeOffset, diversity, origin, axis );
+		return false;
+	}
+	// HUMANHEAD END
 
 	case DC_CAPTURE_RENDER:
 		if ( r_showDemo.GetBool() ) {
@@ -986,6 +1056,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		}
 		break;
 		}
+
 	case DC_SET_PORTAL_STATE:
 		{
 			int		data[2];
@@ -998,76 +1069,10 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		}
 		
 		break;
+
 	case DC_END_FRAME:
 		readDemo->FrameRead();	// HUMANHEAD
 		return true;
-
-	// HUMANHEAD: Prey demo commands
-	case DC_PROJECT_DECAL: {
-		int				startTime;
-		idVec5			point;
-		int				numPoints;
-		int				entityHandle;
-		bool			parallel;
-		idFixedWinding	winding;
-		idVec3			projectionOrigin;
-		const idMaterial *material;
-
-		readDemo->ReadInt( entityHandle );
-		readDemo->ReadInt( numPoints );
-		for ( int i = 0; i < numPoints; i++ ) {
-			readDemo->ReadVec5( point );
-			winding.AddPoint( point );
-		}
-		readDemo->ReadVec3( projectionOrigin );
-		readDemo->ReadBool( parallel );
-		readDemo->ReadFloat( fadeDepth );
-		readDemo->ReadInt( startTime );
-		readDemo->ReadBool( hasMaterial );
-		material = NULL;
-		if ( hasMaterial ) {
-			material = declManager->FindMaterial( readDemo->ReadHashString() );
-		}
-		if ( entityHandle == -1 ) {
-			ProjectDecalOntoWorld( winding, projectionOrigin, parallel, fadeDepth, material, renderView->time + startTime );
-		} else {
-			ProjectDecal( entityHandle, winding, projectionOrigin, parallel, fadeDepth, material, renderView->time + startTime );
-		}
-		return false;
-	}
-
-	case DC_LOG_VIEW_RENDER:
-		readDemo->ReadBool( g_scratchRendering );
-		return false;
-
-	case DC_SMOKE_EVENT: {
-		idVec3		origin;
-		int			systemTimeOffset;
-		idMat3		axis;
-		float		diversity;
-
-		const idDeclParticle *smoke = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, readDemo->ReadHashString() ) );
-		readDemo->ReadInt( systemTimeOffset );
-		readDemo->ReadFloat( diversity );
-		readDemo->ReadFloat( origin.x );
-		readDemo->ReadFloat( origin.y );
-		readDemo->ReadFloat( origin.z );
-		readDemo->ReadFloat( axis[0].x );
-		readDemo->ReadFloat( axis[0].y );
-		readDemo->ReadFloat( axis[0].z );
-		readDemo->ReadFloat( axis[1].x );
-		readDemo->ReadFloat( axis[1].y );
-		readDemo->ReadFloat( axis[1].z );
-		readDemo->ReadFloat( axis[2].x );
-		readDemo->ReadFloat( axis[2].y );
-		readDemo->ReadFloat( axis[2].z );
-		if ( !smoke ) {
-			return false;
-		}
-		g_rdSmokeParticles.EmitSmoke( smoke, renderView->time - systemTimeOffset, diversity, origin, axis );
-		return false;
-	}
-	// HUMANHEAD END
 
 	default:
 		common->Error( "Bad token in demo stream" );
