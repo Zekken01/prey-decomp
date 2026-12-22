@@ -1058,11 +1058,18 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 	wordBreak = false;
 	while (p) {
 
-		if ( *p == '\n' || *p == '\r' || *p == '\0' ) {
+		if ( *p == '\n' ) {
 			lineBreak = true;
-			if ((*p == '\n' && *(p + 1) == '\r') || (*p == '\r' && *(p + 1) == '\n')) {
+			if ( *(p + 1) == '\r' ) {
 				p++;
 			}
+		} else if ( *p == '\r' ) {
+			lineBreak = true;
+			if ( *(p + 1) == '\n' ) {
+				p++;
+			}
+		} else if ( *p == '\0' ) {
+			lineBreak = true;
 		}
 
 		int nextCharWidth = ( idStr::CharIsPrintable(*p) ? CharWidth( *p, textScale ) : cursorSkip );
@@ -1083,8 +1090,8 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 		} else if ( lineBreak || ( wrap && (*p == ' ' || *p == '\t') ) ) {
 			// The next character is in view, so if we are a break character, store our position
 			newLine = len;
-			newLinePtr = p + 1;
 			newLineWidth = textWidth;
+			newLinePtr = p + 1;
 		}
 
 		if ( lineBreak || wordBreak ) {

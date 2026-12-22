@@ -1423,7 +1423,9 @@ static void R_AddAmbientDrawsurfs( viewEntity_t *vEntity ) {
 	}
 
 	// HUMANHEAD: distance from the view to the entity's bounds center
-	def->parms.eyeDistance = ( def->parms.bounds.GetCenter() * def->parms.axis + def->parms.origin - tr.viewDef->renderView.vieworg ).LengthFast();
+	idVec3 center;
+	center = def->parms.bounds.GetCenter() * def->parms.axis + def->parms.origin;
+	def->parms.eyeDistance = ( center - tr.viewDef->renderView.vieworg ).LengthFast();
 	// HUMANHEAD END
 
 	// add all the surfaces
@@ -1448,10 +1450,7 @@ static void R_AddAmbientDrawsurfs( viewEntity_t *vEntity ) {
 
 		R_GlobalShaderOverride( &shader );
 
-		if ( !shader ) {	
-			continue;
-		}
-		if ( !shader->IsDrawn() ) {
+		if ( !shader || !shader->IsDrawn() ) {
 			continue;
 		}
 

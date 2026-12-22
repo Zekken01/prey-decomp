@@ -80,7 +80,8 @@ def main():
         else:
             seen[x] = n
             jobs.append((n, x))
-    out = os.path.join(ROOT, "build", "_pvar")
+    sd = os.environ.get("PVARDIR", "_pvar")	# separate scratch folders let two runs go side by side
+    out = os.path.join(ROOT, "build", sd)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     ext = os.path.splitext(rel)[1]
@@ -99,7 +100,7 @@ def main():
     W = wsl_path(ROOT)
     script = r'''
 W="%s"; REL="%s"; EXT="%s"
-T=$(mktemp -d /tmp/pvarXXXXXX); D=$(dirname "$REL"); cur="$T"; src="$W/src/game"
+T=$(mktemp -d /tmp/PVXXXXXX); D=$(dirname "$REL"); cur="$T"; src="$W/src/game"
 for part in $(echo "$D" | tr / ' '); do
     for e in "$src"/*; do b=$(basename "$e"); [ "$b" = "$part" ] || ln -s "$e" "$cur/$b"; done
     cur="$cur/$part"; src="$src/$part"; mkdir "$cur"
@@ -112,11 +113,11 @@ one() { bash "$W/toolchain/cc.sh" -b ${CCBUILD:-5363} "$D/$1$EXT" "$W/build/_pva
 export -f one
 seq 0 %d | xargs -P 14 -I{} bash -c 'one {}'
 rm -r "$T"
-''' % (W, rel, ext, defs + " -Igame -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers "
+'''.replace("_pvar", sd) % (W, rel, ext, defs + " -Igame -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers "
        + open(flags).read().replace("\n", " ").strip(), len(jobs) - 1)
     open(out + "/run.sh", "w", newline="\n").write(script)
     env = dict(os.environ, MSYS_NO_PATHCONV="1")
-    subprocess.run(["wsl", "-d", "prey-decomp", "-u", "root", "--", "bash", W + "/build/_pvar/run.sh"],
+    subprocess.run(["wsl", "-d", "prey-decomp", "-u", "root", "--", "bash", W + "/build/" + sd + "/run.sh"],
                    stdin=subprocess.DEVNULL, env=env)
     want = dis(ORIG[mod], sym)
 
@@ -151,7 +152,7 @@ rm -r "$T"
     for x in rows[:top + 1 if top else None]:
         print("%-40s match %d  diff %d%s%s" % (x[3], -x[1], x[2],
               "  +" + ",".join(g[-60:] for g in x[4]) if x[4] else "", "  -" + ",".join(g[-60:] for g in x[5]) if x[5] else ""))
-    print("%d variants, scratch in build/_pvar" % (len(jobs) - 1))
+    print("%d variants, scratch in build/%s" % (len(jobs) - 1, sd))
 
 
 main()
