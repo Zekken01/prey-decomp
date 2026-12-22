@@ -265,13 +265,7 @@ void idDeviceContext::AdjustCoords(float *x, float *y, float *w, float *h) {
 	}
 }
 
-// HUMANHEAD: spline point lookup, clamped to the ends of the list
-static ID_INLINE const idVec3 SplinePoint( const idList<idVec3> &points, int last, int index ) {
-	return points[ index < 0 ? 0 : ( last < index ? last : index ) ];
-}
-
 void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial *shader) {
-	int pass;
 	idDrawVert verts[4];
 	glIndex_t indexes[6];
 	indexes[0] = 3;
@@ -359,37 +353,28 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 		static idRandom rand;
 		rand.SetSeed( ( int )( s1 * t1 * x * 666666.0f ) );
 
-		idList<idVec3> points;
+		hhTCBSpline spline;
+		spline.Clear();
+		spline.tension = 0.0f;
+		spline.continuity = 0.0f;
+		spline.bias = 0.0f;
 		for ( int i = 0; i < splinePoints; i++ ) {
 			float range = ( i == splinePoints - 1 ) ? 2000.0f : 400.0f;
 			idVec3 dir;
+			dir.Zero();
 			dir.x = rand.CRandomFloat();
 			dir.y = rand.CRandomFloat();
-			dir.z = 0.0f;
 			dir.NormalizeFast();
-			points.Append( dir * ( rand.RandomFloat() * i * range / splinePoints ) );
+			dir *= rand.RandomFloat() * i * range / splinePoints;
+			idVec3 point;
+			point.Zero();
+			point = dir;
+			spline.AddPoint( point );
 		}
 
-		int last = points.Num() - 1;
-		float pos = idMath::ClampFloat( 0.0f, 1.0f, splineOffset ) * last;
-		int index = ( int )pos;
-		float frac = pos - index;
-
-		idVec3 p0 = SplinePoint( points, last, index );
-		idVec3 p1 = SplinePoint( points, last, index + 1 );
-		idVec3 t0 = ( SplinePoint( points, last, index + 1 ) - SplinePoint( points, last, index ) ) * 0.5f;
-		t0 += ( SplinePoint( points, last, index ) - SplinePoint( points, last, index - 1 ) ) * 0.5f;
-		idVec3 t1 = ( SplinePoint( points, last, index + 2 ) - SplinePoint( points, last, index + 1 ) ) * 0.5f;
-		t1 += ( SplinePoint( points, last, index + 1 ) - SplinePoint( points, last, index ) ) * 0.5f;
-
-		float frac2 = frac * frac;
-		float frac3 = frac * frac2;
-		float b0 = 2.0f * frac3 - 3.0f * frac2 + 1.0f;
-		float b1 = -2.0f * frac3 + 3.0f * frac2;
-		float b2 = frac3 - 2.0f * frac2 + frac;
-		float b3 = frac3 - frac2;
-		idVec3 offset = p0 * b0 + p1 * b1 + t0 * b2 + t1 * b3;
-
+		idVec3 offset;
+		offset.Zero();
+		offset = spline.GetValue( splineOffset );
 		verts[0].xyz += offset;
 		verts[1].xyz += offset;
 		verts[2].xyz += offset;
@@ -399,17 +384,19 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 	// HUMANHEAD: alien text draws the quad once per pass, each copy pushed
 	// further along alienOffset
 	if ( alienPasses ) {
+		float scale = alienSpread;
 		idDrawVert *alienVerts = (idDrawVert *)_alloca( alienPasses * 4 * sizeof( idDrawVert ) );
 		glIndex_t *alienIndexes = (glIndex_t *)_alloca( alienPasses * 6 * sizeof( glIndex_t ) );
-		float scale = alienSpread;
-		for ( pass = 0; pass < alienPasses; pass++ ) {
-			idVec3 offset = alienOffset * scale;
-			alienIndexes[ pass * 6 + 0 ] = indexes[0] + pass * 4;
-			alienIndexes[ pass * 6 + 1 ] = indexes[1] + pass * 4;
-			alienIndexes[ pass * 6 + 2 ] = indexes[2] + pass * 4;
-			alienIndexes[ pass * 6 + 3 ] = indexes[3] + pass * 4;
-			alienIndexes[ pass * 6 + 4 ] = indexes[4] + pass * 4;
-			alienIndexes[ pass * 6 + 5 ] = indexes[5] + pass * 4;
+		for ( int pass = 0; pass < alienPasses; pass++ ) {
+			idVec3 offset;
+			offset = alienOffset * scale;
+			memcpy( &alienIndexes[ pass * 6 ], indexes, sizeof( indexes ) );
+			alienIndexes[ pass * 6 + 0 ] += pass * 4;
+			alienIndexes[ pass * 6 + 1 ] += pass * 4;
+			alienIndexes[ pass * 6 + 2 ] += pass * 4;
+			alienIndexes[ pass * 6 + 3 ] += pass * 4;
+			alienIndexes[ pass * 6 + 4 ] += pass * 4;
+			alienIndexes[ pass * 6 + 5 ] += pass * 4;
 			alienVerts[ pass * 4 + 0 ] = verts[0];
 			alienVerts[ pass * 4 + 1 ] = verts[1];
 			alienVerts[ pass * 4 + 2 ] = verts[2];
