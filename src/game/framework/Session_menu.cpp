@@ -344,7 +344,7 @@ void idSessionLocal::SetMainMenuGuiVars( void ) {
 	guiMainMenu->SetStateInt( "g_crosshair", cvarSystem->GetCVarInteger( "g_crosshair" ) );
 	guiMainMenu->SetStateBool( "r_skipNewAmbient", cvarSystem->GetCVarBool( "r_skipNewAmbient" ) );
 	guiMainMenu->SetStateBool( "g_runMapCycle", cvarSystem->GetCVarBool( "g_runMapCycle" ) );
-	guiMainMenu->SetStateBool( "hasrecentsave", GetLastSave() != "" );
+	guiMainMenu->SetStateBool( "hasrecentsave", !GetLastSave().IsEmpty() );
 	// HUMANHEAD END
 
 	SetPbMenuGuiVars();
