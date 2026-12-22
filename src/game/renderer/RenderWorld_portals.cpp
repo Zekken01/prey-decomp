@@ -1351,20 +1351,6 @@ idVec4 ColorForIndex( int i ) {
 	return color;
 }
 
-
-
-/*
-===================
-idRenderWorldLocal::ValidSoundArea
-===================
-*/
-bool idRenderWorldLocal::ValidSoundArea( const int area ) {
-	if ( validSoundAreas && area >= 0 && area < numPortalAreas ) {
-		return ( validSoundAreas[area >> 3] >> ( area & 7 ) ) & 1;
-	}
-	return false;
-}
-
 /*
 ===================
 DictionaryForMapEnt
@@ -1611,6 +1597,20 @@ void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3
 		}
 		DrawText( va( "%d", i ), center, 1.0f, colorGreen, viewAxis, 1, 0, false );
 	}
+}
+
+
+
+/*
+===================
+idRenderWorldLocal::ValidSoundArea
+===================
+*/
+bool idRenderWorldLocal::ValidSoundArea( const int area ) {
+	if ( validSoundAreas && area >= 0 && area < numPortalAreas ) {
+		return ( validSoundAreas[area >> 3] >> ( area & 7 ) ) & 1;
+	}
+	return false;
 }
 
 const float MAX_SOUND_PORTAL_TRACE_DISTANCE = 23622.0f;	// HUMANHEAD: a named constant in the binary
