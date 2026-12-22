@@ -545,6 +545,32 @@ areaNumRef_t *idRenderWorldLocal::FloodFrustumAreas( const idFrustum &frustum, a
 	return areas;
 }
 
+/*
+================
+CullEntityByPortals
+
+Return true if the entity reference bounds do not intersect the current portal chain.
+================
+*/
+bool idRenderWorldLocal::CullEntityByPortals( const idRenderEntityLocal *entity, const portalStack_t *ps ) {
+
+	if ( !r_useEntityCulling.GetBool() ) {
+		return false;
+	}
+
+	// try to cull the entire thing using the reference bounds.
+	// we do not yet do callbacks or dynamic model creation,
+	// because we want to do all touching of the model after
+	// we have determined all the lights that may effect it,
+	// which optimizes cache usage
+	if ( R_CullLocalBox( entity->referenceBounds, entity->modelMatrix,
+							ps->numPortalPlanes, ps->portalPlanes ) ) {
+		return true;
+	}
+
+	return false;
+}
+
 
 /*
 =======================================================================
@@ -628,7 +654,7 @@ HUMANHEAD: a spawnable entity whose portal target exists in the map
 ===================
 */
 bool ShouldGenerateGamePortal( idDict &args, idMapFile *mapFile ) {
-	if ( args.GetInt( "noportal" ) ) {
+	if ( args.GetBool( "noportal" ) ) {
 		return false;
 	}
 	if ( !args.GetString( "spawnclass", NULL ) ) {
@@ -636,7 +662,7 @@ bool ShouldGenerateGamePortal( idDict &args, idMapFile *mapFile ) {
 	}
 	const char *target = args.GetString( "cameratarget", NULL );
 	const char *buddy = args.GetString( "portal_buddy", NULL );
-	if ( args.GetInt( "portal" ) && buddy ) {
+	if ( args.GetBool( "portal" ) && buddy ) {
 		target = buddy;
 	}
 	target = args.GetString( "portalTarget", target );
@@ -1267,29 +1293,12 @@ void idRenderWorldLocal::ShowPortals() {
 
 
 /*
-================
-CullEntityByPortals
-
-Return true if the entity reference bounds do not intersect the current portal chain.
-================
+===================
+TestBit
+===================
 */
-bool idRenderWorldLocal::CullEntityByPortals( const idRenderEntityLocal *entity, const portalStack_t *ps ) {
-
-	if ( !r_useEntityCulling.GetBool() ) {
-		return false;
-	}
-
-	// try to cull the entire thing using the reference bounds.
-	// we do not yet do callbacks or dynamic model creation,
-	// because we want to do all touching of the model after
-	// we have determined all the lights that may effect it,
-	// which optimizes cache usage
-	if ( R_CullLocalBox( entity->referenceBounds, entity->modelMatrix,
-							ps->numPortalPlanes, ps->portalPlanes ) ) {
-		return true;
-	}
-
-	return false;
+static ID_INLINE bool TestBit( const byte *bits, int index ) {
+	return ( ( bits[index >> 3] >> ( index & 7 ) ) & 1 ) != 0;
 }
 
 /*
@@ -1408,7 +1417,8 @@ void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
 			continue;
 		}
 
-		idVec4 color = ColorForIndex( i );
+		idVec4 color;
+		color = ColorForIndex( i );
 
 		DebugWinding( color, gamePortals[i].winding, vec3_origin, mat3_identity, 0, false );
 		if ( !gamePortals[i].portal.blockingBits ) {
@@ -1419,13 +1429,13 @@ void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
 		idStr flags;
 		flags = "";
 		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_VIEW ) {
-			flags += " PS_BLOCK_VIEW";
+			flags.Append( " PS_BLOCK_VIEW" );
 		}
 		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_LOCATION ) {
-			flags += " PS_BLOCK_LOCATION";
+			flags.Append( " PS_BLOCK_LOCATION" );
 		}
 		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_SOUND ) {
-			flags += " PS_BLOCK_SOUND";
+			flags.Append( " PS_BLOCK_SOUND" );
 		}
 		DrawText( flags.c_str(), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, -50.0f ), 0.5f, color, viewAxis, 1, 0, false );
 	}
@@ -1574,6 +1584,20 @@ void idRenderWorldLocal::PrecalculateValidSoundAreas( const idVec3 listenerPosit
 	SoundPortalFlow_r( 0, NULL, listenerArea, 0.0f, 0, listenerPosition );
 }
 
+
+
+/*
+===================
+idRenderWorldLocal::ValidSoundArea
+===================
+*/
+bool idRenderWorldLocal::ValidSoundArea( const int area ) {
+	if ( validSoundAreas && area >= 0 && area < numPortalAreas ) {
+		return TestBit( validSoundAreas, area );
+	}
+	return false;
+}
+
 void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis ) {
 	// HUMANHEAD: written from the Mac binary
 	PointInArea( source );
@@ -1582,7 +1606,7 @@ void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3
 		return;
 	}
 	for ( int i = 0; i < numAreas; i++ ) {
-		if ( !( validSoundAreas[ i >> 3 ] & ( 1 << ( i & 7 ) ) ) ) {
+		if ( !TestBit( validSoundAreas, i ) ) {
 			continue;
 		}
 		idVec3 center = vec3_origin;
@@ -1597,20 +1621,6 @@ void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3
 		}
 		DrawText( va( "%d", i ), center, 1.0f, colorGreen, viewAxis, 1, 0, false );
 	}
-}
-
-
-
-/*
-===================
-idRenderWorldLocal::ValidSoundArea
-===================
-*/
-bool idRenderWorldLocal::ValidSoundArea( const int area ) {
-	if ( validSoundAreas && area >= 0 && area < numPortalAreas ) {
-		return ( validSoundAreas[area >> 3] >> ( area & 7 ) ) & 1;
-	}
-	return false;
 }
 
 const float MAX_SOUND_PORTAL_TRACE_DISTANCE = 23622.0f;	// HUMANHEAD: a named constant in the binary
