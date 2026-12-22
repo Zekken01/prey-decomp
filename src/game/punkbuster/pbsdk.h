@@ -250,7 +250,7 @@ struct stPbSv {							// 0x380 bytes
 	tdPbSvProcessEvents	m_ProcessEvents;	// 0x358, "sa" in pbsv.mac
 	int				( *m_SendToAddrPort )( char *addr, unsigned short port, int datalen, char *data );	// 0x35c
 	void			( *m_PassConnectString )( stPbSv *sv, char *fromAddr, char *connectString );	// 0x360
-	int				( *m_AuthClient )( stPbSv *sv, char *fromAddr, int cl_pb, char *cl_guid );		// 0x364
+	char *			( *m_AuthClient )( stPbSv *sv, char *fromAddr, int cl_pb, char *cl_guid );		// 0x364
 	void			( *m_CaptureConsoleOutput )( stPbSv *sv, char *msg, int len );				// 0x368
 	void *			m_fn36c;			// 0x36c
 	int				m_unk370;			// 0x370

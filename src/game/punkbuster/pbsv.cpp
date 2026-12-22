@@ -193,27 +193,18 @@ void PbPassConnectString( char *fromAddr, char *connectString ) {
 	pbsdk->sv.m_PassConnectString( &pbsdk->sv, fromAddr, connectString );
 }
 
-// DECOMP-TODO: the binary keeps the buffer, the cursor and the next byte in
-// esi/edi/ebx (three saved registers, 0x150 frame); this compiles to two.
-// The binary also puts the first early return inline and the upper-case
-// conversion out of line; nested or combined checks do not reproduce that.
-int PbAuthClient( char *fromAddr, int cl_pb, char *cl_guid ) {
+char *PbAuthClient( char *fromAddr, int cl_pb, char *cl_guid ) {
 	if ( pbsdk == NULL ) {
-		return 0;
+		return NULL;
 	}
 	if ( pbsdk->sv.m_AuthClient == NULL ) {
-		return 0;
+		return NULL;
 	}
 
 	char hash[33];
 	memset( hash, 0, sizeof( hash ) );
 	strncpy( hash, cl_guid, 32 );
-	for ( int i = 0; hash[i]; i++ ) {
-		int c = ( unsigned char )hash[i];
-		if ( ( c >= 'A' && c <= 'Z' ) || ( c >= 0xc0 && c <= 0xdf ) ) {
-			hash[i] = c + 32;
-		}
-	}
+	idStr::ToLower( hash );
 
 	MD5_CTX ctx;
 	MD5Init( &ctx, 0x12063 );
