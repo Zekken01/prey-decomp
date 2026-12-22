@@ -366,18 +366,16 @@ OSStatus CopyDataForkContents( const FSRef *fileRef, CFDataRef *contents ) {
 	*contents = NULL;
 
 	HFSUniStr255 forkName;
+	SInt16 forkRef;
 	OSStatus err = FSGetDataForkName( &forkName );
 	if ( err != noErr ) {
 		return err;
 	}
-
-	SInt16 forkRef;
 	err = FSOpenFork( fileRef, forkName.length, forkName.unicode, fsRdPerm, &forkRef );
-	if ( err != noErr ) {
-		return err;
+	if ( err == noErr ) {
+		err = CopyFileForkContents( forkRef, contents );
+		FSCloseFork( forkRef );
 	}
-	err = CopyFileForkContents( forkRef, contents );
-	FSCloseFork( forkRef );
 	return err;
 }
 
@@ -396,7 +394,8 @@ OSStatus CopyMusicLibrary( CFDictionaryRef *library ) {
 	OSStatus err = GetMusicLibraryFile( &libraryRef );
 	if ( err == noErr ) {
 		CFDataRef data = NULL;
-		if ( ( err = CopyDataForkContents( &libraryRef, &data ) ) == noErr ) {
+		err = CopyDataForkContents( &libraryRef, &data );
+		if ( err == noErr ) {
 			*library = (CFDictionaryRef)CFPropertyListCreateFromXMLData( NULL, data, kCFPropertyListImmutable, NULL );
 		}
 		if ( data ) {
