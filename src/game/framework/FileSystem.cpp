@@ -1551,10 +1551,6 @@ int idFileSystemLocal::GetFileList( const char *relativePath, const idStrList &e
 					continue;
 				}
  
-				// ensure we have a path, and not just a filename containing the path
-				if ( name[ pathLength ] == '\0' || name[pathLength - 1] != '/' ) {
-					continue;
-				}
  
 				// make sure the file is not in a subdirectory
 				for ( j = pathLength; name[j+1] != '\0'; j++ ) {
