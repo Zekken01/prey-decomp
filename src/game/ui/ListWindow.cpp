@@ -118,7 +118,7 @@ const char *idListWindow::HandleEvent(const sysEvent_t *event, bool *updateVisua
 		if ( key == K_MOUSE1 || key == K_MOUSE2 ) {
 			// If the user clicked in the scroller, then ignore it
 			if ( scroller->Contains(gui->CursorX(), gui->CursorY()) ) {
-				return ret;
+				return NULL;
 			}
 		}
 
