@@ -63,12 +63,11 @@ void HH_DeformMelt( const viewDef_t *view, const renderEntity_t *ent, srfTriangl
 	float height = minZ + amount * ( ent->bounds[1].z - minZ );
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idDrawVert *v = &tri->verts[i];
-		float z = v->xyz.z;
-		float newZ = ( (float)( ( sin( ( time + v->xyz.x ) * 0.2f ) + cos( ( time + v->xyz.y ) * 0.2f ) ) * wave ) * ( 1.0f - amount ) + height ) * amount;
+		idVec3 pos = tri->verts[i].xyz;
+		float newZ = ( (float)( ( sin( ( time + pos.x ) * 0.2f ) + cos( ( time + pos.y ) * 0.2f ) ) * wave ) * ( 1.0f - amount ) + height ) * amount;
 		newZ = newZ < 0.0f ? 0.0f : newZ;
-		if ( z > newZ ) {
-			v->xyz.z = newZ;
+		if ( pos.z > newZ ) {
+			tri->verts[i].xyz.z = newZ;
 		}
 	}
 }
@@ -711,6 +710,9 @@ void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, sr
 		case DEFORMTYPE_RIPPLE:
 			HH_DeformRipple( view, ent, tri );
 			break;
+		case DEFORMTYPE_RIPPLECENTER:
+			HH_DeformRippleCenter( view, ent, tri );
+			break;
 		case DEFORMTYPE_PLANTSWAYX:
 			HH_DeformPlantSway( view, ent, tri, true );
 			break;
@@ -737,9 +739,6 @@ void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, sr
 			break;
 		case DEFORMTYPE_FATTEN:
 			HH_DeformFatten( view, ent, tri );
-			break;
-		case DEFORMTYPE_RIPPLECENTER:
-			HH_DeformRippleCenter( view, ent, tri );
 			break;
 		case DEFORMTYPE_MELT:
 			HH_DeformMelt( view, ent, tri );
