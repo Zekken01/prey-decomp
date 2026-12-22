@@ -1030,16 +1030,20 @@ void		idRenderWorldLocal::SetPortalState( qhandle_t portal, int blockTypes ) {
 		return;
 	}
 
-	// HUMANHEAD: game portals only record their blocking bits
 	if ( IsGamePortal( portal ) ) {
 		int index = GamePortalIndexFromHandle( portal );
 		if ( index < numGamePortals ) {
 			gamePortals[index].portal.blockingBits = blockTypes;
-			goto writeDemo;
+			if ( session->writeDemo ) {
+				session->writeDemo->WriteInt( DS_RENDER );
+				session->writeDemo->WriteInt( DC_SET_PORTAL_STATE );
+				session->writeDemo->WriteInt( portal );
+				session->writeDemo->WriteInt( blockTypes );
+			}
+			return;
 		}
 	}
 
-	{
 	if ( portal < 1 || portal > numInterAreaPortals ) {
 		common->Error( "SetPortalState: bad portal number %i", portal );
 	}
@@ -1063,9 +1067,6 @@ void		idRenderWorldLocal::SetPortalState( qhandle_t portal, int blockTypes ) {
 			FloodConnectedAreas( &portalAreas[doublePortals[portal-1].portals[1]->intoArea], i );
 		}
 	}
-	}
-
-writeDemo:
 	if ( session->writeDemo ) {
 		session->writeDemo->WriteInt( DS_RENDER );
 		session->writeDemo->WriteInt( DC_SET_PORTAL_STATE );
