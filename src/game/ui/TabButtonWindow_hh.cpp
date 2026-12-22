@@ -145,7 +145,7 @@ void hhTabButtonWindow::DrawBackground( const idRectangle &drawRect ) {
 
 	hhTabControlWindow *controller = GetController();
 	if ( controller ) {
-		color = controller->sepColor;
+		color = idVec4( controller->sepColor.x, controller->sepColor.y, controller->sepColor.z, controller->sepColor.w );
 	} else {
 		color = colorWhite;
 	}
