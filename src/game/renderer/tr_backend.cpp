@@ -636,14 +636,14 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 	const emptyCommand_t *glowCmds;
 	for ( glowCmds = cmds ; glowCmds ; glowCmds = (const emptyCommand_t *)glowCmds->next ) {
 		switch ( glowCmds->commandId ) {
-		case RC_DRAW_GLOW_VIEW:
-			RB_RenderGlow( glowCmds );
-			break;
 		case RC_RENDER_GLOW_IMAGE:
 			RB_RenderGlowImage( glowCmds );
 			break;
 		case RC_SET_BUFFER:
 			RB_SetBuffer( glowCmds );
+			break;
+		case RC_DRAW_GLOW_VIEW:
+			RB_RenderGlow( glowCmds );
 			break;
 		default:
 			break;
