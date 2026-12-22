@@ -1783,9 +1783,9 @@ static void RB_FogPass( const drawSurf_t *drawSurfs,  const drawSurf_t *drawSurf
 	if ( !frustumTris->ambientCache ) {
 		return;
 	}
-	ds.geo = frustumTris;
 	memset( &ds, 0, sizeof( ds ) );
 	ds.space = &backEnd.viewDef->worldSpace;
+	ds.geo = frustumTris;
 	ds.scissorRect = backEnd.viewDef->scissor;
 
 	// find the current color and density of the fog

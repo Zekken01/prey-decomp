@@ -5,8 +5,8 @@ version, so the order a source line was written in can flip a `cmp`, `test`
 or address operand order. For every function config/PREY/status.txt lists
 as DIFF, this swaps the two operands of one binary expression at a time
 (==, !=, &, |, +, *) inside the function's body, recompiles the file, and
-keeps the change only when the file's matching-function count rises. Each
-kept change is committed on its own.
+keeps the change only when the file's matching-function count rises and the
+edited function itself matches. Each kept change is committed on its own.
 
 usage: python -I tools/autoswap.py [max_variants_per_function]
 (AUTOSWAP_FROM=<name> resumes at a function; AUTOSWAP_FILE=<part of path> limits to files)
@@ -25,6 +25,15 @@ EXPR = re.compile(r"(?<![\w\.\]>&|=!+*-])(%s)\s+(%s)\s+(%s)(?![\w\.\[(])" % (ATO
 
 
 DECL = re.compile(r"^(\t+)((?:const\s+)?[A-Za-z_][\w:<>\s\*&]*?[\w>\*&])\s+(\w+)\s*(?:=\s*([^;]+)|\(([^;]*)\))\s*;$", re.M)
+
+
+def matches(rel, name):
+    """True when the edited function itself matches the original."""
+    obj = "build/engine/" + os.path.splitext(rel)[0] + ".o"
+    out = subprocess.run([sys.executable, "tools/compare.py", obj, ORIG], cwd=ROOT, stdout=subprocess.PIPE).stdout
+    syms = [l.split()[1] for l in out.decode("latin1").splitlines() if l.startswith("DIFF")]
+    args = re.findall(r"[A-Za-z_]\w*", name.split("(")[0])[-1]
+    return not any(args in x for x in syms)
 
 
 def mutations(body, modes):
@@ -200,13 +209,15 @@ def main():
             nt = text[:a] + nb + text[b:]
             open(path, "w", encoding="latin1", newline="").write(nt.replace("\n", "\r\n") if crlf else nt)
             s = score(rel)
-            if s > base:
+            # A line swap or move can change what the function does. Only an exact
+            # match of the edited function itself proves that it did not.
+            if s > base and matches(rel, name):
                 print("  KEEP %s -> %d" % (label, s), flush=True)
                 text, body, base = nt, nb, s
                 b = a + len(nb)
                 run(["git", "add", "src/game/" + rel])
                 run(["git", "commit", "-qm", "%s: source form found by autoswap.py (%d match)\n\n"
-                     "Co-Authored-By: Claude Code <noreply@anthropic.com>" % (qual, s)])
+                     "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" % (qual, s)])
         # leave the file as the best state and its object rebuilt
         open(path, "w", encoding="latin1", newline="").write(text.replace("\n", "\r\n") if crlf else text)
         score(rel)

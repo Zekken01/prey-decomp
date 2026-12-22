@@ -1513,8 +1513,8 @@ int idFileSystemLocal::GetFileList( const char *relativePath, const idStrList &e
 					if ( fullRelativePath ) {
 						work = relativePath;
 						work += "/";
-						AddUnique( work, list, hashIndex );
 						work += sysFiles[j];
+						AddUnique( work, list, hashIndex );
 					}
 					else {
 						AddUnique( sysFiles[j], list, hashIndex );
