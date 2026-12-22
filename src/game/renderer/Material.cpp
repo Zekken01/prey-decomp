@@ -329,7 +329,10 @@ void idMaterial::ParseSort( idLexer &src ) {
 	if ( !src.ReadTokenOnLine( &token ) ) {
 		src.Warning( "missing sort parameter" );
 		SetMaterialFlag( MF_DEFAULTED );
-	} else if ( !token.Icmp( "subview" ) ) {
+		return;
+	}
+
+	if ( !token.Icmp( "subview" ) ) {
 		sort = SS_SUBVIEW;
 	} else if ( !token.Icmp( "opaque" ) ) {
 		sort = SS_OPAQUE;
@@ -2320,7 +2323,20 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 			allowOverlays = false;
 			continue;
 		}
-		else if ( !token.Icmp( "SCORCH_MACRO" ) || !token.Icmp( "OVERLAY_MACRO" ) ) {
+		else if ( !token.Icmp( "SCORCH_MACRO" ) ) {
+			SetMaterialFlag( MF_POLYGONOFFSET );
+			polygonOffset = 1;
+			surfaceFlags |= SURF_DISCRETE;
+			contentFlags &= ~CONTENTS_SOLID;
+			SetMaterialFlag( MF_NOSHADOWS );
+			sort = SS_DECAL;
+			surfaceFlags |= SURF_NOIMPACT;
+			coverage = MC_TRANSLUCENT;
+			contentFlags &= ~CONTENTS_SOLID;
+			allowOverlays = false;
+			continue;
+		}
+		else if ( !token.Icmp( "OVERLAY_MACRO" ) ) {
 			SetMaterialFlag( MF_POLYGONOFFSET );
 			polygonOffset = 1;
 			surfaceFlags |= SURF_DISCRETE;
