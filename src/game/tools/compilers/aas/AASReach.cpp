@@ -883,42 +883,34 @@ void idAASReach::Reachability_Teleport( idAASFileLocal *file ) {
 		if ( !ent->epairs.GetInt( "build_reach" ) ) {
 			continue;
 		}
-
 		idStr target = ent->epairs.GetString( "cameraTarget" );
-		if ( target == "" ) {
-			continue;
-		}
-
-		const idMapFile *map = mapFile;
-		idMapEntity *targetEnt = map->FindEntity( target );
-		if ( !targetEnt ) {
-			continue;
-		}
-
-		idVec3 start = map->GetEntity( i )->epairs.GetVector( "origin", "0 0 0" );
-		idVec3 end = targetEnt->epairs.GetVector( "origin", "0 0 0" );
-		if ( start == vec3_origin || end == vec3_origin ) {
-			continue;
-		}
-
-		int fromAreaNum = file->PointAreaNum( start );
-		int toAreaNum = file->PointAreaNum( end );
-		// DECOMP: a switch, because the binary treats a non-zero start area as the likely path
-		switch ( fromAreaNum ) {
-			case 0:
-				break;
-			default:
-				if ( toAreaNum ) {
-					idReachability_Walk *reach = new idReachability_Walk;
-					reach->travelType = TFL_WALK;
-					reach->toAreaNum = toAreaNum;
-					reach->fromAreaNum = fromAreaNum;
-					reach->travelTime = 1;
-					reach->start = start;
-					reach->end = end;
-					AddReachabilityToArea( reach, fromAreaNum );
-				}
-				break;
+		if ( target != "" ) {
+			const idMapFile *map = mapFile;
+			idMapEntity *targetEnt = map->FindEntity( target );
+			if ( !targetEnt ) {
+				continue;
+			}
+			idVec3 start = map->GetEntity( i )->epairs.GetVector( "origin", "0 0 0" );
+			idVec3 end = targetEnt->epairs.GetVector( "origin", "0 0 0" );
+			if ( start == vec3_origin || end == vec3_origin ) {
+				continue;
+			}
+			int fromAreaNum = file->PointAreaNum( start );
+			int toAreaNum = file->PointAreaNum( end );
+			if ( !fromAreaNum ) {
+				continue;
+			}
+			if ( !toAreaNum ) {
+				continue;
+			}
+			idReachability_Walk *reach = new idReachability_Walk;
+			reach->travelType = TFL_WALK;
+			reach->toAreaNum = toAreaNum;
+			reach->fromAreaNum = fromAreaNum;
+			reach->travelTime = 1;
+			reach->start = start;
+			reach->end = end;
+			AddReachabilityToArea( reach, fromAreaNum );
 		}
 	}
 }

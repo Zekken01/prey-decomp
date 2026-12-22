@@ -7,11 +7,11 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,670 / 7,688 (99.8%)** | 98.5% |
+| `PREY` | engine | **7,671 / 7,688 (99.8%)** | 98.5% |
 | SecuROM in `__OINK`: bundle | copy protection | **150 / 150 (100%)** | 100%, links byte-identical |
 | SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | 100%; the whole `__OINK` rebuilds byte-identical |
 
-Every function in all three programs has source. In the 18 engine functions that still differ, almost every difference comes from compiler state: register choice, function emission order, compare operand order or block layout. See [How matching works](#how-matching-works) and [Known limitations](#known-limitations).
+Every function in all three programs has source. In the 17 engine functions that still differ, almost every difference comes from compiler state: register choice, function emission order, compare operand order or block layout. See [How matching works](#how-matching-works) and [Known limitations](#known-limitations).
 
 Both linked binaries rebuild byte-identical to the originals, the engine's SecuROM segment included:
 
@@ -20,7 +20,7 @@ Both linked binaries rebuild byte-identical to the originals, the engine's SecuR
 | `build/game/link/game.so` | `44aa7701ec304ff8…` (same as `game_i386.so`) |
 | `build/engine/link/PREY` | `463d2d9d56374780fb1661dfb361ddf23a4a95b6b90e28fd7bf4c653a17f9306` (same as `PREY_i386`) |
 
-For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 18 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
+For the engine this needs link-time aids, listed under [Linking from source](#linking-from-source): the 17 differing functions are linked from the original's instructions, and some ordering is fixed at link time.
 
 The repository contains source code only. It contains no game data, no original binaries and no Apple software. To build and verify it you need your own copy of Prey for Mac.
 
@@ -346,10 +346,10 @@ To fix a function that still differs:
 
 ## Known limitations
 
-- **The engine's byte-identical link uses the original's code for 18 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
+- **The engine's byte-identical link uses the original's code for 17 functions** (the assembly fallback). It comes from your own copy of the game at link time and is not in this repository.
 - **Untested at run time:** neither linked output has been run.
-- **18 engine functions differ.** They sit in 11 files; the largest groups are `DeviceContext` (3), `tr_subview` (3) and `RenderWorld_portals` (2). Almost all differ only in operand order, register choice, stack slots or block layout.
-- **Behaviour of the differing functions:** `tools/cfgwalk.py` compares control flow and operations with layout, registers and stack slots masked. 13 of the 18 have exactly the original's; the other 5 show some difference, much of it compiler choice. This is not a proof of equal behaviour, because call targets and stack slots are not checked. Several functions once thought to differ only in codegen held real source differences, all fixed now:
+- **17 engine functions differ.** They sit in 10 files; the largest groups are `DeviceContext` (3), `tr_subview` (3) and `RenderWorld_portals` (2). Almost all differ only in operand order, register choice, stack slots or block layout.
+- **Behaviour of the differing functions:** `tools/cfgwalk.py` compares control flow and operations with layout, registers and stack slots masked. 12 of the 17 have exactly the original's; the other 5 show some difference, much of it compiler choice. This is not a proof of equal behaviour, because call targets and stack slots are not checked. Several functions once thought to differ only in codegen held real source differences, all fixed now:
   - `idSoundWorldLocal::ResolveOrigin` had a portal's source and destination positions swapped.
   - `idRenderWorldLocal::WriteRenderEntity` wrote beam nodes only when a beam declaration was set.
   - `idSoundWorldLocal::ProcessDemoCommand` re-read a new emitter from the list instead of using it directly (same result).
@@ -359,7 +359,7 @@ To fix a function that still differs:
   - `GetFileList` had a trailing-path check from the later Doom 3 release that Prey never had.
   - `GetFileList`, `RB_FogPass` and `RB_RenderDebugTools` had statements moved by an earlier version of the automated search (`autoswap.py`), which changed what they do.
 
-  A build that uses this source instead of the original's instructions could still contain others, most likely in the large functions written from the disassembly. The byte-identical link takes all 18 from the original, so it is unaffected.
+  A build that uses this source instead of the original's instructions could still contain others, most likely in the large functions written from the disassembly. The byte-identical link takes all 17 from the original, so it is unaffected.
 - **Scoring correction:** until December 2026 `check.py` also counted scratch objects left by compiler experiments, which marked four engine functions as matching when they were not (`FillOutside_r`, `MakeTreePortals_r`, `FloodAreas`, `RB_SetGL2D`). It now scores only the objects that are linked.
 - **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
