@@ -5,6 +5,7 @@ jumps, with registers, stack slots and compare operand order masked. What it
 reports is a branch that tests something else, goes somewhere else, or a block
 that computes something else: a likely error in the source rather than codegen.
 A function with 0 divergences has the original's control flow and operations.
+Switches are followed through their jump tables.
 Masked, so not checked: call targets, long immediates and which stack slot is used.
 
 Needs build/engine objects. Usage: python -I tools/cfgwalk.py [name substring ...]
@@ -39,15 +40,34 @@ def key(x):
     x=re.sub(r"^movl %r, %r$","",x)
     x=re.sub(r"^(cmpl|testl|ucomiss|comiss) (.*), (\S+|\(.*\))$",lambda m:m.group(1)+" "+" | ".join(sorted([m.group(2),m.group(3)])),x)
     return x
+_M={}
+def macho(p):
+    if p not in _M: _M[p]=MachO(p)
+    return _M[p]
 class G:
     def __init__(s,p,n):
-        s.L=dis(p,n); s.ix={a:i for i,(a,_) in enumerate(s.L)}; s.k=[key(x) for _,x in s.L]
+        s.m=macho(p); s.L=dis(p,n); s.ix={a:i for i,(a,_) in enumerate(s.L)}; s.k=[key(x) for _,x in s.L]
     def tgt(s,i):
         m=re.search(r"0x([0-9a-f]+)$",s.L[i][1])
         if not m: return None
         t=int(m.group(1),16)
         while t not in s.ix and t<s.L[-1][0]: t+=1
         return s.ix.get(t)
+    def table(s,i):         # targets of a switch's jump table
+        m=re.match(r"jmpl \*0x([0-9a-f]+)\(,",s.L[i][1])
+        if not m: return None
+        n=None
+        for q in range(i-1,max(i-12,-1),-1):
+            c=re.match(r"cmpl \$0x([0-9a-f]+), ",s.L[q][1])
+            if c: n=int(c.group(1),16)+1; break
+        if not n or n>2000: return None
+        r=[]
+        for q in range(n):
+            t=int.from_bytes(s.m.read(int(m.group(1),16)+4*q,4),"little")
+            while t not in s.ix and t<s.L[-1][0] and t>=s.L[0][0]: t+=1
+            if t not in s.ix: return None
+            r.append(s.ix[t])
+        return r
     def norm(s,i):          # follow jmps and drop reg-reg moves
         n=0
         while i is not None and i<len(s.L) and n<50:
@@ -77,6 +97,11 @@ def walk(a,b):
             if c==d or SW.get(c)==d: st+=[(i+1,j+1),(a.tgt(i),b.tgt(j))]
             elif INV.get(c)==d or SW.get(INV.get(c))==d: st+=[(i+1,b.tgt(j)),(a.tgt(i),j+1)]
             else: div.append((i,j,"cond"))
+            continue
+        if x.startswith("jmpl *") and y.startswith("jmpl *"):
+            p,q=a.table(i),b.table(j)
+            if p is None or q is None or len(p)!=len(q): div.append((i,j,"switch not followed %s %s"%(p and len(p),q and len(q))))
+            else: st+=list(zip(p,q))
             continue
         if a.k[i]==b.k[j] and x[0]!="j":
             if not x.startswith("ret"): st.append((i+1,j+1))
