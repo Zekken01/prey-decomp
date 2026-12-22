@@ -1164,7 +1164,7 @@ void idInteraction::AddActiveInteraction( void ) {
 					if ( sint->shader->Coverage() == MC_TRANSLUCENT ) {
 						R_LinkLightSurf( &vLight->translucentInteractions, lightTris, 
 							vEntity, lightDef, shader, lightScissor, false );
-					} else if ( !lightDef->parms.noShadows && sint->shader->TestMaterialFlag(MF_NOSELFSHADOW) ) {
+					} else if ( !lightDef->parms.noShadows && ( entityDef->parms.noSelfShadow || sint->shader->TestMaterialFlag(MF_NOSELFSHADOW) ) ) {
 						R_LinkLightSurf( &vLight->localInteractions, lightTris, 
 							vEntity, lightDef, shader, lightScissor, false );
 					} else {
@@ -1237,7 +1237,7 @@ void idInteraction::AddActiveInteraction( void ) {
 			// see if we can avoid using the shadow volume caps
 			bool inside = R_PotentiallyInsideInfiniteShadow( sint->ambientTris, localViewOrigin, localLightOrigin );
 
-			if ( sint->shader->TestMaterialFlag( MF_NOSELFSHADOW ) ) {
+			if ( sint->shader->TestMaterialFlag( MF_NOSELFSHADOW ) || entityDef->parms.noSelfShadow ) {
 				R_LinkLightSurf( &vLight->localShadows,
 					shadowTris, vEntity, lightDef, NULL, shadowScissor, inside );
 			} else {
