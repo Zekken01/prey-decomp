@@ -1588,9 +1588,11 @@ void idImage::UploadPrecompressedImage( byte *data, int len ) {
 		}
 
 		// HUMANHEAD: a cached file may hold fewer mips than its header claims
-		if ( globalImages->image_useCache.GetInteger() && size > len ) {
-			MakeDefault();
-			return;
+		if ( globalImages->image_useCache.GetInteger() ) {
+			if ( size > len ) {
+				MakeDefault();
+				return;
+			}
 		}
 
 		if ( uw > uploadWidth || uh > uploadHeight ) {
