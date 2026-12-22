@@ -597,7 +597,12 @@ bool idRenderWorldLocal::InitDeathwalkMap( const char *name ) {
 			continue;
 		}
 
-		if ( token == "interAreaPortals" || token == "nodes" ) {
+		if ( token == "interAreaPortals" ) {
+			common->Error( "InitDeathwalkMap: areas not allowed in appended map: %s", filename.c_str() );
+			continue;
+		}
+
+		if ( token == "nodes" ) {
 			common->Error( "InitDeathwalkMap: areas not allowed in appended map: %s", filename.c_str() );
 			continue;
 		}
