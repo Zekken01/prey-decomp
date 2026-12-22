@@ -302,6 +302,9 @@ char *PbClGameQuery( int queryType, char *query ) {
 
 	switch ( queryType ) {
 		case 0x67:
+			result = PbSdkGetCvarValue( query, 0 );
+			strncpy( query, result, 255 );
+			return NULL;
 		case 0x68:
 			result = PbSdkGetCvarValue( query, 0 );
 			strncpy( query, result, 255 );
@@ -390,8 +393,8 @@ char *PbClGameQuery( int queryType, char *query ) {
 			*query = 0;
 			return query;
 		default:
-			*query = 0;
-			break;
+			strcpy( query, "" );
+			return *query ? query : NULL;	// DECOMP: always NULL; the test is inferred from the block layout
 	}
 	return NULL;
 }
