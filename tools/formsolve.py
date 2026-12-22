@@ -1,6 +1,6 @@
 """Search equivalent source forms of one function for the original's code.
 
-Applies small meaning-preserving rewrites (operand order, compound assignment,
+Applies small meaning-preserving rewrites (those of formgen.py, operand order, compound assignment,
 split declarations, if/else order, statement order where nothing depends on
 it, a named or removed temporary, nested or joined tests) one after another, keeping what brings the
 function closer. Variants are compiled in parallel inside the WSL distro from
@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import autoswap  # noqa: E402
+import formgen  # noqa: E402
 import ordsolve  # noqa: E402
 
 SRC = "/opt/pvsrc"
@@ -158,8 +159,21 @@ def control(body):
     return out
 
 
+def generated(body):
+    """formgen.py's rewrites as (start, end, replacement, label)"""
+    out = []
+    b = "{" + body + "}"
+    for n, s, e, r, *top in formgen.rewrites(b):
+        s, e = max(s - 1, 0), min(e - 1, len(body))
+        if top:
+            out.append((0, e, "".join(top) + body[:s] + r, n))
+        else:
+            out.append((s, e, r, n))
+    return out
+
+
 def mutations(body):
-    out = control(body)
+    out = control(body) + generated(body)
     for m in autoswap.mutations(body, ["swap", "split", "opeq", "hoist", "nest", "notcmp", "tern"]):
         out.append(m[:4])
     for e in autoswap.EXPR.finditer(body):
