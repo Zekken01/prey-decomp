@@ -775,7 +775,7 @@ void hhPhysics_Player::CheckGround( void ) {
 	}
 
 	contents = gameLocal.clip.Contents( current.origin, clipModel, clipModelAxis, GetClipMask(), self );
-	if ( (unsigned int)contents & GetClipMask() ) {	// HUMANHEAD: unsigned test in the Mac binary // HUMANHEAD cjr:  added GetClipMask() instead of hardcoded MASK_SOLID - was causing problems with spiritwalk
+	if ( contents & GetClipMask() ) {	// HUMANHEAD cjr:  added GetClipMask() instead of hardcoded MASK_SOLID - was causing problems with spiritwalk
 		// do something corrective if stuck in solid
 		CorrectAllSolid( groundTrace, contents );
 	}

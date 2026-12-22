@@ -785,7 +785,7 @@ bool idSurface::RayIntersection( const idVec3 &start, const idVec3 &dir, float &
 		s1 = sidedness[abs(i1)] ^ INTSIGNBITSET( i1 );
 		s2 = sidedness[abs(i2)] ^ INTSIGNBITSET( i2 );
 
-		if ( (unsigned int)s0 & s1 & s2 ) {	// HUMANHEAD: unsigned test in the Mac binary
+		if ( s0 & s1 & s2 ) {
 			plane.FromPoints( verts[indexes[i+0]].xyz, verts[indexes[i+1]].xyz, verts[indexes[i+2]].xyz );
 			plane.RayIntersection( start, dir, s );
 			if ( idMath::Fabs( s ) < idMath::Fabs( scale ) ) {

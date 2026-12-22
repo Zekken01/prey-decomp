@@ -215,11 +215,10 @@ int idVec3::DirectionMask() const {
  
 idVec3::idVec3(int directionMask) {
 	int negativeMask, positiveMask;
-	int mask = directionMask;	// DECOMP: the engine build orders the test operands as if the mask were read first
 	for (int term=0; term<3; term++) {
 		negativeMask = 1 << (term<<1);
 		positiveMask = 1 << ((term<<1)+1);
-		(*this)[term] = (mask & negativeMask) ? -1 : (mask & positiveMask) ? 1 : 0;
+		(*this)[term] = (directionMask & negativeMask) ? -1 : (directionMask & positiveMask) ? 1 : 0;
 	}
 }
 

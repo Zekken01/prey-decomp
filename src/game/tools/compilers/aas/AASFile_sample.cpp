@@ -295,7 +295,7 @@ int idAASFileLocal::BoundsReachableAreaNum_r( int nodeNum, const idBounds &bound
 
 	while( nodeNum ) {
 		if ( nodeNum < 0 ) {
-			if ( ( (unsigned int)areas[-nodeNum].flags & areaFlags ) && ( ( areas[-nodeNum].travelFlags & excludeTravelFlags ) == 0 ) ) {	// HUMANHEAD: unsigned test in the Mac binary
+			if ( ( areas[-nodeNum].flags & areaFlags ) && ( ( areas[-nodeNum].travelFlags & excludeTravelFlags ) == 0 ) ) {
 				return -nodeNum;
 			}
 			return 0;

@@ -142,9 +142,8 @@ const char *idCollisionModelManagerLocal::StringFromContents( const int contents
 
 	contentsString[0] = '\0';
 
-	int c = contents;	// DECOMP: read before the loop; gives the original's test operand order
 	for ( i = 1; cm_contentsFlagByIndex[i] != 0; i++ ) {
-		if ( c & cm_contentsFlagByIndex[i] ) {
+		if ( contents & cm_contentsFlagByIndex[i] ) {
 			if ( length != 0 ) {
 				length += idStr::snPrintf( contentsString + length, sizeof( contentsString ) - length, "," );
 			}

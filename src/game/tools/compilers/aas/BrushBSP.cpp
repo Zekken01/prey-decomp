@@ -1034,7 +1034,7 @@ void idBrushBSP::PruneTree_r( idBrushBSPNode *node, int contents ) {
 	PruneTree_r( node->children[0], contents );
 	PruneTree_r( node->children[1], contents );
 
-	if ( ( (unsigned int)node->children[0]->contents & node->children[1]->contents & contents ) ) {	// HUMANHEAD: unsigned test in the Mac binary
+	if ( ( node->children[0]->contents & node->children[1]->contents & contents ) ) {
 
 		node->contents = node->children[0]->contents | node->children[1]->contents;
 		// move all child portals to parent

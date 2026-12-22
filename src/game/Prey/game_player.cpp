@@ -7306,7 +7306,7 @@ void hhPlayer::LockWeapon( int weaponNum ) {
 	}
 
 	int flag = ( 1 << ( weaponNum - 1 ) ); 
-	if ( (unsigned int)weaponFlags & flag ) { // Only lock if not already locked	// HUMANHEAD: unsigned test in the Mac binary
+	if ( weaponFlags & flag ) { // Only lock if not already locked
 		weaponFlags &= ~flag;
 		if ( idealWeapon == weaponNum ) {
 			if (weapon.IsValid()) {
@@ -7332,7 +7332,7 @@ void hhPlayer::UnlockWeapon( int weaponNum ) {
 	}
 
 	int flag = ( 1 << ( weaponNum - 1 ) ); 
-	if ( flag & (unsigned int)weaponFlags ) {
+	if ( weaponFlags & flag ) {
 		// Already unlocked
 		return;
 	}

@@ -9,6 +9,9 @@ Fixes:
     used the short %eax form (opcode 05/0d/15/1d/25/2d/35/3d/a9 + imm32);
     LLVM uses the generic 81 /r form, one byte longer. Emitted as .byte/.long
     so the relocation stays the same.
+  - `test` and `xchg` between two registers: either operand can go in either
+    ModRM field, and cctools `as` picks the opposite one from LLVM's. Writing
+    the operands the other way round gives the original encoding.
 """
 import re
 import sys
@@ -28,6 +31,7 @@ def _eax(m):
     return f"\t.byte 0x{EAX_SHORT[m.group(1)]:02x}\n\t.long {expr}"
 
 
+RR = re.compile(r"^([ \t]*)(test|xchg)([bwl]?)([ \t]+)(%\w+),[ \t]*(%\w+)[ \t]*$", re.M)
 REGS = ["eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"]
 ZERO_ESP = re.compile(r"^[ \t]*movl[ \t]+%(e[a-d]x|e[sd]i|ebp),[ \t]*0\(%esp\)", re.M)
 STABS = re.compile(r"^[ \t]*\.stabs[ \t].*\n", re.M)
@@ -41,6 +45,7 @@ def fix(text):
     text = re.sub(r"^([ \t]*)jmpl([ \t]+)%(e[a-ds][xpi])", r"\1jmp\2*%\3", text, flags=re.M)
     # the old assembler kept an explicit 0(%esp) as an 8-bit displacement
     text = ZERO_ESP.sub(lambda m: "\t.byte 0x89, 0x%02x, 0x24, 0x00" % (0x44 | REGS.index(m.group(1)) << 3), text)
+    text = RR.sub(r"\1\2\3\4\6, \5", text)
     text = X87_NOSUFFIX.sub(r"\1\2s\3", text)
     text = EAX_IMM.sub(_eax, text)
     return text
