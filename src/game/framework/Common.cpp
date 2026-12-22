@@ -2844,11 +2844,11 @@ void idCommonLocal::FixupKeyTranslations( const char *src, char *dst, int length
 		tag += inner;
 		tag += "</PROFANITY>";
 		if ( !com_profanity.GetBool() ) {
-			result.Replace( tag, profanityReplacement );
-			search.Replace( tag, profanityReplacement );
+			result.Replace( tag.c_str(), profanityReplacement );
+			search.Replace( tag.c_str(), profanityReplacement );
 		} else {
-			result.Replace( tag, inner );
-			search.Replace( tag, inner );
+			result.Replace( tag.c_str(), inner.c_str() );
+			search.Replace( tag.c_str(), inner.c_str() );
 		}
 		pos = idStr::FindText( search, "<PROFANITY>", true );
 	}
