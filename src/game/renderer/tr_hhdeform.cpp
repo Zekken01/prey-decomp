@@ -268,7 +268,6 @@ Squeezes the model toward a point on its x axis.
 =================
 */
 void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	idBounds tmp;
 	float pinchX = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
 	idBounds bounds = ent->bounds;
 	float width = ( bounds[1].x - bounds[0].x ) * 0.2f;
@@ -279,22 +278,23 @@ void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfT
 	idVec3 start = ( center + idVec3( bounds[0].x, 0.0f, 0.0f ) ) * ent->axis;
 
 	if ( r_debugDeformations.GetBool() && view && view->renderWorld ) {
-		tmp.FromTransformedBounds( bounds, vec3_origin, ent->axis );
-		idBounds worldBounds = tmp;
+		idBounds worldBounds = bounds * ent->axis;
 		view->renderWorld->DebugBounds( colorBlue, worldBounds, ent->origin, 0 );
 		view->renderWorld->DebugArrow( colorYellow, ent->origin + start, ent->origin + end, 5, 0 );
 		view->renderWorld->DebugAxis( pinch, mat3_identity );
 	}
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 p = tri->verts[i].xyz + offset;
+		idVec3 p = tri->verts[i].xyz;
+		p += offset;
 		float dist = idMath::Fabs( p.x );
 		if ( width > dist ) {
 			float scale = dist / width;
 			p.y *= scale;
 			p.z *= scale;
 		}
-		tri->verts[i].xyz = p - offset;
+		p -= offset;
+		tri->verts[i].xyz = p;
 	}
 }
 
