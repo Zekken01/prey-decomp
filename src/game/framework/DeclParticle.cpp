@@ -132,11 +132,12 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particl
 			int numVerts = stage->ParticleVerts( &g, origin, particleVerts );
 
 			for ( j = 0 ; j < numVerts ; j += 4 ) {
-				idVec3 center;
+				idVec3 center, dir;
 				float radius;
 				center = particleVerts[j].xyz + particleVerts[j+1].xyz + particleVerts[j+2].xyz + particleVerts[j+3].xyz;
 				center *= 0.25f;
-				radius = ( center - particleVerts[j].xyz ).Length();
+				dir = center - particleVerts[j].xyz;
+				radius = dir.Length();
 
 				switch ( stage->orientation ) {
 					case POR_X:
