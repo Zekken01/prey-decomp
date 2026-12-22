@@ -761,43 +761,40 @@ bool R_GenerateSubViews( void ) {
 
 	subviews = false;
 
-	// HUMANHEAD: render-to-texture stages first
 	for ( i = 0 ; i < tr.viewDef->numDrawSurfs ; i++ ) {
 		drawSurf = tr.viewDef->drawSurfs[i];
 		shader = drawSurf->material;
-
 		if ( !shader || !shader->HasSubview() || shader->GetSort() == SS_SUBVIEW ) {
 			continue;
 		}
-
 		if ( R_GenerateSurfaceSubview( drawSurf ) ) {
 			subviews = true;
 		}
 	}
 
-	// then the first skybox portal that is visible
 	for ( i = 0 ; i < tr.viewDef->numDrawSurfs ; i++ ) {
 		drawSurf = tr.viewDef->drawSurfs[i];
 		shader = drawSurf->material;
-
-		if ( !shader || !shader->HasSubview() || shader->GetSort() != SS_SUBVIEW || shader->GetSubviewClass() != SC_PORTAL_SKYBOX ) {
+		if ( !shader || !shader->HasSubview() ) {
 			continue;
 		}
-
+		if ( shader->GetSort() != SS_SUBVIEW || shader->GetSubviewClass() != SC_PORTAL_SKYBOX ) {
+			continue;
+		}
 		if ( R_GenerateSurfaceSubview( drawSurf ) ) {
 			break;
 		}
 	}
 
-	// then mirrors and portals
 	for ( i = 0 ; i < tr.viewDef->numDrawSurfs ; i++ ) {
 		drawSurf = tr.viewDef->drawSurfs[i];
 		shader = drawSurf->material;
-
-		if ( !shader || !shader->HasSubview() || shader->GetSort() != SS_SUBVIEW || shader->GetSubviewClass() == SC_PORTAL_SKYBOX ) {
+		if ( !shader || !shader->HasSubview() ) {
 			continue;
 		}
-
+		if ( shader->GetSort() != SS_SUBVIEW || shader->GetSubviewClass() == SC_PORTAL_SKYBOX ) {
+			continue;
+		}
 		R_GenerateSurfaceSubview( drawSurf );
 	}
 	// HUMANHEAD END
