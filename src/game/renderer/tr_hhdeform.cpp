@@ -313,7 +313,10 @@ void HH_DeformSphere( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 	float radius = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 dir = tri->verts[i].xyz;
+		idVec3 dir;
+		dir.x = tri->verts[i].xyz.x;
+		dir.y = tri->verts[i].xyz.y;
+		dir.z = tri->verts[i].xyz.z;
 		float len = dir.NormalizeFast();
 		tri->verts[i].xyz += dir * ( ( radius - len ) * amount );
 	}
@@ -333,7 +336,10 @@ void HH_DeformRipple( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 	float time = speed * tr.frameShaderTime;
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v = tri->verts[i].xyz;
+		idVec3 v;
+		v.x = tri->verts[i].xyz.x;
+		v.y = tri->verts[i].xyz.y;
+		v.z = tri->verts[i].xyz.z;
 		float height = v.z;
 		v.z = 0.0f;
 		float len = v.NormalizeFast();
@@ -421,7 +427,10 @@ void HH_DeformPlantSway( const viewDef_t *view, const renderEntity_t *ent, srfTr
 	float sway = idMath::Sin( speed * tr.frameShaderTime );
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v = tri->verts[i].xyz;
+		idVec3 v;
+		v.x = tri->verts[i].xyz.x;
+		v.y = tri->verts[i].xyz.y;
+		v.z = tri->verts[i].xyz.z;
 		float len = v.NormalizeFast();
 		tri->verts[i].xyz += dir * ( len / height ) * sway * amplitude;
 	}
@@ -451,7 +460,8 @@ void HH_DeformWindBlast( const viewDef_t *view, const renderEntity_t *ent, srfTr
 	float gust = ( idMath::Sin( freq * tr.frameShaderTime ) + strength ) * 5.5f;
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v = tri->verts[i].xyz;
+		idVec3 v;
+		v = tri->verts[i].xyz;
 		float len = v.NormalizeFast();
 		tri->verts[i].xyz *= mat;
 		tri->verts[i].xyz += idVec3( len / height * gust, 0.0f, 0.0f );
@@ -518,7 +528,10 @@ void HH_DeformFlatten( const viewDef_t *view, const renderEntity_t *ent, srfTria
 	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v = tri->verts[i].xyz;
+		idVec3 v;
+		v.x = tri->verts[i].xyz.x;
+		v.y = tri->verts[i].xyz.y;
+		v.z = tri->verts[i].xyz.z;
 		float len = v.LengthFast();
 		v.z = amount * v.z;
 		v.NormalizeFast();
