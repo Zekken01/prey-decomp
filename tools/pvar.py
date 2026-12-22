@@ -10,7 +10,7 @@ or  FUNC = "<start of the function definition>" and make(body)
 Text is handed over with LF line ends. The source file itself is never touched:
 each variant is compiled in a scratch tree in WSL whose other files are links
 to a copy of src/game kept inside the distro, about 14 at a time. Variants with
-the same assembly are scored once. Printed per variant: functions of the file that
+the same assembly are scored once. PVJOBS sets how many compile at a time (14). Printed per variant: functions of the file that
 match, instructions of <symbol> that differ (addresses masked), and which
 functions of the file gained or lost their match against the unmodified text.
 MASKSP=1 in the environment also masks stack offsets, for a function whose
@@ -120,9 +120,9 @@ cp "$W"/build/_pvar/*"$EXT" "$cur/"
 cd "$T"; export W D EXT F="%s"
 one() { bash "$W/toolchain/cc.sh" -b ${CCBUILD:-5363} "$D/$1$EXT" "$W/build/_pvar/$1.s" $F 2> "$W/build/_pvar/$1.err" </dev/null; }
 export -f one
-seq 0 %d | xargs -P 14 -I{} bash -c 'one {}'
+seq 0 %d | xargs -P PVJOBS -I{} bash -c 'one {}'
 rm -r "$T"
-'''.replace("_pvar", sd) % (W, rel, ext, defs + " -Igame -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers "
+'''.replace("_pvar", sd).replace("PVJOBS", str(int(os.environ.get("PVJOBS", 14)))) % (W, rel, ext, defs + " -Igame -I/opt/sdk/MacOSX10.4u.sdk/System/Library/Frameworks/OpenGL.framework/Headers "
        + open(flags).read().replace("\n", " ").strip(), len(jobs) - 1)
     open(out + "/run.sh", "w", newline="\n").write(script)
     env = dict(os.environ, MSYS_NO_PATHCONV="1")

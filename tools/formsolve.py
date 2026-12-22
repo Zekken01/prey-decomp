@@ -431,7 +431,7 @@ def main():
 
     if not spans(text):
         sys.exit("no definition of " + names[0])
-    pool = mp.Pool(14)
+    pool = mp.Pool(int(os.environ.get("PVJOBS", 14)))
     _, sc, err = pool.apply(run, ((0, text),))
     if sc is None:
         sys.exit("base does not compile: " + err)
@@ -507,5 +507,6 @@ if __name__ == "__main__":
     if os.name == "nt":
         w = "/mnt/" + ROOT[0].lower() + ROOT[2:].replace("\\", "/")
         sys.exit(subprocess.run(["wsl", "-d", "prey-decomp", "-u", "root", "--", "python3", "-I", w + "/tools/formsolve.py"] + sys.argv[1:],
-                                stdin=subprocess.DEVNULL, env=dict(os.environ, MSYS_NO_PATHCONV="1")).returncode)
+                                stdin=subprocess.DEVNULL, env=dict(os.environ, MSYS_NO_PATHCONV="1",
+                                         WSLENV=os.environ.get("WSLENV", "") + ":PVJOBS:SEED")).returncode)
     main()

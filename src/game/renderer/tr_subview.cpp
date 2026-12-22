@@ -526,10 +526,10 @@ static viewDef_t *R_PortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *e
 
 	// clip everything behind the remote camera
 	parms->numClipPlanes = 1;
-	parms->clipPlanes[0][0] = vec3_origin[0] - camera.axis[0][0];
-	parms->clipPlanes[0][1] = vec3_origin[1] - camera.axis[0][1];
-	parms->clipPlanes[0][2] = vec3_origin[2] - camera.axis[0][2];
-	parms->clipPlanes[0][3] = -( camera.origin * parms->clipPlanes[0].Normal() );
+	parms->clipPlanes[0][0] = vec3_origin.x - camera.axis[0].x;
+	parms->clipPlanes[0][1] = vec3_origin.y - camera.axis[0].y;
+	parms->clipPlanes[0][2] = vec3_origin.z - camera.axis[0].z;
+	parms->clipPlanes[0][3] = -( camera.origin[0] * parms->clipPlanes[0][0] + camera.origin[1] * parms->clipPlanes[0][1] + camera.origin[2] * parms->clipPlanes[0][2] );
 
 	return parms;
 }
@@ -563,7 +563,7 @@ static viewDef_t *R_SkyboxPortalViewBySurface( drawSurf_t *drawSurf, renderEntit
 	camera.axis[0] = ent->remoteRenderView->viewaxis[0];
 	camera.axis[1] = ent->remoteRenderView->viewaxis[1];
 	camera.axis[2] = ent->remoteRenderView->viewaxis[2];
-	camera.origin = tr.viewDef->renderView.vieworg + ent->origin;
+	camera.origin = ent->remoteRenderView->vieworg + ent->origin;
 
 	R_MirrorPoint( tr.viewDef->renderView.vieworg, &surface, &camera, parms->renderView.vieworg );
 	R_MirrorVector( tr.viewDef->renderView.viewaxis[0], &surface, &camera, parms->renderView.viewaxis[0] );
@@ -717,14 +717,15 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 		break;
 	default:
 		parms = R_MirrorViewBySurface( drawSurf );
+		if ( parms ) {
+			// triangle culling order changes with mirroring
+			parms->isMirror = ( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
+		}
 		break;
 	}
 	if ( !parms ) {
 		return false;
 	}
-
-	// triangle culling order changes with mirroring
-	parms->isMirror = ( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
 
 	parms->scissor = scissor;
 	parms->superView = tr.viewDef;

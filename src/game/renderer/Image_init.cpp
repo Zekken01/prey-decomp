@@ -2242,7 +2242,7 @@ void idImageManager::AddCompressedImage( const char *imageName, bool compressed 
 	if ( !compressed ) {
 		removeTGAList.Remove( name );
 		unknownDDSList.AddUnique( name );
-	} else if ( unknownDDSList.FindIndex( name ) == -1 ) {
+	} else if ( ( unknownDDSList.FindIndex( name ) == -1 ) == true ) {
 		removeTGAList.AddUnique( name );
 	}
 }
