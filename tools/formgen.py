@@ -9,6 +9,7 @@ FORMPAIRS=n also tries pairs, keeping at most n variants in all (default 0: sing
 FORMRAND=n adds n random combinations of 2 to 6 rewrites (FORMSEED picks another set). Useful when
 only a loop counter's form differs: ivopts then has two equally good counters and takes the one with
 the lower SSA version, which depends on every name the function has freed before that point.
+FORMSKIP='name,name' leaves rewrites out, such as those that do not compile on their own.
 
 Rewrites:
   merge     if ( a ) { X } if ( b ) { X }   ->  if ( a || b ) { X }     (X = continue/return/break)
@@ -19,6 +20,9 @@ Rewrites:
   setdecl   the reverse
   hoist     the declaration moved to the top of the function, the assignment left in place
   tmp       x = ( a + b ) * c;              ->  __typeof__( a + b ) formTmp = a + b; x = formTmp * c;
+  arg       f( a->b(), c );                 ->  __typeof__( a->b() ) formArg = a->b(); f( formArg, c );
+  cond      if ( a->b() ) {                 ->  __typeof__( a->b() ) formCond = a->b(); if ( formCond ) {
+  fold      T x = expr; with one use of x   ->  the use replaced by ( expr )
   acc       T x = a + b;                    ->  T x = a; x += b;
   vec       the same as tmp for a vector whose length is taken
   set       x = idVec3( a, b, c );         <->  x.Set( a, b, c );
@@ -181,7 +185,8 @@ def rewrites(b):
         ln = b.count("\n", 0, m.start())
         a = re.compile(r"(?m)^([ \t]*)" + m[4] + r"[ \t]*=[ \t]*").search(b, m.end())
         u = re.compile(r"\b" + m[4] + r"\b").search(b, m.end())
-        if a and u and a.start() <= u.start() < a.end():
+        mid = b[m.end():a.start()] if a else ""
+        if a and u and a.start() <= u.start() < a.end() and mid.count("{") == mid.count("}") and not re.match(r"[^{]*\}", mid):
             yield "setdecl%d.%s" % (ln, m[4]), m.start(), a.end(), b[m.end():a.start()] + "%s%s%s%s = " % (a[1], m[2], m[3], m[4])
     for m in re.finditer(r"(?m)^([ \t]*)([\w.>\[\]-]+) = \2 ([-+*/|&]) ([^;]+);", b):
         yield "comp%d" % b.count("\n", 0, m.start()), m.start(), m.end(), "%s%s %s= %s;" % (m[1], m[2], m[3], m[4])
@@ -209,6 +214,30 @@ def rewrites(b):
             t = "formTmp%d_%d" % (ln, k)
             yield "tmp%d.%d" % (ln, k), m.start(), m.end(), "%s__typeof__( %s ) %s = %s;\n%s%s %s= %s;" % (
                 m[1], inner, t, inner, m[1], m[2], m[3], new.replace("formTmp", t))
+    # arguments of a call statement, and calls tested by an if
+    for m in re.finditer(r"(?m)^([ \t]*)((?:[\w.>\[\]-]+ [-+*/]?= )?[\w.>\[\]:-]+)\( ([^;{}\n]+) \);[ \t]*$", b):
+        if m[2].split()[0] in KEYWORDS or cond_of(m[0], m.end(2) - m.start()) != len(m[0].rstrip()) - 1:
+            continue
+        a = split_top(m[3], ",")
+        ln = b.count("\n", 0, m.start())
+        for k, x in enumerate(a):
+            if not re.search(r"[(.\[]|->| [-+*/] ", x) or x[0] in "\"'&" or re.search(r"\?|&&|\|\||_\(|^(CFSTR|va)\b|^-?[\d.]+f?$", x):
+                continue
+            t = "formArg%d_%d" % (ln, k)
+            yield "arg%d.%d" % (ln, k), m.start(), m.end(), "%s__typeof__( %s ) %s = %s;\n%s%s( %s );" % (
+                m[1], x, t, x, m[1], m[2], ", ".join(a[:k] + [t] + a[k + 1:]))
+    for s0, c, o, e in L:
+        if b[:s0].rstrip().endswith("else") or "(" not in c or "&&" in c or "||" in c:
+            continue
+        ln = b.count("\n", 0, s0)
+        n = "!" if c.startswith("!") else ""
+        yield "cond%d" % ln, s0, o, "__typeof__( %s ) formCond%d = %s;\nif ( %sformCond%d ) " % (c[len(n):], ln, c[len(n):], n, ln)
+    for m in re.finditer(r"(?m)^[ \t]*(" + TYPES + r")(?:[ \t]+[*]?|[ \t]*[*][ \t]*)(\w+)[ \t]*=[ \t]*([^;{}]+);[ \t]*\n", b):
+        if m[1].split()[0] in KEYWORDS:
+            continue
+        u = [x for x in re.finditer(r"(?<![\w.>])" + m[2] + r"\b", b) if x.start() >= m.end()]
+        if len(u) == 1 and not re.match(r"\s*(?:[-+*/|&]?=[^=]|\+\+|--)", b[u[0].end():]) and not re.search(r"(?:&|\+\+|--)$", b[:u[0].start()]):
+            yield "fold%d.%s" % (b.count("\n", 0, m.start()), m[2]), m.start(), u[0].end(), b[m.end():u[0].start()] + "( %s )" % m[3]
     # a parenthesised sub-expression with operators, given its own idVec3 or float
     for m in re.finditer(r"(?m)^([ \t]*)[^\n;]*?(\( [^()\n]*(?:\([^()\n]*\)[^()\n]*)* \))\.(Length\w*|Normalize\w*)\(\)", b):
         if re.match(r"\s*(?:if|while|for|else|return)\b", b[m.start():m.end()]):
@@ -245,6 +274,8 @@ def V(t):
         for n, s, e, r, *top in rewrites(t[a:z]):
             ed = [(a + s, a + e, r)] + [(a + 1, a + 1, x) for x in top]
             R.append(("%s%s" % (n, "" if len(spans) == 1 else "@%d" % k), ed))
+    skip = set(os.environ.get("FORMSKIP", "").split(","))
+    R = [r for r in R if r[0] not in skip]
     out = [(n, apply(t, ed)) for n, ed in R]
     cap = int(os.environ.get("FORMPAIRS", "0"))
     for (n1, e1), (n2, e2) in itertools.combinations(R, 2):

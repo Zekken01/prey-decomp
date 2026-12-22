@@ -71,11 +71,11 @@ void hhRenderModelBeam::UpdateSurface( const struct renderEntity_s *ent, const i
 
 	idVec3 offset1, offset2;
 	if ( declBeam->bFlat[index] ) {
-		offset1.Set( 0.0f, declBeam->thickness[index] * 0.5f, 0.0f );
-		offset2.Set( 0.0f, declBeam->thickness[index] * -0.5f, 0.0f );
+		offset1 = idVec3( 0.0f, declBeam->thickness[index] * 0.5f, 0.0f );
+		offset2 = idVec3( 0.0f, declBeam->thickness[index] * -0.5f, 0.0f );
 	} else {
-		offset1.Set( 0.0f, declBeam->thickness[index] * 0.5f, declBeam->thickness[index] * -0.5f );
-		offset2.Set( 0.0f, declBeam->thickness[index] * -0.5f, declBeam->thickness[index] * -0.5f );
+		offset1 = idVec3( 0.0f, declBeam->thickness[index] * 0.5f, declBeam->thickness[index] * -0.5f );
+		offset2 = idVec3( 0.0f, declBeam->thickness[index] * -0.5f, declBeam->thickness[index] * -0.5f );
 	}
 
 	idVec3 pos;
