@@ -590,11 +590,8 @@ static void R_PortalRender( drawSurf_t *surf, textureStage_t *stage, bool skybox
 		return;
 	}
 
-	if ( skybox ) {
-		parms = R_SkyboxPortalViewBySurface( surf, &surf->space->entityDef->parms );
-	} else {
-		parms = R_PortalViewBySurface( surf, &surf->space->entityDef->parms );
-	}
+	renderEntity_t *ent = &surf->space->entityDef->parms;
+	parms = skybox ? R_SkyboxPortalViewBySurface( surf, ent ) : R_PortalViewBySurface( surf, ent );
 	if ( !parms ) {
 		return;
 	}
@@ -695,9 +692,11 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 			case DI_XRAY_RENDER:
 				R_XrayRender( drawSurf, const_cast<textureStage_t *>(&stage->texture), scissor );
 				break;
-			case DI_PORTAL_RENDER:
-				R_PortalRender( drawSurf, const_cast<textureStage_t *>(&stage->texture), false );
+			case DI_PORTAL_RENDER: {
+				textureStage_t *texture = const_cast<textureStage_t *>(&stage->texture);
+				R_PortalRender( drawSurf, texture, false );
 				break;
+			}
 			case DI_SKYBOX_RENDER:
 				R_PortalRender( drawSurf, const_cast<textureStage_t *>(&stage->texture), true );
 				break;
@@ -717,10 +716,11 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 		break;
 	default:
 		parms = R_MirrorViewBySurface( drawSurf );
-		if ( parms ) {
-			// triangle culling order changes with mirroring
-			parms->isMirror = ( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
+		if ( !parms ) {
+			return false;
 		}
+		// triangle culling order changes with mirroring
+		parms->isMirror = ( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
 		break;
 	}
 	if ( !parms ) {
