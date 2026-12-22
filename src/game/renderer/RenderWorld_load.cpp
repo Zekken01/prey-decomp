@@ -397,14 +397,16 @@ void idRenderWorldLocal::ParseNodes( idLexer *src ) {
 		src->Parse1DMatrix( 4, node->plane.ToFloatPtr() );
 		node->children[0] = src->ParseInt();
 		node->children[1] = src->ParseInt();
-		if ( append ) {
-			// node numbers move up by one
-			if ( node->children[0] > 0 ) {
-				node->children[0]++;
-			}
-			if ( node->children[1] > 0 ) {
-				node->children[1]++;
-			}
+		if ( !append ) {
+			continue;
+		}
+		// node numbers move up by one
+		if ( node->children[0] > 0 ) {
+			node->children[0]++;
+		}
+		bool move = node->children[1] > 0;
+		if ( move != false ) {
+			node->children[1]++;
 		}
 	}
 
