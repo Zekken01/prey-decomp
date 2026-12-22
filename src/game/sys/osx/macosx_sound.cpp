@@ -708,7 +708,12 @@ public:
 		}
 		err = MovieAudioExtractionBegin( *movie, 0, &session );
 		if ( err == noErr ) {
-		err = MovieAudioExtractionGetPropertyInfo( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioChannelLayout, NULL, &layoutSize, NULL );
+			err = MovieAudioExtractionGetPropertyInfo( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioChannelLayout, NULL, &layoutSize, NULL );
+		} else {
+			common->Printf( "Cannot begin extracting audio samples from the movie, probably DRM protected.\n" );
+			useRandom = true;
+			return;
+		}
 		if ( err != noErr ) {
 			useRandom = true;
 			return;
@@ -744,10 +749,6 @@ public:
 		if ( bufferList == NULL ) {
 			useRandom = true;
 		}
-		} else {
-			common->Printf( "Cannot begin extracting audio samples from the movie, probably DRM protected.\n" );
-			useRandom = true;
-		}
 	}
 
 	~iTunesAmplitudeExtractor() {
@@ -765,25 +766,25 @@ public:
 		if ( useRandom ) {
 			return getRandomAmplitude();
 		}
-			GetMovieTime( *movie, &timeRecord );
-			err = MovieAudioExtractionSetProperty( session, kQTPropertyClass_MovieAudioExtraction_Movie, kQTMovieAudioExtractionMoviePropertyID_CurrentTime, sizeof( timeRecord ), &timeRecord );
+		GetMovieTime( *movie, &timeRecord );
+		err = MovieAudioExtractionSetProperty( session, kQTPropertyClass_MovieAudioExtraction_Movie, kQTMovieAudioExtractionMoviePropertyID_CurrentTime, sizeof( timeRecord ), &timeRecord );
 		if ( err != noErr ) {
 			return 0.0f;
 		}
-			UInt32 flags, numFrames;
-			numFrames = 1000;
-			flags = 0;
+		UInt32 flags, numFrames;
+		numFrames = 1000;
+		flags = 0;
 		err = MovieAudioExtractionFillBuffer( session, &numFrames, bufferList, &flags );
 		if ( err == noErr ) {
 			if ( flags & kQTMovieAudioExtractionComplete ) {
 				useRandom = true;
 				return 0.0f;
 			}
-						short *samples = ( short * )bufferList->mBuffers[0].mData;
-						float sum = 0.0f;
-						for ( UInt32 i = 0; i < numFrames; i++ ) {
-							sum += ( short )abs( samples[i] );
-						}
+			short *samples = ( short * )bufferList->mBuffers[0].mData;
+			float sum = 0.0f;
+			for ( UInt32 i = 0; i < numFrames; i++ ) {
+				sum += ( short )abs( samples[i] );
+			}
 			return sum / numFrames * ( 4.0f / 32768.0f );
 		}
 	}
