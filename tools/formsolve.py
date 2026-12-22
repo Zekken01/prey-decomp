@@ -2,16 +2,16 @@
 
 Applies small meaning-preserving rewrites (operand order, compound assignment,
 split declarations, if/else order, statement order where nothing depends on
-it, a named or removed temporary) one after another, keeping what brings the
+it, a named or removed temporary, nested or joined tests) one after another, keeping what brings the
 function closer. Variants are compiled in parallel inside the WSL distro from
 a copy of the source on its own disk, and scored by how many instructions
 still differ (addresses masked). Combinations are reached because a form that
 scores equal may be kept too.
 
 Usage: python -I tools/formsolve.py engine|game <path under src/game> <symbol>
-           [seconds] [also=<name>,...] [apply]
+           [seconds] [also=<name>,...] [control] [apply]
 also= lists further functions of the file to rewrite, such as helpers the
-function inlines. With "apply" an improvement is written to the source.
+function inlines. "control" limits the search to tests and guards. With "apply" an improvement is written to the source.
 Review an applied form: it must read like something a person wrote.
 """
 import difflib
@@ -79,8 +79,87 @@ def negate(c):
     return "!( " + c + " )"
 
 
-def mutations(body):
+def top_split(c, op):
+    """Operands of && or || at the outermost level of a condition."""
+    parts, d, st, i = [], 0, 0, 0
+    while i < len(c):
+        if c[i] in "([":
+            d += 1
+        elif c[i] in ")]":
+            d -= 1
+        elif d == 0 and c.startswith(op, i):
+            parts.append(c[st:i].strip())
+            i += 2
+            st = i
+            continue
+        i += 1
+    parts.append(c[st:].strip())
+    return parts
+
+
+JUMP = re.compile(r"^\s*(?:continue|break|return[^;{}]*);\s*\}$")
+
+
+def control(body):
+    """Edits of the control flow: nested against joined tests, split guards,
+    guard against nesting, and a named value for a call in a condition."""
     out = []
+    ifs = []
+    for e in re.finditer(r"^(\t+)if \( (.+) \) \{\n", body, re.M):
+        ifs.append((e, block_end(body, e.end())))
+    for e, z in ifs:
+        ind, c = e.group(1), e.group(2)
+        inner = body[e.end():z]
+        has_else = re.match(r"\s*else\b", body[z:])
+        ands, ors = top_split(c, "&&"), top_split(c, "||")
+        if len(ors) == 1 and len(ands) > 1 and not has_else:
+            for k in range(1, len(ands)):
+                x, y = " && ".join(ands[:k]), " && ".join(ands[k:])
+                sub = "\n".join("\t" + l if l else l for l in inner[:-1].rstrip("\t").rstrip("\n").split("\n"))
+                out.append((e.start(), z, "%sif ( %s ) {\n%s\tif ( %s ) {\n%s\n%s\t}\n%s}" % (ind, x, ind, y, sub, ind, ind),
+                            "nestall@%d:%d" % (e.start(), k)))
+        if not has_else and JUMP.match(inner) and len(ors) > 1:
+            for k in range(1, len(ors)):
+                x, y = " || ".join(ors[:k]), " || ".join(ors[k:])
+                out.append((e.start(), z, "%sif ( %s ) {\n%s\n%sif ( %s ) {\n%s" % (ind, x, inner, ind, y, inner),
+                            "guards@%d:%d" % (e.start(), k)))
+        # if ( A ) { if ( B ) { X } }  ->  if ( A && B ) { X }
+        m = re.match(r"\t+if \( (.+) \) \{\n", inner)
+        if m and not has_else:
+            z2 = block_end(inner, m.end())
+            if re.match(r"^\s*\}$", inner[z2:]) and len(ors) == 1 and len(top_split(m.group(1), "||")) == 1:
+                sub = "\n".join(l[1:] if l.startswith("\t") else l for l in inner[m.end():z2].split("\n"))
+                out.append((e.start(), z, "%sif ( %s && %s ) {\n%s" % (ind, c, m.group(1), sub), "join@%d" % e.start()))
+        # two guards in a row with the same way out  ->  one
+        m = re.match(r"\n(\t+)if \( (.+) \) \{\n", body[z:])
+        if m and m.group(1) == ind and JUMP.match(inner) and not has_else:
+            z2 = block_end(body, z + m.end())
+            if body[z + m.end():z2] == inner and len(ands) == 1 and len(top_split(m.group(2), "&&")) == 1:
+                out.append((e.start(), z2, "%sif ( %s || %s ) {\n%s" % (ind, c, m.group(2), inner), "oneguard@%d" % e.start()))
+        # if ( A ) { X } at the end of a loop body  <->  if ( !A ) { continue; } X
+        tail = re.match(r"\n(\t*)\}", body[z:])
+        if tail and len(tail.group(1)) == len(ind) - 1 and not has_else and not JUMP.match(inner):
+            head = body[:e.start()].split("\n")
+            for l in reversed(head):
+                if l.strip() and len(l) - len(l.lstrip("\t")) < len(ind):
+                    if re.match(r"\s*(for|while) \(", l):
+                        sub = "\n".join(l2[1:] if l2.startswith("\t") else l2 for l2 in inner.rsplit("\n", 1)[0].split("\n"))
+                        out.append((e.start(), z, "%sif ( %s ) {\n%s\tcontinue;\n%s}\n%s" % (ind, negate(c), ind, ind, sub),
+                                    "guard@%d" % e.start()))
+                    break
+        # a call in the condition gets a name first (first operand only: nothing else moves across it)
+        first = (ors if len(ors) > 1 else ands)[0]
+        m = re.match(r"^(!?)([\w\.>\[\]-]*?(GetBool|GetInteger|GetFloat|Num|Length)\(\))", first)
+        if m and not re.search(r"else\s*$", body[:e.start()]):
+            t = {"GetBool": "bool", "GetFloat": "float"}.get(m.group(3), "int")
+            v = "v%d" % (body.count("\n", 0, e.start()) + 1)
+            line = body[e.start():e.end()].replace(m.group(2), v, 1)
+            out.append((e.start(), e.end(), "%s%s %s = %s;\n%s" % (ind, t, v, m.group(2), line), "name@%d" % e.start()))
+    return out
+
+
+def mutations(body):
+    out = control(body)
     for m in autoswap.mutations(body, ["swap", "split", "opeq", "hoist", "nest", "notcmp", "tern"]):
         out.append(m[:4])
     for e in autoswap.EXPR.finditer(body):
@@ -236,6 +315,7 @@ def main():
     mod, rel, sym = sys.argv[1:4]
     limit = next((int(a) for a in sys.argv[4:] if a.isdigit()), 180)
     also = next((a[5:].split(",") for a in sys.argv if a.startswith("also=")), [])
+    only = "control" in sys.argv
     os.makedirs(ordsolve.WORK, exist_ok=True)
     subprocess.run(["rsync", "-a", "--exclude=zzfs*", "src/game/", SRC + "/"])
     link_cases()
@@ -276,7 +356,7 @@ def main():
 
     def step(t):
         a, b = rnd.choice(spans(t))
-        ms = mutations(t[a:b])
+        ms = (control if only or rnd.random() < 0.3 else mutations)(t[a:b])
         if not ms:
             return None
         s, e, rep, lab = rnd.choice(ms)
@@ -287,7 +367,7 @@ def main():
         cand = []
         if full:  # first every single rewrite of the current text
             for a, b in spans(cur):
-                for s, e, rep, lab in mutations(cur[a:b]):
+                for s, e, rep, lab in (control if only else mutations)(cur[a:b]):
                     t = cur[:a] + cur[a:b][:s] + rep + cur[a:b][e:] + cur[b:]
                     if hash(t) not in seen:
                         seen.add(hash(t))
