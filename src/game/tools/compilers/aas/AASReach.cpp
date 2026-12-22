@@ -909,7 +909,7 @@ void idAASReach::Reachability_Teleport( idAASFileLocal *file ) {
 				break;
 			default:
 				if ( toAreaNum ) {
-					idReachability *reach = new idReachability;
+					idReachability_Walk *reach = new idReachability_Walk;
 					reach->travelType = TFL_WALK;
 					reach->toAreaNum = toAreaNum;
 					reach->fromAreaNum = fromAreaNum;
