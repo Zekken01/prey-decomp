@@ -1645,7 +1645,7 @@ void idRenderWorldLocal::SoundPortalFlow_r( int depth, const soundPortalTrace_t 
 
 	validSoundAreas[areaNum >> 3] |= 1 << ( areaNum & 7 );
 
-	float meters = dist * 0.0254f;
+	float meters = dist * DOOM_TO_METERS;
 	float &areaDist = soundAreaDistances[areaNum];
 	if ( areaDist == 0.0f || areaDist > meters ) {
 		areaDist = meters;
