@@ -123,65 +123,72 @@ IsWholeOpticalMedia
 ==================
 */
 static Boolean IsWholeOpticalMedia( io_object_t media ) {
-	if ( !IOObjectConformsTo( media, kIOMediaClass ) ) {
-		return false;
+	Boolean isWhole = false;
+	if ( IOObjectConformsTo( media, kIOMediaClass ) ) {
+		CFTypeRef whole = IORegistryEntryCreateCFProperty( media, CFSTR( kIOMediaWholeKey ), kCFAllocatorDefault, 0 );
+		if ( whole ) {
+			isWhole = CFBooleanGetValue( (CFBooleanRef)whole );
+			CFRelease( whole );
+		}
 	}
-	CFTypeRef whole = IORegistryEntryCreateCFProperty( media, CFSTR( kIOMediaWholeKey ), kCFAllocatorDefault, 0 );
-	if ( !whole ) {
-		return false;
+	if ( isWhole ) {
+		io_string_t path;
+		IORegistryEntryGetPath( media, kIOServicePlane, path );
+		if ( strstr( path, "disk image" ) ) {
+			return false;
+		}
+		if ( IOObjectConformsTo( media, kIOCDMediaClass ) || IOObjectConformsTo( media, kIODVDMediaClass ) ) {
+			return true;
+		}
+		io_name_t className;
+		IOObjectGetClass( media, className );
+		isWhole = false;
 	}
-	Boolean isWhole = CFBooleanGetValue( (CFBooleanRef)whole );
-	CFRelease( whole );
-	if ( !isWhole ) {
-		return false;
+	return isWhole;
+}
+
+/*
+==================
+FindWholeOpticalMedia
+
+Checks a device and everything above it in the IOKit tree.
+==================
+*/
+static Boolean FindWholeOpticalMedia( io_object_t service ) {
+	Boolean found = false;
+	io_iterator_t parents;
+	if ( IORegistryEntryCreateIterator( service, kIOServicePlane, kIORegistryIterateRecursively | kIORegistryIterateParents, &parents ) == KERN_SUCCESS && parents ) {
+		IOObjectRetain( service );
+		do {
+			found = IsWholeOpticalMedia( service );
+			IOObjectRelease( service );
+		} while ( ( service = IOIteratorNext( parents ) ) && !found );
+		IOObjectRelease( parents );
 	}
-	io_string_t path;
-	IORegistryEntryGetPath( media, kIOServicePlane, path );
-	if ( strstr( path, "disk image" ) ) {
-		return false;
-	}
-	if ( IOObjectConformsTo( media, kIOCDMediaClass ) || IOObjectConformsTo( media, kIODVDMediaClass ) ) {
-		return true;
-	}
-	io_name_t className;
-	IOObjectGetClass( media, className );
-	return false;
+	return found;
 }
 
 /*
 ==================
 DeviceIsOpticalDisc
 
-Walks up the IOKit tree from a BSD device looking for CD or DVD media.
+True if a BSD device is on CD or DVD media.
 ==================
 */
 static Boolean DeviceIsOpticalDisc( const char *bsdName ) {
-	CFMutableDictionaryRef matching = IOBSDNameMatching( gMasterPort, 0, bsdName );
-	if ( !matching ) {
-		return false;
-	}
-	io_iterator_t services;
-	if ( IOServiceGetMatchingServices( gMasterPort, matching, &services ) != KERN_SUCCESS || !services ) {
-		return false;
-	}
-	io_object_t service = IOIteratorNext( services );
-	IOObjectRelease( services );
-	if ( !service ) {
-		return false;
-	}
-
 	Boolean found = false;
-	io_iterator_t parents;
-	if ( IORegistryEntryCreateIterator( service, kIOServicePlane, kIORegistryIterateRecursively | kIORegistryIterateParents, &parents ) == KERN_SUCCESS && parents ) {
-		IOObjectRetain( service );
-		io_object_t media = service;
-		do {
-			found = IsWholeOpticalMedia( media );
-			IOObjectRelease( media );
-		} while ( ( media = IOIteratorNext( parents ) ) && !found );
-		IOObjectRelease( parents );
+	CFMutableDictionaryRef matching = IOBSDNameMatching( gMasterPort, 0, bsdName );
+	if ( matching ) {
+		io_iterator_t services;
+		if ( IOServiceGetMatchingServices( gMasterPort, matching, &services ) == KERN_SUCCESS && services ) {
+			io_object_t service = IOIteratorNext( services );
+			IOObjectRelease( services );
+			if ( service ) {
+				found = FindWholeOpticalMedia( service );
+				IOObjectRelease( service );
+			}
+		}
 	}
-	IOObjectRelease( service );
 	return found;
 }
 
