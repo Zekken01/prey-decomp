@@ -2798,11 +2798,6 @@ void idMaterial::EvaluateRegisters( float *registers, const float shaderParms[MA
 				registers[op->c] = 0;
 			}
 			break;
-		// HUMANHEAD CJR
-		case OP_TYPE_FRAGMENTPROGRAMS:
-			registers[op->c] = renderSystem->SupportsFragmentPrograms();
-			break;
-		// HUMANHEAD END
 		case OP_TYPE_GT:
 			registers[op->c] = registers[ op->a ] > registers[op->b];
 			break;
@@ -2827,6 +2822,11 @@ void idMaterial::EvaluateRegisters( float *registers, const float shaderParms[MA
 		case OP_TYPE_OR:
 			registers[op->c] = registers[ op->a ] || registers[op->b];
 			break;
+		// HUMANHEAD CJR
+		case OP_TYPE_FRAGMENTPROGRAMS:
+			registers[op->c] = renderSystem->SupportsFragmentPrograms();
+			break;
+		// HUMANHEAD END
 		default:
 			common->FatalError( "R_EvaluateExpression: bad opcode" );
 		}

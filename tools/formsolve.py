@@ -79,6 +79,40 @@ def scope_end(s, i):
     return i
 
 
+def cases(body):
+    """Moves of one self-contained case to another place in its switch."""
+    out = []
+    for sw in re.finditer(r"^(\t+)switch ?\(.*\) ?\{\n", body, re.M):
+        z = scope_end(body, sw.end())
+        at = [m.start() for m in re.finditer(r"^\t*(?:case\b[^\n]*|default):", body[sw.end():z], re.M)]
+        ind = min((len(m.group(1)) for m in re.finditer(r"^(\t*)(?:case\b[^\n]*|default):", body[sw.end():z], re.M)), default=0)
+        at = [sw.end() + a for a in at if re.match(r"\t{%d}\S" % ind, body[sw.end() + a:])]
+        # labels that share a body stay together
+        blocks, st = [], None
+        for k, a in enumerate(at):
+            b = at[k + 1] if k + 1 < len(at) else body.rfind("\n", 0, z) + 1
+            st = a if st is None else st
+            if re.match(r"\s*(?:case\b[^\n]*|default):\s*$", body[a:b]):
+                continue
+            blocks.append((st, b))
+            st = None
+        ends = re.compile(r"(?:break|return[^;{}]*|continue);\s*(?:\}\s*)?(?://[^\n]*\s*)*$")
+        ok = [bool(ends.search(body[a:b])) for a, b in blocks]
+        for i in range(len(blocks)):
+            for j in range(len(blocks)):
+                if i == j or j == i + 1 or not ok[i] or (j and not ok[j - 1]) or (i and not ok[i - 1]):
+                    continue
+                t = body[blocks[i][0]:blocks[i][1]]
+                if j < i:
+                    out.append((blocks[j][0], blocks[i][1], t + body[blocks[j][0]:blocks[i][0]], "case@%d<%d" % (blocks[i][0], j)))
+                elif j > i:
+                    out.append((blocks[i][0], blocks[j][0], body[blocks[i][1]:blocks[j][0]] + t, "case@%d>%d" % (blocks[i][0], j)))
+            if ok[i] and i < len(blocks) - 1 and all(ok) and (not i or ok[i - 1]):
+                t = body[blocks[i][0]:blocks[i][1]]
+                out.append((blocks[i][0], blocks[-1][1], body[blocks[i][1]:blocks[-1][1]] + t, "caselast@%d" % blocks[i][0]))
+    return out
+
+
 def negate(c):
     c = c.strip()
     m = re.match(r"^([^&|()]+(?:\([^()]*\))?[^&|()]*?) (==|!=|<=|>=|<|>) ([^&|()]+(?:\([^()]*\))?[^&|()]*)$", c)
@@ -185,7 +219,7 @@ def generated(body):
 
 
 def mutations(body):
-    out = control(body) + generated(body)
+    out = control(body) + generated(body) + cases(body)
     for m in autoswap.mutations(body, ["swap", "split", "opeq", "hoist", "nest", "notcmp", "tern"]):
         out.append(m[:4])
     for e in autoswap.EXPR.finditer(body):
