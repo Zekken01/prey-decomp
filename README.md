@@ -7,11 +7,11 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | Binary | Role | Functions byte-identical | Code bytes |
 |---|---|---|---|
 | `game.so` | game library | **12,169 / 12,169 (100%)** | 100% |
-| `PREY` | engine | **7,687 / 7,688 (99.98%)** | 99.78% |
+| `PREY` | engine | **7,688 / 7,688 (100%)** | 100% |
 | SecuROM in `__OINK`: bundle | copy protection | **150 / 150 (100%)** | 100%, links byte-identical |
 | SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | 100%; the whole `__OINK` rebuilds byte-identical |
 
-Every function in all three programs has source. In the 1 engine functions that still differ, almost every difference comes from compiler state: register choice, function emission order, compare operand order or block layout. See [How matching works](#how-matching-works) and [Known limitations](#known-limitations).
+Every function in all three programs has source. Every function in all three compiles to the original's machine code. See [How matching works](#how-matching-works) and [Known limitations](#known-limitations).
 
 Both linked binaries rebuild byte-identical to the originals, the engine's SecuROM segment included:
 

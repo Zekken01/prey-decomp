@@ -1457,14 +1457,16 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 	// HUMANHEAD: written from the Mac binary
 	idVec3 origin;
 	idVec3 dstOrigin;
-	idMat3 dstAxis;
 	idMat3 axis;
+	idMat3 dstAxis;
 	idDict args;
 	idDict targetArgs;
 	idMapEntity *targetEnt;
 	idList<portalInfo_t> portals;
 
 	if ( mapFile ) {
+		portals.Clear();
+
 		for ( int i = 0; i < mapFile->GetNumEntities(); i++ ) {
 			idMapEntity *mapEnt = mapFile->GetEntity( i );
 			DictionaryForMapEnt( mapEnt, args );
@@ -1535,28 +1537,25 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 		common->Printf( "%d total game portals ++++++++++++++++++++++\n", numGamePortals );
 
 		for ( int i = 0; i < numGamePortals; i++ ) {
-			const portalInfo_t &info = portals[i];
-			DictionaryForMapEnt( info.entity, args );
+			DictionaryForMapEnt( portals[i].entity, args );
 
-			dstOrigin = info.dstOrigin;
-			dstAxis = info.dstAxis;
-			origin = info.origin;
-			axis = info.axis;
-			bool offset = info.offset;
-
-			const float size = 32.0f;
+			dstOrigin = portals[i].dstOrigin;
+			dstAxis = portals[i].dstAxis;
+			origin = portals[i].origin;
+			axis = portals[i].axis;
+			bool offset = portals[i].offset;
 
 			gamePortals[i].dstWinding.SetNumPoints( 4 );
-			gamePortals[i].dstWinding[0] = dstOrigin + dstAxis[1] * size + dstAxis[2] * size;
-			gamePortals[i].dstWinding[1] = dstOrigin + dstAxis[1] * size - dstAxis[2] * size;
-			gamePortals[i].dstWinding[2] = dstOrigin - dstAxis[1] * size - dstAxis[2] * size;
-			gamePortals[i].dstWinding[3] = dstOrigin - dstAxis[1] * size + dstAxis[2] * size;
+			gamePortals[i].dstWinding[0] = dstOrigin + dstAxis[1] * 32.0f + dstAxis[2] * 32.0f;
+			gamePortals[i].dstWinding[1] = dstOrigin + dstAxis[1] * 32.0f - dstAxis[2] * 32.0f;
+			gamePortals[i].dstWinding[2] = dstOrigin - dstAxis[1] * 32.0f - dstAxis[2] * 32.0f;
+			gamePortals[i].dstWinding[3] = dstOrigin - dstAxis[1] * 32.0f + dstAxis[2] * 32.0f;
 
 			gamePortals[i].winding.SetNumPoints( 4 );
-			gamePortals[i].winding[0] = origin + axis[1] * size + axis[2] * size;
-			gamePortals[i].winding[1] = origin + axis[1] * size - axis[2] * size;
-			gamePortals[i].winding[2] = origin - axis[1] * size - axis[2] * size;
-			gamePortals[i].winding[3] = origin - axis[1] * size + axis[2] * size;
+			gamePortals[i].winding[0] = origin + axis[1] * 32.0f + axis[2] * 32.0f;
+			gamePortals[i].winding[1] = origin + axis[1] * 32.0f - axis[2] * 32.0f;
+			gamePortals[i].winding[2] = origin - axis[1] * 32.0f - axis[2] * 32.0f;
+			gamePortals[i].winding[3] = origin - axis[1] * 32.0f + axis[2] * 32.0f;
 
 			gamePortals[i].srcPosition = origin;
 			gamePortals[i].dstPosition = dstOrigin;
@@ -1569,8 +1568,6 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 
 			common->Printf( "  GamePortal: area %d -> %d (%s)\n", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1], gamePortals[i].name.c_str() );
 		}
-	} else {
-		return;
 	}
 }
 
