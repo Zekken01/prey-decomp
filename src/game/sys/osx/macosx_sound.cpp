@@ -924,22 +924,22 @@ bool OSX_PlayiTunesTrack( int track, idList<idVec3> &speakers ) {
 
 	const char *path = iTunesMusicStringList[track - 1].c_str();
 	CFURLRef url = CFURLCreateFromFileSystemRepresentation( CFAllocatorGetDefault(), ( const UInt8 * )path, strlen( path ), false );
-	if ( !url ) {
-		return false;
-	}
-	sErr = QTNewDataReferenceFromCFURL( url, 0, &dataRef, &dataRefType );
-	sErr = NewMovieFromDataRef( &mMovie, newMovieDontInteractWithUser | newMovieDontAskUnresolvedDataRefs, NULL, dataRef, dataRefType );
-	DisposeHandle( dataRef );
-	if ( sErr != noErr ) {
-		common->Printf( "Cannot play iTunes track %d, probably AAC protected.\n", track );
-		return false;
-	}
+	if ( url ) {
+		sErr = QTNewDataReferenceFromCFURL( url, 0, &dataRef, &dataRefType );
+		sErr = NewMovieFromDataRef( &mMovie, newMovieDontInteractWithUser | newMovieDontAskUnresolvedDataRefs, NULL, dataRef, dataRefType );
+		DisposeHandle( dataRef );
+		if ( sErr != noErr ) {
+			common->Printf( "Cannot play iTunes track %d, probably AAC protected.\n", track );
+			return false;
+		}
 
-	iTunesIsPaused = false;
-	StartMovie( mMovie );
+		iTunesIsPaused = false;
+		StartMovie( mMovie );
 
-	iTunesThreadData.movie = &mMovie;
-	iTunesThreadData.speakers = speakers;
-	Sys_CreateThread( OSX_iTunesControlThread, &iTunesThreadData, THREAD_NORMAL, iTunesThread, "iTunesController", g_threads, &g_thread_count );
-	return true;
+		iTunesThreadData.movie = &mMovie;
+		iTunesThreadData.speakers = speakers;
+		Sys_CreateThread( OSX_iTunesControlThread, &iTunesThreadData, THREAD_NORMAL, iTunesThread, "iTunesController", g_threads, &g_thread_count );
+		return true;
+	}
+	// DECOMP: the original has no return here; the caller gets whatever is in eax (0, from url)
 }

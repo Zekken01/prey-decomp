@@ -101,6 +101,7 @@ for part in $(echo "$D" | tr / ' '); do
     cur="$cur/$part"; src="$src/$part"; mkdir "$cur"
 done
 for e in "$src"/*; do ln -s "$e" "$cur/$(basename "$e")"; done
+[ -e "$T/idlib" ] || ln -s "$W/src/game/idLib" "$T/idlib"	# sources spell it both ways
 cp "$W"/build/_pvar/*"$EXT" "$cur/"
 cd "$T"; export W D EXT F="%s"
 one() { bash "$W/toolchain/cc.sh" -b ${CCBUILD:-5363} "$D/$1$EXT" "$W/build/_pvar/$1.s" $F 2> "$W/build/_pvar/$1.err" </dev/null; }
@@ -117,8 +118,9 @@ rm -r "$T"
 
     def score(i):
         o = "%s/%d" % (out, i)
-        if not os.path.exists(o + ".s") or not os.path.getsize(o + ".s"):
-            e = [l for l in open(o + ".err", errors="replace") if "error" in l]
+        # GCC writes partial output even when it reports errors
+        e = [l for l in open(o + ".err", errors="replace") if "error: " in l]
+        if e or not os.path.exists(o + ".s") or not os.path.getsize(o + ".s"):
             return None, (e or ["no output"])[0].strip()[-150:]
         subprocess.run([sys.executable, "tools/asfix.py", o + ".s", o + ".fixed.s"], capture_output=True)
         subprocess.run(["clang", "--target=i386-apple-darwin8", "-c", o + ".fixed.s", "-o", o + ".o"], capture_output=True)
@@ -131,6 +133,8 @@ rm -r "$T"
     with cf.ThreadPoolExecutor(12) as ex:
         res = list(ex.map(score, range(len(jobs))))
     base = res[0][0]
+    if base is None:
+        sys.exit("the unmodified file does not compile: " + res[0][1])
     rows = []
     for (n, _), (r, e) in zip(jobs, res):
         if r is None:
