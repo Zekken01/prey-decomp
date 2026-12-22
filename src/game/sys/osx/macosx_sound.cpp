@@ -701,43 +701,51 @@ class iTunesAmplitudeExtractor {
 public:
 	iTunesAmplitudeExtractor( Movie *movie ) : err( noErr ), session( NULL ), movie( movie ), useRandom( false ), layout( NULL ), layoutSize( 0 ) {
 		long version;
-		if ( Gestalt( gestaltQuickTime, &version ) != noErr || version > 0x07000000 ) {
+		if ( Gestalt( gestaltQuickTime, &version ) == noErr && version <= 0x07000000 ) {
+			common->Printf( "Need Quicktime 7 or above to extract audio samples.\n" );
+			useRandom = true;
+			return;
+		}
 		err = MovieAudioExtractionBegin( *movie, 0, &session );
 		if ( err == noErr ) {
-			err = MovieAudioExtractionGetPropertyInfo( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioChannelLayout, NULL, &layoutSize, NULL );
-			if ( err == noErr ) {
-				layout = ( AudioChannelLayout * )calloc( 1, layoutSize );
-				if ( layout ) {
-					err = MovieAudioExtractionGetProperty( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioChannelLayout, layoutSize, layout, NULL );
-					if ( err == noErr ) {
-						err = MovieAudioExtractionGetProperty( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioStreamBasicDescription, sizeof( asbd ), &asbd, NULL );
-						if ( err == noErr ) {
-							// 16 bit signed integer samples
-							asbd.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
-							asbd.mBitsPerChannel = 16;
-							asbd.mBytesPerFrame = asbd.mBytesPerPacket = asbd.mChannelsPerFrame * 2;
-							err = MovieAudioExtractionSetProperty( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioStreamBasicDescription, sizeof( asbd ), &asbd );
-							if ( err == noErr ) {
-								bufferList = ( AudioBufferList * )calloc( 1, sizeof( AudioBufferList ) );
-								bufferList->mNumberBuffers = 1;
-								bufferList->mBuffers[0].mNumberChannels = asbd.mChannelsPerFrame;
-								bufferList->mBuffers[0].mDataByteSize = asbd.mChannelsPerFrame * 2000;
-								bufferList->mBuffers[0].mData = calloc( 1, bufferList->mBuffers[0].mDataByteSize );
-								if ( bufferList == NULL ) {
-									useRandom = true;
-								}
-								return;
-							}
-						}
-					}
-				}
-			}
+		err = MovieAudioExtractionGetPropertyInfo( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioChannelLayout, NULL, &layoutSize, NULL );
+		if ( err != noErr ) {
+			useRandom = true;
+			return;
+		}
+		layout = ( AudioChannelLayout * )calloc( 1, layoutSize );
+		if ( !layout ) {
+			useRandom = true;
+			return;
+		}
+		err = MovieAudioExtractionGetProperty( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioChannelLayout, layoutSize, layout, NULL );
+		if ( err != noErr ) {
+			useRandom = true;
+			return;
+		}
+		err = MovieAudioExtractionGetProperty( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioStreamBasicDescription, sizeof( asbd ), &asbd, NULL );
+		if ( err != noErr ) {
+			useRandom = true;
+			return;
+		}
+		asbd.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked;
+		asbd.mBitsPerChannel = 16;
+		asbd.mBytesPerPacket = asbd.mBytesPerFrame = asbd.mChannelsPerFrame * 2;
+		err = MovieAudioExtractionSetProperty( session, kQTPropertyClass_MovieAudioExtraction_Audio, kQTMovieAudioExtractionAudioPropertyID_AudioStreamBasicDescription, sizeof( asbd ), &asbd );
+		if ( err != noErr ) {
+			useRandom = true;
+			return;
+		}
+		bufferList = ( AudioBufferList * )calloc( sizeof( AudioBufferList ), 1 );
+		bufferList->mNumberBuffers = 1;
+		bufferList->mBuffers[0].mNumberChannels = asbd.mChannelsPerFrame;
+		bufferList->mBuffers[0].mDataByteSize = asbd.mChannelsPerFrame * 2000;
+		bufferList->mBuffers[0].mData = calloc( bufferList->mBuffers[0].mDataByteSize, 1 );
+		if ( bufferList == NULL ) {
+			useRandom = true;
+		}
 		} else {
 			common->Printf( "Cannot begin extracting audio samples from the movie, probably DRM protected.\n" );
-		}
-		useRandom = true;
-		} else {
-			common->Printf( "Need Quicktime 7 or above to extract audio samples.\n" );
 			useRandom = true;
 		}
 	}
@@ -754,34 +762,30 @@ public:
 	}
 
 	float GetAmplitude( void ) {
-		float amplitude;
 		if ( useRandom ) {
-			amplitude = getRandomAmplitude();
-		} else {
+			return getRandomAmplitude();
+		}
 			GetMovieTime( *movie, &timeRecord );
 			err = MovieAudioExtractionSetProperty( session, kQTPropertyClass_MovieAudioExtraction_Movie, kQTMovieAudioExtractionMoviePropertyID_CurrentTime, sizeof( timeRecord ), &timeRecord );
-			if ( err != noErr ) {
-				amplitude = 0.0f;
-			} else {
-				UInt32 numFrames = 1000;
-				UInt32 flags = 0;
-				err = MovieAudioExtractionFillBuffer( session, &numFrames, bufferList, &flags );
-				if ( err == noErr ) {
-					if ( flags & kQTMovieAudioExtractionComplete ) {
-						useRandom = true;
-						amplitude = 0.0f;
-					} else {
+		if ( err != noErr ) {
+			return 0.0f;
+		}
+			UInt32 flags, numFrames;
+			numFrames = 1000;
+			flags = 0;
+		err = MovieAudioExtractionFillBuffer( session, &numFrames, bufferList, &flags );
+		if ( err == noErr ) {
+			if ( flags & kQTMovieAudioExtractionComplete ) {
+				useRandom = true;
+				return 0.0f;
+			}
 						short *samples = ( short * )bufferList->mBuffers[0].mData;
 						float sum = 0.0f;
 						for ( UInt32 i = 0; i < numFrames; i++ ) {
 							sum += ( short )abs( samples[i] );
 						}
-						amplitude = sum / numFrames * ( 4.0f / 32768.0f );
-					}
-				}
-			}
+			return sum / numFrames * ( 4.0f / 32768.0f );
 		}
-		return amplitude;
 	}
 
 	float getRandomAmplitude( void ) {
@@ -820,6 +824,7 @@ OSX_iTunesControlThread
 ===============
 */
 unsigned int OSX_iTunesControlThread( void *data ) {
+	idVec3 playerOrigin;
 	iTunesThreadData_t *threadData = ( iTunesThreadData_t * )data;
 
 	Sys_EnterCriticalSection();
@@ -832,8 +837,8 @@ unsigned int OSX_iTunesControlThread( void *data ) {
 	int numSpeakers = iTunesThreadData.speakers.Num();
 	float speakerVolume = soundSystemLocal.dB2Scale( -10.0f );
 
-	while ( threadData->movie && !IsMovieDone( *threadData->movie ) ) {
-		idVec3 playerOrigin;
+	bool done = false;
+	while ( !done && threadData->movie && !IsMovieDone( *threadData->movie ) ) {
 		Sys_EnterCriticalSection();
 		gameEdit->PlayerGetOrigin( playerOrigin );
 		Sys_LeaveCriticalSection();
@@ -843,22 +848,24 @@ unsigned int OSX_iTunesControlThread( void *data ) {
 			float volume = 0.0f;
 			for ( int i = 0; i < numSpeakers; i++ ) {
 				float dist = ( playerOrigin - threadData->speakers[i] ).LengthFast() * DOOM_TO_METERS;
+				float scale;
 				if ( dist >= 20.0f ) {
-					volume += 0.0f;
-				} else if ( dist > 4.0f ) {
-					float scale = idMath::ClampFloat( 0.0f, 1.0f, ( dist - 4.0f ) * -0.0625f + 1.0f );
-					if ( idSoundSystemLocal::s_quadraticFalloff.GetBool() ) {
-						scale *= scale;
-					}
-					volume += scale * speakerVolume;
+					scale = 0.0f;
+				} else if ( dist <= 4.0f ) {
+					scale = speakerVolume;
 				} else {
-					volume += speakerVolume;
+					float frac = idMath::ClampFloat( 0.0f, 1.0f, ( dist - 4.0f ) * -0.0625f + 1.0f );
+					if ( idSoundSystemLocal::s_quadraticFalloff.GetBool() ) {
+						frac *= frac;
+					}
+					scale = frac * speakerVolume;
 				}
+				volume += scale;
 			}
 			volume = idMath::ClampFloat( 0.0f, 1.0f, volume * iTunesJukeboxVolume );
-			movieVolume = soundSystemLocal.dB2Scale( idSoundSystemLocal::s_volume.GetFloat() ) * volume * 255.0f;
+			movieVolume = soundSystemLocal.dB2Scale( idSoundSystemLocal::s_volume.GetFloat() ) * volume;
 		}
-		SetMovieVolume( *threadData->movie, ( short )movieVolume );
+		SetMovieVolume( *threadData->movie, ( short )( movieVolume * 255.0f ) );
 		MoviesTask( *threadData->movie, 0 );
 
 		Sys_EnterCriticalSection();
@@ -867,9 +874,10 @@ unsigned int OSX_iTunesControlThread( void *data ) {
 		Sys_LeaveCriticalSection();
 		if ( release ) {
 			Sys_TriggerEvent( TRIGGER_EVENT_THREE );
-			break;
+			done = true;
+		} else {
+			sleep( 0 );
 		}
-		sleep( 0 );
 	}
 
 	Sys_EnterCriticalSection();

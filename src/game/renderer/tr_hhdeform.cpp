@@ -98,15 +98,19 @@ void HH_DeformFatten( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 
 /*
 =================
-HH_DeformScale
+HH_DeformTurbulent
+
+Swirls the texture coordinates.
 =================
 */
-void HH_DeformScale( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
-	if ( scale > 0.0f && scale != 1.0f ) {
-		for ( int i = 0; i < tri->numVerts; i++ ) {
-			tri->verts[i].xyz *= scale;
-		}
+void HH_DeformTurbulent( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		float phase = ( tri->verts[i].xyz.x * 0.003f + tri->verts[i].xyz.y * 0.007f + tri->verts[i].xyz.z * 0.011f ) * 10.0f + time + time;
+		tri->verts[i].st.x += idMath::Sin( phase ) * amplitude;
+		tri->verts[i].st.y += idMath::Sin( phase + 0.5f ) * amplitude;
 	}
 }
 
@@ -128,32 +132,111 @@ void HH_DeformVertexColor( const viewDef_t *view, const renderEntity_t *ent, srf
 
 /*
 =================
-HH_DeformPod
+HH_DeformDeathEffect
 
-Radial pulsing around the model's vertical axis.
+Melts the model down into the floor over a time span.
+parm1: start time in milliseconds, parm2: duration in milliseconds.
 =================
 */
-void HH_DeformPod( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float speed = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
-	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float radius = ent->bounds[1].LengthFast();
-	float time = speed * tr.frameShaderTime;
-	float offset = ( ent->origin.x + ent->origin.y + ent->origin.z ) * 0.2f;
+void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float now = SEC2MS( tr.frameShaderTime );
+	float amount = 1.0f - ( now - ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] ) / ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	if ( amount < 0.0f ) {
+		amount = 0.0f;
+	} else if ( amount > 1.0f ) {
+		return;
+	}
+
+	idBounds bounds;
+	idVec3 p;
+	bounds.Clear();
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		p = tri->verts[i].xyz * ent->axis;
+		bounds.AddPoint( p );
+	}
+
+	float minZ = bounds[0].z;
+	float height = bounds[1].z - minZ;
+	float time = 5.0f * tr.frameShaderTime;
+	float level = amount * height;
+
+	if ( r_debugDeformations.GetBool() && view && view->renderWorld ) {
+		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
+		idVec3 start = ent->origin + idVec3( 0.0f, 0.0f, minZ );
+		view->renderWorld->DebugArrow( colorYellow, start, start + idVec3( 0.0f, 0.0f, height ), 5, 0 );
+		view->renderWorld->DebugArrow( colorRed, start, start + idVec3( 0.0f, 0.0f, level ), 5, 0 );
+		bounds[0].z = minZ + level;
+		bounds[1].z = bounds[0].z + 1.0f;
+		view->renderWorld->DebugBounds( colorRed, bounds, ent->origin, 0 );
+	}
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v = tri->verts[i].xyz * scale;
-		float height = v.z;
-		v.z = 0.0f;
-		float len = 0.0f;
-		float sqrLen = v.LengthSqr();
-		if ( sqrLen != 0.0f ) {
-			float invLen = idMath::RSqrt( sqrLen );
-			v.x *= invLen;
-			v.y *= invLen;
-			len = sqrLen * invLen;
+		p = tri->verts[i].xyz * ent->axis;
+		float z = (float)( ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0 ) * ( 1.0f - amount ) + level;
+		z = Max( 0.0f, z * amount ) + minZ;
+		if ( p.z > z ) {
+			idVec3 start = ent->origin + p;
+			p.z = z;
+			if ( r_debugDeformations.GetBool() && view && view->renderWorld ) {
+				view->renderWorld->DebugArrow( colorWhite, start, ent->origin + p, 1, 0 );
+			}
+			tri->verts[i].xyz = p * ent->axis.Inverse();
 		}
-		float r = idMath::Sin( height * idMath::TWO_PI / radius + time + offset ) * 1.1f + len;
-		tri->verts[i].xyz = idVec3( v.x * r, v.y * r, height );
+	}
+}
+
+/*
+=================
+HH_DeformScale
+=================
+*/
+void HH_DeformScale( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	if ( scale > 0.0f && scale != 1.0f ) {
+		for ( int i = 0; i < tri->numVerts; i++ ) {
+			tri->verts[i].xyz *= scale;
+		}
+	}
+}
+
+/*
+=================
+HH_DeformPortal
+
+Pulls the far side of the model in as the viewer approaches.
+=================
+*/
+void HH_DeformPortal( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	idBounds bounds;
+	bounds.Clear();
+	if ( !view ) {
+		return;
+	}
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		bounds.AddPoint( tri->verts[i].xyz );
+	}
+
+	idVec3 worldCenter = ent->origin + bounds.GetCenter() * ent->axis;
+
+	if ( r_debugDeformations.GetBool() && view->renderWorld ) {
+		view->renderWorld->DebugArrow( colorRed, worldCenter - idVec3( 0.0f, 0.0f, 10.0f ), worldCenter, 5, 0 );
+		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
+	}
+
+	idVec3 local = ( view->renderView.vieworg - ent->origin ) * ent->axis.Transpose() - bounds.GetCenter();
+
+	float scale = 1.0f;
+	for ( int j = 0; j < 3; j++ ) {
+		float f = 1.0f - ( fabsf( local[j] ) - ( bounds[1][j] - bounds[0][j] ) * 0.5f ) * 0.0625f;
+		scale = Min( idMath::ClampFloat( 0.1f, 1.0f, f ), scale );
+	}
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		float d = tri->verts[i].xyz.x - bounds[1].x;
+		if ( fabsf( d ) > ( bounds[1].x - bounds[0].x ) * 0.5f ) {
+			tri->verts[i].xyz.x = bounds[1].x + d * scale;
+		}
 	}
 }
 
@@ -174,24 +257,6 @@ void HH_DeformVibrate( const viewDef_t *view, const renderEntity_t *ent, srfTria
 	}
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		tri->verts[i].xyz *= mat;
-	}
-}
-
-/*
-=================
-HH_DeformTurbulent
-
-Swirls the texture coordinates.
-=================
-*/
-void HH_DeformTurbulent( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
-
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		float phase = ( tri->verts[i].xyz.x * 0.003f + tri->verts[i].xyz.y * 0.007f + tri->verts[i].xyz.z * 0.011f ) * 10.0f + time + time;
-		tri->verts[i].st.x += idMath::Sin( phase ) * amplitude;
-		tri->verts[i].st.y += idMath::Sin( phase + 0.5f ) * amplitude;
 	}
 }
 
@@ -235,6 +300,59 @@ void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfT
 
 /*
 =================
+idRenderModelStatic::HH_InstantiateDynamicModel
+
+Builds a deformed copy of a static model for an entity that asks for
+SHADERPARM_ANY_DEFORM.
+=================
+*/
+idRenderModel *idRenderModelStatic::HH_InstantiateDynamicModel( const struct renderEntity_s *ent, const struct viewDef_s *view, idRenderModel *cachedModel ) {
+	int i;
+	idRenderModelStatic *staticModel;
+
+	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
+		delete cachedModel;
+		cachedModel = NULL;
+	}
+
+	if ( purged ) {
+		common->DWarning( "model %s instantiated while purged\n", Name() );
+		LoadModel();
+	}
+
+	if ( cachedModel ) {
+		staticModel = static_cast<idRenderModelStatic *>( cachedModel );
+	} else {
+		staticModel = new idRenderModelStatic;
+		staticModel->InitEmpty( HH_InstanceName );
+	}
+
+	staticModel->bounds.Clear();
+
+	for ( i = 0; i < surfaces.Num(); i++ ) {
+		modelSurface_t *surf;
+		int surfIndex;
+
+		if ( staticModel->FindSurfaceWithId( i, surfIndex ) ) {
+			surf = &staticModel->surfaces[surfIndex];
+		} else {
+			surf = &staticModel->surfaces.Alloc();
+			surf->geometry = NULL;
+			surf->shader = NULL;
+			surf->id = i;
+		}
+
+		HH_UpdateSurface( view, ent, surf, i );
+
+		staticModel->bounds.AddPoint( surf->geometry->bounds[0] );
+		staticModel->bounds.AddPoint( surf->geometry->bounds[1] );
+	}
+
+	return staticModel;
+}
+
+/*
+=================
 HH_DeformSphere
 
 Blends every vertex toward a sphere of the given radius.
@@ -257,36 +375,6 @@ void HH_DeformSphere( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 			len = sqrLen * invLen;
 		}
 		tri->verts[i].xyz += dir * ( ( radius - len ) * amount );
-	}
-}
-
-/*
-=================
-HH_DeformRipple
-
-Radial ripple travelling up the model's vertical axis.
-=================
-*/
-void HH_DeformRipple( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float speed = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
-	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float radius = ent->bounds[1].LengthFast();
-	float time = speed * tr.frameShaderTime;
-
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v = tri->verts[i].xyz;
-		float height = v.z;
-		v.z = 0.0f;
-		float len = 0.0f;
-		float sqrLen = v.LengthSqr();
-		if ( sqrLen != 0.0f ) {
-			float invLen = idMath::RSqrt( sqrLen );
-			v.x *= invLen;
-			v.y *= invLen;
-			len = sqrLen * invLen;
-		}
-		float r = idMath::Sin( height * idMath::TWO_PI / radius + time ) * amplitude + len;
-		tri->verts[i].xyz = idVec3( v.x * r, v.y * r, height );
 	}
 }
 
@@ -354,6 +442,67 @@ void HH_DeformAlphaGlow( const viewDef_t *view, const renderEntity_t *ent, srfTr
 		byte c = ic;
 		*(dword *)tri->verts[i].color = ( c << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
 		tri->verts[i].xyz += tri->verts[i].normal * pulse;
+	}
+}
+
+/*
+=================
+HH_DeformPod
+
+Radial pulsing around the model's vertical axis.
+=================
+*/
+void HH_DeformPod( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float speed = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float radius = ent->bounds[1].LengthFast();
+	float time = speed * tr.frameShaderTime;
+	float offset = ( ent->origin.x + ent->origin.y + ent->origin.z ) * 0.2f;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 v = tri->verts[i].xyz * scale;
+		float height = v.z;
+		v.z = 0.0f;
+		float len = 0.0f;
+		float sqrLen = v.LengthSqr();
+		if ( sqrLen != 0.0f ) {
+			float invLen = idMath::RSqrt( sqrLen );
+			v.x *= invLen;
+			v.y *= invLen;
+			len = sqrLen * invLen;
+		}
+		float r = idMath::Sin( height * idMath::TWO_PI / radius + time + offset ) * 1.1f + len;
+		tri->verts[i].xyz = idVec3( v.x * r, v.y * r, height );
+	}
+}
+
+/*
+=================
+HH_DeformRipple
+
+Radial ripple travelling up the model's vertical axis.
+=================
+*/
+void HH_DeformRipple( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float speed = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float radius = ent->bounds[1].LengthFast();
+	float time = speed * tr.frameShaderTime;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 v = tri->verts[i].xyz;
+		float height = v.z;
+		v.z = 0.0f;
+		float len = 0.0f;
+		float sqrLen = v.LengthSqr();
+		if ( sqrLen != 0.0f ) {
+			float invLen = idMath::RSqrt( sqrLen );
+			v.x *= invLen;
+			v.y *= invLen;
+			len = sqrLen * invLen;
+		}
+		float r = idMath::Sin( height * idMath::TWO_PI / radius + time ) * amplitude + len;
+		tri->verts[i].xyz = idVec3( v.x * r, v.y * r, height );
 	}
 }
 
@@ -477,97 +626,67 @@ void HH_DeformRays( const viewDef_t *view, const renderEntity_t *ent, srfTriangl
 
 /*
 =================
-HH_DeformDeathEffect
+idRenderModelStatic::HH_UpdateSurface
 
-Melts the model down into the floor over a time span.
-parm1: start time in milliseconds, parm2: duration in milliseconds.
+Copies a surface of the static model and runs the entity's deformation on
+the copy.
 =================
 */
-void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float now = SEC2MS( tr.frameShaderTime );
-	float amount = 1.0f - ( now - ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] ) / ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	if ( amount < 0.0f ) {
-		amount = 0.0f;
-	} else if ( amount > 1.0f ) {
-		return;
-	}
+void idRenderModelStatic::HH_UpdateSurface( const viewDef_t *view, const renderEntity_t *ent, modelSurface_t *surf, const int surfaceIndex ) {
+	srfTriangles_t *srcTri = surfaces[surfaceIndex].geometry;
+	srfTriangles_t *tri;
 
-	idBounds bounds;
-	idVec3 p;
-	bounds.Clear();
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		p = tri->verts[i].xyz * ent->axis;
-		bounds.AddPoint( p );
-	}
+	tr.pc.c_deformedSurfaces++;
+	tr.pc.c_deformedVerts += srcTri->numVerts;
+	tr.pc.c_deformedIndexes += srcTri->numIndexes;
 
-	float minZ = bounds[0].z;
-	float height = bounds[1].z - minZ;
-	float time = 5.0f * tr.frameShaderTime;
-	float level = amount * height;
+	surf->shader = surfaces[surfaceIndex].shader;
+	surf->id = surfaceIndex;
 
-	if ( r_debugDeformations.GetBool() && view && view->renderWorld ) {
-		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
-		idVec3 start = ent->origin + idVec3( 0.0f, 0.0f, minZ );
-		view->renderWorld->DebugArrow( colorYellow, start, start + idVec3( 0.0f, 0.0f, height ), 5, 0 );
-		view->renderWorld->DebugArrow( colorRed, start, start + idVec3( 0.0f, 0.0f, level ), 5, 0 );
-		bounds[0].z = minZ + level;
-		bounds[1].z = bounds[0].z + 1.0f;
-		view->renderWorld->DebugBounds( colorRed, bounds, ent->origin, 0 );
-	}
-
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		p = tri->verts[i].xyz * ent->axis;
-		float z = (float)( ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0 ) * ( 1.0f - amount ) + level;
-		z = Max( 0.0f, z * amount ) + minZ;
-		if ( p.z > z ) {
-			idVec3 start = ent->origin + p;
-			p.z = z;
-			if ( r_debugDeformations.GetBool() && view && view->renderWorld ) {
-				view->renderWorld->DebugArrow( colorWhite, start, ent->origin + p, 1, 0 );
-			}
-			tri->verts[i].xyz = p * ent->axis.Inverse();
+	if ( surf->geometry ) {
+		if ( surf->geometry->numVerts == srcTri->numVerts && surf->geometry->numIndexes == srcTri->numIndexes ) {
+			R_FreeStaticTriSurfVertexCaches( surf->geometry );
+		} else {
+			R_FreeStaticTriSurf( surf->geometry );
+			surf->geometry = R_AllocStaticTriSurf();
 		}
+	} else {
+		surf->geometry = R_AllocStaticTriSurf();
 	}
-}
+	tri = surf->geometry;
 
-/*
-=================
-HH_DeformPortal
+	tri->deformedSurface = true;
+	tri->tangentsCalculated = false;
+	tri->facePlanesCalculated = false;
 
-Pulls the far side of the model in as the viewer approaches.
-=================
-*/
-void HH_DeformPortal( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	idBounds bounds;
-	bounds.Clear();
-	if ( !view ) {
-		return;
+	tri->numIndexes = srcTri->numIndexes;
+	tri->indexes = srcTri->indexes;
+	tri->silIndexes = srcTri->silIndexes;
+	tri->numMirroredVerts = srcTri->numMirroredVerts;
+	tri->mirroredVerts = srcTri->mirroredVerts;
+	tri->numDupVerts = srcTri->numDupVerts;
+	tri->dupVerts = srcTri->dupVerts;
+	tri->numSilEdges = srcTri->numSilEdges;
+	tri->silEdges = srcTri->silEdges;
+	tri->dominantTris = srcTri->dominantTris;
+
+	tri->numVerts = srcTri->numVerts;
+	if ( !tri->verts ) {
+		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
 	}
+	memcpy( tri->verts, srcTri->verts, tri->numVerts * sizeof( tri->verts[0] ) );
 
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		bounds.AddPoint( tri->verts[i].xyz );
-	}
-
-	idVec3 worldCenter = ent->origin + bounds.GetCenter() * ent->axis;
-
-	if ( r_debugDeformations.GetBool() && view->renderWorld ) {
-		view->renderWorld->DebugArrow( colorRed, worldCenter - idVec3( 0.0f, 0.0f, 10.0f ), worldCenter, 5, 0 );
-		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
-	}
-
-	idVec3 local = ( view->renderView.vieworg - ent->origin ) * ent->axis.Transpose() - bounds.GetCenter();
-
-	float scale = 1.0f;
-	for ( int j = 0; j < 3; j++ ) {
-		float f = 1.0f - ( fabsf( local[j] ) - ( bounds[1][j] - bounds[0][j] ) * 0.5f ) * 0.0625f;
-		scale = Min( idMath::ClampFloat( 0.1f, 1.0f, f ), scale );
+	if ( ent->shaderParms[SHADERPARM_ANY_DEFORM] != 0.0f ) {
+		HH_HandleDeformations( view, ent, tri, surf );
 	}
 
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		float d = tri->verts[i].xyz.x - bounds[1].x;
-		if ( fabsf( d ) > ( bounds[1].x - bounds[0].x ) * 0.5f ) {
-			tri->verts[i].xyz.x = bounds[1].x + d * scale;
-		}
+	R_BoundTriSurf( tri );
+
+	if ( !tri->generateNormals ) {
+		R_DeriveFacePlanes( tri );
+		R_DeriveTangentsWithoutNormals( tri );
+	} else {
+		R_DeriveTangents( tri, true );
 	}
 }
 
@@ -644,123 +763,4 @@ void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, sr
 			}
 			break;
 	}
-}
-
-/*
-=================
-idRenderModelStatic::HH_UpdateSurface
-
-Copies a surface of the static model and runs the entity's deformation on
-the copy.
-=================
-*/
-void idRenderModelStatic::HH_UpdateSurface( const viewDef_t *view, const renderEntity_t *ent, modelSurface_t *surf, const int surfaceIndex ) {
-	srfTriangles_t *srcTri = surfaces[surfaceIndex].geometry;
-	srfTriangles_t *tri;
-
-	tr.pc.c_deformedSurfaces++;
-	tr.pc.c_deformedVerts += srcTri->numVerts;
-	tr.pc.c_deformedIndexes += srcTri->numIndexes;
-
-	surf->shader = surfaces[surfaceIndex].shader;
-	surf->id = surfaceIndex;
-
-	if ( surf->geometry ) {
-		if ( surf->geometry->numVerts == srcTri->numVerts && surf->geometry->numIndexes == srcTri->numIndexes ) {
-			R_FreeStaticTriSurfVertexCaches( surf->geometry );
-		} else {
-			R_FreeStaticTriSurf( surf->geometry );
-			surf->geometry = R_AllocStaticTriSurf();
-		}
-	} else {
-		surf->geometry = R_AllocStaticTriSurf();
-	}
-	tri = surf->geometry;
-
-	tri->deformedSurface = true;
-	tri->tangentsCalculated = false;
-	tri->facePlanesCalculated = false;
-
-	tri->numIndexes = srcTri->numIndexes;
-	tri->indexes = srcTri->indexes;
-	tri->silIndexes = srcTri->silIndexes;
-	tri->numMirroredVerts = srcTri->numMirroredVerts;
-	tri->mirroredVerts = srcTri->mirroredVerts;
-	tri->numDupVerts = srcTri->numDupVerts;
-	tri->dupVerts = srcTri->dupVerts;
-	tri->numSilEdges = srcTri->numSilEdges;
-	tri->silEdges = srcTri->silEdges;
-	tri->dominantTris = srcTri->dominantTris;
-
-	tri->numVerts = srcTri->numVerts;
-	if ( !tri->verts ) {
-		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
-	}
-	memcpy( tri->verts, srcTri->verts, tri->numVerts * sizeof( tri->verts[0] ) );
-
-	if ( ent->shaderParms[SHADERPARM_ANY_DEFORM] != 0.0f ) {
-		HH_HandleDeformations( view, ent, tri, surf );
-	}
-
-	R_BoundTriSurf( tri );
-
-	if ( !tri->generateNormals ) {
-		R_DeriveFacePlanes( tri );
-		R_DeriveTangentsWithoutNormals( tri );
-	} else {
-		R_DeriveTangents( tri, true );
-	}
-}
-
-/*
-=================
-idRenderModelStatic::HH_InstantiateDynamicModel
-
-Builds a deformed copy of a static model for an entity that asks for
-SHADERPARM_ANY_DEFORM.
-=================
-*/
-idRenderModel *idRenderModelStatic::HH_InstantiateDynamicModel( const struct renderEntity_s *ent, const struct viewDef_s *view, idRenderModel *cachedModel ) {
-	int i;
-	idRenderModelStatic *staticModel;
-
-	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
-		delete cachedModel;
-		cachedModel = NULL;
-	}
-
-	if ( purged ) {
-		common->DWarning( "model %s instantiated while purged\n", Name() );
-		LoadModel();
-	}
-
-	if ( cachedModel ) {
-		staticModel = static_cast<idRenderModelStatic *>( cachedModel );
-	} else {
-		staticModel = new idRenderModelStatic;
-		staticModel->InitEmpty( HH_InstanceName );
-	}
-
-	staticModel->bounds.Clear();
-
-	for ( i = 0; i < surfaces.Num(); i++ ) {
-		modelSurface_t *surf;
-		int surfIndex;
-
-		if ( staticModel->FindSurfaceWithId( i, surfIndex ) ) {
-			surf = &staticModel->surfaces[surfIndex];
-		} else {
-			surf = &staticModel->surfaces.Alloc();
-			surf->geometry = NULL;
-			surf->shader = NULL;
-			surf->id = i;
-		}
-
-		HH_UpdateSurface( view, ent, surf, i );
-
-		staticModel->bounds.AddPoint( surf->geometry->bounds[0] );
-		staticModel->bounds.AddPoint( surf->geometry->bounds[1] );
-	}
-
-	return staticModel;
 }

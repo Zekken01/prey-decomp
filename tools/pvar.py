@@ -12,6 +12,8 @@ each variant is compiled in a scratch tree in WSL whose other files are links
 to src/game, about 14 at a time. Printed per variant: functions of the file that
 match, instructions of <symbol> that differ (addresses masked), and which
 functions of the file gained or lost their match against the unmodified text.
+MASKSP=1 in the environment also masks stack offsets, for a function whose
+frame size is still wrong.
 """
 import concurrent.futures as cf
 import difflib
@@ -46,6 +48,8 @@ def dis(path, sym):
             x = x.split()[0] + (" *" + x.split("*")[1] if "*" in x else "")
         x = re.sub(r"\$0x[0-9a-f]{3,}", "$A", x)
         x = re.sub(r"(?<![$\w-])0x[0-9a-f]+(?!\w*\()(?=$|,)", "A", x)
+        if os.environ.get("MASKSP"):
+            x = re.sub(r"0x[0-9a-f]+\(%esp", "S(%esp", x)
         out.append(re.sub(r"\b0x[0-9a-f]{4,}\b", "A", x))
     return out
 
