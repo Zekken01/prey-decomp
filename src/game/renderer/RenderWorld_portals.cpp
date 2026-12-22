@@ -1336,14 +1336,16 @@ choice); DemoSmokeEvent matches.
 ===================
 */
 // HUMANHEAD: a portal entity found while scanning the map
-typedef struct {
+struct portalInfo_t {
+						portalInfo_t( void ) {}
+
 	idMapEntity *		entity;
 	idVec3				origin;
 	idMat3				axis;
 	idVec3				dstOrigin;
 	idMat3				dstAxis;
 	bool				offset;
-} portalInfo_t;
+};
 
 /*
 ===================

@@ -9,7 +9,6 @@ punkbuster/pbsv.o
 renderer/Model.o
 renderer/Model_md5.o
 renderer/RenderSystem.o
-renderer/RenderWorld_portals.o
 renderer/draw_common.o
 renderer/tr_deform.o
 renderer/tr_hhdeform.o
