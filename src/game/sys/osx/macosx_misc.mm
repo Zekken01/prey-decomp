@@ -468,22 +468,22 @@ OSStatus OSX_GetiTunesMusic( std::vector<std::string> &music ) {
 
 		CFArrayRef urls = NULL;
 		sErr = CopyTrackURLsOfNamedPlaylist( CFSTR( "Prey" ), &urls );
-		if ( urls ) {
-			if ( sErr == noErr ) {
-				CFIndex count = CFArrayGetCount( urls );
-				sMusicString.reserve( count );
-				for ( CFIndex i = 0; i < count; i++ ) {
-					CFURLRef url = (CFURLRef)CFArrayGetValueAtIndex( urls, i );
-					if ( !url ) {
-						continue;
-					}
-					char path[1024];
-					if ( !CFURLGetFileSystemRepresentation( url, true, (UInt8 *)path, sizeof( path ) ) ) {
-						continue;
-					}
-					sMusicString.push_back( std::string( path ) );
+		if ( urls && sErr == noErr ) {
+			CFIndex count = CFArrayGetCount( urls );
+			sMusicString.reserve( count );
+			for ( CFIndex i = 0; i < count; i++ ) {
+				CFURLRef url = (CFURLRef)CFArrayGetValueAtIndex( urls, i );
+				if ( !url ) {
+					continue;
 				}
+				char path[1024];
+				if ( !CFURLGetFileSystemRepresentation( url, true, (UInt8 *)path, sizeof( path ) ) ) {
+					continue;
+				}
+				sMusicString.push_back( std::string( path ) );
 			}
+		}
+		if ( urls ) {
 			CFRelease( urls );
 		}
 	}
