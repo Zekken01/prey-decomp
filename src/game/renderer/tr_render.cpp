@@ -78,7 +78,25 @@ RB_DrawElementsWithCounters
 void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 
 	// HUMANHEAD: only count when r_showPrimitives wants it, and never for glow views
-	if ( r_showPrimitives.GetInteger() ) {
+	if ( !r_showPrimitives.GetInteger() ) {
+		if ( tri->indexCache && r_useIndexBuffers.GetBool() ) {
+			qglDrawElements( GL_TRIANGLES, 
+							tri->numIndexes,
+							GL_INDEX_TYPE,
+							(int *)vertexCache.Position( tri->indexCache ) );
+			backEnd.pc.c_vboIndexes += tri->numIndexes;
+		} else {
+			if ( r_useIndexBuffers.GetBool() ) {
+				vertexCache.UnbindIndex();
+			}
+			qglDrawElements( GL_TRIANGLES, 
+							tri->numIndexes,
+							GL_INDEX_TYPE,
+							tri->indexes );
+		}
+		return;
+	}
+
 		if ( backEnd.viewDef && !backEnd.viewDef->isGlowView ) {
 			backEnd.pc.c_drawElements++;
 			backEnd.pc.c_drawIndexes += tri->numIndexes;
@@ -93,7 +111,6 @@ void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 				backEnd.pc.c_drawRefVertexes += tri->numVerts;
 			}
 		}
-	}
 
 	if ( tri->indexCache && r_useIndexBuffers.GetBool() ) {
 		qglDrawElements( GL_TRIANGLES, 
@@ -168,6 +185,16 @@ void RB_RenderTriangleSurface( const srfTriangles_t *tri ) {
 }
 
 /*
+===============
+RB_T_RenderTriangleSurface
+
+===============
+*/
+void RB_T_RenderTriangleSurface( const drawSurf_t *surf ) {
+	RB_RenderTriangleSurface( surf->geo );
+}
+
+/*
 ================
 RB_T_RenderTriangleSurfaceBatch
 
@@ -193,16 +220,6 @@ void RB_T_RenderTriangleSurfaceBatch( const drawSurf_t *surf ) {
 		qglColor3f( 1, 1, 1 );
 	}
 
-	RB_RenderTriangleSurface( surf->geo );
-}
-
-/*
-===============
-RB_T_RenderTriangleSurface
-
-===============
-*/
-void RB_T_RenderTriangleSurface( const drawSurf_t *surf ) {
 	RB_RenderTriangleSurface( surf->geo );
 }
 
