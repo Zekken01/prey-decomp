@@ -1037,7 +1037,10 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 			continue;
 		}
 		// scope and shuttle views show their own stages
-		if ( ( !tr.IsScopeView() && pStage->isScopeView ) || ( tr.IsScopeView() && pStage->isNotScopeView ) ) {
+		if ( !tr.IsScopeView() && pStage->isScopeView ) {
+			continue;
+		}
+		if ( tr.IsScopeView() && pStage->isNotScopeView ) {
 			continue;
 		}
 		if ( !tr.IsShuttleView() && pStage->isShuttleView ) {

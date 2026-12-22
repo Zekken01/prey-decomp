@@ -482,8 +482,10 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 				if ( soundWorld->slowmoActive && slow.IsActive() ) {
 					if ( slow.GetCurrentPosition().time >= chan->leadinSample->LengthIn44kHzSamples() / 2 ) {
 						// HUMANHEAD pdm: a finished voice lets the other sound classes back up
-						if ( idSoundSystemLocal::s_voiceDucking.GetBool() && chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER ) {
-							soundWorld->SetVoiceDucker( false );
+						if ( idSoundSystemLocal::s_voiceDucking.GetBool() ) {
+							if ( chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER ) {
+								soundWorld->SetVoiceDucker( false );
+							}
 						}
 						subtitleActive[i] = false;
 						chan->Stop();
@@ -495,8 +497,10 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 						continue;
 					}
 				} else if ( chan->trigger44kHzTime + length < current44kHzTime ) {
-					if ( idSoundSystemLocal::s_voiceDucking.GetBool() && chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER ) {
-						soundWorld->SetVoiceDucker( false );
+					if ( idSoundSystemLocal::s_voiceDucking.GetBool() ) {
+						if ( chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER ) {
+							soundWorld->SetVoiceDucker( false );
+						}
 					}
 					subtitleActive[i] = false;
 					chan->Stop();

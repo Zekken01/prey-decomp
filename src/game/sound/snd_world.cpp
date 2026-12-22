@@ -478,172 +478,93 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 		alListenerfv( AL_ORIENTATION, listenerOrientation );
 
 		// HUMANHEAD: up to four areas (the listener's and its three nearest neighbours) share the EAX FX slots
-		if ( soundSystemLocal.s_useEAXReverb.GetBool() && soundSystemLocal.efxloaded && !isMenuWorld ) {
-			float			dists[4];
-			int				areas[4];
-			exitPortal_t	portals[4];
-			bool			slotAvailable[4];
+		if ( soundSystemLocal.s_useEAXReverb.GetBool() ) {
+			if ( soundSystemLocal.efxloaded && !isMenuWorld ) {
+				float			dists[4];
+				int				areas[4];
+				exitPortal_t	portals[4];
+				bool			slotAvailable[4];
 
-			areas[0] = listenerArea;
-			areas[1] = -1;
-			areas[2] = -1;
-			areas[3] = -1;
-			dists[0] = 0.0f;
-			dists[1] = 3.402823466e+38f;
-			dists[2] = 3.402823466e+38f;
-			dists[3] = 3.402823466e+38f;
-			memset( portals, 0, sizeof( portals ) );
+				areas[0] = listenerArea;
+				areas[1] = -1;
+				areas[2] = -1;
+				areas[3] = -1;
+				dists[0] = 0.0f;
+				dists[1] = 3.402823466e+38f;
+				dists[2] = 3.402823466e+38f;
+				dists[3] = 3.402823466e+38f;
+				memset( portals, 0, sizeof( portals ) );
 
-			if ( listenerArea >= 0 && listenerArea < rw->NumAreas() ) {
-				int numPortals = rw->NumPortalsInArea( listenerArea );
-				for ( i = 0; i < numPortals; i++ ) {
-					exitPortal_t portal = rw->GetPortal( listenerArea, i, true );
+				if ( listenerArea >= 0 && listenerArea < rw->NumAreas() ) {
+					int numPortals = rw->NumPortalsInArea( listenerArea );
+					for ( i = 0; i < numPortals; i++ ) {
+						exitPortal_t portal = rw->GetPortal( listenerArea, i, true );
 
-					// replace the farthest neighbour found so far
-					float farthestDist = 0.0f;
-					int farthest = 1;
-					for ( j = 1; j < 4; j++ ) {
-						if ( dists[j] > farthestDist ) {
-							farthestDist = dists[j];
-							farthest = j;
+						// replace the farthest neighbour found so far
+						float farthestDist = 0.0f;
+						int farthest = 1;
+						for ( j = 1; j < 4; j++ ) {
+							if ( dists[j] > farthestDist ) {
+								farthestDist = dists[j];
+								farthest = j;
+							}
 						}
-					}
-					int otherArea = ( portal.areas[0] == listenerArea ) ? portal.areas[1] : portal.areas[0];
-					float dist = ( portal.w->GetCenter() - listenerPos ).LengthSqr();
-					if ( dist > 0.0f && farthestDist > dist ) {
-						areas[farthest] = otherArea;
-						portals[farthest] = portal;
-						dists[farthest] = dist;
-					}
-				}
-			}
-
-			memcpy( slotAvailable, soundSystemLocal.efxSlotActive, sizeof( slotAvailable ) );
-
-			// areas that already own a slot keep it
-			for ( i = 0; i < 4; i++ ) {
-				for ( j = 0; j < 4; j++ ) {
-					if ( areas[j] != -1 && soundSystemLocal.efxSlotEnvironment[i] == areas[j] ) {
-						int area = areas[j];
-						EAXREVERBPROPERTIES EnvironmentParameters;
-						idVec3 pan;
-						idVec3 edge0, edge1, dir;
-						idSoundEffect *effect = NULL;
-						int EnvironmentID = -1;
-						idBounds bounds;
-
-						if ( area == listenerArea ) {
-							float closestDist = 3.402823466e+38f;
-							int closest = 4;
-							for ( k = 1; k < 4; k++ ) {
-								if ( dists[k] < closestDist ) {
-									closestDist = dists[k];
-									closest = k;
-								}
-							}
-							if ( closest < 4 ) {
-								portals[closest].w->GetBounds( bounds );
-								edge0 = bounds[0] - listenerQU;
-								if ( edge0.LengthSqr() != 0.0f ) {
-									edge0.Normalize();
-								}
-								edge1 = bounds[1] - listenerQU;
-								if ( edge1.LengthSqr() != 0.0f ) {
-									edge1.Normalize();
-								}
-								dir = portals[closest].w->GetCenter() - listenerQU;
-								if ( dir.LengthSqr() != 0.0f ) {
-									dir.Normalize();
-								}
-								pan[0] = dir * listenerAxis[0];
-								pan[1] = dir * listenerAxis[1];
-								pan[2] = dir * listenerAxis[2];
-								pan *= ( edge0 * edge1 + 1.0f ) * 0.3185f - 0.637f;
-							} else {
-								pan.Set( 0.0f, 0.0f, 0.0f );
-							}
-						} else {
-							portals[j].w->GetBounds( bounds );
-							edge0 = bounds[0] - listenerQU;
-							if ( edge0.LengthSqr() != 0.0f ) {
-								edge0.Normalize();
-							}
-							edge1 = bounds[1] - listenerQU;
-							if ( edge1.LengthSqr() != 0.0f ) {
-								edge1.Normalize();
-							}
-							dir = portals[j].w->GetCenter() - listenerQU;
-							if ( dir.LengthSqr() != 0.0f ) {
-								dir.Normalize();
-							}
-							pan[0] = dir * listenerAxis[0];
-							pan[1] = dir * listenerAxis[1];
-							pan[2] = dir * listenerAxis[2];
-							pan *= ( edge0 * edge1 + 1.0f ) * 0.181f + 0.637f;
-						}
-
-						EAXVECTOR eaxPan;
-						eaxPan.x = -pan.y;
-						eaxPan.y = pan.z;
-						eaxPan.z = pan.x;
-
-						idStr areaStr( area );
-						idStr defaultStr( "default" );
-
-						soundSystemLocal.EFXDatabase.FindEffect( areaStr, &effect, &EnvironmentID );
-						if ( !effect && areaLocations.Num() && area < areaLocations.Num() && areaLocations[area].Length() ) {
-							soundSystemLocal.EFXDatabase.FindEffect( areaLocations[area], &effect, &EnvironmentID );
-						}
-						if ( !effect ) {
-							soundSystemLocal.EFXDatabase.FindEffect( defaultStr, &effect, &EnvironmentID );
-						}
-
-						if ( ( effect ) && ( effect->data ) && ( memcpy( &EnvironmentParameters, effect->data, effect->datasize ) ) ) {
-							soundSystemLocal.efxSlotEnvironment[i] = area;
-							slotAvailable[i] = false;
-							if ( soundSystemLocal.s_muteEAXReverb.GetBool() ) {
-								if ( area == listenerArea ) {
-									EnvironmentParameters.lRoom = -10000;
-								}
-							}
-							EnvironmentParameters.vReflectionsPan = eaxPan;
-							EnvironmentParameters.vReverbPan = eaxPan;
-							areas[j] = -1;
-							dists[j] = 3.402823466e+38f;
-							if ( soundSystemLocal.alEAXSet ) {
-								soundSystemLocal.alEAXSet( &soundSystemLocal.efxSlotObjects[i], EAXREVERB_ALLPARAMETERS, 0, &EnvironmentParameters, sizeof( EnvironmentParameters ) );
-							}
+						int otherArea = ( portal.areas[0] == listenerArea ) ? portal.areas[1] : portal.areas[0];
+						float dist = ( portal.w->GetCenter() - listenerPos ).LengthSqr();
+						if ( dist > 0.0f && farthestDist > dist ) {
+							areas[farthest] = otherArea;
+							portals[farthest] = portal;
+							dists[farthest] = dist;
 						}
 					}
 				}
-			}
 
-			// the rest take any free slot
-			for ( j = 0; j < 4; j++ ) {
-				if ( areas[j] == -1 ) {
-					continue;
-				}
+				memcpy( slotAvailable, soundSystemLocal.efxSlotActive, sizeof( slotAvailable ) );
+
+				// areas that already own a slot keep it
 				for ( i = 0; i < 4; i++ ) {
-					if ( slotAvailable[i] ) {
-						int area = areas[j];
-						EAXREVERBPROPERTIES EnvironmentParameters;
-						idVec3 pan;
-						idVec3 edge0, edge1, dir;
-						idSoundEffect *effect = NULL;
-						int EnvironmentID = -1;
-						idBounds bounds;
+					for ( j = 0; j < 4; j++ ) {
+						if ( areas[j] != -1 && soundSystemLocal.efxSlotEnvironment[i] == areas[j] ) {
+							int area = areas[j];
+							EAXREVERBPROPERTIES EnvironmentParameters;
+							idVec3 pan;
+							idVec3 edge0, edge1, dir;
+							idSoundEffect *effect = NULL;
+							int EnvironmentID = -1;
+							idBounds bounds;
 
-						if ( area == listenerArea ) {
-							float closestDist = 3.402823466e+38f;
-							int closest = 4;
-							for ( k = 1; k < 4; k++ ) {
-								if ( dists[k] < closestDist ) {
-									closestDist = dists[k];
-									closest = k;
+							if ( area == listenerArea ) {
+								float closestDist = 3.402823466e+38f;
+								int closest = 4;
+								for ( k = 1; k < 4; k++ ) {
+									if ( dists[k] < closestDist ) {
+										closestDist = dists[k];
+										closest = k;
+									}
 								}
-							}
-							if ( closest < 4 ) {
-								portals[closest].w->GetBounds( bounds );
+								if ( closest < 4 ) {
+									portals[closest].w->GetBounds( bounds );
+									edge0 = bounds[0] - listenerQU;
+									if ( edge0.LengthSqr() != 0.0f ) {
+										edge0.Normalize();
+									}
+									edge1 = bounds[1] - listenerQU;
+									if ( edge1.LengthSqr() != 0.0f ) {
+										edge1.Normalize();
+									}
+									dir = portals[closest].w->GetCenter() - listenerQU;
+									if ( dir.LengthSqr() != 0.0f ) {
+										dir.Normalize();
+									}
+									pan[0] = dir * listenerAxis[0];
+									pan[1] = dir * listenerAxis[1];
+									pan[2] = dir * listenerAxis[2];
+									pan *= ( edge0 * edge1 + 1.0f ) * 0.3185f - 0.637f;
+								} else {
+									pan.Set( 0.0f, 0.0f, 0.0f );
+								}
+							} else {
+								portals[j].w->GetBounds( bounds );
 								edge0 = bounds[0] - listenerQU;
 								if ( edge0.LengthSqr() != 0.0f ) {
 									edge0.Normalize();
@@ -652,85 +573,172 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 								if ( edge1.LengthSqr() != 0.0f ) {
 									edge1.Normalize();
 								}
-								dir = portals[closest].w->GetCenter() - listenerQU;
+								dir = portals[j].w->GetCenter() - listenerQU;
 								if ( dir.LengthSqr() != 0.0f ) {
 									dir.Normalize();
 								}
 								pan[0] = dir * listenerAxis[0];
 								pan[1] = dir * listenerAxis[1];
 								pan[2] = dir * listenerAxis[2];
-								pan *= ( edge0 * edge1 + 1.0f ) * 0.3185f - 0.637f;
-							} else {
-								pan.Set( 0.0f, 0.0f, 0.0f );
+								pan *= ( edge0 * edge1 + 1.0f ) * 0.181f + 0.637f;
 							}
-						} else {
-							portals[j].w->GetBounds( bounds );
-							edge0 = bounds[0] - listenerQU;
-							if ( edge0.LengthSqr() != 0.0f ) {
-								edge0.Normalize();
-							}
-							edge1 = bounds[1] - listenerQU;
-							if ( edge1.LengthSqr() != 0.0f ) {
-								edge1.Normalize();
-							}
-							dir = portals[j].w->GetCenter() - listenerQU;
-							if ( dir.LengthSqr() != 0.0f ) {
-								dir.Normalize();
-							}
-							pan[0] = dir * listenerAxis[0];
-							pan[1] = dir * listenerAxis[1];
-							pan[2] = dir * listenerAxis[2];
-							pan *= ( edge0 * edge1 + 1.0f ) * 0.181f + 0.637f;
-						}
 
-						EAXVECTOR eaxPan;
-						eaxPan.x = -pan.y;
-						eaxPan.y = pan.z;
-						eaxPan.z = pan.x;
+							EAXVECTOR eaxPan;
+							eaxPan.x = -pan.y;
+							eaxPan.y = pan.z;
+							eaxPan.z = pan.x;
 
-						idStr areaStr( area );
-						idStr defaultStr( "default" );
+							idStr areaStr( area );
+							idStr defaultStr( "default" );
 
-						soundSystemLocal.EFXDatabase.FindEffect( areaStr, &effect, &EnvironmentID );
-						if ( !effect && areaLocations.Num() && area < areaLocations.Num() && areaLocations[area].Length() ) {
-							soundSystemLocal.EFXDatabase.FindEffect( areaLocations[area], &effect, &EnvironmentID );
-						}
-						if ( !effect ) {
-							soundSystemLocal.EFXDatabase.FindEffect( defaultStr, &effect, &EnvironmentID );
-						}
-
-						if ( ( effect ) && ( effect->data ) && ( memcpy( &EnvironmentParameters, effect->data, effect->datasize ) ) ) {
-							soundSystemLocal.efxSlotEnvironment[i] = area;
-							slotAvailable[i] = false;
-							if ( soundSystemLocal.s_muteEAXReverb.GetBool() ) {
-								if ( area == listenerArea ) {
-									EnvironmentParameters.lRoom = -10000;
+							soundSystemLocal.EFXDatabase.FindEffect( areaStr, &effect, &EnvironmentID );
+							if ( !effect && areaLocations.Num() && area < areaLocations.Num() ) {
+								if ( areaLocations[area].Length() ) {
+									soundSystemLocal.EFXDatabase.FindEffect( areaLocations[area], &effect, &EnvironmentID );
 								}
 							}
-							EnvironmentParameters.vReflectionsPan = eaxPan;
-							EnvironmentParameters.vReverbPan = eaxPan;
-							areas[j] = -1;
-							dists[j] = 3.402823466e+38f;
-							if ( soundSystemLocal.alEAXSet ) {
-								soundSystemLocal.alEAXSet( &soundSystemLocal.efxSlotObjects[i], EAXREVERB_ALLPARAMETERS, 0, &EnvironmentParameters, sizeof( EnvironmentParameters ) );
+							if ( !effect ) {
+								soundSystemLocal.EFXDatabase.FindEffect( defaultStr, &effect, &EnvironmentID );
+							}
+
+							if ( ( effect ) && ( effect->data ) ) {
+								if ( ( memcpy( &EnvironmentParameters, effect->data, effect->datasize ) ) ) {
+									soundSystemLocal.efxSlotEnvironment[i] = area;
+									slotAvailable[i] = false;
+									if ( soundSystemLocal.s_muteEAXReverb.GetBool() ) {
+										if ( area == listenerArea ) {
+											EnvironmentParameters.lRoom = -10000;
+										}
+									}
+									EnvironmentParameters.vReflectionsPan = eaxPan;
+									EnvironmentParameters.vReverbPan = eaxPan;
+									areas[j] = -1;
+									dists[j] = 3.402823466e+38f;
+									if ( soundSystemLocal.alEAXSet ) {
+										soundSystemLocal.alEAXSet( &soundSystemLocal.efxSlotObjects[i], EAXREVERB_ALLPARAMETERS, 0, &EnvironmentParameters, sizeof( EnvironmentParameters ) );
+									}
+								}
 							}
 						}
+					}
+				}
+
+				// the rest take any free slot
+				for ( j = 0; j < 4; j++ ) {
+					if ( areas[j] == -1 ) {
+						continue;
+					}
+					for ( i = 0; i < 4; i++ ) {
+						if ( slotAvailable[i] ) {
+							int area = areas[j];
+							EAXREVERBPROPERTIES EnvironmentParameters;
+							idVec3 pan;
+							idVec3 edge0, edge1, dir;
+							idSoundEffect *effect = NULL;
+							int EnvironmentID = -1;
+							idBounds bounds;
+
+							if ( area == listenerArea ) {
+								float closestDist = 3.402823466e+38f;
+								int closest = 4;
+								for ( k = 1; k < 4; k++ ) {
+									if ( dists[k] < closestDist ) {
+										closestDist = dists[k];
+										closest = k;
+									}
+								}
+								if ( closest < 4 ) {
+									portals[closest].w->GetBounds( bounds );
+									edge0 = bounds[0] - listenerQU;
+									if ( edge0.LengthSqr() != 0.0f ) {
+										edge0.Normalize();
+									}
+									edge1 = bounds[1] - listenerQU;
+									if ( edge1.LengthSqr() != 0.0f ) {
+										edge1.Normalize();
+									}
+									dir = portals[closest].w->GetCenter() - listenerQU;
+									if ( dir.LengthSqr() != 0.0f ) {
+										dir.Normalize();
+									}
+									pan[0] = dir * listenerAxis[0];
+									pan[1] = dir * listenerAxis[1];
+									pan[2] = dir * listenerAxis[2];
+									pan *= ( edge0 * edge1 + 1.0f ) * 0.3185f - 0.637f;
+								} else {
+									pan.Set( 0.0f, 0.0f, 0.0f );
+								}
+							} else {
+								portals[j].w->GetBounds( bounds );
+								edge0 = bounds[0] - listenerQU;
+								if ( edge0.LengthSqr() != 0.0f ) {
+									edge0.Normalize();
+								}
+								edge1 = bounds[1] - listenerQU;
+								if ( edge1.LengthSqr() != 0.0f ) {
+									edge1.Normalize();
+								}
+								dir = portals[j].w->GetCenter() - listenerQU;
+								if ( dir.LengthSqr() != 0.0f ) {
+									dir.Normalize();
+								}
+								pan[0] = dir * listenerAxis[0];
+								pan[1] = dir * listenerAxis[1];
+								pan[2] = dir * listenerAxis[2];
+								pan *= ( edge0 * edge1 + 1.0f ) * 0.181f + 0.637f;
+							}
+
+							EAXVECTOR eaxPan;
+							eaxPan.x = -pan.y;
+							eaxPan.y = pan.z;
+							eaxPan.z = pan.x;
+
+							idStr areaStr( area );
+							idStr defaultStr( "default" );
+
+							soundSystemLocal.EFXDatabase.FindEffect( areaStr, &effect, &EnvironmentID );
+							if ( !effect && areaLocations.Num() ) {
+								if ( area < areaLocations.Num() && areaLocations[area].Length() ) {
+									soundSystemLocal.EFXDatabase.FindEffect( areaLocations[area], &effect, &EnvironmentID );
+								}
+							}
+							if ( !effect ) {
+								soundSystemLocal.EFXDatabase.FindEffect( defaultStr, &effect, &EnvironmentID );
+							}
+
+							if ( ( effect ) && ( effect->data ) && ( memcpy( &EnvironmentParameters, effect->data, effect->datasize ) ) ) {
+								soundSystemLocal.efxSlotEnvironment[i] = area;
+								slotAvailable[i] = false;
+								if ( soundSystemLocal.s_muteEAXReverb.GetBool() ) {
+									if ( area == listenerArea ) {
+										EnvironmentParameters.lRoom = -10000;
+									}
+								}
+								EnvironmentParameters.vReflectionsPan = eaxPan;
+								EnvironmentParameters.vReverbPan = eaxPan;
+								areas[j] = -1;
+								dists[j] = 3.402823466e+38f;
+								if ( soundSystemLocal.alEAXSet ) {
+									soundSystemLocal.alEAXSet( &soundSystemLocal.efxSlotObjects[i], EAXREVERB_ALLPARAMETERS, 0, &EnvironmentParameters, sizeof( EnvironmentParameters ) );
+								}
+							}
+							break;
+						}
+					}
+				}
+
+				// the listener's area is the primary slot
+				for ( i = 0; i < 4; i++ ) {
+					if ( soundSystemLocal.efxSlotEnvironment[i] == listenerArea ) {
 						break;
 					}
 				}
-			}
-
-			// the listener's area is the primary slot
-			for ( i = 0; i < 4; i++ ) {
-				if ( soundSystemLocal.efxSlotEnvironment[i] == listenerArea ) {
-					break;
-				}
-			}
-			if ( i < 4 && soundSystemLocal.alEAXSet ) {
-				if ( soundSystemLocal.efxCurrentSlot == 6 ) {
-					soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Context, EAXCONTEXT_PRIMARYFXSLOTID, 0, &soundSystemLocal.efxSlotObjects[i], sizeof( GUID ) );
-				} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
-					soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Context, EAXCONTEXT_PRIMARYFXSLOTID, 0, &soundSystemLocal.efxSlotObjects[i], sizeof( GUID ) );
+				if ( i < 4 && soundSystemLocal.alEAXSet ) {
+					if ( soundSystemLocal.efxCurrentSlot == 6 ) {
+						soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX50_Context, EAXCONTEXT_PRIMARYFXSLOTID, 0, &soundSystemLocal.efxSlotObjects[i], sizeof( GUID ) );
+					} else if ( soundSystemLocal.efxCurrentSlot == 5 ) {
+						soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX40_Context, EAXCONTEXT_PRIMARYFXSLOTID, 0, &soundSystemLocal.efxSlotObjects[i], sizeof( GUID ) );
+					}
 				}
 			}
 		}
@@ -738,24 +746,26 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 	}
 
 	// debugging option to mute all but a single soundEmitter
-	if ( idSoundSystemLocal::s_singleEmitter.GetInteger() > 0 && idSoundSystemLocal::s_singleEmitter.GetInteger() < emitters.Num() ) {
-		sound = emitters[idSoundSystemLocal::s_singleEmitter.GetInteger()];
+	if ( idSoundSystemLocal::s_singleEmitter.GetInteger() > 0 ) {
+		if ( idSoundSystemLocal::s_singleEmitter.GetInteger() < emitters.Num() ) {
+			sound = emitters[idSoundSystemLocal::s_singleEmitter.GetInteger()];
 
-		if ( sound && sound->playing ) {
-			// run through all the channels
-			for ( j = 0; j < SOUND_MAX_CHANNELS ; j++ ) {
-				idSoundChannel	*chan = &sound->channels[j];
+			if ( sound && sound->playing ) {
+				// run through all the channels
+				for ( j = 0; j < SOUND_MAX_CHANNELS ; j++ ) {
+					idSoundChannel	*chan = &sound->channels[j];
 
-				// see if we have a sound triggered on this channel
-				if ( !chan->triggerState ) {
-					chan->ALStop();
-					continue;
+					// see if we have a sound triggered on this channel
+					if ( !chan->triggerState ) {
+						chan->ALStop();
+						continue;
+					}
+
+					AddChannelContribution( sound, chan, current44kHz, numSpeakers, finalMixBuffer );
 				}
-
-				AddChannelContribution( sound, chan, current44kHz, numSpeakers, finalMixBuffer );
 			}
+			return;
 		}
-		return;
 	}
 
 	for ( i = 1; i < emitters.Num(); i++ ) {
@@ -2108,8 +2118,10 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 	bool noOcclusion = ( parms->soundShaderFlags & SSF_NO_OCCLUSION ) || !idSoundSystemLocal::s_useOcclusion.GetBool();
 
 	// speed goes from 1 to 0.2
-	if ( idSoundSystemLocal::s_slowAttenuate.GetBool() && slowmoActive && !chan->disallowSlow ) {
-		maxd *= slowmoSpeed;
+	if ( idSoundSystemLocal::s_slowAttenuate.GetBool() ) {
+		if ( slowmoActive && !chan->disallowSlow ) {
+			maxd *= slowmoSpeed;
+		}
 	}
 
 	// stereo samples are always omni
@@ -2308,7 +2320,8 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 			}
 
 			// HUMANHEAD: per source EAX: reverb slot, occlusion and room level
-			if ( soundSystemLocal.s_useEAXReverb.GetBool() && chan->leadinSample->objectInfo.nChannels == 1 ) {
+			bool useEAXReverb = soundSystemLocal.s_useEAXReverb.GetBool();
+			if ( useEAXReverb && chan->leadinSample->objectInfo.nChannels == 1 ) {
 				if ( soundSystemLocal.efxloaded ) {
 					EAX5ACTIVEFXSLOTS activeSlots;	// HUMANHEAD: four slots, the EAX 5.0 layout
 					if ( sound->lastValidPortalArea == soundSystemLocal.efxSlotEnvironment[0] ) {
@@ -2465,10 +2478,12 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 		// if sounds are generally normalized, using a mixing volume over 1.0 will
 		// almost always cause clipping noise.  If samples aren't normalized, there
 		// is a good call to allow overvolumes
-		if ( idSoundSystemLocal::s_clipVolumes.GetBool() && !( parms->soundShaderFlags & SSF_UNCLAMPED )  ) {
-			for ( int i = 0 ; i < 6 ; i++ ) {
-				if ( ears[i] > 1.0f ) {
-					ears[i] = 1.0f;
+		if ( idSoundSystemLocal::s_clipVolumes.GetBool() ) {
+			if ( !( parms->soundShaderFlags & SSF_UNCLAMPED ) ) {
+				for ( int i = 0 ; i < 6 ; i++ ) {
+					if ( ears[i] > 1.0f ) {
+						ears[i] = 1.0f;
+					}
 				}
 			}
 		}

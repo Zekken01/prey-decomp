@@ -393,10 +393,12 @@ void Dmap( const idCmdArgs &args ) {
 	dmapGlobals.mapPlanes.Clear();
 
 	// HUMANHEAD: a map that didn't leak can still have bad portals
-	if ( c_portalErrors.Num() && !leaked ) {
-		common->Warning( "***** WARNING:  THE GENERATED MAP DATA IS INVALID.  The following errors occurred:\n" );
-		for ( int i = 0; i < c_portalErrors.Num(); i++ ) {
-			common->Warning( c_portalErrors[i].c_str() );
+	if ( c_portalErrors.Num() ) {
+		if ( !leaked ) {
+			common->Warning( "***** WARNING:  THE GENERATED MAP DATA IS INVALID.  The following errors occurred:\n" );
+			for ( int i = 0; i < c_portalErrors.Num(); i++ ) {
+				common->Warning( c_portalErrors[i].c_str() );
+			}
 		}
 	}
 
