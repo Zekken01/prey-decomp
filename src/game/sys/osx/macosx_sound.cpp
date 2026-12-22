@@ -279,7 +279,7 @@ OSStatus idAudioHardwareOSX::DeviceBufferedIOProc( AudioDeviceID			inDevice,
 		// doom mixes sound to -32768.0f 32768.0f range, scale down to -1.0f 1.0f
 		SIMDProcessor->Mul( mix->samples, 1.0f / 32768.0f, mix->samples, MIXBUFFER_SAMPLES * 2 );
 
-		memcpy( (float*)outOutputData->mBuffers[ 0 ].mData + framesLeft * 2, mix->samples, framesWanted * 2 * sizeof( float ) );
+		memcpy( (Byte*)outOutputData->mBuffers[ 0 ].mData + (int)framesLeft * 8, mix->samples, framesWanted * 2 * sizeof( float ) );
 		newFramesLeft = MIXBUFFER_SAMPLES - framesWanted;
 	} else {
 		memcpy( outOutputData->mBuffers[ 0 ].mData, &mix->samples[ ( MIXBUFFER_SAMPLES - framesLeft ) * 2 ], framesWanted * 2 * sizeof( float ) );
