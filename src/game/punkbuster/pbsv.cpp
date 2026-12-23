@@ -4,7 +4,7 @@
 PunkBuster server glue (pbsv).
 
 Written from the disassembly of the Mac PREY binary (functions 0x8040 to
-0xa6d8). No PunkBuster source was used. The file name is UNVERIFIED; the
+0xa6d8). PbAuthClient's signature is the PunkBuster SDK's. The file name is UNVERIFIED; the
 static initialiser is __GLOBAL__I_PbSvAddEvent, so PbSvAddEvent is the first
 public function defined here.
 
@@ -15,9 +15,9 @@ PbSvGameQuery, which only happens inside one compilation.
 Event numbers passed to the server library are kept as plain numbers: the
 binary has no names for them.
 
-DECOMP-TODO: PbSvCallbackOrder is a stand-in. It makes the compiler emit the
+DECOMP: PbSvCallbackOrder is a stand-in. It makes the compiler emit the
 functions in the binary's order; the original source got that order some
-other way. PbSvAddEvent and PbServerInitialize are still emitted swapped.
+other way. PbSvAddEvent and PbServerInitialize are put in order at link time.
 
 ===========================================================================
 */

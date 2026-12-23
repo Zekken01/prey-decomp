@@ -11,7 +11,7 @@ The C++ source here compiles, with the same compiler Aspyr used, to the same mac
 | SecuROM in `__OINK`: bundle | copy protection | **150 / 150 (100%)** | 100%, links byte-identical |
 | SecuROM in `__OINK`: loader | copy protection | **29 / 29 (100%)** | 100%; the whole `__OINK` rebuilds byte-identical |
 
-Every function in all three programs has source. Every function in all three compiles to the original's machine code. See [How matching works](#how-matching-works) and [Known limitations](#known-limitations).
+Every function in all three programs has source here and compiles to the original's machine code. See [How matching works](#how-matching-works) and [Known limitations](#known-limitations).
 
 Both linked binaries rebuild byte-identical to the originals, the engine's SecuROM segment included:
 
@@ -64,7 +64,7 @@ python tools/thin.py <path to>/game.so              orig/game_i386.so
 
 ### 2. Compiler
 
-The compiler is **Apple GCC 4.0.1, build 5363** (Xcode 2.4). It is built from [Apple's published source](https://github.com/apple-oss-distributions/gcc) as a 32-bit Linux cross compiler targeting `i686-apple-darwin8`. No source patches are needed.
+The compiler is **Apple GCC 4.0.1, build 5363** (Xcode 2.4). It is built from [Apple's published source](https://github.com/apple-oss-distributions/gcc) as a 32-bit Linux cross compiler targeting `i686-apple-darwin8`. The build scripts add one line to its C grammar so that Bison 3 accepts it; code generation is unchanged.
 
 ```
 wsl --import prey-decomp <repo>\wsl <ubuntu-18.04-wsl-rootfs.tar.gz> --version 2
@@ -78,9 +78,15 @@ Build 5363 is the one that matches the game and engine. Build 5341 does not matc
 
 ### 3. Mac OS X 10.4u SDK
 
-1. Put the Xcode 2.4.1 image at `toolchain/sdk/`.
-2. Extract `MacOSX10.4.Universal.pkg` and `gcc4.0.pkg` with 7-Zip.
-3. Unpack them inside the distro: `toolchain/sdk/unpack-xcode241.sh`.
+1. Open the Xcode 2.4.1 image with 7-Zip and go to `Xcode Tools/Packages/`.
+2. Extract `Contents/Archive.pax.gz` of two packages:
+   - `MacOSX10.4.Universal.pkg` to `toolchain/sdk/xcode241/MacOSX10.4.Universal/Archive.pax.gz`
+   - `gcc4.0.pkg` to `toolchain/sdk/xcode241/gcc4.0/Archive.pax.gz`
+3. Unpack them inside the distro:
+
+```
+wsl -d prey-decomp -u root -- bash toolchain/sdk/unpack-xcode241.sh
+```
 
 The SDK ends up at `/opt/sdk/MacOSX10.4u.sdk`.
 
@@ -143,7 +149,7 @@ The first run found four engine functions that matched under `compare.py` but po
 
 ### Linking from source
 
-`tools/link.sh` links a whole module from this repository's objects alone, with Apple's classic `ld` from cctools-622.5.1, the linker Xcode 2.4.1 used for i386. Build that linker once:
+`tools/link.sh` links a whole module from this repository's objects alone, with Apple's classic `ld` from cctools-622.5.1, the linker Xcode 2.4.1 used for i386. Download [Apple's source](https://github.com/apple-oss-distributions/cctools/tree/cctools-622.5.1) to `upstream/cctools-dl/src/cctools-cctools-622.5.1`, then build the linker once:
 
 ```
 wsl -d prey-decomp -u root -- bash toolchain/09-cctools-ld.sh
@@ -282,7 +288,7 @@ Code starts from published source wherever it exists. Everything else is written
 | Prey SDK, 2006-10-09 release (same page) | `cm/` only. This release shipped Human Head's collision-model source by mistake, and the next release removed it. |
 | [Doom 3 GPL source](https://github.com/id-Software/DOOM-3) | The rest of the engine. Prey forked from an earlier Doom 3, so files were changed back wherever the binary shows Prey's code. `config/PREY/doom3_copied.txt` lists them. |
 | [libcurl](https://curl.se/), [libogg/libvorbis](https://xiph.org/vorbis/), [libjpeg](https://ijg.org/), Apple [Csu](https://github.com/apple-oss-distributions/Csu) | Statically linked third-party code, at the versions the binary contains. |
-| Disassembly only | Human Head's engine additions, the Mac system layer, and PunkBuster. The PunkBuster SDK was not used. |
+| Disassembly only | Human Head's engine additions, the Mac system layer, and PunkBuster. For PunkBuster, the signatures of a few functions, such as `PbAuthClient` and the client's `AddEvent`, were checked against the PunkBuster SDK. |
 
 Human Head's engine additions include GUI window classes, game portals, mesh deforms, render demos and sound areas.
 
@@ -314,7 +320,7 @@ The code was compiled with Apple GCC 4.0 at `-O3`, which decides some details fr
 | A small conditional block placed inline or out of line | Branch prediction from the form of the test | `> 0` instead of `!= 0`; a `switch` with `case 0: break;` |
 | Count-up vs count-down loops | ivopts takes candidates in SSA-version order | Free SSA names earlier |
 | A test after a loop kept or removed | Jump threading uses the loop's exit condition | `i != MAX` or a `break` keeps a later `i >= MAX` test; `i < MAX` lets GCC remove it |
-| Shared vs duplicated return blocks, extra register copies | crossjumping and register coalescing on the whole function | None found yet |
+| Shared vs duplicated return blocks, extra register copies | crossjumping and register coalescing on the whole function | Nest the body in the test instead of returning early, or the reverse; join nested tests with `&&`; write two identical branches out separately (`idMaterial::ParseMaterial`) |
 
 Emission order can be read off the compiler: build the debug compiler (`toolchain/04-build-dbg.sh`), dump the call graph with `-fdump-ipa-cgraph`, and replay it. A function is emitted at the newest node it contains, so inline copies (clones) made late move it late. Static destructors (`___tcf_N`) are created after every function is parsed and before inlining, so where the original puts them shows which functions contain no inline copies at all.
 
@@ -342,14 +348,15 @@ All functions match, so a change should keep them matching. If an edit makes a f
    - `peepstate.py` shows which scratch-register state each function needs and which one it is entered with.
    - `slotsolve.py` reorders declarations to reach the original's stack slots. It needs a trace from `toolchain/12-slot-trace.sh`.
    - `autoswap.py` tries one-site rewrites unattended and keeps an edit only when the edited function itself matches. A higher match count for the file does not prove an edit is right.
-5. **Commit.** Make one commit per fix, and check that the file's match count did not drop.
+5. **Relink.** Run `tools/link.sh` and compare the SHA-256 with the table at the top. A function can match while a string, a static or the function order around it is wrong; only the link shows that.
+6. **Commit.** Make one commit per fix, and check that the file's match count did not drop.
 
 ## Known limitations
 
 - **Untested at run time:** neither linked output has been run.
 - **Matching does not recover the original text.** Several source forms can compile to the same code. Names, comments and some statement forms in the functions written from the disassembly are inferred.
 - **Scoring correction:** until December 2026 `check.py` also counted scratch objects left by compiler experiments, which marked four engine functions as matching when they were not (`FillOutside_r`, `MakeTreePortals_r`, `FloodAreas`, `RB_SetGL2D`). It now scores only the objects that are linked.
-- **Order and names fixed at link time:** some objects' emission order, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
+- **Order and names fixed at link time:** the emission order of 35 engine objects and one `game.so` object, and the numbers of numbered locals (`name.1234`) in curl, `macosx_misc` and two `C.N` constants, come from link-time aids rather than the source.
 - **Unverified reconstructions:**
   - `sys/osx/apple_bool.h` is an empty stand-in, because the original is not public.
   - Some inline template definitions were moved so that GCC accepts them, and Aspyr's actual fix is unknown.

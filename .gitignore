@@ -11,6 +11,11 @@ toolchain/*
 !toolchain/README.md
 !toolchain/ldcompat/
 !toolchain/applecc/
+!toolchain/smoke/
+toolchain/smoke/*.s
+!toolchain/sdk/
+toolchain/sdk/*
+!toolchain/sdk/unpack-xcode241.sh
 wsl/
 
 # IDA databases

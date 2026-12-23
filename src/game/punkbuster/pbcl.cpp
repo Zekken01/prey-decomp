@@ -4,7 +4,7 @@
 PunkBuster client glue (pbcl).
 
 Written from the disassembly of the Mac PREY binary (functions 0x30e8 to
-0x5d26). No PunkBuster source was used. The file name is UNVERIFIED; the
+0x5d26). AddEvent's signature is the PunkBuster SDK's. The file name is UNVERIFIED; the
 static initialiser is __GLOBAL__I__Z15PbClGameCommandPcS_, so
 PbClGameCommand is the first global the unit defines that needs one.
 

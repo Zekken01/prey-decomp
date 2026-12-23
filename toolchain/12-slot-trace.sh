@@ -6,7 +6,7 @@
 #   SVB <block> <parent block>                 the BLOCK tree, 0 = no block
 #   SV <i> <size> <align> <block> <artificial> <inlined> <offset> <name> <uid>
 #   SVC <i> <conflicting j < i> ...
-# in the order the variables enter the sort.  tools/slotsim.py replays the sort
+# in the order the variables enter the sort.  tools/slotsolve.py replays the sort
 # and the packing from this and searches for a declaration order that gives the
 # original's slots.  The source tree and the normal build are not changed.
 set -euo pipefail
