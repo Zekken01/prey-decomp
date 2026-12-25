@@ -4,6 +4,8 @@
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
+#include "../game/Game_local.h"
+
 #include "DeviceContext.h"
 #include "Window.h"
 #include "SimpleWindow.h"

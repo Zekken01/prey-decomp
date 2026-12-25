@@ -35,7 +35,11 @@ extern const GUID EAXPROPERTYID_EAX50_Source;	// HUMANHEAD
 #include "../framework/Session_local.h"	// HUMANHEAD: sessLocal
 
 // HUMANHEAD/MACPORT: cvar list recovered from the Mac binary's static initialiser, in its order
+#ifdef ID_DEDICATED
+idCVar idSoundSystemLocal::s_noSound( "s_noSound", "1", CVAR_BOOL | CVAR_SOUND | CVAR_ROM, "" );
+#else
 idCVar idSoundSystemLocal::s_noSound( "s_noSound", "0", CVAR_BOOL | CVAR_SOUND | CVAR_NOCHEAT, "" );
+#endif
 idCVar idSoundSystemLocal::s_quadraticFalloff( "s_quadraticFalloff", "1", CVAR_BOOL | CVAR_SOUND, "" );
 idCVar idSoundSystemLocal::s_drawSounds( "s_drawSounds", "0", CVAR_INTEGER | CVAR_SOUND, "", 0.0f, 2.0f, idCmdSystem::ArgCompletion_Integer<0,2> );
 idCVar idSoundSystemLocal::s_showStartSound( "s_showStartSound", "0", CVAR_BOOL | CVAR_SOUND, "" );
@@ -77,12 +81,21 @@ idCVar idSoundSystemLocal::s_voiceDuckFadeTimeOut( "s_voiceDuckFadeTimeOut", "0.
 idCVar idSoundSystemLocal::s_voiceDuckFadeTimeIn( "s_voiceDuckFadeTimeIn", "0.5", CVAR_FLOAT | CVAR_SOUND, "Fade in transition time" );
 idCVar idSoundSystemLocal::s_lowPassSpirit( "s_lowPassSpirit", "-3000", CVAR_INTEGER | CVAR_SOUND, "Spiritwalk low-pass frequency" );
 idCVar idSoundSystemLocal::s_musicvolume( "s_musicVolume_dB", "0", CVAR_FLOAT | CVAR_SOUND | CVAR_ARCHIVE, "music volume in dB" );
+#if ID_OPENAL
 idCVar idSoundSystemLocal::s_libOpenAL( "s_libOpenAL", "openal32.dll", CVAR_SOUND | CVAR_ARCHIVE, "OpenAL DLL name/path" );
 idCVar idSoundSystemLocal::s_useOpenAL( "s_useOpenAL", "0", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "use OpenAL" );
 idCVar idSoundSystemLocal::s_useEAXReverb( "s_useEAXReverb", "1", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "use EAX reverb" );
 idCVar idSoundSystemLocal::s_useEAXOcclusion( "s_useEAXOcclusion", "1", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "use EAX occlusion" );
 idCVar idSoundSystemLocal::s_muteEAXReverb( "s_muteEAXReverb", "0", CVAR_BOOL | CVAR_SOUND, "mute EAX reverb" );
 idCVar idSoundSystemLocal::s_decompressionLimit( "s_decompressionLimit", "1", CVAR_INTEGER | CVAR_SOUND | CVAR_ARCHIVE, "specifies maximum uncompressed sample length in seconds" );
+#else
+idCVar idSoundSystemLocal::s_libOpenAL( "s_libOpenAL", "openal32.dll", CVAR_SOUND | CVAR_ARCHIVE, "OpenAL is not supported in this build" );
+idCVar idSoundSystemLocal::s_useOpenAL( "s_useOpenAL", "0", CVAR_BOOL | CVAR_SOUND | CVAR_ROM, "OpenAL is not supported in this build" );
+idCVar idSoundSystemLocal::s_useEAXOcclusion( "s_useEAXOcclusion", "0", CVAR_BOOL | CVAR_SOUND | CVAR_ARCHIVE, "use EAX occlusion" );
+idCVar idSoundSystemLocal::s_useEAXReverb( "s_useEAXReverb", "0", CVAR_BOOL | CVAR_SOUND | CVAR_ROM, "EAX not available in this build" );
+idCVar idSoundSystemLocal::s_muteEAXReverb( "s_muteEAXReverb", "0", CVAR_BOOL | CVAR_SOUND | CVAR_ROM, "mute eax reverb" );
+idCVar idSoundSystemLocal::s_decompressionLimit( "s_decompressionLimit", "1", CVAR_INTEGER | CVAR_SOUND | CVAR_ROM, "specifies maximum uncompressed sample length in seconds" );
+#endif
 idCVar idSoundSystemLocal::s_loadOpenALFailed( "s_loadOpenALFailed", "0", CVAR_BOOL | CVAR_SOUND, "set to true if the OpenAL dll failed to load" );
 idCVar idSoundSystemLocal::s_deviceName( "s_deviceName", "", CVAR_SOUND | CVAR_INIT | CVAR_ARCHIVE, "OpenAL device name" );
 idCVar idSoundSystemLocal::s_minStereo( "s_minStereo", "8", CVAR_INTEGER | CVAR_SOUND | CVAR_ARCHIVE, "minimum number of stereo sounds" );

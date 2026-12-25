@@ -31,6 +31,7 @@ def base_flags(which):
 # The original's header declared other names than ours: this many more make up for them. Found by trying all 64 on
 # files Human Head took over from Doom 3 without a change. Files of which our version declares other names than theirs
 # have a number of their own, names=N (or names=client/server) in engine_files.txt.
+HEADER_SOURCE = "idlib/precompiled.cpp"  # makes the precompiled header; its object is linked, too
 HEADER_NAMES = int(os.environ.get("HEADER_NAMES", 7))
 
 
@@ -74,6 +75,8 @@ def precompile(which, out, cl, env, root, names=None):
 
 def flags_for(which, out, cl, env, root, name):
     """All flags for one file."""
+    if name == HEADER_SOURCE:
+        return base_flags(which) + ["/Yc", "/Fp" + os.path.join(out, "header.pch")]
     names = own_names(which).get(name)
     flags = CURL if name.startswith("curl/") else base_flags(which)
     if uses_header(os.path.join(root, name)):

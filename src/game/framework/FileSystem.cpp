@@ -509,6 +509,19 @@ idCVar	idFileSystemLocal::fs_searchAddons( "fs_searchAddons", "0", CVAR_SYSTEM |
 
 idFileSystemLocal	fileSystemLocal;
 idFileSystem *		fileSystem = &fileSystemLocal;
+// HUMANHEAD: checksums of pak files; nothing uses them. Name UNVERIFIED.
+int					fs_knownPaks[] = {
+	(int)0x6cff81dc, (int)0x37aba3f4, (int)0x24c74185, (int)0x6335de8c,
+	(int)0xe8afab41, (int)0xfad2c1ec, (int)0xe7e768a9, (int)0xd0aac915,
+	(int)0x8882af87, (int)0x1747d755, (int)0x53602060, (int)0x8adbf02c,
+	(int)0x1b49d7b8, (int)0x8b37f7c4, (int)0xcb4e4494, (int)0x178beed5,
+	(int)0xba76cd2d, (int)0x6be7e6ec, (int)0x620a01d4, (int)0xb474141e,
+	(int)0x23a6f8d8, (int)0xe5d7162d, (int)0xa7fa7423, (int)0x37390375,
+	(int)0xdedae5c9, (int)0x958d0c80, (int)0xd7a86e20, (int)0x931f35b8,
+	(int)0x438a0c3e, (int)0x067d3684, (int)0x048c94dd, (int)0x03c62c15,
+	(int)0xec640c7e, (int)0xfb2c2a3d, (int)0x860e870f, (int)0xf6b15c59,
+	(int)0x4e7c6a98, (int)0x2a1c5076,
+};
 
 /*
 ================

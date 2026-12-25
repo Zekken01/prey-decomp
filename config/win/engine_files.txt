@@ -77,7 +77,7 @@ renderer/RenderWorld_demo.cpp                        both
 renderer/RenderWorld_load.cpp                        both
 renderer/RenderWorld_portals.cpp                     both
 renderer/tr_backend.cpp                              both
-renderer/tr_deform.cpp                               both
+renderer/tr_deform.cpp                               both     names=3
 renderer/tr_font.cpp                                 both
 renderer/tr_guisurf.cpp                              both
 renderer/tr_light.cpp                                both
@@ -187,7 +187,6 @@ sys/win32/win_taskkeyhook.cpp                        client
 sys/win32/win_wndproc.cpp                            both
 ui/BindWindow.cpp                                    both
 ui/ChoiceWindow.cpp                                  both
-tools/guied/GEWindowWrapper_stub.cpp                 server
 ui/DeviceContext.cpp                                 both
 ui/EditWindow.cpp                                    both
 ui/FieldWindow.cpp                                   both
@@ -200,8 +199,6 @@ ui/ListWindow.cpp                                    both
 ui/MarkerWindow.cpp                                  both
 ui/RegExp.cpp                                        both
 ui/RenderWindow.cpp                                  both
-tools/guied/GEItemScriptsDlg.cpp                     client
-tools/guied/GEKeyValueModifier.cpp                   client
 ui/SimpleWindow.cpp                                  both
 ui/SliderWindow.cpp                                  both
 ui/UserInterface.cpp                                 both
@@ -233,6 +230,7 @@ tools/compilers/aas/AASFileManager.cpp               both
 tools/compilers/aas/AASReach.cpp                     both
 tools/compilers/aas/Brush.cpp                        both
 tools/compilers/aas/BrushBSP.cpp                     both
+idlib/precompiled.cpp                                both
 tools/compilers/dmap/dmap.cpp                        both
 tools/compilers/dmap/facebsp.cpp                     both
 tools/compilers/dmap/gldraw.cpp                      both
@@ -303,6 +301,8 @@ tools/guied/GEDeleteModifier.cpp                     client
 tools/guied/GEHideModifier.cpp                       client
 tools/guied/GEInsertModifier.cpp                     client
 tools/guied/GEItemPropsDlg.cpp                       client
+tools/guied/GEItemScriptsDlg.cpp                     client
+tools/guied/GEKeyValueModifier.cpp                   client
 tools/guied/GEModifier.cpp                           client
 tools/guied/GEModifierGroup.cpp                      client
 tools/guied/GEModifierStack.cpp                      client
@@ -411,8 +411,8 @@ tools/materialeditor/MEOptions.cpp                   client
 tools/materialeditor/StageView.cpp                   client
 tools/materialeditor/ToggleListView.cpp              client
 renderer/tr_hhdeform.cpp                             both
-preyengine/lwo_export.cpp                            client
-preyengine/lwo_tris.cpp                              client
+preyengine/lwo_export.cpp                            both
+preyengine/lwo_tris.cpp                              both
 preyengine/profiler.cpp                              both
 punkbuster/pbcl.cpp                                  client
 punkbuster/pbmd5.cpp                                 both

@@ -17,8 +17,8 @@
 ===============================================================================
 */
 
-static idCVar prof_range( "prof_range", "100", CVAR_FLOAT, "range of profiler graph" );
-static idCVar g_profiler( "g_profiler", "0", CVAR_INTEGER, "in-game profiler, 2=interactive, 1=display only" );
+static idCVar prof_range( "prof_range", "100", CVAR_FLOAT, "range of profiler graph", 1, 10000 );
+static idCVar g_profiler( "g_profiler", "0", CVAR_INTEGER, "in-game profiler, 2=interactive, 1=display only", 0, 2 );
 
 const int	PROFILER_NUM_FRAMES			= 128;		// history, and the graph's width
 const int	PROFILER_GRAPH_HEIGHT		= 256;
