@@ -1431,7 +1431,7 @@ returns true if there is a copy of D3 running already
 bool Sys_AlreadyRunning( void ) {
 #ifndef DEBUG
 	if ( !win32.win_allowMultipleInstances.GetBool() ) {
-		HANDLE hMutexOneInstance = ::CreateMutex( NULL, FALSE, "DOOM3" );
+		HANDLE hMutexOneInstance = ::CreateMutex( NULL, FALSE, "PREY" );
 		if ( ::GetLastError() == ERROR_ALREADY_EXISTS || ::GetLastError() == ERROR_ACCESS_DENIED ) {
 			return true;
 		}
@@ -1484,7 +1484,7 @@ void Sys_Init( void ) {
 		Sys_Error( "Couldn't get OS info" );
 
 	if ( win32.osversion.dwMajorVersion < 4 ) {
-		Sys_Error( GAME_NAME " requires Windows version 4 (NT) or greater" );
+		Sys_Error( GAME_NAME " requires Windows version 4 or greater" );
 	}
 	if ( win32.osversion.dwPlatformId == VER_PLATFORM_WIN32s ) {
 		Sys_Error( GAME_NAME " doesn't run on Win32s" );

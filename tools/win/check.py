@@ -7,7 +7,7 @@ whose bytes agree outside the relocated fields. Units with one candidate are pla
 relocated fields point to votes on where functions, tables and data are, and so on until nothing
 changes. A code unit is
   MATCH  if it is placed and all it refers to is where the rest of the program says it is,
-  ADDR   if the bytes agree but something it refers to is somewhere else,
+  ADDR   if the bytes agree but something it refers to is somewhere else, or is another string or number,
   AMBIG  if several places fit and nothing tells which,
   DIFF   if no place fits (also the functions the linker dropped).
 """
@@ -279,11 +279,16 @@ def run(img, units):
                                 changed += 1
         if not changed and turn > 8:
             break
+    def literal(k, a):
+        """A string or a number that is not the one the original has there."""
+        t = by_id[k[0]] if isinstance(k, tuple) else None
+        return t is not None and t.name.startswith(("??_C@", "__real@")) and img.read(a - k[1], t.size) != t.data
     for u in units:
         if u.at is None:
             u.status = ("AMBIG" if u.cand else "DIFF") if u.code else "-"
             continue
-        bad = {name for k, a, name in refs(u) if best.get(k, a) != a or (isinstance(k, int) and by_id[k].at != a)}
+        bad = {name for k, a, name in refs(u) if best.get(k, a) != a or (isinstance(k, int) and by_id[k].at != a)
+               or literal(k, a)}
         u.status, u.why = ("ADDR", " ".join(sorted(bad)[:4])) if bad else ("MATCH", "")
 
 

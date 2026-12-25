@@ -824,7 +824,7 @@ public:
 	static bool				useEAXReverb;
 	static bool				useEAXOcclusion;	// HUMANHEAD
 							// mark available during initialization, or through an explicit test
-	static char				deviceName[1024];		// HUMANHEAD: static members in the Mac binary
+	static char				deviceName[8][128];		// HUMANHEAD
 	static char				defaultDeviceName[];
 	static int				EAXAvailable;
 

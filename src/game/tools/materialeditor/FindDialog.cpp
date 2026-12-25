@@ -44,7 +44,7 @@ END_MESSAGE_MAP()
 */
 FindDialog::FindDialog(CWnd* pParent)
 :	CDialog(FindDialog::IDD, pParent) {
-		registry.Init("Software\\id Software\\DOOM3\\Tools\\MaterialEditor\\Find");
+		registry.Init("Software\\Human Head\\PREY\\Tools\\MaterialEditor\\Find");
 	parent = (MEMainFrame*)pParent;
 }
 

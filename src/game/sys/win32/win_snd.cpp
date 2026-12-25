@@ -517,13 +517,21 @@ bool Sys_LoadOpenAL( void ) {
 		return true;
 	}
 
-	hOpenAL = LoadLibrary( idSoundSystemLocal::s_libOpenAL.GetString() );
-	if ( !hOpenAL ) {
-		common->Warning( "LoadLibrary %s failed.", idSoundSystemLocal::s_libOpenAL.GetString() );
+	// HUMANHEAD: not with a driver that can't do it
+	if ( !common->CanUseOpenAL() ) {
 		return false;
 	}
+
+	common->Printf( "...initializing OpenAL\n" );
+	common->Printf( "...calling LoadLibrary( '%s' ): ", idSoundSystemLocal::s_libOpenAL.GetString() );
+	hOpenAL = LoadLibrary( idSoundSystemLocal::s_libOpenAL.GetString() );
+	if ( !hOpenAL ) {
+		common->Printf( "failed\n" );
+		return false;
+	}
+	common->Printf( "succeeded\n" );
 	if ( ( sym = InitializeIDAL( hOpenAL ) ) ) {
-		common->Warning( "GetProcAddress %s failed.", sym );
+		common->Warning( "...GetProcAddress %s failed.", sym );
 		FreeLibrary( hOpenAL );
 		hOpenAL = NULL;
 		return false;

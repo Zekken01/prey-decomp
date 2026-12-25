@@ -345,7 +345,7 @@ BOOL CRadiantApp::OnIdle(LONG lCount) {
 
 void CRadiantApp::OnHelp()
 {
-	ShellExecute(m_pMainWnd->GetSafeHwnd(), "open", "http://www.idDevNet.com", NULL, NULL, SW_SHOW);
+	ShellExecute(m_pMainWnd->GetSafeHwnd(), "open", "http://www.3drealms.com/prey/wiki", NULL, NULL, SW_SHOW);
 }
 
 int CRadiantApp::Run( void ) 

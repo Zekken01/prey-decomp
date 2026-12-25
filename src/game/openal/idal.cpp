@@ -1,4 +1,4 @@
-// generated header. do not edit
+// generated header, with Human Head's additions; in the order of the Windows version
 // C:\Python23\Lib\idlelib\idle.pyw
 // Mon Mar 28 12:31:26 2005
 
@@ -8,19 +8,12 @@ ALboolean ( ALAPIENTRY * idalIsSource )( ALuint ) = NULL;
 ALvoid ( ALAPIENTRY * idalSourceStop )( ALuint ) = NULL;
 ALvoid ( ALAPIENTRY * idalGetSourcei )( ALuint, ALenum, ALint * ) = NULL;
 ALint ( ALAPIENTRY * idalGetInteger )( ALenum ) = NULL;
-ALCvoid ( ALAPIENTRY * idalcSuspendContext )( ALCcontext * ) = NULL;
-ALCboolean ( ALAPIENTRY * idalcMakeContextCurrent )( ALCcontext * ) = NULL;
-ALCvoid ( ALAPIENTRY * idalcProcessContext )( ALCcontext * ) = NULL;
-ALCvoid ( ALAPIENTRY * idalcDestroyContext )( ALCcontext * ) = NULL;
-ALCubyte * ( ALAPIENTRY * idalcGetString )( ALCdevice *, ALCenum ) = NULL;
 ALvoid ( ALAPIENTRY * idalBufferData )( ALuint, ALenum, ALvoid *, ALsizei, ALsizei ) = NULL;
 ALvoid ( ALAPIENTRY * idalDeleteBuffers )( ALsizei, ALuint * ) = NULL;
 ALboolean ( ALAPIENTRY * idalIsExtensionPresent )( ALubyte * ) = NULL;
 ALvoid ( ALAPIENTRY * idalDeleteSources )( ALsizei, ALuint * ) = NULL;
 ALenum ( ALAPIENTRY * idalGetEnumValue )( ALubyte * ) = NULL;
 ALvoid * ( ALAPIENTRY * idalGetProcAddress )( ALubyte * ) = NULL;
-ALCcontext * ( ALAPIENTRY * idalcCreateContext )( ALCdevice *, ALCint * ) = NULL;
-ALCdevice * ( ALAPIENTRY * idalcOpenDevice )( ALubyte * ) = NULL;
 ALvoid ( ALAPIENTRY * idalListenerfv )( ALenum, ALfloat* ) = NULL;
 ALvoid ( ALAPIENTRY * idalSourceQueueBuffers )( ALuint, ALsizei, ALuint * ) = NULL;
 ALvoid ( ALAPIENTRY * idalSourcei )( ALuint, ALenum, ALint ) = NULL;
@@ -32,6 +25,17 @@ ALvoid ( ALAPIENTRY * idalGenSources )( ALsizei, ALuint * ) = NULL;
 ALvoid ( ALAPIENTRY * idalSourcef )( ALuint, ALenum, ALfloat ) = NULL;
 ALvoid ( ALAPIENTRY * idalSourceUnqueueBuffers )( ALuint, ALsizei, ALuint * ) = NULL;
 ALvoid ( ALAPIENTRY * idalSourcePlay )( ALuint ) = NULL;
+ALvoid ( ALAPIENTRY * idalSourcePause )( ALuint ) = NULL;
+ALCdevice * ( ALAPIENTRY * idalcOpenDevice )( ALubyte * ) = NULL;
+ALCcontext * ( ALAPIENTRY * idalcCreateContext )( ALCdevice *, ALCint * ) = NULL;
+ALCboolean ( ALAPIENTRY * idalcMakeContextCurrent )( ALCcontext * ) = NULL;
+ALCvoid ( ALAPIENTRY * idalcProcessContext )( ALCcontext * ) = NULL;
+ALCvoid ( ALAPIENTRY * idalcSuspendContext )( ALCcontext * ) = NULL;
+ALCvoid ( ALAPIENTRY * idalcDestroyContext )( ALCcontext * ) = NULL;
+ALCubyte * ( ALAPIENTRY * idalcGetString )( ALCdevice *, ALCenum ) = NULL;
+ALCboolean ( ALAPIENTRY * idalcIsExtensionPresent )( ALCdevice *, ALCubyte * ) = NULL;
+ALCvoid * ( ALAPIENTRY * idalcGetProcAddress )( ALCdevice *, ALCubyte * ) = NULL;
+ALCenum ( ALAPIENTRY * idalcGetEnumValue )( ALCdevice *, ALCubyte * ) = NULL;
 
 const char* InitializeIDAL( HMODULE h ) {
 idalGetError = ( ALenum ( ALAPIENTRY * ) ( ALvoid ) )GetProcAddress( h, "alGetError" );
@@ -58,26 +62,6 @@ idalGetInteger = ( ALint ( ALAPIENTRY * ) ( ALenum ) )GetProcAddress( h, "alGetI
 if ( !idalGetInteger) {
   return "alGetInteger";
 }
-idalcSuspendContext = ( ALCvoid ( ALAPIENTRY * ) ( ALCcontext * ) )GetProcAddress( h, "alcSuspendContext" );
-if ( !idalcSuspendContext) {
-  return "alcSuspendContext";
-}
-idalcMakeContextCurrent = ( ALCboolean ( ALAPIENTRY * ) ( ALCcontext * ) )GetProcAddress( h, "alcMakeContextCurrent" );
-if ( !idalcMakeContextCurrent) {
-  return "alcMakeContextCurrent";
-}
-idalcProcessContext = ( ALCvoid ( ALAPIENTRY * ) ( ALCcontext * ) )GetProcAddress( h, "alcProcessContext" );
-if ( !idalcProcessContext) {
-  return "alcProcessContext";
-}
-idalcDestroyContext = ( ALCvoid ( ALAPIENTRY * ) ( ALCcontext * ) )GetProcAddress( h, "alcDestroyContext" );
-if ( !idalcDestroyContext) {
-  return "alcDestroyContext";
-}
-idalcGetString = ( ALCubyte * ( ALAPIENTRY * ) ( ALCdevice *, ALCenum ) )GetProcAddress( h, "alcGetString" );
-if ( !idalcGetString) {
-  return "alcGetString";
-}
 idalBufferData = ( ALvoid ( ALAPIENTRY * ) ( ALuint, ALenum, ALvoid *, ALsizei, ALsizei ) )GetProcAddress( h, "alBufferData" );
 if ( !idalBufferData) {
   return "alBufferData";
@@ -101,14 +85,6 @@ if ( !idalGetEnumValue) {
 idalGetProcAddress = ( ALvoid * ( ALAPIENTRY * ) ( ALubyte * ) )GetProcAddress( h, "alGetProcAddress" );
 if ( !idalGetProcAddress) {
   return "alGetProcAddress";
-}
-idalcCreateContext = ( ALCcontext * ( ALAPIENTRY * ) ( ALCdevice *, ALCint * ) )GetProcAddress( h, "alcCreateContext" );
-if ( !idalcCreateContext) {
-  return "alcCreateContext";
-}
-idalcOpenDevice = ( ALCdevice * ( ALAPIENTRY * ) ( ALubyte * ) )GetProcAddress( h, "alcOpenDevice" );
-if ( !idalcOpenDevice) {
-  return "alcOpenDevice";
 }
 idalListenerfv = ( ALvoid ( ALAPIENTRY * ) ( ALenum, ALfloat* ) )GetProcAddress( h, "alListenerfv" );
 if ( !idalListenerfv) {
@@ -154,5 +130,41 @@ idalSourcePlay = ( ALvoid ( ALAPIENTRY * ) ( ALuint ) )GetProcAddress( h, "alSou
 if ( !idalSourcePlay) {
   return "alSourcePlay";
 }
+idalSourcePause = ( ALvoid ( ALAPIENTRY * ) ( ALuint ) )GetProcAddress( h, "alSourcePause" );
+if ( !idalSourcePause) {
+  return "alSourcePause";
+}
+idalcOpenDevice = ( ALCdevice * ( ALAPIENTRY * ) ( ALubyte * ) )GetProcAddress( h, "alcOpenDevice" );
+if ( !idalcOpenDevice) {
+  return "alcOpenDevice";
+}
+idalcCreateContext = ( ALCcontext * ( ALAPIENTRY * ) ( ALCdevice *, ALCint * ) )GetProcAddress( h, "alcCreateContext" );
+if ( !idalcCreateContext) {
+  return "alcCreateContext";
+}
+idalcMakeContextCurrent = ( ALCboolean ( ALAPIENTRY * ) ( ALCcontext * ) )GetProcAddress( h, "alcMakeContextCurrent" );
+if ( !idalcMakeContextCurrent) {
+  return "alcMakeContextCurrent";
+}
+idalcProcessContext = ( ALCvoid ( ALAPIENTRY * ) ( ALCcontext * ) )GetProcAddress( h, "alcProcessContext" );
+if ( !idalcProcessContext) {
+  return "alcProcessContext";
+}
+idalcSuspendContext = ( ALCvoid ( ALAPIENTRY * ) ( ALCcontext * ) )GetProcAddress( h, "alcSuspendContext" );
+if ( !idalcSuspendContext) {
+  return "alcSuspendContext";
+}
+idalcDestroyContext = ( ALCvoid ( ALAPIENTRY * ) ( ALCcontext * ) )GetProcAddress( h, "alcDestroyContext" );
+if ( !idalcDestroyContext) {
+  return "alcDestroyContext";
+}
+idalcGetString = ( ALCubyte * ( ALAPIENTRY * ) ( ALCdevice *, ALCenum ) )GetProcAddress( h, "alcGetString" );
+if ( !idalcGetString) {
+  return "alcGetString";
+}
+// HUMANHEAD: not every driver has these, so they may be missing. The last two ask for the wrong name.
+idalcIsExtensionPresent = ( ALCboolean ( ALAPIENTRY * ) ( ALCdevice *, ALCubyte * ) )GetProcAddress( h, "alcIsExtensionPresent" );
+idalcGetProcAddress = ( ALCvoid * ( ALAPIENTRY * ) ( ALCdevice *, ALCubyte * ) )GetProcAddress( h, "alcIsExtensionPresent" );
+idalcGetEnumValue = ( ALCenum ( ALAPIENTRY * ) ( ALCdevice *, ALCubyte * ) )GetProcAddress( h, "alcIsExtensionPresent" );
 return NULL;
 };

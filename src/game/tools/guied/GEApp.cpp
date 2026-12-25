@@ -113,7 +113,7 @@ bool rvGEApp::Initialize ( void )
 	
 	// Create the main window
 	mMDIFrame = CreateWindow ( "QUAKE4_GUIEDITOR_CLASS", 
-							  "Quake IV GUI Editor", 
+							  "Prey GUI Editor", 
 							  WS_OVERLAPPEDWINDOW | WS_CLIPSIBLINGS, 
 							  CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, 
 							  NULL, NULL, mInstance, (LPVOID)this );
@@ -1379,6 +1379,6 @@ Displays a modal message box
 */
 int rvGEApp::MessageBox ( const char* text, int flags )
 {
-	return ::MessageBox ( mMDIFrame, text, "Quake 4 GUI Editor", flags );
+	return ::MessageBox ( mMDIFrame, text, "Prey GUI Editor", flags );
 }
 

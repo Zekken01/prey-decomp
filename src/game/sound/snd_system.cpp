@@ -1715,7 +1715,7 @@ int idSoundSystemLocal::IsEAXAvailable( void ) {
 #elif !ID_OPENAL
 	return -1;
 #else
-	ALCdevice	*device;
+	ALCdevice	*device = NULL;
 	ALCcontext	*context;
 
 	if ( EAXAvailable != -1 ) {
@@ -1723,58 +1723,195 @@ int idSoundSystemLocal::IsEAXAvailable( void ) {
 	}
 
 	if ( !Sys_LoadOpenAL() ) {
-		EAXAvailable = 2;
-		return 2;
+		EAXAvailable = 0;
+		return 0;
 	}
+
 	// when dynamically loading the OpenAL subsystem, we need to get a context before alIsExtensionPresent would work
-	device = alcOpenDevice( NULL );
-	context = alcCreateContext( device, NULL );
-	alcMakeContextCurrent( context );
-	if ( alIsExtensionPresent( ID_ALCHAR "EAX4.0" ) ) {
-		alcMakeContextCurrent( NULL );
-		alcDestroyContext( context );
-		alcCloseDevice( device );
-		EAXAvailable = 1;
-		return 1;
+	// HUMANHEAD: on the device the player picked, if there is one
+	const char *name = s_deviceName.GetString();
+	if ( idStr::Length( name ) ) {
+		device = alcOpenDevice( (ALubyte *)name );
 	}
-	alcMakeContextCurrent( NULL );
-	alcDestroyContext( context );
-	alcCloseDevice( device );
-	EAXAvailable = 0;
-	return 0;
+	common->Printf( "...creating AL device: " );
+	if ( !device ) {
+		device = alcOpenDevice( NULL );
+	}
+	if ( device ) {
+		common->Printf( "succeeded\n" );
+		common->Printf( "...creating AL context: " );
+		context = alcCreateContext( device, NULL );
+		if ( context ) {
+			common->Printf( "succeeded\n" );
+			common->Printf( "...making context current: " );
+			if ( alcMakeContextCurrent( context ) == ALC_TRUE ) {
+				common->Printf( "succeeded\n" );
+				if ( alIsExtensionPresent( ID_ALCHAR "EAX4.0" ) || alIsExtensionPresent( ID_ALCHAR "EAX5.0" ) ) {
+					EAXAvailable = 1;
+				} else {
+					EAXAvailable = 0;
+				}
+			} else {
+				common->Printf( "failed\n" );
+			}
+			alcDestroyContext( context );
+		} else {
+			common->Printf( "failed\n" );
+		}
+		alcCloseDevice( device );
+	} else {
+		common->Printf( "failed\n" );
+	}
+
+	if ( EAXAvailable == 0 ) {
+		Sys_FreeOpenAL();
+	}
+	return EAXAvailable;
 #endif
 }
-
 
 /*
 ===================
 idSoundSystemLocal::GetDeviceName
 
-HUMANHEAD: written from the Mac binary
+HUMANHEAD: the names stay in deviceName; the last one is always empty
 ===================
 */
 const char *idSoundSystemLocal::GetDeviceName( int index ) {
-	return GetDefaultDeviceName();
-}
+#if !ID_OPENAL
+	return NULL;
+#else
+	if ( idStr::Length( defaultDeviceName ) ) {
+		const char *name = deviceName[Min( index, 7 )];
+		// the driver's own names for its software mixers
+		if ( !idStr::Icmp( name, "Generic Software" ) || !idStr::Icmp( name, "DirectSound" ) || !idStr::Icmp( name, "MMSYSTEM" ) ) {
+			return deviceName[7];
+		}
+		return deviceName[Min( index, 7 )];
+	}
 
+	if ( !Sys_LoadOpenAL() ) {
+		return deviceName[0];
+	}
+
+	common->Printf( "...checking for ALC_ENUMERATION_EXT: " );
+	if ( alcIsExtensionPresent && alcIsExtensionPresent( NULL, (ALubyte *)"ALC_ENUMERATION_EXT" ) == ALC_TRUE ) {
+		common->Printf( "succeeded\n" );
+
+		// a list of names, each with its own terminator
+		const char *list = (const char *)alcGetString( NULL, ALC_DEVICE_SPECIFIER );
+		int pos = 0;
+		for ( int i = 0; i < 6; i++ ) {
+			idStr::Copynz( deviceName[i], &list[pos], sizeof( deviceName[i] ) );
+			if ( list[pos] ) {
+				pos += idStr::Length( &list[pos] ) + 1;
+			}
+		}
+		idStr::Copynz( defaultDeviceName, (const char *)alcGetString( NULL, ALC_DEFAULT_DEVICE_SPECIFIER ), 128 );
+	} else {
+		common->Printf( "failed\n" );
+
+		// without the extension there is only the device that opens by itself
+		common->Printf( "...creating AL device: " );
+		ALCdevice *device = alcOpenDevice( NULL );
+		if ( device ) {
+			common->Printf( "succeeded\n" );
+			common->Printf( "...creating AL context: " );
+			ALCcontext *context = alcCreateContext( device, NULL );
+			if ( context ) {
+				common->Printf( "succeeded\n" );
+				common->Printf( "...making context current: " );
+				if ( alcMakeContextCurrent( context ) == ALC_TRUE ) {
+					common->Printf( "succeeded\n" );
+					idStr::Copynz( deviceName[0], (const char *)alcGetString( device, ALC_DEVICE_SPECIFIER ), sizeof( deviceName[0] ) );
+					idStr::Copynz( defaultDeviceName, (const char *)alcGetString( device, ALC_DEVICE_SPECIFIER ), 128 );
+					if ( !idStr::Icmp( deviceName[0], "SoundBlaster Audigy" ) && !alIsExtensionPresent( ID_ALCHAR "EAX3.0" ) ) {
+						idStr::Copynz( deviceName[0], "SB Live Audio", sizeof( deviceName[0] ) );
+					}
+					if ( !idStr::Icmp( defaultDeviceName, "SoundBlaster Audigy" ) && !alIsExtensionPresent( ID_ALCHAR "EAX3.0" ) ) {
+						idStr::Copynz( defaultDeviceName, "SB Live Audio", 128 );
+					}
+				} else {
+					common->Printf( "failed\n" );
+				}
+				alcDestroyContext( context );
+			} else {
+				common->Printf( "failed\n" );
+			}
+			alcCloseDevice( device );
+		} else {
+			common->Printf( "failed\n" );
+		}
+	}
+	Sys_FreeOpenAL();
+
+	return deviceName[Min( index, 7 )];
+#endif
+}
 
 /*
 ===================
 idSoundSystemLocal::GetDefaultDeviceName
-
-HUMANHEAD: written from the Mac binary. It fills deviceName but returns
-defaultDeviceName, as the binary does.
 ===================
 */
 const char *idSoundSystemLocal::GetDefaultDeviceName( void ) {
-	if ( idStr::Length( defaultDeviceName ) ) {
-		return defaultDeviceName;
-	}
-	if ( Sys_LoadOpenAL() ) {
-		idStr::Copynz( deviceName, "Apple OpenAL", 128 );
+#if !ID_OPENAL
+	return NULL;
+#else
+	if ( !idStr::Length( defaultDeviceName ) && Sys_LoadOpenAL() ) {
+		common->Printf( "...checking for ALC_ENUMERATION_EXT: " );
+		if ( alcIsExtensionPresent && alcIsExtensionPresent( NULL, (ALubyte *)"ALC_ENUMERATION_EXT" ) == ALC_TRUE ) {
+			common->Printf( "succeeded\n" );
+
+			// a list of names, each with its own terminator
+			const char *list = (const char *)alcGetString( NULL, ALC_DEVICE_SPECIFIER );
+			int pos = 0;
+			for ( int i = 0; i < 6; i++ ) {
+				idStr::Copynz( deviceName[i], &list[pos], sizeof( deviceName[i] ) );
+				if ( list[pos] ) {
+					pos += idStr::Length( &list[pos] ) + 1;
+				}
+			}
+			idStr::Copynz( defaultDeviceName, (const char *)alcGetString( NULL, ALC_DEFAULT_DEVICE_SPECIFIER ), 128 );
+		} else {
+			common->Printf( "failed\n" );
+
+			// without the extension there is only the device that opens by itself
+			common->Printf( "...creating AL device: " );
+			ALCdevice *device = alcOpenDevice( NULL );
+			if ( device ) {
+				common->Printf( "succeeded\n" );
+				common->Printf( "...creating AL context: " );
+				ALCcontext *context = alcCreateContext( device, NULL );
+				if ( context ) {
+					common->Printf( "succeeded\n" );
+					common->Printf( "...making context current: " );
+					if ( alcMakeContextCurrent( context ) == ALC_TRUE ) {
+						common->Printf( "succeeded\n" );
+						idStr::Copynz( deviceName[0], (const char *)alcGetString( device, ALC_DEVICE_SPECIFIER ), sizeof( deviceName[0] ) );
+						idStr::Copynz( defaultDeviceName, (const char *)alcGetString( device, ALC_DEVICE_SPECIFIER ), 128 );
+						if ( !idStr::Icmp( deviceName[0], "SoundBlaster Audigy" ) && !alIsExtensionPresent( ID_ALCHAR "EAX3.0" ) ) {
+							idStr::Copynz( deviceName[0], "SB Live Audio", sizeof( deviceName[0] ) );
+						}
+						if ( !idStr::Icmp( defaultDeviceName, "SoundBlaster Audigy" ) && !alIsExtensionPresent( ID_ALCHAR "EAX3.0" ) ) {
+							idStr::Copynz( defaultDeviceName, "SB Live Audio", 128 );
+						}
+					} else {
+						common->Printf( "failed\n" );
+					}
+					alcDestroyContext( context );
+				} else {
+					common->Printf( "failed\n" );
+				}
+				alcCloseDevice( device );
+			} else {
+				common->Printf( "failed\n" );
+			}
+		}
 		Sys_FreeOpenAL();
 	}
 	return defaultDeviceName;
+#endif
 }
 
 // DECOMP: defined after GetDefaultDeviceName, and declared without a size in
@@ -1782,7 +1919,7 @@ const char *idSoundSystemLocal::GetDefaultDeviceName( void ) {
 // keeps an index register as the binary does. Both arrays are in __data.
 char idSoundSystemLocal::defaultDeviceName[128] = "";
 // DECOMP: deviceName and soundSystem come after it in the binary's data order
-char idSoundSystemLocal::deviceName[1024] = "";	// HUMANHEAD; DECOMP: 32-byte aligned in the binary
+char idSoundSystemLocal::deviceName[8][128];	// HUMANHEAD
 idSoundSystem	*soundSystem  = &soundSystemLocal;
 
 

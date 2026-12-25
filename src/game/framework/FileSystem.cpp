@@ -48,6 +48,11 @@ If you have questions concerning this license or the applicable additional terms
 	#include "../curl/include/curl/curl.h"
 #endif
 
+#if defined( WIN32 ) && !defined( ID_DEDICATED )
+	#define ID_USER_FOLDER			// HUMANHEAD: savegames go to the player's documents
+	#include <shlobj.h>
+#endif
+
 /*
 =============================================================================
 
@@ -922,6 +927,25 @@ const char *idFileSystemLocal::RelativePathToOSPath( const char *relativePath, c
 	return BuildOSPath( path, gameFolder, relativePath );
 }
 
+#ifdef ID_USER_FOLDER
+/*
+=================
+FS_UserFolder
+
+HUMANHEAD
+=================
+*/
+static const char *FS_UserFolder( void ) {
+	static char path[MAX_PATH];
+
+	if ( FAILED( SHGetFolderPath( NULL, CSIDL_PERSONAL | CSIDL_FLAG_CREATE, NULL, SHGFP_TYPE_CURRENT, path ) ) ) {
+		return NULL;
+	}
+	strcat( path, "\\My Games\\PREY" );
+	return path;
+}
+#endif
+
 /*
 =================
 idFileSystemLocal::RemoveFile
@@ -930,12 +954,35 @@ idFileSystemLocal::RemoveFile
 void idFileSystemLocal::RemoveFile( const char *relativePath ) {
 	idStr OSPath;
 
+#ifdef ID_USER_FOLDER
+	const char *userFolder = NULL;
+	if ( idStr::FindText( relativePath, "savegames", false ) == 0 ) {
+		userFolder = FS_UserFolder();
+	}
+#endif
+
 	if ( fs_devpath.GetString()[0] ) {
+#ifdef ID_USER_FOLDER
+		if ( userFolder ) {
+			OSPath = BuildOSPath( userFolder, gameFolder, relativePath );
+		} else {
+			OSPath = BuildOSPath( fs_devpath.GetString(), gameFolder, relativePath );
+		}
+#else
 		OSPath = BuildOSPath( fs_devpath.GetString(), gameFolder, relativePath );
+#endif
 		remove( OSPath );
 	}
 
+#ifdef ID_USER_FOLDER
+	if ( userFolder ) {
+		OSPath = BuildOSPath( userFolder, gameFolder, relativePath );
+	} else {
+		OSPath = BuildOSPath( fs_savepath.GetString(), gameFolder, relativePath );
+	}
+#else
 	OSPath = BuildOSPath( fs_savepath.GetString(), gameFolder, relativePath );
+#endif
 	remove( OSPath );
 
 	ClearDirCache();
@@ -1483,6 +1530,13 @@ int idFileSystemLocal::GetFileList( const char *relativePath, const idStrList &e
 		pathLength++;	// for the trailing '/'
 	}
 
+#ifdef ID_USER_FOLDER
+	const char *userFolder = NULL;
+	if ( idStr::FindText( relativePath, "savegames", false ) == 0 ) {
+		userFolder = FS_UserFolder();
+	}
+#endif
+
 	// search through the path, one element at a time, adding to list
 	for( search = searchPaths; search != NULL; search = search->next ) {
 		if ( search->dir ) {
@@ -1495,6 +1549,11 @@ int idFileSystemLocal::GetFileList( const char *relativePath, const idStrList &e
 			idStrList	sysFiles;
 			idStr		netpath;
 
+#ifdef ID_USER_FOLDER
+			if ( userFolder ) {
+				netpath = BuildOSPath( userFolder, search->dir->gamedir, relativePath );
+			} else
+#endif
 			netpath = BuildOSPath( search->dir->path, search->dir->gamedir, relativePath );
 
 			for ( i = 0; i < extensions.Num(); i++ ) {
@@ -3185,6 +3244,13 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath, int sear
 		return NULL;
 	}
 
+#ifdef ID_USER_FOLDER
+	const char *userFolder = NULL;
+	if ( idStr::FindText( relativePath, "savegames", false ) == 0 ) {
+		userFolder = FS_UserFolder();
+	}
+#endif
+
 	//
 	// search through the path, one element at a time
 	//
@@ -3211,7 +3277,15 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath, int sear
 				}
 			}
 			
+#ifdef ID_USER_FOLDER
+			if ( userFolder ) {
+				netpath = BuildOSPath( userFolder, dir->gamedir, relativePath );
+			} else {
+				netpath = BuildOSPath( dir->path, dir->gamedir, relativePath );
+			}
+#else
 			netpath = BuildOSPath( dir->path, dir->gamedir, relativePath );
+#endif
 			fp = OpenOSFileCorrectName( netpath, "rb" );
 			if ( !fp ) {
 				continue;
@@ -3410,6 +3484,15 @@ idFile *idFileSystemLocal::OpenFileWrite( const char *relativePath, const char *
 	if ( !path[0] ) {
 		path = fs_savepath.GetString();
 	}
+
+#ifdef ID_USER_FOLDER
+	if ( idStr::FindText( relativePath, "savegames", false ) == 0 ) {
+		const char *userFolder = FS_UserFolder();
+		if ( userFolder ) {
+			path = userFolder;
+		}
+	}
+#endif
 
 	OSpath = BuildOSPath( path, gameFolder, relativePath );
 

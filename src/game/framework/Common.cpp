@@ -3398,7 +3398,9 @@ void idCommonLocal::InitGame( void ) {
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec editor.cfg\n" );
 #endif
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec default.cfg\n" );
-	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "bind f12 screenshot\n" );	// MACOS_X
+#ifdef MACOS_X
+	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "bind f12 screenshot\n" );
+#endif
 
 	// skip the config file if "safe" is on the command line
 	if ( !SafeMode() ) {
@@ -3472,7 +3474,11 @@ void idCommonLocal::InitGame( void ) {
 	if ( sysDetect ) {
 		SetMachineSpec();
 		Com_ExecImageQuality_f( args );
-		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart partial\n" );	// MACOS_X
+#ifdef MACOS_X
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart partial\n" );
+#else
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart\n" );
+#endif
 		cvarSystem->SetCVarInteger( "s_numberOfSpeakers", 6 );
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
 		cmdSystem->ExecuteCommandBuffer();

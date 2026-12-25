@@ -45,7 +45,7 @@ END_MESSAGE_MAP()
 * Constructor for MaterialPropTreeView.
 */
 MaterialPropTreeView::MaterialPropTreeView() {
-	registry.Init("Software\\id Software\\DOOM3\\Tools\\MaterialEditor\\PropertySettings");
+	registry.Init("Software\\Human Head\\PREY\\Tools\\MaterialEditor\\PropertySettings");
 	internalChange = false;
 }
 

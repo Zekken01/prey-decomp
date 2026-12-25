@@ -35,7 +35,7 @@ If you have questions concerning this license or the applicable additional terms
 */
 MEOptions::MEOptions ( ) {
 	
-	registry.Init("Software\\id Software\\DOOM3\\Tools\\MaterialEditor");
+	registry.Init("Software\\Human Head\\Prey\\Tools\\MaterialEditor");
 
 	materialTreeWidth = 0;
 	stageWidth = 0;

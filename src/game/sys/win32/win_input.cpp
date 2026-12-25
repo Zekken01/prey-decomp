@@ -513,7 +513,7 @@ void IN_InitDirectInput( void ) {
     // to a IDirectInput interface we can use.
     // Create the base DirectInput object
 	if ( FAILED( hr = DirectInputCreate( GetModuleHandle(NULL), DIRECTINPUT_VERSION, &win32.g_pdi, NULL ) ) ) {
-		common->Printf ("DirectInputCreate failed\n");
+		common->Printf ("iDirectInputCreate failed\n");
     }
 }
 

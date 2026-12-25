@@ -615,7 +615,18 @@ HUMANHEAD: fills the main menu's audio option state. Written from the Mac binary
 ===============
 */
 void idSessionLocal::UpdateSoundOptions() {
-	guiMainMenu->SetStateString( "device_name", "Apple OpenAL" );
+#ifdef ID_DEDICATED
+	guiMainMenu->SetStateString( "device_name", "" );
+#else
+	idStr names = soundSystem->GetDeviceName( 0 );
+	int i = 1;
+	while ( soundSystem->GetDeviceName( i ) && idStr::Length( soundSystem->GetDeviceName( i ) ) ) {
+		names += ';';
+		names += soundSystem->GetDeviceName( i );
+		i++;
+	}
+	guiMainMenu->SetStateString( "device_name", names );
+#endif
 
 	bool openALDLL = Sys_LoadOpenAL();
 	if ( !openALDLL ) {
@@ -1153,7 +1164,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
 				if ( old != cvarSystem->GetCVarInteger( "s_numberOfSpeakers" ) ) {
 					// a message that doesn't mention the windows control panel
-					MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_07230" ), common->GetLanguageDict()->GetString( "#str_04141" ), true );
+					MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_04142" ), common->GetLanguageDict()->GetString( "#str_04141" ), true );
 				}
 			}
 			continue;

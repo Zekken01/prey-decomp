@@ -59,7 +59,7 @@ rvGEOptions::Init
 ================
 */
 void rvGEOptions::Init( void ) {
-	mRegistry.Init( "Software\\id Software\\DOOM3\\Tools\\GUIEditor" );
+	mRegistry.Init( "Software\\Human Head\\PREY\\Tools\\GUIEditor" );
 }
 
 /*
