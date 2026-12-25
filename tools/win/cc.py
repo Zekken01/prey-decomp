@@ -27,7 +27,9 @@ def project(path):
     """Release definitions and [(file, precompiled header mode, its name)]: 0 none, 1 create, 2 use."""
     s = open(path, encoding="latin1").read()
     conf = [c for c in re.finditer(r'<Configuration\s+Name="Release\|Win32"(.*?)</Configuration>', s, re.S)][0][1]
-    defs = re.search(r'PreprocessorDefinitions="([^"]*)"', conf)[1].split(",")
+    # Human Head built with their own project files, which cannot have had _D3SDK for the game: without it all of
+    # Game_local.h is in the precompiled header, and only then are the functions in the original's order.
+    defs = [d for d in re.search(r'PreprocessorDefinitions="([^"]*)"', conf)[1].split(",") if d != "_D3SDK" or "__IDLIB__" in conf]
     files, default = [], re.search(r'PrecompiledHeaderFile="([^"]*)"', conf)[1]
     for m in re.finditer(r'<File\s+RelativePath="([^"]*\.cpp)"\s*>(.*?)</File>', s, re.S):
         mode, pch = 2, default
