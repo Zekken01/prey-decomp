@@ -36,8 +36,8 @@ If you have questions concerning this license or the applicable additional terms
 
 // rad additions
 // 11.29.99
-PFN_PRINTF *g_pfnPrintf = NULL;
 PFN_ERR *g_pfnError = NULL;
+PFN_PRINTF *g_pfnPrintf = NULL;
 PFN_ERR_NUM *g_pfnErrorNum = NULL;
 PFN_PRINTF_NUM *g_pfnPrintfNum = NULL;
 

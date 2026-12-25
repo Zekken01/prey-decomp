@@ -1081,7 +1081,6 @@ move tools__compilers__aas__BrushBSP.obj __unwindtable$?BuildGrid_r@idBrushBSP@@
 move tools__comafx__CPathTreeCtrl.obj ?ConvertToBaseType@?$ChTraitsCRT@D@ATL@@SAXPADHPB_WH@Z after ??1idPathTreeStack@@QAE@XZ
 move tools__comafx__CPathTreeCtrl.obj ?GetBaseTypeLength@?$ChTraitsCRT@D@ATL@@SAHPB_WH@Z after ?ConvertToBaseType@?$ChTraitsCRT@D@ATL@@SAXPADHPB_WH@Z
 move tools__comafx__CSyntaxRichEditCtrl.obj ?memmove_s@Checked@ATL@@YAXPAXIPBXI@Z after ?InitSyntaxHighlighting@CSyntaxRichEditCtrl@@IAEXXZ
-move tools__radiant__EntityListDlg.obj ??_7CStaticEntityListDlg@@6B@ after ??_C@_0N@LDHDLCCA@func_static_?$AA@
 move tools__radiant__MainFrm.obj ??_C@_0BI@MGPNOPHF@setviewpos?5?$CFf?5?$CFf?5?$CFf?5?$CFf?6?$AA@ after ??_C@_0O@CHNOKFEK@square?5endcap?$AA@
 move tools__radiant__MainFrm.obj ?ShowGame@CMainFrame@@QAEX_N@Z after ?OnSelectionMoveonly@CMainFrame@@QAEXXZ
 move tools__radiant__MainFrm.obj ?OnShowDoom@CMainFrame@@QAEXXZ after ?OnSelectionCombine@CMainFrame@@QAEXXZ

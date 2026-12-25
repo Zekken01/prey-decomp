@@ -286,7 +286,7 @@ SCommandInfo	g_Commands[] = {
 	{ "Selection_SelectAllOfType",        'A', RAD_SHIFT, ID_SELECT_ALL },
 	{ "Selection_SelectEntitiesWithFilter", 'Z', RAD_SHIFT, ID_SELECTION_SELECTFILTERED },
 	{ "Show_InvertHidden",                  'V', RAD_SHIFT, ID_VIEW_INVERTHIDDEN },
-	{ "Selection_Invert",        'I' , 0 , ID_SELECTION_INVERT },
+	{ "Selection_Invert",        'R' , RAD_CONTROL|RAD_SHIFT , ID_SELECTION_INVERT },	// HUMANHEAD: was I
 	{ "Show_ToggleLights",       '0' , RAD_ALT , ID_VIEW_SHOWLIGHTS },
 	{ "Show_TogglePatches",      'P', RAD_CONTROL, ID_VIEW_SHOWCURVES },
 	{ "Show_ToggleClip",         'L', RAD_CONTROL, ID_VIEW_SHOWCLIP },

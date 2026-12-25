@@ -168,7 +168,7 @@ void CEntityListDlg::OnLbnDblclkListEntities()
 ===============================================================================
 */
 
-CStaticEntityListDlg g_StaticEntityListDlg;
+extern CStaticEntityListDlg g_StaticEntityListDlg;
 
 BEGIN_MESSAGE_MAP(CStaticEntityListDlg, CEntityListDlg)
 	ON_BN_CLICKED(IDC_BTN_INLINE, OnInline)
@@ -366,3 +366,5 @@ void CStaticEntityListDlg::OnAutoInline()
 	Sys_UpdateWindows(W_ALL);
 }
 // HUMANHEAD END
+
+CStaticEntityListDlg g_StaticEntityListDlg;
