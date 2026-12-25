@@ -306,6 +306,7 @@ tools/materialeditor/StageView.cpp                   client
 tools/materialeditor/ToggleListView.cpp              client
 tools/particle/DialogParticleEditor.cpp              client
 tools/pda/DialogPDAEditor.cpp                        client
+tools/sound/DialogSoundMiscProps.cpp                 client
 tools/radiant/autocaulk.cpp                          client
 tools/radiant/CameraTargetDlg.cpp                    client
 tools/radiant/CamWnd.cpp                             client

@@ -38,6 +38,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "../decl/DialogDeclEditor.h"
 
 #include "DialogSound.h"
+#include "DialogSoundMiscProps.h"
 #include "DialogSoundGroup.h"
 
 #ifdef ID_DEBUG_MEMORY
@@ -52,6 +53,7 @@ extern HTREEITEM FindTreeItem(CTreeCtrl *tree, HTREEITEM root, const char *text,
 /////////////////////////////////////////////////////////////////////////////
 // CDialogSound dialog
 CDialogSound *g_SoundDialog = NULL;
+CDialogSoundMiscProps *g_SoundMiscPropsDialog = NULL;		// HUMANHEAD
 
 
 CDialogSound::CDialogSound(CWnd* pParent /*=NULL*/)
@@ -141,6 +143,7 @@ BEGIN_MESSAGE_MAP(CDialogSound, CDialog)
 	ON_BN_CLICKED(IDC_BTN_UP, OnBtnUp)
 	ON_BN_CLICKED(IDC_BTN_REFRESHSPEAKERS, OnBtnRefreshspeakers)
 	ON_BN_CLICKED(IDC_BTN_REFRESHWAVE, OnBtnRefreshwave)
+	ON_BN_CLICKED(IDC_BTN_MISCPROPS, OnBtnMiscProps)		// HUMANHEAD
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
@@ -250,6 +253,10 @@ void CDialogSound::Set( const idDict *source ) {
 	if (comboGroups.SelectString(-1, strGroup) == CB_ERR) {
 		comboGroups.SetCurSel(-1);
 	}
+	// HUMANHEAD
+	if ( g_SoundMiscPropsDialog ) {
+		g_SoundMiscPropsDialog->Set( source );
+	}
 	UpdateData(FALSE);
 }
 
@@ -276,6 +283,10 @@ void CDialogSound::Get( idDict *source ) {
 	source->SetBool( "s_looping", looping == TRUE );
 	source->SetBool( "s_unclamped", unclamped == TRUE );
 	source->SetFloat( "s_shakes", shakes );
+	// HUMANHEAD
+	if ( g_SoundMiscPropsDialog ) {
+		g_SoundMiscPropsDialog->Get( source );
+	}
 }
 
 void CDialogSound::OnBtnSavemap() 
@@ -859,6 +870,30 @@ void CDialogSound::OnBtnZdn()
 {
 	UpdateSelectedOrigin(0, 0, -8);
 }
+
+// HUMANHEAD
+void CDialogSound::OnBtnMiscProps() {
+	idList<idEntity*> list;
+	const idDict *dict = NULL;
+
+	if ( g_SoundMiscPropsDialog == NULL ) {
+		g_SoundMiscPropsDialog = new CDialogSoundMiscProps( this );
+	}
+	if ( g_SoundMiscPropsDialog->GetSafeHwnd() == NULL ) {
+		g_SoundMiscPropsDialog->Create( IDD_DIALOG_SOUND_MISCPROPS );
+	}
+	g_SoundMiscPropsDialog->ShowWindow( SW_SHOW );
+	g_SoundMiscPropsDialog->SetFocus();
+
+	list.SetNum( 128 );
+	int count = gameEdit->GetSelectedEntities( list.Ptr(), list.Num() );
+	list.SetNum( count );
+	if ( count ) {
+		dict = gameEdit->EntityGetSpawnArgs( list[0] );
+	}
+	g_SoundMiscPropsDialog->Set( dict );
+}
+// HUMANHEAD END
 
 void CDialogSound::OnBtnTrigger() {
 	gameEdit->TriggerSelected();

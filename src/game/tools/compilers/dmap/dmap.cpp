@@ -392,6 +392,13 @@ void Dmap( const idCmdArgs &args ) {
 	// clear the map plane list
 	dmapGlobals.mapPlanes.Clear();
 
+#ifdef _WIN32
+	if ( com_outputMsg && com_hwndMsg != NULL ) {
+		unsigned int msg = ::RegisterWindowMessage( DMAP_DONE );
+		::PostMessage( com_hwndMsg, msg, 0, 0 );
+	}
+#endif
+
 	// HUMANHEAD: a map that didn't leak can still have bad portals
 	if ( c_portalErrors.Num() && !leaked ) {
 			common->Warning( "***** WARNING:  THE GENERATED MAP DATA IS INVALID.  The following errors occurred:\n" );
@@ -399,13 +406,6 @@ void Dmap( const idCmdArgs &args ) {
 				common->Warning( (const char *)c_portalErrors[i] );
 			}
 	}
-
-#ifdef _WIN32
-	if ( com_outputMsg && com_hwndMsg != NULL ) {
-		unsigned int msg = ::RegisterWindowMessage( DMAP_DONE );
-		::PostMessage( com_hwndMsg, msg, 0, 0 );
-	}
-#endif
 }
 
 /*

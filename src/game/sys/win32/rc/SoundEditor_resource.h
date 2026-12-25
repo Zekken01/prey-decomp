@@ -73,6 +73,21 @@ If you have questions concerning this license or the applicable additional terms
 #define IDC_CHECK_UNCLAMPED                      12241
 #define IDC_EDIT_WAIT2                           12242
 #define IDC_EDIT_SHAKES                          12243
+#define IDC_BTN_MISCPROPS                        12244
+
+#define IDD_DIALOG_SOUND_MISCPROPS               755
+#define IDC_BTN_APPLY_MISCPROPS                  764
+#define IDC_EDIT_MAXDELAY                        766
+#define IDC_EDIT_MINVOLUME                       768
+#define IDC_EDIT_MAXVOLUME                       769
+#define IDC_EDIT_MINRADIUS                       771
+#define IDC_EDIT_MAXRADIUS                       773
+#define IDC_CHECK_RANDOMDELAY                    778
+#define IDC_CHECK_RANDOMVOLUME                   779
+#define IDC_CHECK_RANDOMPOSITION                 781
+#define IDC_EDIT_MINDELAY                        782
+#define IDC_SPIN_MINVOLUME                       787
+#define IDC_SPIN_MAXVOLUME                       788
 
 
 // Next default values for new objects

@@ -844,7 +844,15 @@ void CLightDlg::OnApply() {
 
 void UpdateLightDialog( float r, float g, float b, float a ) {
 	UpdateRadiantColor( 0.0f, 0.0f, 0.0f, 0.0f );
-	g_LightDialog->UpdateColor( r, g, b, a );
+	// HUMANHEAD: only the camera is redrawn while the color dialog is open
+	CLightDlg *dlg = g_LightDialog;
+	g_LightDialog->color[0] = a * r;
+	g_LightDialog->color[1] = a * g;
+	g_LightDialog->color[2] = a * b;
+	g_LightDialog->ColorButtons();
+	dlg->UpdateLightInfoFromDialog();
+	dlg->SaveLightInfo( NULL );
+	Sys_UpdateWindows( W_CAMERA );
 }
 
 void CLightDlg::UpdateColor( int r, int g, int b, float a ) {

@@ -2735,7 +2735,7 @@ void CCamWnd::Cam_Render() {
 //common->Printf( "front:%i back:%i\n", frontEnd, backEnd );
 
 	//qglPopAttrib();
-	//DrawEntityData();
+	DrawEntityData();
 
 	//qwglSwapBuffers(dc.m_hDC);
 	// get back to the editor state

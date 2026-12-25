@@ -885,11 +885,12 @@ void idAASReach::Reachability_Teleport( idAASFileLocal *file ) {
 		}
 		idStr target = ent->epairs.GetString( "cameraTarget" );
 		if ( target != "" ) {
-			idMapEntity *targetEnt = const_cast<idMapFile *>( mapFile )->FindEntity( target );
+			idMapFile *map = const_cast<idMapFile *>( mapFile );
+			idMapEntity *targetEnt = map->FindEntity( target );
 			if ( !targetEnt ) {
 				continue;
 			}
-			idVec3 start = mapFile->GetEntity( i )->epairs.GetVector( "origin", "0 0 0" );
+			idVec3 start = map->GetEntity( i )->epairs.GetVector( "origin", "0 0 0" );
 			idVec3 end = targetEnt->epairs.GetVector( "origin", "0 0 0" );
 			if ( start == vec3_origin || end == vec3_origin ) {
 				continue;

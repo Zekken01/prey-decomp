@@ -85,6 +85,7 @@ public:
 	void			UpdateDialogFromLightInfo( void );
 	void			UpdateDialog( bool updateChecks );
 	void			UpdateLightInfoFromDialog( void );
+	friend void		UpdateLightDialog( float r, float g, float b, float a );	// HUMANHEAD
 	void			UpdateColor( int r, int g, int b, float a );
 	void			SetSpecifics();
 	void			EnableControls();

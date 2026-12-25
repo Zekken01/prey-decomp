@@ -83,6 +83,7 @@ protected:
 	afx_msg void			OnBtnUp();
 	afx_msg void			OnBtnRefreshspeakers();
 	afx_msg void			OnBtnRefreshwave();
+	afx_msg void			OnBtnMiscProps();		// HUMANHEAD
 	//}}AFX_MSG
 
 	DECLARE_MESSAGE_MAP()

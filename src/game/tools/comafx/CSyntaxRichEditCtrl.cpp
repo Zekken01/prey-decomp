@@ -52,6 +52,10 @@ const COLORREF DEFAULT_BACK_COLOR				= SRE_COLOR_WHITE;
 const COLORREF INVALID_BACK_COLOR				= SRE_COLOR_WHITE - 2;
 const COLORREF MULTILINE_COMMENT_BACK_COLOR		= SRE_COLOR_WHITE - 1;
 
+// HUMANHEAD: undo is suspended while the colors change
+long tomSuspendUndo		= tom::tomSuspend;
+long tomResumeUndo		= tom::tomResume;
+
 #define IDC_LISTBOX_AUTOCOMPLETE		700
 #define IDC_EDITBOX_FUNCPARMS			701
 
@@ -546,9 +550,9 @@ void CSyntaxRichEditCtrl::SetDefaultFont( int startCharIndex, int endCharIndex )
 
 	m_TextDoc->Range( startCharIndex, endCharIndex, &range );
 
-	m_TextDoc->Undo( tom::tomSuspend, NULL );
+	m_TextDoc->Undo( tomSuspendUndo, NULL );
 	range->put_Font( m_DefaultFont );
-	m_TextDoc->Undo( tom::tomResume, NULL );
+	m_TextDoc->Undo( tomResumeUndo, NULL );
 
 	range->Release();
 
@@ -570,17 +574,17 @@ void CSyntaxRichEditCtrl::SetColor( int startCharIndex, int endCharIndex, COLORR
 	m_TextDoc->Range( startCharIndex, endCharIndex, &range );
 	range->get_Font( &font );
 
-	m_TextDoc->Undo( tom::tomSuspend, &prop );
+	m_TextDoc->Undo( tomSuspendUndo, &prop );
 	font->put_ForeColor( foreColor );
-	m_TextDoc->Undo( tom::tomResume, &prop );
+	m_TextDoc->Undo( tomResumeUndo, &prop );
 
-	m_TextDoc->Undo( tom::tomSuspend, &prop );
+	m_TextDoc->Undo( tomSuspendUndo, &prop );
 	font->put_BackColor( backColor );
-	m_TextDoc->Undo( tom::tomResume, &prop );
+	m_TextDoc->Undo( tomResumeUndo, &prop );
 
-	m_TextDoc->Undo( tom::tomSuspend, &prop );
+	m_TextDoc->Undo( tomSuspendUndo, &prop );
 	font->put_Bold( bold ? tom::tomTrue : tom::tomFalse );
-	m_TextDoc->Undo( tom::tomResume, &prop );
+	m_TextDoc->Undo( tomResumeUndo, &prop );
 
 	font->Release();
 	range->Release();

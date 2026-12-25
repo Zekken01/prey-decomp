@@ -489,7 +489,7 @@ CreateMapLights
 
 ==============
 */
-static void CreateMapLights( const idMapFile *dmapFile ) {
+void CreateMapLights( const idMapFile *dmapFile ) {
 	int		i;
 	const idMapEntity *mapEnt;
 	const char	*value;
@@ -499,7 +499,7 @@ static void CreateMapLights( const idMapFile *dmapFile ) {
 		mapEnt->epairs.GetString( "classname", "", &value);
 		// HUMANHEAD: any class whose name starts with "light"
 		char lightClass[] = "light";
-		if ( !idStr::Icmpn( value, lightClass, sizeof( lightClass ) - 1 ) ) {
+		if ( !idStr::Icmpn( value, lightClass, strlen( lightClass ) ) ) {
 			CreateMapLight( mapEnt );
 		}
 
