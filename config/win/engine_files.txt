@@ -149,6 +149,7 @@ sound/snd_shader.cpp                                 both
 sound/snd_system.cpp                                 both     names=51
 sound/snd_wavefile.cpp                               both
 sound/snd_world.cpp                                  both
+sound/snd_ogg.cpp                                    both
 sound/OggVorbis/vorbissrc/analysis.c                 both
 sound/OggVorbis/vorbissrc/barkmel.c                  both
 sound/OggVorbis/oggsrc/bitwise.c                     both

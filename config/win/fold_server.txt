@@ -447,8 +447,6 @@ nafxcw:wingdi.obj __unwindtable$?afxMapHDC@@YGPAVCHandleMap@@H@Z = nafxcw:wincor
 libcmt:fputc.obj __sehtable$_fputc = libcmt:fputc.obj __sehtable$_putc
 libcmt:typname.obj __sehtable$?_Type_info_dtor@type_info@@CAXPAV1@@Z = libcmt:typname.obj __sehtable$?_Type_info_dtor_internal@type_info@@CAXPAV1@@Z
 take libcmt:mktime64.obj before libcmt:realloc.obj
-move framework__DeclFX.obj __real@41700000 after -
-move framework__DeclFX.obj __real@4479c000 after __real@41700000
 move framework__Session.obj ??_C@_0M@JLHDLNIL@messagetype?$AA@ after ??_C@_0BF@EHLBIMKE@auth?5key?5is?5invalid?6?$AA@
 move framework__Session_menu.obj ??_C@_0BC@ELFOAABE@gui_sv_punkbuster?$AA@ after ??_C@_0BD@HLEBAJ@serverList_selid_0?$AA@
 move preyengine__profiler.obj ?FindNode@?$hhTree@H@@QAEHH@Z after ?ClearTimings@hhProfilerLocal@@AAEXXZ
