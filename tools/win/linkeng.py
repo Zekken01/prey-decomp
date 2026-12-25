@@ -16,8 +16,8 @@ LAST_LIBS = {"server": "dinput.lib dsound.lib dxguid.lib lgLcd.lib".split(),
 
 
 # When the originals were linked, and the identifiers of their .pdb files
-STAMPS = {"client": (0x47437C7A, bytes.fromhex("d2151eeb7dbe894483a717102354453d") + struct.pack("<I", 1)),
-          "server": (0x47437D8A, bytes.fromhex("42bcf8323900cf488f5684b841f562cb") + struct.pack("<I", 1))}
+STAMPS = {"client": (0x47437C7A, bytes.fromhex("d2151eeb7dbe894483a717102354453d") + struct.pack("<I", 1), 0x59CEC),
+          "server": (0x47437D8A, bytes.fromhex("42bcf8323900cf488f5684b841f562cb") + struct.pack("<I", 1), 0x3FF32)}
 
 
 def tool_id(path, tool, build):
@@ -27,10 +27,38 @@ def tool_id(path, tool, build):
     open(path, "wb").write(d)
 
 
-def stamp(path, time, pdb):
+def header(d, size):
+    """Two things in the headers that no input to the linker gives.
+
+    The linker makes room for the addresses in functions it folds away later. fold.py has removed most of those, so the
+    relocations end with less empty room than in the original: size is the original's. And the two objects without a tool
+    number stand in another place of the list of tools."""
+    pe = struct.unpack_from("<I", d, 60)[0]
+    end = d.index(b"Rich")
+    key, = struct.unpack_from("<I", d, end + 4)
+    tools = [struct.unpack_from("<2I", d, at) for at in range(0x90, end, 8)]
+    none = [t for t in tools if t[0] == key]
+    if none:
+        tools.remove(none[0])
+        tools.insert(len(tools) - 1, none[0])
+        d[0x90:end] = b"".join(struct.pack("<2I", *t) for t in tools)
+    count, optional = struct.unpack_from("<H", d, pe + 6)[0], struct.unpack_from("<H", d, pe + 20)[0]
+    last = pe + 24 + optional + 40 * (count - 1)
+    assert d[last:last + 6] == b".reloc"
+    was, start, raw, at = struct.unpack_from("<4I", d, last + 8)
+    new = size + 0xFFF & ~0xFFF
+    if was < size:
+        struct.pack_into("<4I", d, last + 8, size, start, new, at)
+        d += bytes(at + new - len(d))
+        struct.pack_into("<I", d, pe + 32, struct.unpack_from("<I", d, pe + 32)[0] + new - raw)
+        struct.pack_into("<I", d, pe + 80, start + new)
+
+
+def stamp(path, time, pdb, relocations):
     """Set the link time and the .pdb identifier to the original's, then the checksum."""
     d = bytearray(open(path, "rb").read())
     pe = struct.unpack_from("<I", d, 60)[0]
+    header(d, relocations)
     struct.pack_into("<I", d, pe + 8, time)
     debug, size = struct.unpack_from("<2I", d, pe + 120 + 6 * 8)
     for at in range(debug, debug + size, 28):  # sections are aligned alike in the file and in memory
