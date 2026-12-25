@@ -2,6 +2,8 @@
 
 A byte-matching decompilation of **Prey** (Human Head Studios, 2006). The target is the Mac OS X Intel build of version 1.2, compiled by Aspyr on 2006-12-07.
 
+This branch, `mac-1.2`, is the Mac OS X version 1.2 and is finished. The Windows version 1.4 is being started on [`windows-1.4`](https://github.com/Zekken01/prey-decomp/tree/windows-1.4).
+
 The C++ source here compiles, with the same compiler Aspyr used, to the same machine code as the original binaries, function by function:
 
 | Binary | Role | Functions byte-identical | Code bytes |
