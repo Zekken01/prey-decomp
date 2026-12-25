@@ -75,7 +75,7 @@ bool idRenderModelStatic::LoadPPM( const char *fileName ) {
 		return false;
 	}
 	fileSystem->ReadFile( fileName, NULL, &timeStamp );
-	if ( timeStamp != FILE_NOT_FOUND_TIMESTAMP && timeStamp > ppmTime ) {
+	if ( timeStamp != FILE_NOT_FOUND_TIMESTAMP && ppmTime < timeStamp ) {
 		return false;
 	}
 
@@ -106,7 +106,8 @@ bool idRenderModelStatic::LoadPPM( const char *fileName ) {
 	for ( int i = 0; i < numSurfaces; i++ ) {
 		idStr shaderName;
 		PPM_GetString( f, shaderName );
-		const idMaterial *shader = declManager->FindMaterial( shaderName, true );
+		modelSurface_t surf;
+		surf.shader = declManager->FindMaterial( shaderName, true );
 
 		srfTriangles_t *tri = R_AllocStaticTriSurf();
 		f->Read( &tri->generateNormals, sizeof( tri->generateNormals ) );
@@ -119,8 +120,6 @@ bool idRenderModelStatic::LoadPPM( const char *fileName ) {
 		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
 		f->Read( tri->verts, tri->numVerts * sizeof( tri->verts[0] ) );
 
-		modelSurface_t surf;
-		surf.shader = shader;
 		surf.geometry = tri;
 		AddSurface( surf );
 	}

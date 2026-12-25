@@ -317,18 +317,19 @@ static void R_ColorByStencilBuffer( int count ) {
 	};
 
 	if ( count == 0 ) {
-		for ( float *s = colorsAlt[0], *d = colors[0]; s != colorsAlt[8]; s += 3, d += 3 ) {
-			d[0] = s[0]; d[1] = s[1]; d[2] = s[2];
+		count = 8;
+		for ( i = 0 ; i < 8 ; i++ ) {
+			colors[i][0] = colorsAlt[i][0];
+			colors[i][1] = colorsAlt[i][1];
+			colors[i][2] = colorsAlt[i][2];
 		}
 		// clear color buffer to white (>6 passes)
 		qglClearColor( 1, 1, 1, 1 );
-		count = 8;
 	} else {
 		for ( i = 0 ; i < count ; i++ ) {
-			float f = i * 3.0f / count;
-			colors[i][0] = idMath::ClampFloat( 0.0f, 1.0f, f );
-			colors[i][1] = idMath::ClampFloat( 0.0f, 1.0f, f - 1.0f );
-			colors[i][2] = idMath::ClampFloat( 0.0f, 1.0f, f - 2.0f );
+			colors[i][0] = idMath::ClampFloat( 0.0f, 1.0f, i * 3.0f / count );
+			colors[i][1] = idMath::ClampFloat( 0.0f, 1.0f, i * 3.0f / count - 1.0f );
+			colors[i][2] = idMath::ClampFloat( 0.0f, 1.0f, i * 3.0f / count - 2.0f );
 		}
 		qglClearColor( 0, 1, 1, 1 );
 	}

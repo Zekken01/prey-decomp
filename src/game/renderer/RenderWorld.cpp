@@ -562,23 +562,25 @@ void idRenderWorldLocal::ProjectDecalOntoWorld( const idFixedWinding &winding, c
 	// HUMANHEAD: record the decal in the render demo, entity handle -1 for the world
 	if ( session->writeDemo ) {
 		int timeOffset = startTime - tr.primaryRenderView.time;
+		int cmd[3] = { DS_RENDER, DC_PROJECT_DECAL, -1 };
+		session->writeDemo->Write( cmd, sizeof( cmd ) );
+		int j = 0;
 		int numPoints = winding.GetNumPoints();
-		session->writeDemo->WriteInt( DS_RENDER );
-		session->writeDemo->WriteInt( DC_PROJECT_DECAL );
-		session->writeDemo->WriteInt( -1 );
-		session->writeDemo->WriteInt( numPoints );
-		for ( int j = 0; j < numPoints; j++ ) {
+		session->writeDemo->Write( &numPoints, sizeof( numPoints ) );
+		for ( ; j < numPoints; j++ ) {
 			session->writeDemo->Write( winding[j].ToFloatPtr(), sizeof( idVec5 ) );
 		}
-		session->writeDemo->WriteVec3( projectionOrigin );
-		session->writeDemo->WriteBool( parallel );
-		session->writeDemo->WriteFloat( fadeDepth );
-		session->writeDemo->WriteInt( timeOffset );
+		session->writeDemo->Write( &projectionOrigin, sizeof( projectionOrigin ) );
+		session->writeDemo->Write( &parallel, sizeof( parallel ) );
+		session->writeDemo->Write( &fadeDepth, sizeof( fadeDepth ) );
+		session->writeDemo->Write( &timeOffset, sizeof( timeOffset ) );
 		if ( material ) {
-			session->writeDemo->WriteBool( true );
+			bool hasMaterial = true;
+			session->writeDemo->Write( &hasMaterial, sizeof( hasMaterial ) );
 			session->writeDemo->WriteHashString( material->GetName() );
 		} else {
-			session->writeDemo->WriteBool( false );
+			bool hasMaterial = false;
+			session->writeDemo->Write( &hasMaterial, sizeof( hasMaterial ) );
 		}
 	}
 	// HUMANHEAD END
@@ -637,8 +639,7 @@ idRenderWorldLocal::ProjectDecal
 void idRenderWorldLocal::ProjectDecal( qhandle_t entityHandle, const idFixedWinding &winding, const idVec3 &projectionOrigin, const bool parallel, const float fadeDepth, const idMaterial *material, const int startTime ) {
 	decalProjectionInfo_t info, localInfo;
 
-	bool validHandle = ( entityHandle >= 0 && entityHandle < entityDefs.Num() );
-	if ( validHandle == false ) {
+	if ( entityHandle < 0 || entityHandle >= entityDefs.Num() ) {
 		common->Error( "idRenderWorld::ProjectOverlay: index = %i", entityHandle );
 		return;
 	}
@@ -651,23 +652,25 @@ void idRenderWorldLocal::ProjectDecal( qhandle_t entityHandle, const idFixedWind
 	// HUMANHEAD: record the decal in the render demo. Written from the Mac binary.
 	if ( session->writeDemo ) {
 		int timeOffset = startTime - tr.primaryRenderView.time;
+		int cmd[3] = { DS_RENDER, DC_PROJECT_DECAL, entityHandle };
+		session->writeDemo->Write( cmd, sizeof( cmd ) );
+		int i = 0;
 		int numPoints = winding.GetNumPoints();
-		session->writeDemo->WriteInt( DS_RENDER );
-		session->writeDemo->WriteInt( DC_PROJECT_DECAL );
-		session->writeDemo->WriteInt( entityHandle );
-		session->writeDemo->WriteInt( numPoints );
-		for ( int i = 0; i < numPoints; i++ ) {
+		session->writeDemo->Write( &numPoints, sizeof( numPoints ) );
+		for ( ; i < numPoints; i++ ) {
 			session->writeDemo->Write( winding[i].ToFloatPtr(), sizeof( idVec5 ) );
 		}
-		session->writeDemo->WriteVec3( projectionOrigin );
-		session->writeDemo->WriteBool( parallel );
-		session->writeDemo->WriteFloat( fadeDepth );
-		session->writeDemo->WriteInt( timeOffset );
+		session->writeDemo->Write( &projectionOrigin, sizeof( projectionOrigin ) );
+		session->writeDemo->Write( &parallel, sizeof( parallel ) );
+		session->writeDemo->Write( &fadeDepth, sizeof( fadeDepth ) );
+		session->writeDemo->Write( &timeOffset, sizeof( timeOffset ) );
 		if ( material ) {
-			session->writeDemo->WriteBool( true );
+			bool hasMaterial = true;
+			session->writeDemo->Write( &hasMaterial, sizeof( hasMaterial ) );
 			session->writeDemo->WriteHashString( material->GetName() );
 		} else {
-			session->writeDemo->WriteBool( false );
+			bool hasMaterial = false;
+			session->writeDemo->Write( &hasMaterial, sizeof( hasMaterial ) );
 		}
 	}
 	// HUMANHEAD END

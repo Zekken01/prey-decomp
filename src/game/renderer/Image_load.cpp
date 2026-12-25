@@ -1476,28 +1476,26 @@ has completed
 void idImage::UploadPrecompressedImage( byte *data, int len ) {
 	ddsFileHeader_t	*header = (ddsFileHeader_t *)(data + 4);
 
-	// HUMANHEAD: a header that is already swapped has a sane height
-	if ( header->dwHeight > glConfig.maxTextureSize ) {
-		// ( not byte swapping dwReserved1 dwReserved2 )
-		header->dwSize = LittleLong( header->dwSize );
-		header->dwFlags = LittleLong( header->dwFlags );
-		header->dwHeight = LittleLong( header->dwHeight );
-		header->dwWidth = LittleLong( header->dwWidth );
-		header->dwPitchOrLinearSize = LittleLong( header->dwPitchOrLinearSize );
-		header->dwDepth = LittleLong( header->dwDepth );
-		header->dwMipMapCount = LittleLong( header->dwMipMapCount );
-		header->dwCaps1 = LittleLong( header->dwCaps1 );
-		header->dwCaps2 = LittleLong( header->dwCaps2 );
+	// ( not byte swapping dwReserved1 dwReserved2 )
+	header->dwSize = LittleLong( header->dwSize );
+	header->dwFlags = LittleLong( header->dwFlags );
+	header->dwHeight = LittleLong( header->dwHeight );
+	header->dwWidth = LittleLong( header->dwWidth );
+	header->dwPitchOrLinearSize = LittleLong( header->dwPitchOrLinearSize );
+	header->dwDepth = LittleLong( header->dwDepth );
+	header->dwMipMapCount = LittleLong( header->dwMipMapCount );
+	header->dwCaps1 = LittleLong( header->dwCaps1 );
+	header->dwCaps2 = LittleLong( header->dwCaps2 );
 
-		header->ddspf.dwSize = LittleLong( header->ddspf.dwSize );
-		header->ddspf.dwFlags = LittleLong( header->ddspf.dwFlags );
-		header->ddspf.dwFourCC = LittleLong( header->ddspf.dwFourCC );
-		header->ddspf.dwRGBBitCount = LittleLong( header->ddspf.dwRGBBitCount );
-		header->ddspf.dwRBitMask = LittleLong( header->ddspf.dwRBitMask );
-		header->ddspf.dwGBitMask = LittleLong( header->ddspf.dwGBitMask );
-		header->ddspf.dwBBitMask = LittleLong( header->ddspf.dwBBitMask );
-		header->ddspf.dwABitMask = LittleLong( header->ddspf.dwABitMask );
-	}
+	header->ddspf.dwSize = LittleLong( header->ddspf.dwSize );
+	header->ddspf.dwFlags = LittleLong( header->ddspf.dwFlags );
+	header->ddspf.dwFourCC = LittleLong( header->ddspf.dwFourCC );
+	header->ddspf.dwRGBBitCount = LittleLong( header->ddspf.dwRGBBitCount );
+	header->ddspf.dwRBitMask = LittleLong( header->ddspf.dwRBitMask );
+	header->ddspf.dwGBitMask = LittleLong( header->ddspf.dwGBitMask );
+	header->ddspf.dwBBitMask = LittleLong( header->ddspf.dwBBitMask );
+	header->ddspf.dwABitMask = LittleLong( header->ddspf.dwABitMask );
+
 
 	// generate the texture number
 	qglGenTextures( 1, &texnum );
@@ -1609,11 +1607,11 @@ void idImage::UploadPrecompressedImage( byte *data, int len ) {
 		if ( globalImages->image_useCache.GetInteger() ) {
 			dataSize += size;
 			if ( dataSize > len ) {
-				if ( numUploaded > 0 ) {
-					break;
+				if ( numUploaded < 1 ) {
+					MakeDefault();
+					return;
 				}
-				MakeDefault();
-				return;
+				break;
 			}
 		}
 		// HUMANHEAD END

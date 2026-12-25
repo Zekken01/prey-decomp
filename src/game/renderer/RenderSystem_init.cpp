@@ -727,28 +727,6 @@ void R_InitOpenGL( void ) {
 
 	// Reset our gamma
 	R_SetColorMappings();
-
-#ifdef _WIN32
-	static bool glCheck = false;
-	if ( !glCheck && win32.osversion.dwMajorVersion == 6 ) {
-		glCheck = true;
-		if ( !idStr::Icmp( glConfig.vendor_string, "Microsoft" ) && idStr::FindText( glConfig.renderer_string, "OpenGL-D3D" ) != -1 ) {
-			if ( cvarSystem->GetCVarBool( "r_fullscreen" ) ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart partial windowed\n" );
-				Sys_GrabMouseCursor( false );
-			}
-			int ret = MessageBox( NULL, "Please install OpenGL drivers from your graphics hardware vendor to run " GAME_NAME ".\nYour OpenGL functionality is limited.",
-				"Insufficient OpenGL capabilities", MB_OKCANCEL | MB_ICONWARNING | MB_TASKMODAL );
-			if ( ret == IDCANCEL ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
-				cmdSystem->ExecuteCommandBuffer();
-			}
-			if ( cvarSystem->GetCVarBool( "r_fullscreen" ) ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "vid_restart\n" );
-			}
-		}
-	}
-#endif
 }
 
 /*
@@ -2474,85 +2452,86 @@ too old for the shaders, 10000 when unknown.
 ========================
 */
 int idRenderSystemLocal::VideoCardNumber( void ) {
-	const char *renderer = glConfig.renderer_string;
-	if ( !renderer ) {
+	if ( !glConfig.renderer_string ) {
 		return -999;
 	}
-	if ( strstr( renderer, "GeForce" ) ) {
-		if ( strstr( renderer, "5200" ) ) {
+	if ( strstr( glConfig.renderer_string, "GeForce" ) ) {
+		if ( strstr( glConfig.renderer_string, "5200" ) ) {
 			return 5200;
-		} else if ( strstr( renderer, "5300" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "5300" ) ) {
 			return 5300;
-		} else if ( strstr( renderer, "5500" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "5500" ) ) {
 			return 5500;
-		} else if ( strstr( renderer, "5600" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "5600" ) ) {
 			return 5600;
-		} else if ( strstr( renderer, "5700" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "5700" ) ) {
 			return 5700;
-		} else if ( strstr( renderer, "5750" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "5750" ) ) {
 			return 5750;
-		} else if ( strstr( renderer, "5800" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "5800" ) ) {
 			return 5800;
-		} else if ( strstr( renderer, "5900" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "5900" ) ) {
 			return 5900;
-		} else if ( strstr( renderer, "5950" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "5950" ) ) {
 			return 5950;
-		} else if ( strstr( renderer, "6100" ) || strstr( renderer, "6150" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "6100" ) ) {
 			return 6600;
-		} else if ( strstr( renderer, "6200" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "6150" ) ) {
+			return 6600;
+		} else if ( strstr( glConfig.renderer_string, "6200" ) ) {
 			return 6200;
-		} else if ( strstr( renderer, "6400" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "6400" ) ) {
 			return 6400;
-		} else if ( strstr( renderer, "6500" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "6500" ) ) {
 			return 6500;
-		} else if ( strstr( renderer, "6600" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "6600" ) ) {
 			return 6600;
-		} else if ( strstr( renderer, "6800" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "6800" ) ) {
 			return 6800;
-		} else if ( strstr( renderer, "7300" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "7300" ) ) {
 			return 7300;
-		} else if ( strstr( renderer, "7600" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "7600" ) ) {
 			return 7600;
-		} else if ( strstr( renderer, "7800" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "7800" ) ) {
 			return 7800;
-		} else if ( strstr( renderer, "7900" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "7900" ) ) {
 			return 7900;
 		}
 	}
-	if ( strstr( renderer, "Radeon" ) || strstr( renderer, "RADEON" ) ) {
-		if ( strstr( renderer, "9500" ) ) {
+	if ( strstr( glConfig.renderer_string, "Radeon" ) || strstr( glConfig.renderer_string, "RADEON" ) ) {
+		if ( strstr( glConfig.renderer_string, "9500" ) ) {
 			return 9500;
-		} else if ( strstr( renderer, "9550" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "9550" ) ) {
 			return 9550;
-		} else if ( strstr( renderer, "9600" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "9600" ) ) {
 			return 9600;
-		} else if ( strstr( renderer, "9700" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "9700" ) ) {
 			return 9700;
-		} else if ( strstr( renderer, "9800" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "9800" ) ) {
 			return 9800;
-		} else if ( strstr( renderer, "X300" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X300" ) ) {
 			return 10300;
-		} else if ( strstr( renderer, "X550" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X550" ) ) {
 			return 10550;
-		} else if ( strstr( renderer, "X600" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X600" ) ) {
 			return 10600;
-		} else if ( strstr( renderer, "X700" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X700" ) ) {
 			return 10700;
-		} else if ( strstr( renderer, "X800" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X800" ) ) {
 			return 10800;
-		} else if ( strstr( renderer, "X850" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X850" ) ) {
 			return 10850;
-		} else if ( strstr( renderer, "X1300" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X1300" ) ) {
 			return 11300;
-		} else if ( strstr( renderer, "X1600" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X1600" ) ) {
 			return 11600;
-		} else if ( strstr( renderer, "X1800" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X1800" ) ) {
 			return 11800;
-		} else if ( strstr( renderer, "X1900" ) ) {
+		} else if ( strstr( glConfig.renderer_string, "X1900" ) ) {
 			return 11900;
 		}
 	}
-	if ( strstr( renderer, "GeForce3" ) || strstr( renderer, "MX" ) ) {
+	if ( strstr( glConfig.renderer_string, "GeForce3" ) || strstr( glConfig.renderer_string, "MX" ) ) {
 		return -1;
 	}
 	return 10000;
