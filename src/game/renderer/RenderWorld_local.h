@@ -165,8 +165,6 @@ public:
 	virtual void			LevelShutdownSoundAreas();
 	virtual void			PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea );
 	virtual bool			ValidSoundArea( const int area );
-	virtual float			DistanceToSoundArea( const int area ) { return soundAreaDistances[area]; }
-	virtual float			MaxSoundAreaExtents( const int area ) { return soundAreaBounds[area].GetMaxExtent(); }
 	virtual void			DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis );
 	void					SetValidSoundArea( int area );
 	void					SoundPortalFlow_r( int depth, const soundPortalTrace_t *prevStack, int areaNum, float dist, int occlusions, const idVec3 &origin );	// HUMANHEAD
@@ -175,6 +173,8 @@ public:
 	// HUMANHEAD: virtuals only the local class has; the Mac binary's vtable puts them after DebugScreenRect
 	virtual int				GamePortalIndexFromHandle( qhandle_t handle ) { return handle - numInterAreaPortals - 1; }
 	virtual qhandle_t		GamePortalIndexToHandle( int index ) { return numInterAreaPortals + index + 1; }
+	virtual float			DistanceToSoundArea( const int area ) { return soundAreaDistances[area]; }
+	virtual float			MaxSoundAreaExtents( const int area ) { return soundAreaBounds[area].GetMaxExtent(); }
 
 	//-----------------------
 

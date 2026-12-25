@@ -2102,6 +2102,9 @@ only. Written from the Mac binary.
 =============
 */
 void	RB_STD_DrawGlowView( void ) {
+	// HUMANHEAD: unused; the original compiles this function later than those without inline calls
+	idDrawVert unused;
+
 	drawSurf_t	 **drawSurfs;
 	int			numDrawSurfs;
 

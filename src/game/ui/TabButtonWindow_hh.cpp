@@ -32,6 +32,10 @@ void hhTabButtonWindow::SetActive( bool b ) {
 	active = b;
 }
 
+void hhTabButtonWindow::SetDefaults( void ) {
+	backColor.Zero();
+}
+
 hhTabButtonWindow::hhTabButtonWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : hhButtonWindow( d, g ) {
 	dc = d;
 	gui = g;
@@ -155,9 +159,6 @@ void hhTabButtonWindow::DrawBackground( const idRectangle &drawRect ) {
 	}
 }
 
-void hhTabButtonWindow::SetDefaults( void ) {
-	backColor.Zero();
-}
 
 void hhTabButtonWindow::Redraw( float x, float y ) {
 	hhTabControlWindow *controller = GetController();

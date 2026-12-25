@@ -128,6 +128,22 @@ idWinVar *idSliderWindow::GetWinVarByName(const char *_name, bool fixup, drawWin
 	return idWindow::GetWinVarByName(_name, fixup, owner);
 }
 
+/*
+============
+idSliderWindow::LoseCapture
+
+HUMANHEAD: letting go of the thumb runs the slider-change script.
+Written from the Mac binary.
+============
+*/
+void idSliderWindow::LoseCapture() {
+	idWindow::LoseCapture();
+	cmd = "";
+	RunScript( ON_SLIDERCHANGE );
+	gui->GetPendingCmd() += cmd;
+	cmd = "";
+}
+
 const char *idSliderWindow::HandleEvent(const sysEvent_t *event, bool *updateVisuals) {
 
 	bool changed = false;	// HUMANHEAD
@@ -441,21 +457,6 @@ void idSliderWindow::UpdateCvar( bool read, bool force ) {
 idSliderWindow::UpdateCvar
 ============
 */
-/*
-============
-idSliderWindow::LoseCapture
-
-HUMANHEAD: letting go of the thumb runs the slider-change script.
-Written from the Mac binary.
-============
-*/
-void idSliderWindow::LoseCapture() {
-	idWindow::LoseCapture();
-	cmd = "";
-	RunScript( ON_SLIDERCHANGE );
-	gui->GetPendingCmd() += cmd;
-	cmd = "";
-}
 
 /*
 ============

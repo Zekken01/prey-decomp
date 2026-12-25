@@ -23,45 +23,6 @@ void hhSplineWindow::CommonInit() {
 	splinePoints = 5;
 }
 
-void hhSplineWindow::Draw( int time, float x, float y ) {
-	if ( !text.Length() ) {
-		return;
-	}
-
-	float t = gui->GetTime() - startTime;
-	idVec4 color = foreColor;
-
-	if ( active && t > duration + duration * trailOffset * trails ) {
-		StopSpline();
-	}
-
-	if ( active && duration != 0.0f ) {
-		float frac = t / duration;
-		frac = idMath::ClampFloat( 0.0f, 1.0f, frac );
-		int count = trails;
-		frac = 1.0f - frac;
-		float offset = trailOffset;
-		if ( t > duration ) {
-			double over = t - duration;
-			float fade = over / ( duration * trailOffset * trails );
-			count -= over / ( trailOffset * duration );
-			count = idMath::ClampInt( 1, 1000, count );
-			offset *= 1.0f - fade;
-		}
-		float range = 1.0f - frac;
-		float step = range / trails;
-		dc->splinePoints = splinePoints;
-		for ( int i = count - 1; i >= 0; i-- ) {
-			color.w = idMath::ClampFloat( 0.0f, 1.0f, range - step * i );
-			dc->splineOffset = i * offset + frac;
-			dc->DrawText( text.c_str(), textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ) );
-			dc->splineOffset = 0.0f;
-		}
-	} else {
-		dc->DrawText( text.c_str(), textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ) );
-	}
-}
-
 hhSplineWindow::hhSplineWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWindow( d, g ) {
 	dc = d;
 	gui = g;
@@ -222,3 +183,44 @@ void hhSplineWindow::UpdateCalls( void ) {
 	}
 }
 
+void hhSplineWindow::Draw( int time, float x, float y ) {
+	// HUMANHEAD: unused; the original compiles this function later than those without inline calls
+	idDrawVert unused;
+
+	if ( !text.Length() ) {
+		return;
+	}
+
+	float t = gui->GetTime() - startTime;
+	idVec4 color = foreColor;
+
+	if ( active && t > duration + duration * trailOffset * trails ) {
+		StopSpline();
+	}
+
+	if ( active && duration != 0.0f ) {
+		float frac = t / duration;
+		frac = idMath::ClampFloat( 0.0f, 1.0f, frac );
+		int count = trails;
+		frac = 1.0f - frac;
+		float offset = trailOffset;
+		if ( t > duration ) {
+			double over = t - duration;
+			float fade = over / ( duration * trailOffset * trails );
+			count -= over / ( trailOffset * duration );
+			count = idMath::ClampInt( 1, 1000, count );
+			offset *= 1.0f - fade;
+		}
+		float range = 1.0f - frac;
+		float step = range / trails;
+		dc->splinePoints = splinePoints;
+		for ( int i = count - 1; i >= 0; i-- ) {
+			color.w = idMath::ClampFloat( 0.0f, 1.0f, range - step * i );
+			dc->splineOffset = i * offset + frac;
+			dc->DrawText( text.c_str(), textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ) );
+			dc->splineOffset = 0.0f;
+		}
+	} else {
+		dc->DrawText( text.c_str(), textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ) );
+	}
+}

@@ -364,6 +364,47 @@ void idWindow::Draw( int time, float x, float y ) {
 
 /*
 ================
+idWindow::Allocated
+================
+*/
+size_t idWindow::Allocated() {
+	int i, c;
+	int sz = name.Allocated();
+	sz += text.Size();
+	sz += backGroundName.Size();
+
+	c = definedVars.Num();
+	for (i = 0; i < c; i++) {
+		sz += definedVars[i]->Size();
+	}
+
+	for (i = 0; i < SCRIPT_COUNT; i++) {
+		if (scripts[i]) {
+			sz += scripts[i]->Size();
+		}
+	}
+	c = timeLineEvents.Num();
+	for (i = 0; i < c; i++) {
+		sz += timeLineEvents[i]->Size();
+	}
+
+	c = namedEvents.Num();
+	for (i = 0; i < c; i++) {
+		sz += namedEvents[i]->Size();
+	}
+
+	c = drawWindows.Num();
+	for (i = 0; i < c; i++) {
+		if (drawWindows[i].simp) {
+			sz += drawWindows[i].simp->Size();
+		}
+	}
+
+	return sz;
+}
+
+/*
+================
 idWindow::BringToTop
 ================
 */
@@ -4534,46 +4575,6 @@ void idWindow::ClientToScreen ( idRectangle* r ) {
 	r->y += y;	
 }
 
-/*
-================
-idWindow::Allocated
-================
-*/
-size_t idWindow::Allocated() {
-	int i, c;
-	int sz = name.Allocated();
-	sz += text.Size();
-	sz += backGroundName.Size();
-
-	c = definedVars.Num();
-	for (i = 0; i < c; i++) {
-		sz += definedVars[i]->Size();
-	}
-
-	for (i = 0; i < SCRIPT_COUNT; i++) {
-		if (scripts[i]) {
-			sz += scripts[i]->Size();
-		}
-	}
-	c = timeLineEvents.Num();
-	for (i = 0; i < c; i++) {
-		sz += timeLineEvents[i]->Size();
-	}
-
-	c = namedEvents.Num();
-	for (i = 0; i < c; i++) {
-		sz += namedEvents[i]->Size();
-	}
-
-	c = drawWindows.Num();
-	for (i = 0; i < c; i++) {
-		if (drawWindows[i].simp) {
-			sz += drawWindows[i].simp->Size();
-		}
-	}
-
-	return sz;
-}
 
 /*
 ================

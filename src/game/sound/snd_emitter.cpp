@@ -813,29 +813,6 @@ void idSoundEmitterLocal::StopSound( const s_channelType channel ) {
 	Sys_LeaveCriticalSection();
 }
 
-/*
-===================
-idSoundEmitterLocal::ModifySound
-
-HUMANHEAD: changes the parms of playing channels; written from the Mac binary.
-A NULL shader or SCHANNEL_ANY matches every channel.
-===================
-*/
-void idSoundEmitterLocal::ModifySound( idSoundShader *shader, const s_channelType channel, const hhSoundShaderParmsModifier &parmModifier ) {
-	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
-		idSoundChannel *chan = &channels[i];
-		if ( !chan->triggerState ) {
-			continue;
-		}
-		if ( shader && chan->soundShader != shader ) {
-			continue;
-		}
-		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel ) {
-			continue;
-		}
-		parmModifier.ModifyParms( chan->parms );
-	}
-}
 
 /*
 ===================
@@ -1101,7 +1078,7 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 	// HUMANHEAD: the server never plays a sound, so any length does
 	Sys_LeaveCriticalSection();
 	return 1000;
-#else
+#endif
 
 	//
 	// pick which sound to play from the shader
@@ -1293,7 +1270,30 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 	Sys_LeaveCriticalSection();
 
 	return length;
-#endif
+}
+
+/*
+===================
+idSoundEmitterLocal::ModifySound
+
+HUMANHEAD: changes the parms of playing channels; written from the Mac binary.
+A NULL shader or SCHANNEL_ANY matches every channel.
+===================
+*/
+void idSoundEmitterLocal::ModifySound( idSoundShader *shader, const s_channelType channel, const hhSoundShaderParmsModifier &parmModifier ) {
+	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
+		idSoundChannel *chan = &channels[i];
+		if ( !chan->triggerState ) {
+			continue;
+		}
+		if ( shader && chan->soundShader != shader ) {
+			continue;
+		}
+		if ( channel != SCHANNEL_ANY && chan->triggerChannel != channel ) {
+			continue;
+		}
+		parmModifier.ModifyParms( chan->parms );
+	}
 }
 
 /*

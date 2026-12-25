@@ -1442,6 +1442,20 @@ void idRenderWorldLocal::LevelInitSoundAreas() {
 	soundAreaBounds = new idBounds[numAreas];
 }
 
+
+void idRenderWorldLocal::PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea ) {
+	// HUMANHEAD: written from the Mac binary
+	int numAreas = NumAreas();
+	if ( !validSoundAreas || !soundAreaDistances ) {
+		return;
+	}
+	memset( validSoundAreas, 0, ( ( numAreas + 31 ) & ~31 ) >> 3 );
+	memset( soundAreaDistances, 0, numAreas * sizeof( float ) );
+	memset( soundAreaBounds, 0, numAreas * sizeof( idBounds ) );
+
+	SoundPortalFlow_r( 0, NULL, listenerArea, 0.0f, 0, listenerPosition );
+}
+
 /*
 ===================
 idRenderWorldLocal::RegisterGamePortals
@@ -1574,19 +1588,6 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 	}
 }
 
-void idRenderWorldLocal::PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea ) {
-	// HUMANHEAD: written from the Mac binary
-	int numAreas = NumAreas();
-	if ( !validSoundAreas || !soundAreaDistances ) {
-		return;
-	}
-	memset( validSoundAreas, 0, ( ( numAreas + 31 ) & ~31 ) >> 3 );
-	memset( soundAreaDistances, 0, numAreas * sizeof( float ) );
-	memset( soundAreaBounds, 0, numAreas * sizeof( idBounds ) );
-
-	SoundPortalFlow_r( 0, NULL, listenerArea, 0.0f, 0, listenerPosition );
-}
-
 
 
 /*
@@ -1637,6 +1638,9 @@ bounds of its portals. Closed portals add distance and count as occlusions.
 ===================
 */
 void idRenderWorldLocal::SoundPortalFlow_r( int depth, const soundPortalTrace_t *prevStack, int areaNum, float dist, int occlusions, const idVec3 &origin ) {
+	// HUMANHEAD: unused; the original compiles this function later than those without inline calls
+	idDrawVert unused;
+
 	if ( dist >= MAX_SOUND_PORTAL_TRACE_DISTANCE || depth == 10 || occlusions > 1 ) {
 		return;
 	}

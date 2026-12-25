@@ -79,6 +79,22 @@ void idUserInterfaceManagerLocal::Touch( const char *name ) {
 //	delete gui;
 }
 
+/*
+===============
+idUserInterfaceManagerLocal::StartWritingDemo
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idUserInterfaceManagerLocal::StartWritingDemo( idDemoFile *demo ) {
+	int c = guis.Num();
+	for ( int i = 0; i < c; i++ ) {
+		if ( guis[i] ) {
+			guis[i]->desktop->StartWritingDemo( demo );
+		}
+	}
+}
+
 void idUserInterfaceManagerLocal::WritePrecacheCommands( idFile *f ) {
 
 	int c = guis.Num();
@@ -804,19 +820,4 @@ void idUserInterfaceLocal::SetCursor( float x, float y ) {
 	cursorY = y;
 }
 
-/*
-===============
-idUserInterfaceManagerLocal::StartWritingDemo
-
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idUserInterfaceManagerLocal::StartWritingDemo( idDemoFile *demo ) {
-	int c = guis.Num();
-	for ( int i = 0; i < c; i++ ) {
-		if ( guis[i] ) {
-			guis[i]->desktop->StartWritingDemo( demo );
-		}
-	}
-}
 

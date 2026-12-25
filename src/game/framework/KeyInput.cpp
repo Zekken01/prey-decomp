@@ -757,28 +757,6 @@ bool idKeyInput::ExecKeyBinding( int keynum ) {
 	return true;
 }
 
-/*
-============
-idKeyInput::SingleKeyFromBinding
-
-HUMANHEAD: name of the first key bound to a command. Written from the Mac binary.
-============
-*/
-const char *idKeyInput::SingleKeyFromBinding( const char *bind, bool localized ) {
-	int i;
-	static char keyName[MAX_STRING_CHARS];
-
-	keyName[0] = '\0';
-	if ( bind && *bind ) {
-		for ( i = 0; i < MAX_KEYS; i++ ) {
-			if ( keys[i].binding.Icmp( bind ) == 0 ) {
-				idStr::Append( keyName, sizeof( keyName ), KeyNumToString( i, localized ) );
-				break;
-			}
-		}
-	}
-	return keyName;
-}
 
 /*
 ===================
@@ -814,6 +792,29 @@ void idKeyInput::Init( void ) {
 	cmdSystem->AddCommand( "unbind", Key_Unbind_f, CMD_FL_SYSTEM, "unbinds any command from a key", idKeyInput::ArgCompletion_KeyName );
 	cmdSystem->AddCommand( "unbindall", Key_Unbindall_f, CMD_FL_SYSTEM, "unbinds any commands from all keys" );
 	cmdSystem->AddCommand( "listBinds", Key_ListBinds_f, CMD_FL_SYSTEM, "lists key bindings" );
+}
+
+/*
+============
+idKeyInput::SingleKeyFromBinding
+
+HUMANHEAD: name of the first key bound to a command. Written from the Mac binary.
+============
+*/
+const char *idKeyInput::SingleKeyFromBinding( const char *bind, bool localized ) {
+	int i;
+	static char keyName[MAX_STRING_CHARS];
+
+	keyName[0] = '\0';
+	if ( bind && *bind ) {
+		for ( i = 0; i < MAX_KEYS; i++ ) {
+			if ( keys[i].binding.Icmp( bind ) == 0 ) {
+				idStr::Append( keyName, sizeof( keyName ), KeyNumToString( i, localized ) );
+				break;
+			}
+		}
+	}
+	return keyName;
 }
 
 /*

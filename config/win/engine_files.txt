@@ -75,6 +75,7 @@ renderer/RenderSystem_init.cpp                       both
 renderer/RenderWorld.cpp                             both
 renderer/RenderWorld_demo.cpp                        both
 renderer/RenderWorld_load.cpp                        both
+renderer/RenderWorld_misc.cpp                        both
 renderer/RenderWorld_portals.cpp                     both
 renderer/tr_backend.cpp                              both
 renderer/tr_deform.cpp                               both     names=3

@@ -184,7 +184,7 @@ HUMANHEAD
 */
 void idSessionLocal::AddDeathwalkServerInfo( void ) {
 	sessLocal.mapSpawnData.serverInfo.Set( "deathwalkmap", deathwalkMap ? deathwalkMap : "" );
-	sessLocal.mapSpawnData.serverInfo.Set( "shouldappendlevel", va( "%i", deathwalkMapExists ) );
+	sessLocal.mapSpawnData.serverInfo.SetBool( "shouldappendlevel", deathwalkMapExists );
 }
 
 /*
@@ -873,6 +873,9 @@ idSessionLocal::StartRecordingRenderDemo
 ================
 */
 void idSessionLocal::StartRecordingRenderDemo( const char *demoName ) {
+	// HUMANHEAD: unused; the original compiles this function later than those without inline calls
+	idVec3 unused;
+
 	if ( writeDemo ) {
 		// allow it to act like a toggle
 		StopRecordingRenderDemo();
@@ -3707,22 +3710,6 @@ void idSessionLocal::EmitGameAuth( void ) {
 
 /*
 ===============
-idSessionLocal::ToggleHelp
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idSessionLocal::ToggleHelp( void ) {
-	if ( guiHelp ) {
-		if ( !guiActive ) {
-			SetHelp( true );
-		} else if ( guiActive == guiHelp ) {
-			SetHelp( false );
-		}
-	}
-}
-
-/*
-===============
 idSessionLocal::ClearKey
 ===============
 */
@@ -4172,6 +4159,22 @@ void idSessionLocal::SetHelp( bool help ) {
 		SetGUI( NULL, NULL );
 		if ( sw && sw->IsPaused() ) {
 			sw->UnPause();
+		}
+	}
+}
+
+/*
+===============
+idSessionLocal::ToggleHelp
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::ToggleHelp( void ) {
+	if ( guiHelp ) {
+		if ( !guiActive ) {
+			SetHelp( true );
+		} else if ( guiActive == guiHelp ) {
+			SetHelp( false );
 		}
 	}
 }

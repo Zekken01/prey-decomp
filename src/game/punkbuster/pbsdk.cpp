@@ -100,6 +100,13 @@ void PBsdk_ExecCmd( const char *cmd ) {
 	cmdSystem->ExecuteCommandBuffer();
 }
 
+
+}	// extern "C"
+
+char *PB_Q_Serverinfo( void ) {
+	return "";
+}
+
 void PBsdk_Out( char *msg, int level ) {
 	bool notify = true;
 	char *text = msg;
@@ -129,12 +136,6 @@ void PBsdk_Out( char *msg, int level ) {
 	} else {
 		common->Printf( text );
 	}
-}
-
-}	// extern "C"
-
-char *PB_Q_Serverinfo( void ) {
-	return "";
 }
 
 extern "C" {
@@ -190,6 +191,20 @@ void PbCvarValidate( char *buf ) {
 
 int PbCvarWalk( char **name, char **string, int *flags, char **resetString ) {
 	return 0;
+}
+
+/*
+================
+PbShutdown
+
+Unloads both PunkBuster halves.
+================
+*/
+extern "C" void PbShutdown( void ) {
+	if ( pbsdk == NULL ) {
+		return;
+	}
+	pbsdk->shutdown();
 }
 
 extern "C" {
@@ -350,19 +365,6 @@ char * PBsdk_CvarValidate( char *buf ) {
 	return buf;
 }
 
-/*
-================
-PbShutdown
-
-Unloads both PunkBuster halves.
-================
-*/
-void PbShutdown( void ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->shutdown();
-}
 
 int PBsdk_GetClientInfo( int index, stPb_Sv_Client *ci ) {
 	memset( ci, 0, sizeof( *ci ) );
