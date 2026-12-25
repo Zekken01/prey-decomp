@@ -892,9 +892,11 @@ protected:	// HUMANHEAD
 extern idAnimManager		animationLib;
 
 // Added in 1.4: 1 while the multiplayer menu is drawn, 2 while the HUD is, else 0. Nothing in the game library reads it.
-// The names are ours. That there are two is not a guess: idGameLocal::SpawnPlayer compiles differently with one.
+// The names are ours. That there are three is not a guess: hhPlayer::Killed, idGameLocal::SpawnPlayer and others
+// compile differently with any other number. What the third one was is unknown.
 typedef int					guiDraw_t;
 extern guiDraw_t			guiBeingDrawn;
+extern guiDraw_t			guiUnknown;
 
 //============================================================================
 
