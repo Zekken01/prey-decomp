@@ -30,6 +30,17 @@ class Image:
             vs, va, rs, ro = struct.unpack_from("<4I", d, q + 8)
             raw = d[ro:ro + min(vs, rs)]
             self.secs.append((self.base + va, vs, d[q:q + 8].rstrip(b"\0").decode("latin1"), raw + bytes(vs - len(raw))))
+        rva, rsz = struct.unpack_from("<II", d, pe + 120 + 40)
+        self.fixups, i = set(), self.base + rva
+        end = i + rsz
+        while i < end:
+            page, size = struct.unpack("<II", self.read(i, 8))
+            if not size:
+                break
+            for x in struct.unpack("<%dH" % ((size - 8) // 2), self.read(i + 8, size - 8)):
+                if x >> 12 == 3:
+                    self.fixups.add(self.base + page + (x & 0xfff))
+            i += size
         self.text_at, _, _, self.text = [s for s in self.secs if s[2] == ".text"][0]
 
     def read(self, a, n):

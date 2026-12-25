@@ -82,8 +82,6 @@ bool idModelExport::CheckMayaInstall( void ) {
 	}
 	return true;
 #else
-	//HH rww SDK - the standard EE libs don't support these reg functions
-	/*
 	HKEY	hKey;
 	long	lres;
 
@@ -95,8 +93,6 @@ bool idModelExport::CheckMayaInstall( void ) {
 		return false;
 	}
 	return true;
-	*/
-	return false;
 #endif
 }
 

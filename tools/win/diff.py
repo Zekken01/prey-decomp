@@ -46,7 +46,7 @@ def main():
     size = int(args[4]) if len(args) > 4 else u.size
     ours = listing(u.data, 0, {off: name for off, _, _, name in u.rel})
     raw = img.read(at, size)
-    ptr = {i: "" for i in range(size - 3) if any(va <= int.from_bytes(raw[i:i + 4], "little") < va + vs for va, vs, *_ in img.secs)}
+    ptr = {i: "" for i in range(size - 3) if at + i in img.fixups}
     orig = listing(raw, at, ptr)
     norm = lambda t: re.sub(r"@", "0", re.sub(r"0x[0-9a-f]{6,}|\b\d{7,}\b", "0", re.sub(r" [+-]\d+$", "", t)))
     a, b = [norm(t) for _, t, _ in ours], [norm(t) for _, t, _ in orig]
