@@ -75,9 +75,9 @@ def precompile(which, out, cl, env, root, names=None):
 
 def flags_for(which, out, cl, env, root, name):
     """All flags for one file."""
-    # the client's project had this second file make the header, too: its object holds the inline functions of MFC
-    if name == HEADER_SOURCE or (which, name) == ("client", "tools/compilers/aas/BrushBSP.cpp"):
-        return base_flags(which) + ["/Yc", "/Fp" + os.path.join(out, "header%d.pch" % (name != HEADER_SOURCE))]
+    # in the client's project another file made the header: its object holds the inline functions of MFC
+    if name == {"client": "tools/compilers/aas/BrushBSP.cpp"}.get(which, HEADER_SOURCE):
+        return base_flags(which) + ["/Yc", "/Fp" + os.path.join(out, "header.pch")]
     names = own_names(which).get(name)
     flags = CURL if name.startswith("curl/") else base_flags(which)
     if uses_header(os.path.join(root, name)):

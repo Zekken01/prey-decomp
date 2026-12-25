@@ -3363,23 +3363,7 @@ bool FilterBrush(brush_t *pb) {
 	return false;
 }
 
-// HUMANHEAD: keys that refer to entities, besides "target"
-static const char *pathKeys[] = {
-	"buddy",
-	"triggerStartOpen",
-	"triggerClosed",
-	"triggerOpened",
-	"triggerBlocked",
-	"pathScanNode",
-	"pre_trigger",
-	"post_trigger",
-	"cameratarget",
-	"pathScanNode",
-	"portalTarget",
-	"portal_buddy"
-};
-static char numPathKeys = sizeof(pathKeys) / sizeof(pathKeys[0]);
-
+// HUMANHEAD
 static ID_INLINE bool AddPathTarget(entity_t *ent, const char *key, int index, const char **ent_target, entity_t **ent_entity, int &num_entities) {
 	if (num_entities >= MAX_MAP_ENTITIES - 1) {
 		return false;
@@ -3417,6 +3401,22 @@ void DrawPathLines(void) {
 	int			num_entities;
 	const char		*ent_target[MAX_MAP_ENTITIES];
 	entity_t	*ent_entity[MAX_MAP_ENTITIES];
+	// HUMANHEAD: keys that refer to entities, besides "target"
+	static const char *pathKeys[] = {
+		"buddy",
+		"triggerStartOpen",
+		"triggerClosed",
+		"triggerOpened",
+		"triggerBlocked",
+		"pathScanNode",
+		"pre_trigger",
+		"post_trigger",
+		"cameratarget",
+		"pathScanNode",
+		"portalTarget",
+		"portal_buddy"
+	};
+	static char numPathKeys = sizeof(pathKeys) / sizeof(pathKeys[0]);
 	bool		keyUsed[sizeof(pathKeys) / sizeof(pathKeys[0])];
 
 	if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_PATHS) {
