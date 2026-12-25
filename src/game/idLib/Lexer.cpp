@@ -481,6 +481,7 @@ int idLexer::ReadString( idToken *token, int quote ) {
 				idLexer::Error( "newline inside string" );
 				return 0;
 			}
+#ifdef DOUBLE_BYTE_TEXT
 			if ( (unsigned char)*idLexer::script_p < 0x80 ) {
 				token->AppendDirty( *idLexer::script_p++ );
 			} else {
@@ -488,6 +489,9 @@ int idLexer::ReadString( idToken *token, int quote ) {
 				token->AppendDirty( *idLexer::script_p++ );
 				token->AppendDirty( *idLexer::script_p++ );
 			}
+#else
+			token->AppendDirty( *idLexer::script_p++ );
+#endif
 		}
 	}
 	token->data[token->len] = '\0';
@@ -513,10 +517,15 @@ idLexer::ReadName
 ================
 */
 int idLexer::ReadName( idToken *token ) {
+#ifdef DOUBLE_BYTE_TEXT
 	unsigned char c;
+#else
+	char c;
+#endif
 
 	token->type = TT_NAME;
 	do {
+#ifdef DOUBLE_BYTE_TEXT
 		if ( (unsigned char)*idLexer::script_p < 0x80 ) {
 			token->AppendDirty( *idLexer::script_p++ );
 			c = *idLexer::script_p;
@@ -526,11 +535,17 @@ int idLexer::ReadName( idToken *token ) {
 			token->AppendDirty( *idLexer::script_p++ );
 			c = *idLexer::script_p;
 		}
+#else
+		token->AppendDirty( *idLexer::script_p++ );
+		c = *idLexer::script_p;
+#endif
 	} while ((c >= 'a' && c <= 'z') ||
 				(c >= 'A' && c <= 'Z') ||
 				(c >= '0' && c <= '9') ||
 				c == '_' ||
+#ifdef DOUBLE_BYTE_TEXT
 				c >= 0x80 ||
+#endif
 				// if treating all tokens as strings, don't parse '-' as a seperate token
 				((idLexer::flags & LEXFL_ONLYSTRINGS) && (c == '-')) ||
 				// if special path name characters are allowed
@@ -866,7 +881,11 @@ int idLexer::ReadToken( idToken *token ) {
 		// if names are allowed to start with a number
 		if ( idLexer::flags & LEXFL_ALLOWNUMBERNAMES ) {
 			c = *idLexer::script_p;
+#ifdef DOUBLE_BYTE_TEXT
 			if ( (c >= 'a' && c <= 'z') ||	(c >= 'A' && c <= 'Z') || c == '_' || c >= 0x80 ) {
+#else
+			if ( (c >= 'a' && c <= 'z') ||	(c >= 'A' && c <= 'Z') || c == '_' ) {
+#endif
 				if ( !idLexer::ReadName( token ) ) {
 					return 0;
 				}
@@ -880,7 +899,11 @@ int idLexer::ReadToken( idToken *token ) {
 		}
 	}
 	// if there is a name
+#ifdef DOUBLE_BYTE_TEXT
 	else if ( (c >= 'a' && c <= 'z') ||	(c >= 'A' && c <= 'Z') || c == '_' || c >= 0x80 ) {
+#else
+	else if ( (c >= 'a' && c <= 'z') ||	(c >= 'A' && c <= 'Z') || c == '_' ) {
+#endif
 		if ( !idLexer::ReadName( token ) ) {
 			return 0;
 		}
@@ -1757,6 +1780,7 @@ idLexer::idLexer( const char *ptr, int length, const char *name, int flags ) {
 	idLexer::LoadMemory( ptr, length, name );
 }
 
+#ifdef DOUBLE_BYTE_TEXT
 /*
 ================
 DoubleByteShare
@@ -1784,6 +1808,7 @@ float DoubleByteShare( idLexer &lexer, const char *text ) {
 	}
 	return (float)count / string.Length();
 }
+#endif
 
 /*
 ================

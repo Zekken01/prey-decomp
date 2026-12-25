@@ -1,6 +1,8 @@
 """Compile the files of a Visual Studio 2005 project of the Prey SDK with its Release settings.
 
-Usage: python tools/win/cc.py <source root> <project.vcproj> <output folder> [sp1|rtm] [name filter]
+Usage: python tools/win/cc.py <source root> <project.vcproj> <output folder> [sp1|rtm] [name filter] [engine]
+
+With "engine" as the last argument, idLib is built as the engine has it, without double-byte text.
 
 The compilers are expected in $PREY_MSVC (default ../../toolchains next to the repository),
 as msvc80-sp1 (14.00.50727.762) and, if wanted, msvc80-rtm (14.00.50727.42).
@@ -57,6 +59,8 @@ def main():
     cl, env = environment(sys.argv[4] if len(sys.argv) > 4 else "sp1")
     want = sys.argv[5] if len(sys.argv) > 5 else ""
     defs, files = project(proj)
+    if "engine" not in sys.argv[6:]:
+        defs.append("DOUBLE_BYTE_TEXT")
     os.makedirs(out, exist_ok=True)
     out = os.path.abspath(out)
     base = [cl] + FLAGS + ["/D" + d for d in defs if d]

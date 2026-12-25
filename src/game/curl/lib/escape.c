@@ -1,8 +1,8 @@
 /***************************************************************************
- *                                  _   _ ____  _
- *  Project                     ___| | | |  _ \| |
- *                             / __| | | | |_) | |
- *                            | (__| |_| |  _ <| |___
+ *                                  _   _ ____  _     
+ *  Project                     ___| | | |  _ \| |    
+ *                             / __| | | | |_) | |    
+ *                            | (__| |_| |  _ <| |___ 
  *                             \___|\___/|_| \_\_____|
  *
  * Copyright (C) 1998 - 2004, Daniel Stenberg, <daniel@haxx.se>, et al.
@@ -10,7 +10,7 @@
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
  * are also available at http://curl.haxx.se/docs/copyright.html.
- *
+ * 
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
  * furnished to do so, under the terms of the COPYING file.
@@ -18,7 +18,7 @@
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
- * $Id: escape.c,v 1.36 2004/07/01 08:10:21 bagder Exp $
+ * $Id: escape.c,v 1.30 2004/03/08 08:38:29 bagder Exp $
  ***************************************************************************/
 
 /* Escape and unescape URL encoding in strings. The functions return a new
@@ -31,27 +31,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "memory.h"
-
-#define _MPRINTF_REPLACE /* use our functions only */
-#include <curl/mprintf.h>
 
 /* The last #include file should be: */
+#ifdef CURLDEBUG
 #include "memdebug.h"
+#endif
 
-char *curl_escape(const char *string, int inlength)
+char *curl_escape(const char *string, int length)
 {
-  size_t alloc = (inlength?(size_t)inlength:strlen(string))+1;
-  char *ns;
+  size_t alloc = (length?(size_t)length:strlen(string))+1;  
+  char *ns = malloc(alloc);
   char *testing_ptr = NULL;
   unsigned char in;
   size_t newlen = alloc;
   int strindex=0;
-  size_t length;
-
-  ns = malloc(alloc);
-  if(!ns)
-    return NULL;
 
   length = alloc-1;
   while(length--) {
@@ -72,7 +65,7 @@ char *curl_escape(const char *string, int inlength)
           ns = testing_ptr;
         }
       }
-      snprintf(&ns[strindex], 4, "%%%02X", in);
+      sprintf(&ns[strindex], "%%%02X", in);
 
       strindex+=3;
     }
@@ -97,10 +90,11 @@ char *curl_unescape(const char *string, int length)
   unsigned char in;
   int strindex=0;
   long hex;
-
-  if( !ns )
+ 
+  if( !ns ) {
     return NULL;
-
+  }  
+  
   while(--alloc > 0) {
     in = *string;
     if(('%' == in) && ishex(string[1]) && ishex(string[2])) {
@@ -117,7 +111,7 @@ char *curl_unescape(const char *string, int length)
       string+=2;
       alloc-=2;
     }
-
+    
     ns[strindex++] = in;
     string++;
   }
@@ -130,6 +124,5 @@ char *curl_unescape(const char *string, int length)
    the library's memory system */
 void curl_free(void *p)
 {
-  if(p)
-    free(p);
+  free(p);
 }

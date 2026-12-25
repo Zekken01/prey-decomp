@@ -1,8 +1,8 @@
 /***************************************************************************
- *                                  _   _ ____  _
- *  Project                     ___| | | |  _ \| |
- *                             / __| | | | |_) | |
- *                            | (__| |_| |  _ <| |___
+ *                                  _   _ ____  _     
+ *  Project                     ___| | | |  _ \| |    
+ *                             / __| | | | |_) | |    
+ *                            | (__| |_| |  _ <| |___ 
  *                             \___|\___/|_| \_\_____|
  *
  * Copyright (C) 1998 - 2004, Daniel Stenberg, <daniel@haxx.se>, et al.
@@ -10,7 +10,7 @@
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
  * are also available at http://curl.haxx.se/docs/copyright.html.
- *
+ * 
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
  * furnished to do so, under the terms of the COPYING file.
@@ -18,7 +18,7 @@
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
- * $Id: getenv.c,v 1.26 2004/11/02 10:12:23 bagder Exp $
+ * $Id: getenv.c,v 1.23 2004/01/29 13:56:45 bagder Exp $
  ***************************************************************************/
 
 #include "setup.h"
@@ -36,16 +36,14 @@
 #endif
 
 #include <curl/curl.h>
-#include "memory.h"
 
+#ifdef CURLDEBUG
 #include "memdebug.h"
+#endif
 
 static
 char *GetEnv(const char *variable)
 {
-#ifdef _WIN32_WCE
-  return NULL;
-#else
 #ifdef WIN32
   /* This shit requires windows.h (HUGE) to be included */
   char env[MAX_PATH]; /* MAX_PATH is from windef.h */
@@ -54,10 +52,10 @@ char *GetEnv(const char *variable)
   if (temp != NULL)
     ExpandEnvironmentStrings(temp, env, sizeof(env));
 #else
-#ifdef  VMS
+#ifdef	VMS
   char *env = getenv(variable);
   if (env && strcmp("HOME",variable) == 0) {
-        env = decc$translate_vms(env);
+	env = decc$translate_vms(env);
   }
 #else
   /* no length control */
@@ -65,7 +63,6 @@ char *GetEnv(const char *variable)
 #endif
 #endif
   return (env && env[0])?strdup(env):NULL;
-#endif
 }
 
 char *curl_getenv(const char *v)

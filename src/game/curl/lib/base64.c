@@ -5,7 +5,7 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2005, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2004, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
@@ -18,7 +18,7 @@
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
- * $Id: base64.c,v 1.35 2005/03/31 07:02:03 bagder Exp $
+ * $Id: base64.c,v 1.28 2004/03/01 12:54:59 bagder Exp $
  ***************************************************************************/
 
 /* Base64 encoding/decoding
@@ -41,11 +41,10 @@
 #include <curl/mprintf.h>
 
 #include "base64.h"
-#include "memory.h"
 
-/* include memdebug.h last */
+#ifdef CURLDEBUG
 #include "memdebug.h"
-
+#endif
 
 static void decodeQuantum(unsigned char *dest, const char *src)
 {
@@ -76,10 +75,10 @@ static void decodeQuantum(unsigned char *dest, const char *src)
 /*
  * Curl_base64_decode()
  *
- * Given a base64 string at src, decode it and return an allocated memory in
- * the *outptr. Returns the length of the decoded data.
+ * Given a base64 string at src, decode it into the memory pointed to by
+ * dest. Returns the length of the decoded data.
  */
-size_t Curl_base64_decode(const char *src, unsigned char **outptr)
+size_t Curl_base64_decode(const char *src, char *dest)
 {
   int length = 0;
   int equalsTerm = 0;
@@ -87,54 +86,30 @@ size_t Curl_base64_decode(const char *src, unsigned char **outptr)
   int numQuantums;
   unsigned char lastQuantum[3];
   size_t rawlen=0;
-  unsigned char *newstr;
-
-  *outptr = NULL;
 
   while((src[length] != '=') && src[length])
     length++;
-  /* A maximum of two = padding characters is allowed */
-  if(src[length] == '=') {
+  while(src[length+equalsTerm] == '=')
     equalsTerm++;
-    if(src[length+equalsTerm] == '=')
-      equalsTerm++;
-  }
-  numQuantums = (length + equalsTerm) / 4;
 
-  /* Don't allocate a buffer if the decoded length is 0 */
-  if (numQuantums <= 0)
-    return 0;
+  numQuantums = (length + equalsTerm) / 4;
 
   rawlen = (numQuantums * 3) - equalsTerm;
 
-  /* The buffer must be large enough to make room for the last quantum
-  (which may be partially thrown out) and the zero terminator. */
-  newstr = malloc(rawlen+4);
-  if(!newstr)
-    return 0;
-
-  *outptr = newstr;
-
-  /* Decode all but the last quantum (which may not decode to a
-  multiple of 3 bytes) */
   for(i = 0; i < numQuantums - 1; i++) {
-    decodeQuantum((unsigned char *)newstr, src);
-    newstr += 3; src += 4;
+    decodeQuantum((unsigned char *)dest, src);
+    dest += 3; src += 4;
   }
 
-  /* This final decode may actually read slightly past the end of the buffer
-  if the input string is missing pad bytes.  This will almost always be
-  harmless. */
   decodeQuantum(lastQuantum, src);
   for(i = 0; i < 3 - equalsTerm; i++)
-    newstr[i] = lastQuantum[i];
+    dest[i] = lastQuantum[i];
 
-  newstr[i] = 0; /* zero terminate */
   return rawlen;
 }
 
 /* ---- Base64 Encoding --- */
-static const char table64[]=
+static char table64[]=
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 /*
@@ -155,8 +130,6 @@ size_t Curl_base64_encode(const char *inp, size_t insize, char **outptr)
   char *base64data;
 
   char *indata = (char *)inp;
-
-  *outptr = NULL; /* set to NULL in case of failure before we reach the end */
 
   if(0 == insize)
     insize = strlen(indata);
@@ -184,22 +157,22 @@ size_t Curl_base64_encode(const char *inp, size_t insize, char **outptr)
 
     switch(inputparts) {
     case 1: /* only one byte read */
-      snprintf(output, 5, "%c%c==",
-               table64[obuf[0]],
-               table64[obuf[1]]);
+      sprintf(output, "%c%c==",
+              table64[obuf[0]],
+              table64[obuf[1]]);
       break;
     case 2: /* two bytes read */
-      snprintf(output, 5, "%c%c%c=",
-               table64[obuf[0]],
-               table64[obuf[1]],
-               table64[obuf[2]]);
+      sprintf(output, "%c%c%c=",
+              table64[obuf[0]],
+              table64[obuf[1]],
+              table64[obuf[2]]);
       break;
     default:
-      snprintf(output, 5, "%c%c%c%c",
-               table64[obuf[0]],
-               table64[obuf[1]],
-               table64[obuf[2]],
-               table64[obuf[3]] );
+      sprintf(output, "%c%c%c%c",
+              table64[obuf[0]],
+              table64[obuf[1]],
+              table64[obuf[2]],
+              table64[obuf[3]] );
       break;
     }
     output += 4;

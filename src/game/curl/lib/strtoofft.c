@@ -1,8 +1,8 @@
 /***************************************************************************
- *                                  _   _ ____  _
- *  Project                     ___| | | |  _ \| |
- *                             / __| | | | |_) | |
- *                            | (__| |_| |  _ <| |___
+ *                                  _   _ ____  _     
+ *  Project                     ___| | | |  _ \| |    
+ *                             / __| | | | |_) | |    
+ *                            | (__| |_| |  _ <| |___ 
  *                             \___|\___/|_| \_\_____|
  *
  * Copyright (C) 1998 - 2004, Daniel Stenberg, <daniel@haxx.se>, et al.
@@ -10,7 +10,7 @@
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
  * are also available at http://curl.haxx.se/docs/copyright.html.
- *
+ * 
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
  * furnished to do so, under the terms of the COPYING file.
@@ -18,19 +18,11 @@
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
- * $Id: strtoofft.c,v 1.8 2005/08/11 20:42:02 bagder Exp $
+ * $Id: strtoofft.c,v 1.5 2004/02/19 08:12:13 bagder Exp $
  ***************************************************************************/
 
 #include "setup.h"
 #include "strtoofft.h"
-
-/*
- * NOTE:
- *
- * In the ISO C standard (IEEE Std 1003.1), there is a strtoimax() function we
- * could use in case strtoll() doesn't exist...  See
- * http://www.opengroup.org/onlinepubs/009695399/functions/strtoimax.html
- */
 
 #ifdef NEED_CURL_STRTOLL
 #include <stdlib.h>
@@ -120,9 +112,9 @@ curlx_strtoll(const char *nptr, char **endptr, int base)
   }
   else {
     if (is_negative)
-      value = CURL_LLONG_MIN;
+      value = 0x8000000000000000L;
     else
-      value = CURL_LLONG_MAX;
+      value = 0x7FFFFFFFFFFFFFFFL;
 
     errno = ERANGE;
   }

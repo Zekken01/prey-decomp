@@ -5,8 +5,8 @@
 | Original | What | State |
 |---|---|---|
 | `gamex86.dll`, 20 September 2007 | game library | **100%: rebuilds byte-identical**, SHA-256 `74d436d376ba1447…` |
-| `PREYDed.exe` | dedicated server | not started; unedited source gives 63.9% of the code, addresses not checked |
-| `prey.exe` | client | not started; unedited source gives 60.8% of the code, addresses not checked |
+| `PREYDed.exe` | dedicated server | **83.0% of the code bytes match**, addresses included |
+| `prey.exe` | client | **80.6% of the code bytes match**, addresses included |
 
 The game library is compiled and linked from the source here with Microsoft's own tools, and the result is the original file, byte for byte. Its link time and debug identifier are set to the original's values afterwards. To build and compare it:
 
@@ -15,6 +15,8 @@ python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib sp1
 python tools/win/cc.py src/game src/game/2005game.vcproj build/win/game sp1
 python tools/win/link.py build/win/game build/win/idlib build/win/link/gamex86.dll orig/gamex86_2007-09-20.dll
 ```
+
+For the two engines the figure leaves out the padding between functions and includes Microsoft's runtime. A function matches if its bytes are the same and everything it refers to is where the rest of the program expects it (`tools/win/check.py`). They are not linked yet.
 
 One function in `idLib/Lexer.cpp`, `DoubleByteShare`, is a stand-in. The original had some function there that nothing called; the linker dropped it, and only its effect on the order of other functions is left. No code of it is in the original file, so its real name and contents are not known.
 

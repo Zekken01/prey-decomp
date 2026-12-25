@@ -9,6 +9,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cc
 
 INCLUDES = ["/Isound\\OggVorbis\\ogg", "/Isound\\OggVorbis\\vorbis", "/Icurl\\include", "/Icurl\\lib"]
+# curl is a project of its own in Doom 3's solution, with other settings (curl/lib/curllib.vcproj)
+CURL = "/nologo /c /O2 /Ob1 /GF /MT /Gy /Z7 /W0 /DWIN32 /DNDEBUG /D_WINDOWS /D_USRDLL /DCURLLIB_EXPORTS /Icurl\\include".split()
 DEFINES = ["WIN32", "NDEBUG", "_WINDOWS", "__DOOM__", "__DOOM_DLL__", "HUMANHEAD", "_DOTNET_2005"]
 
 
@@ -30,7 +32,8 @@ def main():
 
     def run(name):
         obj = os.path.join(out, name.replace("/", "__").rsplit(".", 1)[0] + ".obj")
-        r = subprocess.run([cl] + cc.FLAGS + ["/D" + d for d in defines] + INCLUDES + ["/Fo" + obj, name.replace("/", "\\")],
+        flags = CURL if name.startswith("curl/") else cc.FLAGS + ["/D" + d for d in defines] + INCLUDES
+        r = subprocess.run([cl] + flags + ["/Fo" + obj, name.replace("/", "\\")],
                            cwd=root, env=env, capture_output=True, text=True, errors="replace")
         return name, r.returncode, [l for l in (r.stdout + r.stderr).splitlines() if "error" in l][:2]
     with cf.ThreadPoolExecutor(os.cpu_count()) as ex:

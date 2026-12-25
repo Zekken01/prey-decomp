@@ -1,16 +1,16 @@
 /***************************************************************************
- *                                  _   _ ____  _
- *  Project                     ___| | | |  _ \| |
- *                             / __| | | | |_) | |
- *                            | (__| |_| |  _ <| |___
+ *                                  _   _ ____  _     
+ *  Project                     ___| | | |  _ \| |    
+ *                             / __| | | | |_) | |    
+ *                            | (__| |_| |  _ <| |___ 
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2005, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2004, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
  * are also available at http://curl.haxx.se/docs/copyright.html.
- *
+ * 
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
  * furnished to do so, under the terms of the COPYING file.
@@ -18,7 +18,7 @@
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
- * $Id: version.c,v 1.46 2005/09/02 15:11:09 bagder Exp $
+ * $Id: version.c,v 1.35 2004/03/08 07:46:26 bagder Exp $
  ***************************************************************************/
 
 #include "setup.h"
@@ -28,51 +28,104 @@
 
 #include <curl/curl.h>
 #include "urldata.h"
-#include "sslgen.h"
-
-#define _MPRINTF_REPLACE /* use the internal *printf() functions */
-#include <curl/mprintf.h>
 
 #ifdef USE_ARES
 #include <ares_version.h>
 #endif
 
-#ifdef USE_LIBIDN
-#include <stringprep.h>
-#endif
+#ifdef USE_SSLEAY
+static void getssl_version(char *ptr, long *num)
+{
 
+#if (SSLEAY_VERSION_NUMBER >= 0x905000)
+  {
+    char sub[2];
+    unsigned long ssleay_value;
+    sub[1]='\0';
+    ssleay_value=SSLeay();
+    *num = ssleay_value;
+    if(ssleay_value < 0x906000) {
+      ssleay_value=SSLEAY_VERSION_NUMBER;
+      sub[0]='\0';
+    }
+    else {
+      if(ssleay_value&0xff0) {
+        sub[0]=(char)((ssleay_value>>4)&0xff) + 'a' -1;
+      }
+      else
+        sub[0]='\0';
+    }
+
+    sprintf(ptr, " OpenSSL/%lx.%lx.%lx%s",
+            (ssleay_value>>28)&0xf,
+            (ssleay_value>>20)&0xff,
+            (ssleay_value>>12)&0xff,
+            sub);
+  }
+
+#else
+  *num = SSLEAY_VERSION_NUMBER;
+#if (SSLEAY_VERSION_NUMBER >= 0x900000)
+  sprintf(ptr, " OpenSSL/%lx.%lx.%lx",
+          (SSLEAY_VERSION_NUMBER>>28)&0xff,
+          (SSLEAY_VERSION_NUMBER>>20)&0xff,
+          (SSLEAY_VERSION_NUMBER>>12)&0xf);
+#else
+  {
+    char sub[2];
+    sub[1]='\0';
+    if(SSLEAY_VERSION_NUMBER&0x0f) {
+      sub[0]=(SSLEAY_VERSION_NUMBER&0x0f) + 'a' -1;
+    }
+    else
+      sub[0]='\0';
+
+    sprintf(ptr, " SSL/%x.%x.%x%s",
+            (SSLEAY_VERSION_NUMBER>>12)&0xff,
+            (SSLEAY_VERSION_NUMBER>>8)&0xf,
+            (SSLEAY_VERSION_NUMBER>>4)&0xf, sub);
+  }
+#endif
+#endif
+}
+
+#endif
 
 char *curl_version(void)
 {
   static char version[200];
-  char *ptr=version;
-  size_t len;
-  size_t left = sizeof(version);
-  strcpy(ptr, LIBCURL_NAME "/" LIBCURL_VERSION );
-  ptr=strchr(ptr, '\0');
-  left -= strlen(ptr);
+  char *ptr;
+  strcpy(version, LIBCURL_NAME "/" LIBCURL_VERSION );
+  ptr=strchr(version, '\0');
 
-  len = Curl_ssl_version(ptr, left);
-  left -= len;
-  ptr += len;
+#ifdef USE_SSLEAY
+  {
+    long num;
+    getssl_version(ptr, &num);
+    ptr=strchr(version, '\0');
+  }
+#endif
 
+#ifdef HAVE_KRB4
+  sprintf(ptr, " krb4");
+  ptr += strlen(ptr);
+#endif
+#ifdef ENABLE_IPV6
+  sprintf(ptr, " ipv6");
+  ptr += strlen(ptr);
+#endif
 #ifdef HAVE_LIBZ
-  len = snprintf(ptr, left, " zlib/%s", zlibVersion());
-  left -= len;
-  ptr += len;
+  sprintf(ptr, " zlib/%s", zlibVersion());
+  ptr += strlen(ptr);
+#endif
+#ifdef HAVE_GSSAPI
+  sprintf(ptr, " GSS");
+  ptr += strlen(ptr);
 #endif
 #ifdef USE_ARES
   /* this function is only present in c-ares, not in the original ares */
-  len = snprintf(ptr, left, " c-ares/%s", ares_version(NULL));
-  left -= len;
-  ptr += len;
-#endif
-#ifdef USE_LIBIDN
-  if(stringprep_check_version(LIBIDN_REQUIRED_VERSION)) {
-    len = snprintf(ptr, left, " libidn/%s", stringprep_check_version(NULL));
-    left -= len;
-    ptr += len;
-  }
+  sprintf(ptr, " c-ares/%s", ares_version(NULL));
+  ptr += strlen(ptr);
 #endif
 
   return version;
@@ -80,10 +133,7 @@ char *curl_version(void)
 
 /* data for curl_version_info */
 
-static const char * const protocols[] = {
-#ifndef CURL_DISABLE_TFTP
-  "tftp",
-#endif
+static const char *protocols[] = {
 #ifndef CURL_DISABLE_FTP
   "ftp",
 #endif
@@ -106,7 +156,7 @@ static const char * const protocols[] = {
   "file",
 #endif
 
-#ifdef USE_SSL
+#ifdef USE_SSLEAY
 #ifndef CURL_DISABLE_HTTP
   "https",
 #endif
@@ -118,7 +168,7 @@ static const char * const protocols[] = {
 };
 
 static curl_version_info_data version_info = {
-  CURLVERSION_NOW,
+  CURLVERSION_SECOND,
   LIBCURL_VERSION,
   LIBCURL_VERSION_NUM,
   OS, /* as found by configure or set by hand at build-time */
@@ -129,14 +179,9 @@ static curl_version_info_data version_info = {
 #ifdef HAVE_KRB4
   | CURL_VERSION_KERBEROS4
 #endif
-#ifdef USE_SSL
+#ifdef USE_SSLEAY
   | CURL_VERSION_SSL
-#endif
-#ifdef USE_NTLM
-  | CURL_VERSION_NTLM
-#endif
-#ifdef USE_WINDOWS_SSPI
-  | CURL_VERSION_SSPI
+  | CURL_VERSION_NTLM /* since this requires OpenSSL */
 #endif
 #ifdef HAVE_LIBZ
   | CURL_VERSION_LIBZ
@@ -158,20 +203,23 @@ static curl_version_info_data version_info = {
 #endif
   ,
   NULL, /* ssl_version */
-  0,    /* ssl_version_num, this is kept at zero */
+  0,    /* ssl_version_num */
   NULL, /* zlib_version */
   protocols,
   NULL, /* c-ares version */
   0,    /* c-ares version numerical */
-  NULL, /* libidn version */
 };
 
 curl_version_info_data *curl_version_info(CURLversion stamp)
 {
-#ifdef USE_SSL
+#ifdef USE_SSLEAY
   static char ssl_buffer[80];
-  Curl_ssl_version(ssl_buffer, sizeof(ssl_buffer));
+  long num;
+  getssl_version(ssl_buffer, &num);
+
   version_info.ssl_version = ssl_buffer;
+  version_info.ssl_version_num = num;
+  /* SSL stuff is left zero if undefined */
 #endif
 
 #ifdef HAVE_LIBZ
@@ -184,13 +232,6 @@ curl_version_info_data *curl_version_info(CURLversion stamp)
     version_info.ares = ares_version(&aresnum);
     version_info.ares_num = aresnum;
   }
-#endif
-#ifdef USE_LIBIDN
-  /* This returns a version string if we use the given version or later,
-     otherwise it returns NULL */
-  version_info.libidn = stringprep_check_version(LIBIDN_REQUIRED_VERSION);
-  if(version_info.libidn)
-    version_info.features |= CURL_VERSION_IDN;
 #endif
   (void)stamp; /* avoid compiler warnings, we don't use this */
 

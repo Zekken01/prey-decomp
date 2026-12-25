@@ -1,6 +1,6 @@
 /****************************************************************************
  *
- * $Id: mprintf.c,v 1.52 2005/07/13 18:06:40 bagder Exp $
+ * $Id: mprintf.c,v 1.38 2004/03/08 11:28:14 bagder Exp $
  *
  *************************************************************************
  *
@@ -44,20 +44,16 @@
 #define SIZEOF_LONG_DOUBLE 0
 #endif
 
-#ifndef SIZEOF_SIZE_T
-/* default to 4 bytes for size_t unless defined in the config.h */
-#define SIZEOF_SIZE_T 4
-#endif
-
 #ifdef DPRINTF_DEBUG
 #define HAVE_LONGLONG
 #define LONG_LONG long long
 #define ENABLE_64BIT
 #endif
 
-#include "memory.h"
 /* The last #include file should be: */
+#ifdef CURLDEBUG
 #include "memdebug.h"
+#endif
 
 #define BUFFSIZE 256 /* buffer for long-to-str and float-to-str calcs */
 #define MAX_PARAMETERS 128 /* lame static limit */
@@ -75,9 +71,6 @@
 # define BOOL char
 #endif
 
-#ifdef _AMIGASF
-# undef FORMAT_INT
-#endif
 
 /* Lower-case digits.  */
 static const char lower_digits[] = "0123456789abcdefghijklmnopqrstuvwxyz";
@@ -85,13 +78,7 @@ static const char lower_digits[] = "0123456789abcdefghijklmnopqrstuvwxyz";
 /* Upper-case digits.  */
 static const char upper_digits[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-#define OUTCHAR(x) \
-  do{ \
-    if(stream((unsigned char)(x), (FILE *)data) != -1) \
-      done++; \
-    else \
-     return done; /* return immediately on failure */ \
-  } while(0)
+#define	OUTCHAR(x) done+=(stream(x, (FILE *)data)==-1?0:1)
 
 /* Data type to read from the arglist */
 typedef enum  {
@@ -135,8 +122,8 @@ enum {
 typedef struct {
   FormatType type;
   int flags;
-  long width;     /* width OR width parameter number */
-  long precision; /* precision OR precision parameter number */
+  int width;     /* width OR width parameter number */
+  int precision; /* precision OR precision parameter number */
   union {
     char *str;
     void *ptr;
@@ -145,6 +132,9 @@ typedef struct {
     LONG_LONG lnum;
 #endif
     double dnum;
+#if 0 /*SIZEOF_LONG_DOUBLE */
+    long double ldnum;
+#endif
   } data;
 } va_stack_t;
 
@@ -158,8 +148,6 @@ struct asprintf {
   char *buffer; /* allocated buffer */
   size_t len;   /* length of string */
   size_t alloc; /* length of alloc */
-  bool fail;    /* TRUE if an alloc has failed and thus the output is not
-                   the complete data */
 };
 
 int curl_msprintf(char *buffer, const char *format, ...);
@@ -227,7 +215,7 @@ int dprintf_Pass1Report(va_stack_t *vto, int max)
       break;
     case FORMAT_LONGDOUBLE:
       type = "long double";
-      break;
+      break;      
     }
 
 
@@ -237,45 +225,45 @@ int dprintf_Pass1Report(va_stack_t *vto, int max)
       flags = vto[i].flags & (1<<bit);
 
       if(flags & FLAGS_SPACE)
-        strcat(buffer, "space ");
+	strcat(buffer, "space ");
       else if(flags & FLAGS_SHOWSIGN)
-        strcat(buffer, "plus ");
+	strcat(buffer, "plus ");
       else if(flags & FLAGS_LEFT)
-        strcat(buffer, "left ");
+	strcat(buffer, "left ");
       else if(flags & FLAGS_ALT)
-        strcat(buffer, "alt ");
+	strcat(buffer, "alt ");
       else if(flags & FLAGS_SHORT)
-        strcat(buffer, "short ");
+	strcat(buffer, "short ");
       else if(flags & FLAGS_LONG)
-        strcat(buffer, "long ");
+	strcat(buffer, "long ");
       else if(flags & FLAGS_LONGLONG)
-        strcat(buffer, "longlong ");
+	strcat(buffer, "longlong ");
       else if(flags & FLAGS_LONGDOUBLE)
-        strcat(buffer, "longdouble ");
+	strcat(buffer, "longdouble ");
       else if(flags & FLAGS_PAD_NIL)
-        strcat(buffer, "padnil ");
+	strcat(buffer, "padnil ");
       else if(flags & FLAGS_UNSIGNED)
-        strcat(buffer, "unsigned ");
+	strcat(buffer, "unsigned ");
       else if(flags & FLAGS_OCTAL)
-        strcat(buffer, "octal ");
+	strcat(buffer, "octal ");
       else if(flags & FLAGS_HEX)
-        strcat(buffer, "hex ");
+	strcat(buffer, "hex ");
       else if(flags & FLAGS_UPPER)
-        strcat(buffer, "upper ");
+	strcat(buffer, "upper ");
       else if(flags & FLAGS_WIDTH)
-        strcat(buffer, "width ");
+	strcat(buffer, "width ");
       else if(flags & FLAGS_WIDTHPARAM)
-        strcat(buffer, "widthparam ");
+	strcat(buffer, "widthparam ");
       else if(flags & FLAGS_PREC)
-        strcat(buffer, "precision ");
+	strcat(buffer, "precision ");
       else if(flags & FLAGS_PRECPARAM)
-        strcat(buffer, "precparam ");
+	strcat(buffer, "precparam ");
       else if(flags & FLAGS_CHAR)
-        strcat(buffer, "char ");
+	strcat(buffer, "char ");
       else if(flags & FLAGS_FLOATE)
-        strcat(buffer, "floate ");
+	strcat(buffer, "floate ");
       else if(flags & FLAGS_FLOATG)
-        strcat(buffer, "floatg ");
+	strcat(buffer, "floatg ");
     }
     printf("REPORT: %d. %s [%s]\n", i, type, buffer);
 
@@ -293,8 +281,7 @@ int dprintf_Pass1Report(va_stack_t *vto, int max)
  *
  ******************************************************************/
 
-static long dprintf_Pass1(char *format, va_stack_t *vto, char **endpos,
-                          va_list arglist)
+static int dprintf_Pass1(char *format, va_stack_t *vto, char **endpos, va_list arglist)
 {
   char *fmt = format;
   int param_num = 0;
@@ -308,8 +295,8 @@ static long dprintf_Pass1(char *format, va_stack_t *vto, char **endpos,
   while (*fmt) {
     if (*fmt++ == '%') {
       if (*fmt == '%') {
-        fmt++;
-        continue; /* while */
+	fmt++;
+	continue; /* while */
       }
 
       flags = FLAGS_NEW;
@@ -317,14 +304,14 @@ static long dprintf_Pass1(char *format, va_stack_t *vto, char **endpos,
       /* Handle the positional case (N$) */
 
       param_num++;
-
+      
       this_param = dprintf_DollarString(fmt, &fmt);
       if (0 == this_param)
-        /* we got no positional, get the next counter */
-        this_param = param_num;
+	/* we got no positional, get the next counter */
+	this_param = param_num;
 
       if (this_param > max_param)
-        max_param = this_param;
+	max_param = this_param;
 
       /*
        * The parameter with number 'i' should be used. Next, we need
@@ -338,67 +325,66 @@ static long dprintf_Pass1(char *format, va_stack_t *vto, char **endpos,
       /* Handle the flags */
 
       while (dprintf_IsQualifierNoDollar(*fmt)) {
-        switch (*fmt++) {
-        case ' ':
-          flags |= FLAGS_SPACE;
-          break;
-        case '+':
-          flags |= FLAGS_SHOWSIGN;
-          break;
-        case '-':
-          flags |= FLAGS_LEFT;
-          flags &= ~FLAGS_PAD_NIL;
-          break;
-        case '#':
-          flags |= FLAGS_ALT;
-          break;
-        case '.':
-          flags |= FLAGS_PREC;
-          if ('*' == *fmt) {
-            /* The precision is picked from a specified parameter */
+	switch (*fmt++) {
+	case ' ':
+	  flags |= FLAGS_SPACE;
+	  break;
+	case '+':
+	  flags |= FLAGS_SHOWSIGN;
+	  break;
+	case '-':
+	  flags |= FLAGS_LEFT;
+	  flags &= ~FLAGS_PAD_NIL;
+	  break;
+	case '#':
+	  flags |= FLAGS_ALT;
+	  break;
+	case '.':
+	  flags |= FLAGS_PREC;
+	  if ('*' == *fmt) {
+	    /* The precision is picked from a specified parameter */
 
-            flags |= FLAGS_PRECPARAM;
-            fmt++;
-            param_num++;
+	    flags |= FLAGS_PRECPARAM;
+	    fmt++;
+	    param_num++;
 
-            i = dprintf_DollarString(fmt, &fmt);
-            if (i)
-              precision = i;
-            else
-              precision = param_num;
+	    i = dprintf_DollarString(fmt, &fmt);
+	    if (i)
+	      precision = i;
+	    else
+	      precision = param_num;
 
-            if (precision > max_param)
-              max_param = precision;
-          }
-          else {
-            flags |= FLAGS_PREC;
-            precision = strtol(fmt, &fmt, 10);
-          }
-          break;
-        case 'h':
-          flags |= FLAGS_SHORT;
-          break;
-        case 'l':
-          if (flags & FLAGS_LONG)
-            flags |= FLAGS_LONGLONG;
-          else
-            flags |= FLAGS_LONG;
-          break;
-        case 'L':
-          flags |= FLAGS_LONGDOUBLE;
-          break;
-        case 'q':
-          flags |= FLAGS_LONGLONG;
-          break;
-        case 'z':
+	    if (precision > max_param)
+	      max_param = precision;
+       	  }
+	  else {
+	    flags |= FLAGS_PREC;
+	    precision = strtol(fmt, &fmt, 10);
+	  }
+	  break;
+	case 'h':
+	  flags |= FLAGS_SHORT;
+	  break;
+	case 'l':
+	  if (flags & FLAGS_LONG)
+	    flags |= FLAGS_LONGLONG;
+	  else
+	    flags |= FLAGS_LONG;
+	  break;
+	case 'L':
+	  flags |= FLAGS_LONGDOUBLE;
+	  break;
+	case 'q':
+	  flags |= FLAGS_LONGLONG;
+	  break;
+	case 'z':
           /* the code below generates a warning if -Wunreachable-code is
              used */
-#if SIZEOF_SIZE_T>4
-          flags |= FLAGS_LONGLONG;
-#else
-          flags |= FLAGS_LONG;
-#endif
-          break;
+	  if (sizeof(size_t) > sizeof(unsigned long))
+	    flags |= FLAGS_LONGLONG;
+	  if (sizeof(size_t) > sizeof(unsigned int))
+	    flags |= FLAGS_LONG;
+	  break;
         case 'O':
 #if SIZEOF_CURL_OFF_T > 4
           flags |= FLAGS_LONGLONG;
@@ -406,30 +392,30 @@ static long dprintf_Pass1(char *format, va_stack_t *vto, char **endpos,
           flags |= FLAGS_LONG;
 #endif
           break;
-        case '0':
-          if (!(flags & FLAGS_LEFT))
-            flags |= FLAGS_PAD_NIL;
-          /* FALLTHROUGH */
-        case '1': case '2': case '3': case '4':
-        case '5': case '6': case '7': case '8': case '9':
-          flags |= FLAGS_WIDTH;
-          width = strtol(fmt-1, &fmt, 10);
-          break;
-        case '*':  /* Special case */
-          flags |= FLAGS_WIDTHPARAM;
-          param_num++;
-
-          i = dprintf_DollarString(fmt, &fmt);
-          if(i)
-            width = i;
-          else
-            width = param_num;
-          if(width > max_param)
-            max_param=width;
-          break;
-        default:
-          break;
-        }
+	case '0':
+	  if (!(flags & FLAGS_LEFT))
+	    flags |= FLAGS_PAD_NIL;
+	  /* FALLTHROUGH */
+	case '1': case '2': case '3': case '4':
+	case '5': case '6': case '7': case '8': case '9':
+	  flags |= FLAGS_WIDTH;
+	  width = strtol(fmt-1, &fmt, 10);
+	  break;
+	case '*':  /* Special case */
+	  flags |= FLAGS_WIDTHPARAM;
+	  param_num++;
+	  
+	  i = dprintf_DollarString(fmt, &fmt);
+	  if(i)
+	    width = i;
+	  else
+	    width = param_num;
+	  if(width > max_param)
+	    max_param=width;
+	  break;
+	default:
+	  break;
+	}
       } /* switch */
 
       /* Handle the specifier */
@@ -438,87 +424,87 @@ static long dprintf_Pass1(char *format, va_stack_t *vto, char **endpos,
 
       switch (*fmt) {
       case 'S':
-        flags |= FLAGS_ALT;
-        /* FALLTHROUGH */
+	flags |= FLAGS_ALT;
+	/* FALLTHROUGH */
       case 's':
-        vto[i].type = FORMAT_STRING;
-        break;
+	vto[i].type = FORMAT_STRING;
+	break;
       case 'n':
-        vto[i].type = FORMAT_INTPTR;
-        break;
+	vto[i].type = FORMAT_INTPTR;
+	break;
       case 'p':
-        vto[i].type = FORMAT_PTR;
-        break;
+	vto[i].type = FORMAT_PTR;
+	break;
       case 'd': case 'i':
-        vto[i].type = FORMAT_INT;
-        break;
+	vto[i].type = FORMAT_INT;
+	break;
       case 'u':
-        vto[i].type = FORMAT_INT;
-        flags |= FLAGS_UNSIGNED;
-        break;
+	vto[i].type = FORMAT_INT;
+	flags |= FLAGS_UNSIGNED;
+	break;
       case 'o':
-        vto[i].type = FORMAT_INT;
-        flags |= FLAGS_OCTAL;
-        break;
+	vto[i].type = FORMAT_INT;
+	flags |= FLAGS_OCTAL;
+	break;
       case 'x':
-        vto[i].type = FORMAT_INT;
-        flags |= FLAGS_HEX;
-        break;
+	vto[i].type = FORMAT_INT;
+	flags |= FLAGS_HEX;
+	break;
       case 'X':
-        vto[i].type = FORMAT_INT;
-        flags |= FLAGS_HEX|FLAGS_UPPER;
-        break;
+	vto[i].type = FORMAT_INT;
+	flags |= FLAGS_HEX|FLAGS_UPPER;
+	break;
       case 'c':
-        vto[i].type = FORMAT_INT;
-        flags |= FLAGS_CHAR;
-        break;
+	vto[i].type = FORMAT_INT;
+	flags |= FLAGS_CHAR;
+	break;	
       case 'f':
-        vto[i].type = FORMAT_DOUBLE;
-        break;
+	vto[i].type = FORMAT_DOUBLE;
+	break;
       case 'e':
-        vto[i].type = FORMAT_DOUBLE;
-        flags |= FLAGS_FLOATE;
-        break;
+	vto[i].type = FORMAT_DOUBLE;
+	flags |= FLAGS_FLOATE;
+	break;
       case 'E':
-        vto[i].type = FORMAT_DOUBLE;
-        flags |= FLAGS_FLOATE|FLAGS_UPPER;
-        break;
+	vto[i].type = FORMAT_DOUBLE;
+	flags |= FLAGS_FLOATE|FLAGS_UPPER;
+	break;
       case 'g':
-        vto[i].type = FORMAT_DOUBLE;
-        flags |= FLAGS_FLOATG;
-        break;
+	vto[i].type = FORMAT_DOUBLE;
+	flags |= FLAGS_FLOATG;
+	break;	
       case 'G':
-        vto[i].type = FORMAT_DOUBLE;
-        flags |= FLAGS_FLOATG|FLAGS_UPPER;
-        break;
+	vto[i].type = FORMAT_DOUBLE;
+	flags |= FLAGS_FLOATG|FLAGS_UPPER;
+	break;	
       default:
-        vto[i].type = FORMAT_UNKNOWN;
-        break;
+	vto[i].type = FORMAT_UNKNOWN;
+	break;
       } /* switch */
 
       vto[i].flags = flags;
       vto[i].width = width;
       vto[i].precision = precision;
-
+      
       if (flags & FLAGS_WIDTHPARAM) {
-        /* we have the width specified from a parameter, so we make that
-           parameter's info setup properly */
-        vto[i].width = width - 1;
-        i = width - 1;
-        vto[i].type = FORMAT_WIDTH;
-        vto[i].flags = FLAGS_NEW;
-        vto[i].precision = vto[i].width = 0; /* can't use width or precision
-                                                of width! */
+	/* we have the width specified from a parameter, so we make that
+	   parameter's info setup properly */
+	vto[i].width = width - 1;
+	i = width - 1;
+	vto[i].type = FORMAT_WIDTH;
+	vto[i].flags = FLAGS_NEW;
+	vto[i].precision = vto[i].width = 0; /* can't use width or precision
+						of width! */	
       }
       if (flags & FLAGS_PRECPARAM) {
-        /* we have the precision specified from a parameter, so we make that
-           parameter's info setup properly */
-        vto[i].precision = precision - 1;
-        i = precision - 1;
-        vto[i].type = FORMAT_WIDTH;
-        vto[i].flags = FLAGS_NEW;
-        vto[i].precision = vto[i].width = 0; /* can't use width or precision
-                                                of width! */
+	/* we have the precision specified from a parameter, so we make that
+	   parameter's info setup properly */
+	vto[i].precision = precision - 1;
+	i = precision - 1;
+	vto[i].type = FORMAT_WIDTH;
+	vto[i].flags = FLAGS_NEW;
+	vto[i].precision = vto[i].width = 0; /* can't use width or precision
+						of width! */
       }
       *endpos++ = fmt + 1; /* end of this sequence */
     }
@@ -532,49 +518,54 @@ static long dprintf_Pass1(char *format, va_stack_t *vto, char **endpos,
   for (i=0; i<max_param; i++) {
     if ((i + 1 < max_param) && (vto[i + 1].type == FORMAT_WIDTH))
       {
-        /* Width/precision arguments must be read before the main argument
-         * they are attached to
-         */
-        vto[i + 1].data.num = va_arg(arglist, int);
+	/* Width/precision arguments must be read before the main argument
+	 * they are attached to
+	 */
+	vto[i + 1].data.num = va_arg(arglist, int);
       }
 
     switch (vto[i].type)
       {
       case FORMAT_STRING:
-        vto[i].data.str = va_arg(arglist, char *);
-        break;
-
+	vto[i].data.str = va_arg(arglist, char *);
+	break;
+	
       case FORMAT_INTPTR:
       case FORMAT_UNKNOWN:
       case FORMAT_PTR:
-        vto[i].data.ptr = va_arg(arglist, void *);
-        break;
-
+	vto[i].data.ptr = va_arg(arglist, void *);
+	break;
+	
       case FORMAT_INT:
 #ifdef ENABLE_64BIT
-        if(vto[i].flags & FLAGS_LONGLONG)
-          vto[i].data.lnum = va_arg(arglist, LONG_LONG);
-        else
+	if(vto[i].flags & FLAGS_LONGLONG)
+	  vto[i].data.lnum = va_arg(arglist, LONG_LONG);
+	else
 #endif
-          if(vto[i].flags & FLAGS_LONG)
-            vto[i].data.num = va_arg(arglist, long);
-        else
-          vto[i].data.num = va_arg(arglist, int);
-        break;
-
+	  if(vto[i].flags & FLAGS_LONG)
+	    vto[i].data.num = va_arg(arglist, long);
+	else
+	  vto[i].data.num = va_arg(arglist, int);
+	break;
+	
       case FORMAT_DOUBLE:
-        vto[i].data.dnum = va_arg(arglist, double);
-        break;
-
+#if 0 /*SIZEOF_LONG_DOUBLE */
+	if(vto[i].flags & FLAGS_LONG)
+	  vto[i].data.ldnum = va_arg(arglist, long double);
+	else
+#endif
+	  vto[i].data.dnum = va_arg(arglist, double);
+	break;
+	
       case FORMAT_WIDTH:
-        /* Argument has been read. Silently convert it into an integer
-         * for later use
-         */
-        vto[i].type = FORMAT_INT;
-        break;
-
+	/* Argument has been read. Silently convert it into an integer
+	 * for later use
+	 */
+	vto[i].type = FORMAT_INT;
+	break;
+	
       default:
-        break;
+	break;
       }
   }
 
@@ -583,12 +574,12 @@ static long dprintf_Pass1(char *format, va_stack_t *vto, char **endpos,
 }
 
 static int dprintf_formatf(
-  void *data, /* untouched by format(), just sent to the stream() function in
-                 the second argument */
-  /* function pointer called for each output character */
-  int (*stream)(int, FILE *),
-  const char *format,    /* %-formatted string */
-  va_list ap_save) /* list of parameters */
+             void *data, /* untouched by format(), just sent to the
+                            stream() function in the first argument */
+	     int (*stream)(int, FILE *), /* function pointer called for each
+					    output character */
+	     const char *format,    /* %-formatted string */
+	     va_list ap_save) /* list of parameters */
 {
   /* Base-36 digits for numbers.  */
   const char *digits = lower_digits;
@@ -615,21 +606,21 @@ static int dprintf_formatf(
 
   end = &endpos[0]; /* the initial end-position from the list dprintf_Pass1()
                        created for us */
-
+  
   f = (char *)format;
   while (*f != '\0') {
     /* Format spec modifiers.  */
     char alt;
-
+    
     /* Width of a field.  */
     long width;
 
     /* Precision of a field.  */
     long prec;
-
+    
     /* Decimal integer is negative.  */
     char is_neg;
-
+    
     /* Base of a number to be written.  */
     long base;
 
@@ -640,18 +631,18 @@ static int dprintf_formatf(
     unsigned long num;
 #endif
     long signed_num;
-
+    
     if (*f != '%') {
       /* This isn't a format spec, so write everything out until the next one
-         OR end of string is reached.  */
+	 OR end of string is reached.  */
       do {
-        OUTCHAR(*f);
+	OUTCHAR(*f);
       } while(*++f && ('%' != *f));
       continue;
     }
-
+    
     ++f;
-
+    
     /* Check for "%%".  Note that although the ANSI standard lists
        '%' as a conversion specifier, it says "The complete format
        specification shall be `%%'," so we can avoid all the width
@@ -670,9 +661,9 @@ static int dprintf_formatf(
       param = param_num;
     else
       --param;
-
+    
     param_num++; /* increase this always to allow "%2$s %1$s %s" and then the
-                    third %s will pick the 3rd argument */
+		    third %s will pick the 3rd argument */
 
     p = &vto[param];
 
@@ -690,38 +681,38 @@ static int dprintf_formatf(
     else
       prec = -1;
 
-    alt = (p->flags & FLAGS_ALT)?TRUE:FALSE;
-
+    alt = p->flags & FLAGS_ALT;
+    
     switch (p->type) {
     case FORMAT_INT:
       num = p->data.num;
       if(p->flags & FLAGS_CHAR) {
-        /* Character.  */
-        if (!(p->flags & FLAGS_LEFT))
-          while (--width > 0)
-            OUTCHAR(' ');
-        OUTCHAR((char) num);
-        if (p->flags & FLAGS_LEFT)
-          while (--width > 0)
-            OUTCHAR(' ');
-        break;
+	/* Character.  */
+	if (!(p->flags & FLAGS_LEFT))
+	  while (--width > 0)
+	    OUTCHAR(' ');
+	OUTCHAR((char) num);
+	if (p->flags & FLAGS_LEFT)
+	  while (--width > 0)
+	    OUTCHAR(' ');
+	break;
       }
       if(p->flags & FLAGS_UNSIGNED) {
-        /* Decimal unsigned integer.  */
-        base = 10;
-        goto unsigned_number;
+	/* Decimal unsigned integer.  */
+	base = 10;
+	goto unsigned_number;
       }
       if(p->flags & FLAGS_OCTAL) {
-        /* Octal unsigned integer.  */
-        base = 8;
-        goto unsigned_number;
+	/* Octal unsigned integer.  */
+	base = 8;
+	goto unsigned_number;
       }
       if(p->flags & FLAGS_HEX) {
-        /* Hexadecimal unsigned integer.  */
+	/* Hexadecimal unsigned integer.  */
 
-        digits = (p->flags & FLAGS_UPPER)? upper_digits : lower_digits;
-        base = 16;
-        goto unsigned_number;
+	digits = (p->flags & FLAGS_UPPER)? upper_digits : lower_digits;
+	base = 16;
+	goto unsigned_number;
       }
 
       /* Decimal integer.  */
@@ -730,230 +721,229 @@ static int dprintf_formatf(
 #ifdef ENABLE_64BIT
       if(p->flags & FLAGS_LONGLONG) {
         /* long long */
-        is_neg = p->data.lnum < 0;
-        num = is_neg ? (- p->data.lnum) : p->data.lnum;
+	is_neg = p->data.lnum < 0;
+	num = is_neg ? (- p->data.lnum) : p->data.lnum;
       }
       else
 #endif
       {
-        signed_num = (long) num;
-        is_neg = signed_num < 0;
-        num = is_neg ? (- signed_num) : signed_num;
+	signed_num = (long) num;
+      
+	is_neg = signed_num < 0;
+	num = is_neg ? (- signed_num) : signed_num;
       }
       goto number;
-
-      unsigned_number:
+      
+    unsigned_number:;
       /* Unsigned number of base BASE.  */
       is_neg = 0;
-
-      number:
+      
+    number:;
       /* Number of base BASE.  */
       {
-        char *workend = &work[sizeof(work) - 1];
-        char *w;
+	char *workend = &work[sizeof(work) - 1];
+	char *w;
+	
+	/* Supply a default precision if none was given.  */
+	if (prec == -1)
+	  prec = 1;
+	
+	/* Put the number in WORK.  */
+	w = workend;
+	while (num > 0) {
+	  *w-- = digits[num % base];
+	  num /= base;
+	}
+	width -= workend - w;
+	prec -= workend - w;
+	
+	if (alt && base == 8 && prec <= 0) {
+	  *w-- = '0';
+	  --width;
+	}
+	
+	if (prec > 0) {
+	  width -= prec;
+	  while (prec-- > 0)
+	    *w-- = '0';
+	}
+	
+	if (alt && base == 16)
+	  width -= 2;
+	
+	if (is_neg || (p->flags & FLAGS_SHOWSIGN) || (p->flags & FLAGS_SPACE))
+	  --width;
+	
+	if (!(p->flags & FLAGS_LEFT) && !(p->flags & FLAGS_PAD_NIL))
+	  while (width-- > 0)
+	    OUTCHAR(' ');
+	
+	if (is_neg)
+	  OUTCHAR('-');
+	else if (p->flags & FLAGS_SHOWSIGN)
+	  OUTCHAR('+');
+	else if (p->flags & FLAGS_SPACE)
+	  OUTCHAR(' ');
+	
+	if (alt && base == 16) {
+	  OUTCHAR('0');
+	  if(p->flags & FLAGS_UPPER)
+	    OUTCHAR('X');
+	  else
+	    OUTCHAR('x');
+	}
 
-        /* Supply a default precision if none was given.  */
-        if (prec == -1)
-          prec = 1;
-
-        /* Put the number in WORK.  */
-        w = workend;
-        while (num > 0) {
-          *w-- = digits[num % base];
-          num /= base;
-        }
-        width -= (long)(workend - w);
-        prec -= (long)(workend - w);
-
-        if (alt && base == 8 && prec <= 0) {
-          *w-- = '0';
-          --width;
-        }
-
-        if (prec > 0) {
-          width -= prec;
-          while (prec-- > 0)
-            *w-- = '0';
-        }
-
-        if (alt && base == 16)
-          width -= 2;
-
-        if (is_neg || (p->flags & FLAGS_SHOWSIGN) || (p->flags & FLAGS_SPACE))
-          --width;
-
-        if (!(p->flags & FLAGS_LEFT) && !(p->flags & FLAGS_PAD_NIL))
-          while (width-- > 0)
-            OUTCHAR(' ');
-
-        if (is_neg)
-          OUTCHAR('-');
-        else if (p->flags & FLAGS_SHOWSIGN)
-          OUTCHAR('+');
-        else if (p->flags & FLAGS_SPACE)
-          OUTCHAR(' ');
-
-        if (alt && base == 16) {
-          OUTCHAR('0');
-          if(p->flags & FLAGS_UPPER)
-            OUTCHAR('X');
-          else
-            OUTCHAR('x');
-        }
-
-        if (!(p->flags & FLAGS_LEFT) && (p->flags & FLAGS_PAD_NIL))
-          while (width-- > 0)
-            OUTCHAR('0');
-
-        /* Write the number.  */
-        while (++w <= workend) {
-          OUTCHAR(*w);
-        }
-
-        if (p->flags & FLAGS_LEFT)
-          while (width-- > 0)
-            OUTCHAR(' ');
+	if (!(p->flags & FLAGS_LEFT) && (p->flags & FLAGS_PAD_NIL))
+	  while (width-- > 0)
+	    OUTCHAR('0');
+	
+	/* Write the number.  */
+	while (++w <= workend) {
+	  OUTCHAR(*w);
+	}
+	
+	if (p->flags & FLAGS_LEFT)
+	  while (width-- > 0)
+	    OUTCHAR(' ');
       }
       break;
-
+      
     case FORMAT_STRING:
-            /* String.  */
+	    /* String.  */
       {
-        static const char null[] = "(nil)";
-        const char *str;
-        size_t len;
+	static char null[] = "(nil)";
+	char *str;
+	size_t len;
+	
+	str = (char *) p->data.str;
+	if ( str == NULL) {
+	  /* Write null[] if there's space.  */
+	  if (prec == -1 || prec >= (long) sizeof(null) - 1) {
+	    str = null;
+	    len = sizeof(null) - 1;
+	    /* Disable quotes around (nil) */
+	    p->flags &= (~FLAGS_ALT);
+	  }
+	  else {
+	    str = (char *)"";
+	    len = 0;
+	  }
+	}
+	else
+	  len = strlen(str);
+	
+	if (prec != -1 && (size_t) prec < len)
+	  len = prec;
+	width -= len;
 
-        str = (char *) p->data.str;
-        if ( str == NULL) {
-          /* Write null[] if there's space.  */
-          if (prec == -1 || prec >= (long) sizeof(null) - 1) {
-            str = null;
-            len = sizeof(null) - 1;
-            /* Disable quotes around (nil) */
-            p->flags &= (~FLAGS_ALT);
-          }
-          else {
-            str = "";
-            len = 0;
-          }
-        }
-        else
-          len = strlen(str);
+	if (p->flags & FLAGS_ALT)
+	  OUTCHAR('"');
 
-        if (prec != -1 && (size_t) prec < len)
-          len = prec;
-        width -= (long)len;
+	if (!(p->flags&FLAGS_LEFT))
+	  while (width-- > 0)
+	    OUTCHAR(' ');
+	
+	while (len-- > 0)
+	  OUTCHAR(*str++);
+	if (p->flags&FLAGS_LEFT)
+	  while (width-- > 0)
+	    OUTCHAR(' ');
 
-        if (p->flags & FLAGS_ALT)
-          OUTCHAR('"');
-
-        if (!(p->flags&FLAGS_LEFT))
-          while (width-- > 0)
-            OUTCHAR(' ');
-
-        while (len-- > 0)
-          OUTCHAR(*str++);
-        if (p->flags&FLAGS_LEFT)
-          while (width-- > 0)
-            OUTCHAR(' ');
-
-        if (p->flags & FLAGS_ALT)
-          OUTCHAR('"');
+	if (p->flags & FLAGS_ALT)
+	  OUTCHAR('"');
       }
       break;
-
+      
     case FORMAT_PTR:
       /* Generic pointer.  */
       {
-        void *ptr;
-        ptr = (void *) p->data.ptr;
-        if (ptr != NULL) {
-          /* If the pointer is not NULL, write it as a %#x spec.  */
-          base = 16;
-          digits = (p->flags & FLAGS_UPPER)? upper_digits : lower_digits;
-          alt = 1;
-          num = (size_t) ptr;
-          is_neg = 0;
-          goto number;
-        }
-        else {
-          /* Write "(nil)" for a nil pointer.  */
-          static const char strnil[] = "(nil)";
-          const char *point;
-
-          width -= sizeof(strnil) - 1;
-          if (p->flags & FLAGS_LEFT)
-            while (width-- > 0)
-              OUTCHAR(' ');
-          for (point = strnil; *point != '\0'; ++point)
-            OUTCHAR(*point);
-          if (! (p->flags & FLAGS_LEFT))
-            while (width-- > 0)
-              OUTCHAR(' ');
-        }
+	void *ptr;
+	ptr = (void *) p->data.ptr;
+	if (ptr != NULL) {
+	  /* If the pointer is not NULL, write it as a %#x spec.  */
+	  base = 16;
+	  digits = (p->flags & FLAGS_UPPER)? upper_digits : lower_digits;
+	  alt = 1;
+	  num = (unsigned long) ptr;
+	  is_neg = 0;
+	  goto number;
+	}
+	else {
+	  /* Write "(nil)" for a nil pointer.  */
+	  static char strnil[] = "(nil)";
+	  char *point;
+	  
+	  width -= sizeof(strnil) - 1;
+	  if (p->flags & FLAGS_LEFT)
+	    while (width-- > 0)
+	      OUTCHAR(' ');
+	  for (point = strnil; *point != '\0'; ++point)
+	    OUTCHAR(*point);
+	  if (! (p->flags & FLAGS_LEFT))
+	    while (width-- > 0)
+	      OUTCHAR(' ');
+	}
       }
       break;
 
     case FORMAT_DOUBLE:
       {
-        char formatbuf[32]="%";
-        char *fptr;
-        size_t left = sizeof(formatbuf)-strlen(formatbuf);
-        int len;
+	char formatbuf[32]="%";
+	char *fptr;
+	
+	width = -1;
+	if (p->flags & FLAGS_WIDTH)
+	  width = p->width;
+	else if (p->flags & FLAGS_WIDTHPARAM)
+	  width = vto[p->width].data.num;
 
-        width = -1;
-        if (p->flags & FLAGS_WIDTH)
-          width = p->width;
-        else if (p->flags & FLAGS_WIDTHPARAM)
-          width = vto[p->width].data.num;
+	prec = -1;
+	if (p->flags & FLAGS_PREC)
+	  prec = p->precision;
+	else if (p->flags & FLAGS_PRECPARAM)
+	  prec = vto[p->precision].data.num;
 
-        prec = -1;
-        if (p->flags & FLAGS_PREC)
-          prec = p->precision;
-        else if (p->flags & FLAGS_PRECPARAM)
-          prec = vto[p->precision].data.num;
+	if (p->flags & FLAGS_LEFT)
+	  strcat(formatbuf, "-");
+	if (p->flags & FLAGS_SHOWSIGN)
+	  strcat(formatbuf, "+");
+	if (p->flags & FLAGS_SPACE)
+	  strcat(formatbuf, " ");
+	if (p->flags & FLAGS_ALT)
+	  strcat(formatbuf, "#");
 
-        if (p->flags & FLAGS_LEFT)
-          strcat(formatbuf, "-");
-        if (p->flags & FLAGS_SHOWSIGN)
-          strcat(formatbuf, "+");
-        if (p->flags & FLAGS_SPACE)
-          strcat(formatbuf, " ");
-        if (p->flags & FLAGS_ALT)
-          strcat(formatbuf, "#");
+	fptr=&formatbuf[strlen(formatbuf)];
 
-        fptr=&formatbuf[strlen(formatbuf)];
+	if(width >= 0) {
+	  /* RECURSIVE USAGE */
+	  fptr += curl_msprintf(fptr, "%ld", width);
+	}
+	if(prec >= 0) {
+	  /* RECURSIVE USAGE */
+	  fptr += curl_msprintf(fptr, ".%ld", prec);
+	}
+	if (p->flags & FLAGS_LONG)
+	  strcat(fptr, "l");
 
-        if(width >= 0) {
-          /* RECURSIVE USAGE */
-          len = curl_msnprintf(fptr, left, "%ld", width);
-          fptr += len;
-          left -= len;
-        }
-        if(prec >= 0) {
-          /* RECURSIVE USAGE */
-          len = curl_msnprintf(fptr, left, ".%ld", prec);
-          fptr += len;
-          left -= len;
-        }
-        if (p->flags & FLAGS_LONG)
-          *fptr++ = 'l';
+	if (p->flags & FLAGS_FLOATE)
+	  strcat(fptr, p->flags&FLAGS_UPPER?"E":"e");
+	else if (p->flags & FLAGS_FLOATG)
+	  strcat(fptr, (p->flags & FLAGS_UPPER) ? "G" : "g");
+	else
+	  strcat(fptr, "f");
 
-        if (p->flags & FLAGS_FLOATE)
-          *fptr++ = p->flags&FLAGS_UPPER ? 'E':'e';
-        else if (p->flags & FLAGS_FLOATG)
-          *fptr++ = p->flags & FLAGS_UPPER ? 'G' : 'g';
-        else
-          *fptr++ = 'f';
+	/* NOTE NOTE NOTE!! Not all sprintf() implementations returns number
+	   of output characters */
+#if 0 /*SIZEOF_LONG_DOUBLE*/
+	if (p->flags & FLAGS_LONG)
+	  /* This is for support of the 'long double' type */
+	  (sprintf)(work, formatbuf, p->data.ldnum);
+	else
+#endif
+	  (sprintf)(work, formatbuf, p->data.dnum);
 
-        *fptr = 0; /* and a final zero termination */
-
-        /* NOTE NOTE NOTE!! Not all sprintf() implementations returns number
-           of output characters */
-        (sprintf)(work, formatbuf, p->data.dnum);
-
-        for(fptr=work; *fptr; fptr++)
-          OUTCHAR(*fptr);
+	for(fptr=work; *fptr; fptr++)
+	  OUTCHAR(*fptr);
       }
       break;
 
@@ -961,15 +951,15 @@ static int dprintf_formatf(
       /* Answer the count of characters written.  */
 #ifdef ENABLE_64BIT
       if (p->flags & FLAGS_LONGLONG)
-        *(LONG_LONG *) p->data.ptr = (LONG_LONG)done;
+	*(LONG_LONG *) p->data.ptr = (LONG_LONG)done;
       else
 #endif
-        if (p->flags & FLAGS_LONG)
-          *(long *) p->data.ptr = (long)done;
+	if (p->flags & FLAGS_LONG)
+	  *(long *) p->data.ptr = (long)done;
       else if (!(p->flags & FLAGS_SHORT))
-        *(int *) p->data.ptr = (int)done;
+	*(int *) p->data.ptr = (int)done;
       else
-        *(short *) p->data.ptr = (short)done;
+	*(short *) p->data.ptr = (short)done;
       break;
 
     default:
@@ -985,14 +975,13 @@ static int dprintf_formatf(
 static int addbyter(int output, FILE *data)
 {
   struct nsprintf *infop=(struct nsprintf *)data;
-  unsigned char outc = (unsigned char)output;
-
+ 
   if(infop->length < infop->max) {
     /* only do this if we haven't reached max length yet */
-    infop->buffer[0] = outc; /* store */
+    infop->buffer[0] = (char)output; /* store */
     infop->buffer++; /* increase pointer */
     infop->length++; /* we are now one byte larger */
-    return outc;     /* fputc() returns like this on success */
+    return output; /* fputc() returns like this on success */
   }
   return -1;
 }
@@ -1033,14 +1022,11 @@ int curl_msnprintf(char *buffer, size_t maxlength, const char *format, ...)
 static int alloc_addbyter(int output, FILE *data)
 {
   struct asprintf *infop=(struct asprintf *)data;
-  unsigned char outc = (unsigned char)output;
-
+ 
   if(!infop->buffer) {
     infop->buffer=(char *)malloc(32);
-    if(!infop->buffer) {
-      infop->fail = TRUE;
+    if(!infop->buffer)
       return -1; /* fail */
-    }
     infop->alloc = 32;
     infop->len =0;
   }
@@ -1050,18 +1036,17 @@ static int alloc_addbyter(int output, FILE *data)
     newptr = (char *)realloc(infop->buffer, infop->alloc*2);
 
     if(!newptr) {
-      infop->fail = TRUE;
       return -1;
     }
     infop->buffer = newptr;
     infop->alloc *= 2;
   }
 
-  infop->buffer[ infop->len ] = outc;
+  infop->buffer[ infop->len ] = output;
 
   infop->len++;
 
-  return outc; /* fputc() returns like this on success */
+  return output; /* fputc() returns like this on success */
 }
 
 char *curl_maprintf(const char *format, ...)
@@ -1073,12 +1058,11 @@ char *curl_maprintf(const char *format, ...)
   info.buffer = NULL;
   info.len = 0;
   info.alloc = 0;
-  info.fail = FALSE;
 
   va_start(ap_save, format);
   retcode = dprintf_formatf(&info, alloc_addbyter, format, ap_save);
   va_end(ap_save);
-  if((-1 == retcode) || info.fail) {
+  if(-1 == retcode) {
     if(info.alloc)
       free(info.buffer);
     return NULL;
@@ -1099,10 +1083,9 @@ char *curl_mvaprintf(const char *format, va_list ap_save)
   info.buffer = NULL;
   info.len = 0;
   info.alloc = 0;
-  info.fail = FALSE;
 
   retcode = dprintf_formatf(&info, alloc_addbyter, format, ap_save);
-  if((-1 == retcode) || info.fail) {
+  if(-1 == retcode) {
     if(info.alloc)
       free(info.buffer);
     return NULL;
@@ -1119,10 +1102,9 @@ char *curl_mvaprintf(const char *format, va_list ap_save)
 static int storebuffer(int output, FILE *data)
 {
   char **buffer = (char **)data;
-  unsigned char outc = (unsigned char)output;
-  **buffer = outc;
+  **buffer = (char)output;
   (*buffer)++;
-  return outc; /* act like fputc() ! */
+  return output; /* act like fputc() ! */
 }
 
 int curl_msprintf(char *buffer, const char *format, ...)
@@ -1136,12 +1118,15 @@ int curl_msprintf(char *buffer, const char *format, ...)
   return retcode;
 }
 
+#ifndef WIN32 /* not needed on win32 */
+extern int fputc(int, FILE *);
+#endif
+
 int curl_mprintf(const char *format, ...)
 {
   int retcode;
   va_list ap_save; /* argument pointer */
   va_start(ap_save, format);
-
   retcode = dprintf_formatf(stdout, fputc, format, ap_save);
   va_end(ap_save);
   return retcode;
@@ -1188,7 +1173,7 @@ int main()
 #endif
 
   curl_mprintf("%3d %5d\n", 10, 1998);
-
+  
   ptr=curl_maprintf("test this then baby %s%s%s%s%s%s %d %d %d loser baby get a hit in yer face now!", "", "pretty long string pretty long string pretty long string pretty long string pretty long string", "/", "/", "/", "pretty long string", 1998, 1999, 2001);
 
   puts(ptr);

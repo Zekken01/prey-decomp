@@ -1,9 +1,6 @@
 /* config.h.  Generated automatically by configure.  */
 /* config.h.in.  Generated automatically from configure.in by autoheader.  */
 
-#ifndef __CONFIG_WIN32_H
-#define __CONFIG_WIN32_H
-
 /* Define if on AIX 3.
    System headers sometimes define this.
    We just want to avoid a redefinition error message.  */
@@ -39,12 +36,7 @@
 #undef SIZEOF_CURL_OFF_T
 #endif
 
-/* Borland lacks _lseeki64(), so we don't support >2GB files */
-#ifdef __BORLANDC__
-#define SIZEOF_CURL_OFF_T 4
-#else
 #define SIZEOF_CURL_OFF_T 8
-#endif
 
 /* Define if you have the ANSI C header files.  */
 #define STDC_HEADERS 1
@@ -107,7 +99,7 @@
 #define HAVE_STRSTR 1
 
 /* Define if you have the strtoll function.  */
-#if defined(__MINGW32__) || defined(__WATCOMC__)
+#ifdef MINGW32
 #define HAVE_STRTOLL 1
 #endif
 
@@ -121,9 +113,7 @@
 /*#define HAVE_UNAME 1*/
 
 /* Define if you have utime() */
-#ifndef __BORLANDC__
 #define HAVE_UTIME 1
-#endif
 
 /* Define if you have the <alloca.h> header file.  */
 /*#define HAVE_ALLOCA_H 1*/
@@ -180,9 +170,7 @@
 #define HAVE_SYS_STAT_H 1
 
 /* Define if you have the <sys/utime.h> header file */
-#ifndef __BORLANDC__
 #define HAVE_SYS_UTIME_H 1
-#endif
 
 /* Define if you have the <sys/types.h> header file.  */
 #define HAVE_SYS_TYPES_H 1
@@ -232,27 +220,12 @@
 /* use ioctlsocket() for non-blocking sockets */
 #define HAVE_IOCTLSOCKET
 
-/* lber dynamic library file */
-/* #undef DL_LBER_FILE */
-
-/* Defines set for VS2005 to _not_ deprecate a few functions we use. */
-#define _CRT_SECURE_NO_DEPRECATE
-#define _CRT_NONSTDC_NO_DEPRECATE
-
-/* ldap dynamic library file */
-#define DL_LDAP_FILE "wldap32.dll"
-
 /*************************************************
  * This section is for compiler specific defines.*
  *************************************************/
-/* Borland and MS don't have this */
-#if defined(__MINGW32__) || defined(__WATCOMC__) || defined(__LCC__)
+#if defined(MINGW32) || defined(__WATCOMC__) /* Borland and MS don't have this */
 
 /* Define if you have the <unistd.h> header file.  */
 #define HAVE_UNISTD_H 1
-
-#else
-
-#endif
 
 #endif

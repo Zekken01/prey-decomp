@@ -18,7 +18,7 @@
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
- * $Id: timeval.c,v 1.24 2004/12/17 18:32:41 giva Exp $
+ * $Id: timeval.c,v 1.20 2004/03/11 13:13:35 bagder Exp $
  ***************************************************************************/
 
 #include "timeval.h"
@@ -26,7 +26,6 @@
 #ifndef HAVE_GETTIMEOFDAY
 
 #ifdef WIN32
-#include <windows.h>
 #include <mmsystem.h>
 
 static int gettimeofday(struct timeval *tp, void *nothing)
@@ -79,8 +78,7 @@ static int gettimeofday(struct timeval *tp, void *nothing)
 #endif /* WIN32 */
 #endif /* HAVE_GETTIMEOFDAY */
 
-/* Return the current time in a timeval struct */
-struct timeval curlx_tvnow(void)
+struct timeval Curl_tvnow (void)
 {
   struct timeval now;
   (void)gettimeofday(&now, NULL);
@@ -90,28 +88,14 @@ struct timeval curlx_tvnow(void)
 /*
  * Make sure that the first argument is the more recent time, as otherwise
  * we'll get a weird negative time-diff back...
- *
- * Returns: the time difference in number of milliseconds.
  */
-long curlx_tvdiff(struct timeval newer, struct timeval older)
+long Curl_tvdiff (struct timeval newer, struct timeval older)
 {
   return (newer.tv_sec-older.tv_sec)*1000+
-    (newer.tv_usec-older.tv_usec)/1000;
+    (499+newer.tv_usec-older.tv_usec)/1000;
 }
 
-/*
- * Same as curlx_tvdiff but with full usec resolution.
- *
- * Returns: the time difference in seconds with subsecond resolution.
- */
-double curlx_tvdiff_secs(struct timeval newer, struct timeval older)
-{
-  return (double)(newer.tv_sec-older.tv_sec)+
-    (double)(newer.tv_usec-older.tv_usec)/1000000.0;
-}
-
-/* return the number of seconds in the given input timeval struct */
-long Curl_tvlong(struct timeval t1)
+long Curl_tvlong (struct timeval t1)
 {
   return t1.tv_sec;
 }

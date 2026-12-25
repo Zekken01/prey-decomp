@@ -57,8 +57,21 @@ dropped, adds that it held five addresses.
 4. Client.
 5. Links that are byte-identical to the originals.
 
-First measurement of the engine, with the unedited Mac source, the Prey SDK's idLib, the C runtime, MFC and the
-Doom 3 editors: 63.9% of the server's code and 60.8% of the client's are found, addresses not checked.
+## Engine
+
+State on 25 December 2026, addresses included: 83.0% of the server's code bytes and 80.6% of the client's.
+
+    python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib_eng sp1 "" engine
+    python tools/win/ccengine.py server build/win/server
+    python tools/win/check.py orig/PREYDed.exe build/chk_server.txt build/win/server build/win/idlib_eng <msvc>/atlmfc/lib/nafxcw.lib <msvc>/lib/libcmt.lib <msvc>/lib/libcpmt.lib
+
+- The engine's idLib is the SDK's, without the double-byte text of the game library (`DOUBLE_BYTE_TEXT`).
+- curl is version 7.11.1 from Doom 3's GPL release, where the Mac version has 7.15.0. It was built with the settings
+  of Doom 3's `curllib.vcproj`: `/Ob1`, and `/GS` left on.
+- Ogg Vorbis and the JPEG library match with the engine's own settings.
+- PunkBuster does not compile for Windows yet. Its SDK may not be distributed, so the source here is reconstructed
+  from the binaries.
+- Not known yet: the engine's precompiled headers, which decide the order of instructions in many functions.
 
 ## References
 

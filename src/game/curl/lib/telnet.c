@@ -1,16 +1,16 @@
 /***************************************************************************
- *                                  _   _ ____  _
- *  Project                     ___| | | |  _ \| |
- *                             / __| | | | |_) | |
- *                            | (__| |_| |  _ <| |___
+ *                                  _   _ ____  _     
+ *  Project                     ___| | | |  _ \| |    
+ *                             / __| | | | |_) | |    
+ *                            | (__| |_| |  _ <| |___ 
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2005, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2004, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
  * are also available at http://curl.haxx.se/docs/copyright.html.
- *
+ * 
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
  * furnished to do so, under the terms of the COPYING file.
@@ -18,7 +18,7 @@
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
- * $Id: telnet.c,v 1.73 2005/03/15 07:48:45 bagder Exp $
+ * $Id: telnet.c,v 1.57 2004/03/11 13:13:35 bagder Exp $
  ***************************************************************************/
 
 #include "setup.h"
@@ -30,12 +30,9 @@
 #include <stdarg.h>
 #include <stdlib.h>
 #include <ctype.h>
-#ifdef HAVE_SYS_TYPES_H
 #include <sys/types.h>
-#endif
-#ifdef HAVE_SYS_STAT_H
 #include <sys/stat.h>
-#endif
+
 #include <errno.h>
 
 #if defined(WIN32)
@@ -64,6 +61,10 @@
 #include <sys/param.h>
 #endif
 
+#ifdef HAVE_SYS_SELECT_H
+#include <sys/select.h>
+#endif
+
 
 #endif
 
@@ -80,11 +81,11 @@
 #define  TELCMDS
 
 #include "arpa_telnet.h"
-#include "memory.h"
-#include "select.h"
 
 /* The last #include file should be: */
+#ifdef CURLDEBUG
 #include "memdebug.h"
+#endif
 
 #define SUBBUFSIZE 512
 
@@ -107,12 +108,12 @@ static CURLcode check_wsock2 ( struct SessionHandle *data );
 
 static
 void telrcv(struct connectdata *,
-            unsigned char *inbuf,       /* Data received from socket */
-            ssize_t count);             /* Number of bytes received */
+	    unsigned char *inbuf,	/* Data received from socket */
+	    int count);			/* Number of bytes received */
 
 static void printoption(struct SessionHandle *data,
-                        const char *direction,
-                        int cmd, int option);
+			const char *direction,
+			int cmd, int option);
 
 static void negotiate(struct connectdata *);
 static void send_negotiation(struct connectdata *, int cmd, int option);
@@ -120,17 +121,16 @@ static void set_local_option(struct connectdata *, int cmd, int option);
 static void set_remote_option(struct connectdata *, int cmd, int option);
 
 static void printsub(struct SessionHandle *data,
-                     int direction, unsigned char *pointer,
-                     size_t length);
+		     int direction, unsigned char *pointer, int length);
 static void suboption(struct connectdata *);
 
 /* For negotiation compliant to RFC 1143 */
-#define CURL_NO          0
-#define CURL_YES         1
-#define CURL_WANTYES     2
-#define CURL_WANTNO      3
+#define CURL_NO	         0
+#define CURL_YES 	 1
+#define CURL_WANTYES	 2
+#define CURL_WANTNO	 3
 
-#define CURL_EMPTY       0
+#define CURL_EMPTY	 0
 #define CURL_OPPOSITE    1
 
 /*
@@ -152,12 +152,12 @@ typedef enum
 struct TELNET {
   int please_negotiate;
   int already_negotiated;
-  int us[256];
-  int usq[256];
-  int us_preferred[256];
-  int him[256];
-  int himq[256];
-  int him_preferred[256];
+  int us[256]; 
+  int usq[256]; 
+  int us_preferred[256]; 
+  int him[256]; 
+  int himq[256]; 
+  int him_preferred[256]; 
   char subopt_ttype[32];             /* Set with suboption TTYPE */
   char subopt_xdisploc[128];          /* Set with suboption XDISPLOC */
   struct curl_slist *telnet_vars; /* Environment variables */
@@ -165,7 +165,7 @@ struct TELNET {
   /* suboptions */
   char subbuffer[SUBBUFSIZE];
   char *subpointer, *subend;      /* buffer for sub-options */
-
+  
   TelnetReceive telrcv_state;
 };
 
@@ -173,22 +173,22 @@ struct TELNET {
 static CURLcode
 check_wsock2 ( struct SessionHandle *data )
 {
-  int err;
-  WORD wVersionRequested;
-  WSADATA wsaData;
+  int err; 
+  WORD wVersionRequested;  
+  WSADATA wsaData; 
 
   curlassert(data);
 
   /* telnet requires at least WinSock 2.0 so ask for it. */
   wVersionRequested = MAKEWORD(2, 0);
 
-  err = WSAStartup(wVersionRequested, &wsaData);
-
+  err = WSAStartup(wVersionRequested, &wsaData); 
+  
   /* We must've called this once already, so this call */
   /* should always succeed.  But, just in case... */
   if (err != 0) {
     failf(data,"WSAStartup failed (%d)",err);
-    return CURLE_FAILED_INIT;
+    return CURLE_FAILED_INIT; 
   }
 
   /* We have to have a WSACleanup call for every successful */
@@ -200,7 +200,7 @@ check_wsock2 ( struct SessionHandle *data )
       HIBYTE(wsaData.wVersion) != HIBYTE(wVersionRequested)) {
       /* Our version isn't supported */
       failf(data,"insufficient winsock version to support "
-            "telnet");
+	    "telnet");
       return CURLE_FAILED_INIT;
   }
 
@@ -213,17 +213,29 @@ CURLcode init_telnet(struct connectdata *conn)
 {
   struct TELNET *tn;
 
-  tn = (struct TELNET *)calloc(1, sizeof(struct TELNET));
+  tn = (struct TELNET *)malloc(sizeof(struct TELNET));
   if(!tn)
     return CURLE_OUT_OF_MEMORY;
-
+  
   conn->proto.telnet = (void *)tn; /* make us known */
+
+  memset(tn, 0, sizeof(struct TELNET));
 
   tn->telrcv_state = CURL_TS_DATA;
 
   /* Init suboptions */
   CURL_SB_CLEAR(tn);
 
+  /* Set all options to NO */
+#if 0
+  /* NO is zero => default fill pattern */
+  memset(tn->us, CURL_NO, 256);
+  memset(tn->usq, CURL_NO, 256);
+  memset(tn->us_preferred, CURL_NO, 256);
+  memset(tn->him, CURL_NO, 256);
+  memset(tn->himq, CURL_NO, 256);
+  memset(tn->him_preferred, CURL_NO, 256);
+#endif
   /* Set the options we want by default */
   tn->us_preferred[CURL_TELOPT_BINARY] = CURL_YES;
   tn->us_preferred[CURL_TELOPT_SGA] = CURL_YES;
@@ -237,31 +249,31 @@ static void negotiate(struct connectdata *conn)
 {
   int i;
   struct TELNET *tn = (struct TELNET *)conn->proto.telnet;
-
+   
   for(i = 0;i < CURL_NTELOPTS;i++)
   {
     if(tn->us_preferred[i] == CURL_YES)
       set_local_option(conn, i, CURL_YES);
-
+      
     if(tn->him_preferred[i] == CURL_YES)
       set_remote_option(conn, i, CURL_YES);
   }
 }
 
 static void printoption(struct SessionHandle *data,
-                        const char *direction, int cmd, int option)
+			const char *direction, int cmd, int option)
 {
   const char *fmt;
   const char *opt;
-
+   
   if (data->set.verbose)
   {
     if (cmd == CURL_IAC)
     {
       if (CURL_TELCMD_OK(option))
-        infof(data, "%s IAC %s\n", direction, CURL_TELCMD(option));
+        Curl_infof(data, "%s IAC %s\n", direction, CURL_TELCMD(option));
       else
-        infof(data, "%s IAC %d\n", direction, option);
+        Curl_infof(data, "%s IAC %d\n", direction, option);
     }
     else
     {
@@ -277,12 +289,12 @@ static void printoption(struct SessionHandle *data,
           opt = NULL;
 
         if(opt)
-          infof(data, "%s %s %s\n", direction, fmt, opt);
+          Curl_infof(data, "%s %s %s\n", direction, fmt, opt);
         else
-          infof(data, "%s %s %d\n", direction, fmt, option);
+          Curl_infof(data, "%s %s %d\n", direction, fmt, option);
       }
       else
-        infof(data, "%s %d %d\n", direction, cmd, option);
+        Curl_infof(data, "%s %d %d\n", direction, cmd, option);
     }
   }
 }
@@ -294,9 +306,9 @@ static void send_negotiation(struct connectdata *conn, int cmd, int option)
    buf[0] = CURL_IAC;
    buf[1] = cmd;
    buf[2] = option;
-
-   (void)swrite(conn->sock[FIRSTSOCKET], (char *)buf, 3);
-
+   
+   (void)swrite(conn->sock[FIRSTSOCKET], buf, 3);
+   
    printoption(conn->data, "SENT", cmd, option);
 }
 
@@ -312,11 +324,11 @@ void set_remote_option(struct connectdata *conn, int option, int newstate)
         tn->him[option] = CURL_WANTYES;
         send_negotiation(conn, CURL_DO, option);
         break;
-
+	 
       case CURL_YES:
         /* Already enabled */
         break;
-
+	 
       case CURL_WANTNO:
         switch(tn->himq[option])
         {
@@ -329,7 +341,7 @@ void set_remote_option(struct connectdata *conn, int option, int newstate)
             break;
         }
         break;
-
+	 
       case CURL_WANTYES:
         switch(tn->himq[option])
         {
@@ -350,12 +362,12 @@ void set_remote_option(struct connectdata *conn, int option, int newstate)
       case CURL_NO:
         /* Already disabled */
         break;
-
+	 
       case CURL_YES:
         tn->him[option] = CURL_WANTNO;
         send_negotiation(conn, CURL_DONT, option);
         break;
-
+	 
       case CURL_WANTNO:
         switch(tn->himq[option])
         {
@@ -367,7 +379,7 @@ void set_remote_option(struct connectdata *conn, int option, int newstate)
             break;
         }
         break;
-
+	 
       case CURL_WANTYES:
         switch(tn->himq[option])
         {
@@ -399,11 +411,11 @@ void rec_will(struct connectdata *conn, int option)
         send_negotiation(conn, CURL_DONT, option);
       }
       break;
-
+	 
     case CURL_YES:
       /* Already enabled */
       break;
-
+	 
     case CURL_WANTNO:
       switch(tn->himq[option])
       {
@@ -418,7 +430,7 @@ void rec_will(struct connectdata *conn, int option)
           break;
       }
       break;
-
+	 
     case CURL_WANTYES:
       switch(tn->himq[option])
       {
@@ -434,7 +446,7 @@ void rec_will(struct connectdata *conn, int option)
       break;
   }
 }
-
+   
 static
 void rec_wont(struct connectdata *conn, int option)
 {
@@ -444,19 +456,19 @@ void rec_wont(struct connectdata *conn, int option)
     case CURL_NO:
       /* Already disabled */
       break;
-
+	 
     case CURL_YES:
       tn->him[option] = CURL_NO;
       send_negotiation(conn, CURL_DONT, option);
       break;
-
+	 
     case CURL_WANTNO:
       switch(tn->himq[option])
       {
         case CURL_EMPTY:
           tn->him[option] = CURL_NO;
           break;
-
+	 
         case CURL_OPPOSITE:
           tn->him[option] = CURL_WANTYES;
           tn->himq[option] = CURL_EMPTY;
@@ -464,7 +476,7 @@ void rec_wont(struct connectdata *conn, int option)
           break;
       }
       break;
-
+	 
     case CURL_WANTYES:
       switch(tn->himq[option])
       {
@@ -479,7 +491,7 @@ void rec_wont(struct connectdata *conn, int option)
       break;
   }
 }
-
+   
 static void
 set_local_option(struct connectdata *conn, int option, int newstate)
 {
@@ -492,11 +504,11 @@ set_local_option(struct connectdata *conn, int option, int newstate)
         tn->us[option] = CURL_WANTYES;
         send_negotiation(conn, CURL_WILL, option);
         break;
-
+	 
       case CURL_YES:
         /* Already enabled */
         break;
-
+	 
       case CURL_WANTNO:
         switch(tn->usq[option])
         {
@@ -509,7 +521,7 @@ set_local_option(struct connectdata *conn, int option, int newstate)
             break;
         }
         break;
-
+	 
       case CURL_WANTYES:
         switch(tn->usq[option])
         {
@@ -530,12 +542,12 @@ set_local_option(struct connectdata *conn, int option, int newstate)
       case CURL_NO:
         /* Already disabled */
         break;
-
+	 
       case CURL_YES:
         tn->us[option] = CURL_WANTNO;
         send_negotiation(conn, CURL_WONT, option);
         break;
-
+	 
       case CURL_WANTNO:
         switch(tn->usq[option])
         {
@@ -547,7 +559,7 @@ set_local_option(struct connectdata *conn, int option, int newstate)
             break;
         }
         break;
-
+	 
       case CURL_WANTYES:
         switch(tn->usq[option])
         {
@@ -579,11 +591,11 @@ void rec_do(struct connectdata *conn, int option)
         send_negotiation(conn, CURL_WONT, option);
       }
       break;
-
+	 
     case CURL_YES:
       /* Already enabled */
       break;
-
+	 
     case CURL_WANTNO:
       switch(tn->usq[option])
       {
@@ -598,7 +610,7 @@ void rec_do(struct connectdata *conn, int option)
           break;
       }
       break;
-
+	 
     case CURL_WANTYES:
       switch(tn->usq[option])
       {
@@ -615,7 +627,7 @@ void rec_do(struct connectdata *conn, int option)
   }
 }
 
-static
+static   
 void rec_dont(struct connectdata *conn, int option)
 {
   struct TELNET *tn = (struct TELNET *)conn->proto.telnet;
@@ -624,19 +636,19 @@ void rec_dont(struct connectdata *conn, int option)
     case CURL_NO:
       /* Already disabled */
       break;
-
+	 
     case CURL_YES:
       tn->us[option] = CURL_NO;
       send_negotiation(conn, CURL_WONT, option);
       break;
-
+	 
     case CURL_WANTNO:
       switch(tn->usq[option])
       {
         case CURL_EMPTY:
           tn->us[option] = CURL_NO;
           break;
-
+	 
         case CURL_OPPOSITE:
           tn->us[option] = CURL_WANTYES;
           tn->usq[option] = CURL_EMPTY;
@@ -644,7 +656,7 @@ void rec_dont(struct connectdata *conn, int option)
           break;
       }
       break;
-
+	 
     case CURL_WANTYES:
       switch(tn->usq[option])
       {
@@ -662,17 +674,17 @@ void rec_dont(struct connectdata *conn, int option)
 
 
 static void printsub(struct SessionHandle *data,
-                     int direction,             /* '<' or '>' */
-                     unsigned char *pointer,    /* where suboption data is */
-                     size_t length)             /* length of suboption data */
+		     int direction,		/* '<' or '>' */
+		     unsigned char *pointer,	/* where suboption data is */
+		     int length)		/* length of suboption data */
 {
-  unsigned int i = 0;
+  int i = 0;
 
   if (data->set.verbose)
   {
     if (direction)
     {
-      infof(data, "%s IAC SB ", (direction == '<')? "RCVD":"SENT");
+      Curl_infof(data, "%s IAC SB ", (direction == '<')? "RCVD":"SENT");
       if (length >= 3)
       {
         int j;
@@ -682,27 +694,27 @@ static void printsub(struct SessionHandle *data,
 
         if (i != CURL_IAC || j != CURL_SE)
         {
-          infof(data, "(terminated by ");
+          Curl_infof(data, "(terminated by ");
           if (CURL_TELOPT_OK(i))
-            infof(data, "%s ", CURL_TELOPT(i));
+            Curl_infof(data, "%s ", CURL_TELOPT(i));
           else if (CURL_TELCMD_OK(i))
-            infof(data, "%s ", CURL_TELCMD(i));
+            Curl_infof(data, "%s ", CURL_TELCMD(i));
           else
-            infof(data, "%d ", i);
+            Curl_infof(data, "%d ", i);
           if (CURL_TELOPT_OK(j))
-            infof(data, "%s", CURL_TELOPT(j));
+            Curl_infof(data, "%s", CURL_TELOPT(j));
           else if (CURL_TELCMD_OK(j))
-            infof(data, "%s", CURL_TELCMD(j));
+            Curl_infof(data, "%s", CURL_TELCMD(j));
           else
-            infof(data, "%d", j);
-          infof(data, ", not IAC SE!) ");
+            Curl_infof(data, "%d", j);
+          Curl_infof(data, ", not IAC SE!) ");
         }
       }
       length -= 2;
     }
     if (length < 1)
     {
-      infof(data, "(Empty suboption?)");
+      Curl_infof(data, "(Empty suboption?)");
       return;
     }
 
@@ -711,50 +723,50 @@ static void printsub(struct SessionHandle *data,
         case CURL_TELOPT_TTYPE:
         case CURL_TELOPT_XDISPLOC:
         case CURL_TELOPT_NEW_ENVIRON:
-          infof(data, "%s", CURL_TELOPT(pointer[0]));
+          Curl_infof(data, "%s", CURL_TELOPT(pointer[0]));
           break;
         default:
-          infof(data, "%s (unsupported)", CURL_TELOPT(pointer[0]));
+          Curl_infof(data, "%s (unsupported)", CURL_TELOPT(pointer[0]));
           break;
       }
     }
     else
-      infof(data, "%d (unknown)", pointer[i]);
+      Curl_infof(data, "%d (unknown)", pointer[i]);
 
     switch(pointer[1]) {
       case CURL_TELQUAL_IS:
-        infof(data, " IS");
+        Curl_infof(data, " IS");
         break;
       case CURL_TELQUAL_SEND:
-        infof(data, " SEND");
+        Curl_infof(data, " SEND");
         break;
       case CURL_TELQUAL_INFO:
-        infof(data, " INFO/REPLY");
+        Curl_infof(data, " INFO/REPLY");
         break;
       case CURL_TELQUAL_NAME:
-        infof(data, " NAME");
+        Curl_infof(data, " NAME");
         break;
     }
-
+      
     switch(pointer[0]) {
       case CURL_TELOPT_TTYPE:
       case CURL_TELOPT_XDISPLOC:
         pointer[length] = 0;
-        infof(data, " \"%s\"", &pointer[2]);
+        Curl_infof(data, " \"%s\"", &pointer[2]);
         break;
       case CURL_TELOPT_NEW_ENVIRON:
         if(pointer[1] == CURL_TELQUAL_IS) {
-          infof(data, " ");
+          Curl_infof(data, " ");
           for(i = 3;i < length;i++) {
             switch(pointer[i]) {
               case CURL_NEW_ENV_VAR:
-                infof(data, ", ");
+                Curl_infof(data, ", ");
                 break;
               case CURL_NEW_ENV_VALUE:
-                infof(data, " = ");
+                Curl_infof(data, " = ");
                 break;
               default:
-                infof(data, "%c", pointer[i]);
+                Curl_infof(data, "%c", pointer[i]);
                 break;
             }
           }
@@ -762,13 +774,13 @@ static void printsub(struct SessionHandle *data,
         break;
       default:
         for (i = 2; i < length; i++)
-          infof(data, " %.2x", pointer[i]);
+          Curl_infof(data, " %.2x", pointer[i]);
         break;
     }
-
+      
     if (direction)
     {
-      infof(data, "\n");
+      Curl_infof(data, "\n");
     }
   }
 }
@@ -844,8 +856,8 @@ static void suboption(struct connectdata *conn)
 {
   struct curl_slist *v;
   unsigned char temp[2048];
-  size_t len;
-  size_t tmplen;
+  int len;
+  int tmplen;
   char varname[128];
   char varval[128];
   struct SessionHandle *data = conn->data;
@@ -858,7 +870,7 @@ static void suboption(struct connectdata *conn)
       snprintf((char *)temp, sizeof(temp),
                "%c%c%c%c%s%c%c", CURL_IAC, CURL_SB, CURL_TELOPT_TTYPE,
                CURL_TELQUAL_IS, tn->subopt_ttype, CURL_IAC, CURL_SE);
-      (void)swrite(conn->sock[FIRSTSOCKET], (char *)temp, len);
+      (void)swrite(conn->sock[FIRSTSOCKET], temp, len);
       printsub(data, '>', &temp[2], len-2);
       break;
     case CURL_TELOPT_XDISPLOC:
@@ -866,7 +878,7 @@ static void suboption(struct connectdata *conn)
       snprintf((char *)temp, sizeof(temp),
                "%c%c%c%c%s%c%c", CURL_IAC, CURL_SB, CURL_TELOPT_XDISPLOC,
                CURL_TELQUAL_IS, tn->subopt_xdisploc, CURL_IAC, CURL_SE);
-      (void)swrite(conn->sock[FIRSTSOCKET], (char *)temp, len);
+      (void)swrite(conn->sock[FIRSTSOCKET], temp, len);
       printsub(data, '>', &temp[2], len-2);
       break;
     case CURL_TELOPT_NEW_ENVIRON:
@@ -879,7 +891,7 @@ static void suboption(struct connectdata *conn)
         tmplen = (strlen(v->data) + 1);
         /* Add the variable only if it fits */
         if(len + tmplen < (int)sizeof(temp)-6) {
-          sscanf(v->data, "%127[^,],%127s", varname, varval);
+          sscanf(v->data, "%127[^,],%s", varname, varval);
           snprintf((char *)&temp[len], sizeof(temp) - len,
                    "%c%s%c%s", CURL_NEW_ENV_VAR, varname,
                    CURL_NEW_ENV_VALUE, varval);
@@ -889,7 +901,7 @@ static void suboption(struct connectdata *conn)
       snprintf((char *)&temp[len], sizeof(temp) - len,
                "%c%c", CURL_IAC, CURL_SE);
       len += 2;
-      (void)swrite(conn->sock[FIRSTSOCKET], (char *)temp, len);
+      (void)swrite(conn->sock[FIRSTSOCKET], temp, len);
       printsub(data, '>', &temp[2], len-2);
       break;
   }
@@ -898,8 +910,8 @@ static void suboption(struct connectdata *conn)
 
 static
 void telrcv(struct connectdata *conn,
-            unsigned char *inbuf,       /* Data received from socket */
-            ssize_t count)              /* Number of bytes received */
+            unsigned char *inbuf,	/* Data received from socket */
+            int count)			/* Number of bytes received */
 {
   unsigned char c;
   int in = 0;
@@ -975,21 +987,21 @@ void telrcv(struct connectdata *conn,
         rec_will(conn, c);
         tn->telrcv_state = CURL_TS_DATA;
         continue;
-
+      
       case CURL_TS_WONT:
         printoption(data, "RCVD", CURL_WONT, c);
         tn->please_negotiate = 1;
         rec_wont(conn, c);
         tn->telrcv_state = CURL_TS_DATA;
         continue;
-
+      
       case CURL_TS_DO:
         printoption(data, "RCVD", CURL_DO, c);
         tn->please_negotiate = 1;
         rec_do(conn, c);
         tn->telrcv_state = CURL_TS_DATA;
         continue;
-
+      
       case CURL_TS_DONT:
         printoption(data, "RCVD", CURL_DONT, c);
         tn->please_negotiate = 1;
@@ -1029,7 +1041,7 @@ void telrcv(struct connectdata *conn,
             CURL_SB_ACCUM(tn, c);
             tn->subpointer -= 2;
             CURL_SB_TERM(tn);
-
+	    
             printoption(data, "In SUBOPTION processing, RCVD", CURL_IAC, c);
             suboption(conn);   /* handle sub-option */
             tn->telrcv_state = CURL_TS_IAC;
@@ -1052,11 +1064,9 @@ void telrcv(struct connectdata *conn,
   }
 }
 
-CURLcode Curl_telnet_done(struct connectdata *conn, CURLcode status)
+CURLcode Curl_telnet_done(struct connectdata *conn)
 {
   struct TELNET *tn = (struct TELNET *)conn->proto.telnet;
-  (void)status; /* unused */
-
   curl_slist_free_all(tn->telnet_vars);
 
   free(conn->proto.telnet);
@@ -1065,7 +1075,7 @@ CURLcode Curl_telnet_done(struct connectdata *conn, CURLcode status)
   return CURLE_OK;
 }
 
-CURLcode Curl_telnet(struct connectdata *conn, bool *done)
+CURLcode Curl_telnet(struct connectdata *conn)
 {
   CURLcode code;
   struct SessionHandle *data = conn->data;
@@ -1080,20 +1090,16 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
   WSANETWORKEVENTS events;
   HANDLE stdin_handle;
   HANDLE objs[2];
-  DWORD  obj_count;
-  DWORD  wait_timeout;
   DWORD waitret;
   DWORD readfile_read;
 #else
-  int interval_ms;
-  struct pollfd pfd[2];
+  fd_set readfd;
+  fd_set keepfd;
 #endif
-  ssize_t nread;
+  ssize_t nread;  
   bool keepon = TRUE;
   char *buf = data->state.buffer;
   struct TELNET *tn;
-
-  *done = TRUE; /* uncontionally */
 
   code = init_telnet(conn);
   if(code)
@@ -1126,7 +1132,7 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
   create_event_func = GetProcAddress(wsock2,"WSACreateEvent");
   if (create_event_func == NULL) {
     failf(data,"failed to find WSACreateEvent function (%d)",
-          GetLastError());
+	  GetLastError());
     FreeLibrary(wsock2);
     return CURLE_FAILED_INIT;
   }
@@ -1135,7 +1141,7 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
   close_event_func = GetProcAddress(wsock2,"WSACloseEvent");
   if (create_event_func == NULL) {
     failf(data,"failed to find WSACloseEvent function (%d)",
-          GetLastError());
+	  GetLastError());
     FreeLibrary(wsock2);
     return CURLE_FAILED_INIT;
   }
@@ -1144,7 +1150,7 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
   event_select_func = GetProcAddress(wsock2,"WSAEventSelect");
   if (event_select_func == NULL) {
     failf(data,"failed to find WSAEventSelect function (%d)",
-          GetLastError());
+	  GetLastError());
     FreeLibrary(wsock2);
     return CURLE_FAILED_INIT;
   }
@@ -1153,7 +1159,7 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
   enum_netevents_func = GetProcAddress(wsock2,"WSAEnumNetworkEvents");
   if (enum_netevents_func == NULL) {
     failf(data,"failed to find WSAEnumNetworkEvents function (%d)",
-          GetLastError());
+	  GetLastError());
     FreeLibrary(wsock2);
     return CURLE_FAILED_INIT;
   }
@@ -1175,8 +1181,8 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
   stdin_handle = GetStdHandle(STD_INPUT_HANDLE);
 
   /* Create the list of objects to wait for */
-  objs[0] = event_handle;
-  objs[1] = stdin_handle;
+  objs[0] = stdin_handle;
+  objs[1] = event_handle;
 
   /* Tell winsock what events we want to listen to */
   if(event_select_func(sockfd, event_handle, FD_READ|FD_CLOSE) == SOCKET_ERROR) {
@@ -1185,96 +1191,47 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
     return 0;
   }
 
-  /* If stdin_handle is a pipe, use PeekNamedPipe() method to check it,
-     else use the old WaitForMultipleObjects() way */
-  if(GetFileType(stdin_handle) == FILE_TYPE_PIPE) {
-    /* Don't wait for stdin_handle, just wait for event_handle */
-    obj_count = 1;
-    /* Check stdin_handle per 100 milliseconds */
-    wait_timeout = 100;
-  } else {
-    obj_count = 2;
-    wait_timeout = INFINITE;
-  }
-
   /* Keep on listening and act on events */
   while(keepon) {
-    waitret = WaitForMultipleObjects(obj_count, objs, FALSE, wait_timeout);
-    switch(waitret) {
-    case WAIT_TIMEOUT:
+    waitret = WaitForMultipleObjects(2, objs, FALSE, INFINITE);
+    switch(waitret - WAIT_OBJECT_0) {
+    case 0:
     {
       unsigned char outbuf[2];
       int out_count = 0;
       ssize_t bytes_written;
       char *buffer = buf;
-
-      while(1) {
-        if(!PeekNamedPipe(stdin_handle, NULL, 0, NULL, &readfile_read, NULL)) {
-          keepon = FALSE;
-          break;
-        }
-        nread = readfile_read;
-
-        if(!nread)
-          break;
-
-        if(!ReadFile(stdin_handle, buf, sizeof(data->state.buffer),
-                     &readfile_read, NULL)) {
-          keepon = FALSE;
-          break;
-        }
-        nread = readfile_read;
-
-        while(nread--) {
-          outbuf[0] = *buffer++;
-          out_count = 1;
-          if(outbuf[0] == CURL_IAC)
-            outbuf[out_count++] = CURL_IAC;
-
-          Curl_write(conn, conn->sock[FIRSTSOCKET], outbuf,
-                     out_count, &bytes_written);
-        }
-      }
-    }
-    break;
-
-    case WAIT_OBJECT_0 + 1:
-    {
-      unsigned char outbuf[2];
-      int out_count = 0;
-      ssize_t bytes_written;
-      char *buffer = buf;
-
+              
       if(!ReadFile(stdin_handle, buf, sizeof(data->state.buffer),
                    &readfile_read, NULL)) {
         keepon = FALSE;
         break;
       }
       nread = readfile_read;
-
+        
       while(nread--) {
         outbuf[0] = *buffer++;
         out_count = 1;
         if(outbuf[0] == CURL_IAC)
           outbuf[out_count++] = CURL_IAC;
-
+          
         Curl_write(conn, conn->sock[FIRSTSOCKET], outbuf,
                    out_count, &bytes_written);
       }
     }
     break;
-
-    case WAIT_OBJECT_0:
+      
+    case 1:
       if(enum_netevents_func(sockfd, event_handle, &events)
          != SOCKET_ERROR) {
         if(events.lNetworkEvents & FD_READ) {
           /* This reallu OUGHT to check its return code. */
           (void)Curl_read(conn, sockfd, buf, BUFSIZE - 1, &nread);
-
+            
           telrcv(conn, (unsigned char *)buf, nread);
-
+          
           fflush(stdout);
-
+            
           /* Negotiate if the peer has started negotiating,
              otherwise don't. We don't want to speak telnet with
              non-telnet servers, like POP or SMTP. */
@@ -1283,7 +1240,7 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
             tn->already_negotiated = 1;
           }
         }
-
+          
         if(events.lNetworkEvents & FD_CLOSE) {
           keepon = FALSE;
         }
@@ -1307,26 +1264,32 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
   if (!FreeLibrary(wsock2))
     infof(data,"FreeLibrary(wsock2) failed (%d)",GetLastError());
 #else
-  pfd[0].fd = sockfd;
-  pfd[0].events = POLLIN;
-  pfd[1].fd = 0;
-  pfd[1].events = POLLIN;
-  interval_ms = 1 * 1000;
+  FD_ZERO (&readfd);		/* clear it */
+  FD_SET (sockfd, &readfd);
+  FD_SET (0, &readfd);
+
+  keepfd = readfd;
 
   while (keepon) {
-    switch (Curl_poll(pfd, 2, interval_ms)) {
-    case -1:                    /* error, stop reading */
+    struct timeval interval;
+
+    readfd = keepfd;		/* set this every lap in the loop */
+    interval.tv_sec = 1;
+    interval.tv_usec = 0;
+
+    switch (select (sockfd + 1, &readfd, NULL, NULL, &interval)) {
+    case -1:			/* error, stop reading */
       keepon = FALSE;
       continue;
-    case 0:                     /* timeout */
+    case 0:			/* timeout */
       break;
-    default:                    /* read! */
-      if(pfd[1].revents & POLLIN) { /* read from stdin */
+    default:			/* read! */
+      if(FD_ISSET(0, &readfd)) { /* read from stdin */
         unsigned char outbuf[2];
         int out_count = 0;
         ssize_t bytes_written;
         char *buffer = buf;
-
+        
         nread = read(0, buf, 255);
 
         while(nread--) {
@@ -1334,13 +1297,13 @@ CURLcode Curl_telnet(struct connectdata *conn, bool *done)
           out_count = 1;
           if(outbuf[0] == CURL_IAC)
             outbuf[out_count++] = CURL_IAC;
-
+      
           Curl_write(conn, conn->sock[FIRSTSOCKET], outbuf,
                      out_count, &bytes_written);
         }
       }
 
-      if(pfd[0].revents & POLLIN) {
+      if(FD_ISSET(sockfd, &readfd)) {
         /* This OUGHT to check the return code... */
         (void)Curl_read(conn, sockfd, buf, BUFSIZE - 1, &nread);
 

@@ -18,57 +18,32 @@
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
- * $Id: amigaos.c,v 1.4 2005/07/13 18:06:40 bagder Exp $
+ * $Id: amigaos.c,v 1.2 2004/01/07 09:19:35 bagder Exp $
  ***************************************************************************/
 
 #include "amigaos.h"
-#include <amitcp/socketbasetags.h>
+#include <stdio.h> /* for stderr */
 
 struct Library *SocketBase = NULL;
-extern int errno, h_errno;
-
-#ifdef __libnix__
-#include <stabs.h>
-void __request(const char *msg);
-#else
-# define __request( msg )	Printf( msg "\n\a")
-#endif
 
 void amiga_cleanup()
 {
-	if(SocketBase) {
-		CloseLibrary(SocketBase);
-		SocketBase = NULL;
-	}
+  if(SocketBase)
+    CloseLibrary(SocketBase);
+	
+  SocketBase = NULL;
 }
 
 BOOL amiga_init()
 {
-	if(!SocketBase)
-		SocketBase = OpenLibrary("bsdsocket.library", 4);
+  if(!SocketBase)
+    SocketBase = OpenLibrary("bsdsocket.library", 4);
 	
-	if(!SocketBase) {
-		__request("No TCP/IP Stack running!");
-		return FALSE;
-	}
+  if(!SocketBase) {
+    fprintf(stderr, "No TCP/IP Stack running!\n\a");
+    return FALSE;
+  }
 	
-	if(SocketBaseTags(
-		SBTM_SETVAL(SBTC_ERRNOPTR(sizeof(errno))), (ULONG) &errno,
-//		SBTM_SETVAL(SBTC_HERRNOLONGPTR),	   (ULONG) &h_errno,
-		SBTM_SETVAL(SBTC_LOGTAGPTR),		   (ULONG) "cURL",
-	TAG_DONE)) {
-		
-		__request("SocketBaseTags ERROR");
-		return FALSE;
-	}
-	
-#ifndef __libnix__
-	atexit(amiga_cleanup);
-#endif
-	
-	return TRUE;
+  atexit(amiga_cleanup);
+  return TRUE;
 }
-
-#ifdef __libnix__
-ADD2EXIT(amiga_cleanup,-50);
-#endif
