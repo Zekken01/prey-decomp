@@ -1502,9 +1502,12 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 			bool twoWay = true;
 			const char *buddy = args.GetString( "portal_buddy", NULL );
 			if ( buddy && buddy[0] && !idStr::Icmp( buddy, targetName ) ) {
-				twoWay = !args.GetBool( "portal_noTeleport" );
-				origin += axis[2] * args.GetFloat( "offset_portal" );
 				offset = true;
+				if ( args.GetBool( "portal_noTeleport" ) ) {
+					twoWay = false;
+				}
+				float f = args.GetFloat( "offset_portal" );
+				origin += axis[2] * f;
 			}
 
 			if ( PointInArea( origin ) < 0 ) {
