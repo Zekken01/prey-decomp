@@ -1408,9 +1408,9 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 			present = true;
 			session->writeDemo->Write( &present, sizeof( present ) );
 			int numSurfaces = surfaces.Num();
-			session->writeDemo->WriteInt( numSurfaces );
+			session->writeDemo->Write( &numSurfaces, sizeof( numSurfaces ) );
 			for ( int i = 0; i < numSurfaces; i++ ) {
-				session->writeDemo->WriteInt( surfaces[i].id );
+				session->writeDemo->Write( &surfaces[i].id, sizeof( surfaces[i].id ) );
 				if ( surfaces[i].shader ) {
 					present = true;
 					session->writeDemo->Write( &present, sizeof( present ) );
@@ -1422,37 +1422,9 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 				if ( surfaces[i].geometry ) {
 					present = true;
 					session->writeDemo->Write( &present, sizeof( present ) );
-					const srfTriangles_t *tri = surfaces[i].geometry;
-					session->writeDemo->WriteVec3( tri->bounds[0] );
-					session->writeDemo->WriteVec3( tri->bounds[1] );
-					session->writeDemo->WriteInt( tri->ambientViewCount );
-					session->writeDemo->WriteBool( tri->generateNormals );
-					session->writeDemo->WriteBool( tri->tangentsCalculated );
-					session->writeDemo->WriteBool( tri->facePlanesCalculated );
-					session->writeDemo->WriteBool( tri->perfectHull );
-					session->writeDemo->WriteBool( tri->deformedSurface );
-					session->writeDemo->WriteInt( tri->numVerts );
-					session->writeDemo->WriteInt( tri->numIndexes );
-					session->writeDemo->WriteInt( tri->numMirroredVerts );
-					session->writeDemo->WriteInt( tri->numDupVerts );
-					session->writeDemo->WriteInt( tri->numSilEdges );
-					session->writeDemo->WriteInt( tri->numShadowIndexesNoFrontCaps );
-					session->writeDemo->WriteInt( tri->numShadowIndexesNoCaps );
-					session->writeDemo->WriteInt( tri->shadowCapPlaneBits );
-					for ( int j = 0; j < tri->numVerts; j++ ) {
-						session->writeDemo->WriteVec3( tri->verts[j].xyz );
-						session->writeDemo->WriteVec2( tri->verts[j].st );
-						session->writeDemo->WriteVec3( tri->verts[j].normal );
-						session->writeDemo->WriteVec3( tri->verts[j].tangents[0] );
-						session->writeDemo->WriteVec3( tri->verts[j].tangents[1] );
-						session->writeDemo->WriteUnsignedChar( tri->verts[j].color[0] );
-						session->writeDemo->WriteUnsignedChar( tri->verts[j].color[1] );
-						session->writeDemo->WriteUnsignedChar( tri->verts[j].color[2] );
-						session->writeDemo->WriteUnsignedChar( tri->verts[j].color[3] );
-					}
-					for ( int j = 0; j < tri->numIndexes; j++ ) {
-						session->writeDemo->WriteInt( tri->indexes[j] );
-					}
+					session->writeDemo->Write( surfaces[i].geometry, sizeof( *surfaces[i].geometry ) );
+					session->writeDemo->Write( surfaces[i].geometry->verts, surfaces[i].geometry->numVerts * sizeof( surfaces[i].geometry->verts[0] ) );
+					session->writeDemo->Write( surfaces[i].geometry->indexes, surfaces[i].geometry->numIndexes * sizeof( surfaces[i].geometry->indexes[0] ) );
 				} else {
 					present = false;
 					session->writeDemo->Write( &present, sizeof( present ) );
@@ -1483,27 +1455,11 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 		session->writeDemo->WriteHashString( ent->declBeam->GetName() );
 	}
 	if ( ent->beamNodes ) {
-		for ( int i = 0; i < ent->declBeam->numBeams; i++ ) {
-			for ( int j = 0; j < MAX_BEAM_NODES; j++ ) {
-				session->writeDemo->WriteVec3( ent->beamNodes[i].nodes[j] );
-			}
-		}
+		session->writeDemo->Write( ent->beamNodes, ent->declBeam->numBeams * sizeof( hhBeamNodes_t ) );
 	}
 
 	if ( ent->remoteRenderView ) {
-		session->writeDemo->WriteInt( ent->remoteRenderView->viewID );
-		session->writeDemo->WriteInt( ent->remoteRenderView->x );
-		session->writeDemo->WriteInt( ent->remoteRenderView->y );
-		session->writeDemo->WriteInt( ent->remoteRenderView->width );
-		session->writeDemo->WriteInt( ent->remoteRenderView->height );
-		session->writeDemo->WriteFloat( ent->remoteRenderView->fov_x );
-		session->writeDemo->WriteFloat( ent->remoteRenderView->fov_y );
-		session->writeDemo->WriteVec3( ent->remoteRenderView->vieworg );
-		session->writeDemo->WriteMat3( ent->remoteRenderView->viewaxis );
-		session->writeDemo->WriteInt( ent->remoteRenderView->time );
-		for ( int i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
-			session->writeDemo->WriteFloat( ent->remoteRenderView->shaderParms[i] );
-		}
+		session->writeDemo->Write( ent->remoteRenderView, sizeof( renderView_t ) );
 	}
 
 	for ( int i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {

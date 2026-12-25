@@ -1896,7 +1896,8 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 			}
 		} else {
 			fileName += "maps/";
-			fileName += mapSpawnData.serverInfo.GetString( "si_map" );
+			const char *mapName = mapSpawnData.serverInfo.GetString( "si_map" );
+			fileName += mapName;
 			fileName.StripFileExtension();
 			fileList.Append( fileName );
 		}

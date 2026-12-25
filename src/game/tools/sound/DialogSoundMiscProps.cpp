@@ -175,18 +175,12 @@ BOOL CDialogSoundMiscProps::OnInitDialog()
 	CSpinButtonCtrl *spin = (CSpinButtonCtrl *)GetDlgItem( IDC_SPIN_MINVOLUME );
 	if ( spin ) {
 		spin->SetRange( -50, 50 );
-		CWnd *buddy = GetDlgItem( IDC_EDIT_MINVOLUME );
-		if ( buddy ) {
-			spin->SetBuddy( buddy );
-		}
+		spin->SetBuddy( GetDlgItem( IDC_EDIT_MINVOLUME ) );
 	}
 	spin = (CSpinButtonCtrl *)GetDlgItem( IDC_SPIN_MAXVOLUME );
 	if ( spin ) {
 		spin->SetRange( -50, 50 );
-		CWnd *buddy = GetDlgItem( IDC_EDIT_MAXVOLUME );
-		if ( buddy ) {
-			spin->SetBuddy( buddy );
-		}
+		spin->SetBuddy( GetDlgItem( IDC_EDIT_MAXVOLUME ) );
 	}
 
 	OnCheckRandomDelay();

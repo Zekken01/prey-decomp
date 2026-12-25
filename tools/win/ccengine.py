@@ -15,6 +15,12 @@ CURL = "/nologo /c /O2 /Ob1 /GF /MT /Gy /Z7 /W0 /DWIN32 /DNDEBUG /D_WINDOWS /D_U
 DEFINES = ["WIN32", "NDEBUG", "_WINDOWS", "__DOOM__", "__DOOM_DLL__", "HUMANHEAD", "_DOTNET_2005", "_ENABLE_GOLD_"]
 
 
+def defines_for(which):
+    """The definitions of one program, with the time of day its original was compiled at."""
+    time = {"client": "18:31:35", "server": "18:36:07"}[which]
+    return DEFINES + (["ID_DEDICATED"] if which == "server" else []) + ['BUILD_DATE="Nov 20 2007"', 'BUILD_TIME="%s"' % time]
+
+
 def files(which):
     for l in open(os.path.join(cc.REPO, "config", "win", "engine_files.txt")):
         if l.strip() and l[0] != "#":
@@ -29,7 +35,7 @@ def main():
     cl, env = cc.environment("sp1")
     root = os.path.join(cc.REPO, "src", "game")
     os.makedirs(out, exist_ok=True)
-    defines = DEFINES + (["ID_DEDICATED"] if which == "server" else [])
+    defines = defines_for(which)
 
     def run(name):
         obj = os.path.join(out, name.replace("/", "__").rsplit(".", 1)[0] + ".obj")

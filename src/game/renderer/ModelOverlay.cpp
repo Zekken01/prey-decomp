@@ -410,41 +410,25 @@ idRenderModelOverlay::WriteToDemoFile
 ====================
 */
 void idRenderModelOverlay::WriteToDemoFile( idDemoFile *f ) const {
-	// HUMANHEAD: written from the Mac binary; each material, then its surfaces
-	// with their overlay vertices and indexes
-	// DECOMP: declaration order fixes the stack slots
-	const idList<overlaySurface_t *> *surfaces;
-	int i;
-	int j;
-	int numMaterials;
-	int numSurfaces;
-	const overlayMaterial_t *mtr;
-	numMaterials = materials.Num();
-	f->WriteInt( numMaterials );
-	for ( i = 0; i < numMaterials; i++ ) {
-		mtr = materials[i];
-		f->WriteBool( mtr->material != NULL );
+	// HUMANHEAD: each material, then its surfaces with their overlay vertices and indexes
+	int numMaterials = materials.Num();
+	f->Write( &numMaterials, sizeof( numMaterials ) );
+	for ( int i = 0; i < numMaterials; i++ ) {
+		overlayMaterial_t *mtr = materials[i];
+
+		bool hasMaterial = ( mtr->material != NULL );
+		f->Write( &hasMaterial, sizeof( hasMaterial ) );
 		if ( mtr->material ) {
 			f->WriteHashString( mtr->material->GetName() );
 		}
 
-		surfaces = &mtr->surfaces;
-		numSurfaces = surfaces->Num();
-		f->WriteInt( numSurfaces );
-		for ( j = 0; j < numSurfaces; j++ ) {
-			const overlaySurface_t *surf = (*surfaces)[j];
-			f->WriteInt( surf->surfaceNum );
-			f->WriteInt( surf->surfaceId );
-			f->WriteInt( surf->numIndexes );
-			f->WriteInt( surf->numVerts );
-			for ( int k = 0; k < surf->numVerts; k++ ) {
-				f->WriteInt( surf->verts[k].vertexNum );
-				f->WriteFloat( surf->verts[k].st[0] );
-				f->WriteFloat( surf->verts[k].st[1] );
-			}
-			for ( int k = 0; k < surf->numIndexes; k++ ) {
-				f->WriteInt( surf->indexes[k] );
-			}
+		int numSurfaces = mtr->surfaces.Num();
+		f->Write( &numSurfaces, sizeof( numSurfaces ) );
+		for ( int j = 0; j < numSurfaces; j++ ) {
+			overlaySurface_t *surf = mtr->surfaces[j];
+			f->Write( surf, sizeof( *surf ) );
+			f->Write( surf->verts, surf->numVerts * sizeof( surf->verts[0] ) );
+			f->Write( surf->indexes, surf->numIndexes * sizeof( surf->indexes[0] ) );
 		}
 	}
 }

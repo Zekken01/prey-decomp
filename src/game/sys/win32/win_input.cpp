@@ -720,6 +720,7 @@ void Sys_InitScanTable( void ) {
 		// the only reason that english right alt binds as K_ALT is so that 
 		// users who were using right-alt before the patch don't suddenly find
 		// that only left-alt is working.
+		rightAltKey = K_RIGHT_ALT;		// HUMANHEAD
 	} else if ( lang.Icmp( "spanish" ) == 0 ) {
 		keyScanTable = s_scantokey_spanish;
 		rightAltKey = K_RIGHT_ALT;

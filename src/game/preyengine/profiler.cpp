@@ -836,9 +836,11 @@ void hhProfilerLocal::DrawGraph() {
 	if ( !initialized ) {
 		Init();
 	}
-	if ( enabled && shown.Num() > 0 && gui ) {
-		FrameEvents();
-		gui->Redraw( com_frameTime );
+	if ( enabled && shown.Num() > 0 ) {
+		if ( gui ) {
+			FrameEvents();
+			gui->Redraw( com_frameTime );
+		}
 		if ( IsInteractive() ) {
 			gui->DrawCursor();
 		}

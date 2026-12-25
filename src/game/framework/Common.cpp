@@ -50,7 +50,7 @@ typedef enum {
 #endif
 
 struct version_s {
-			version_s( void ) { sprintf( string, "%s.%d%s%s %s %s %s", ENGINE_VERSION, BUILD_NUMBER, BUILD_DEBUG, ID_VERSIONTAG, BUILD_STRING, __DATE__, __TIME__ ); }
+			version_s( void ) { sprintf( string, "%s.%d%s%s %s %s %s", ENGINE_VERSION, BUILD_NUMBER, BUILD_DEBUG, ID_VERSIONTAG, BUILD_STRING, BUILD_DATE, BUILD_TIME ); }
 	char	string[256];
 } version;
 
@@ -3394,7 +3394,7 @@ void idCommonLocal::InitGame( void ) {
 	PrintLoadingMessage( common->GetLanguageDict()->GetString( "#str_04345" ) );
 
 	// exec the startup scripts
-#ifdef ID_ALLOW_TOOLS
+#if defined( ID_ALLOW_TOOLS ) || defined( _WIN32 )
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec editor.cfg\n" );
 #endif
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec default.cfg\n" );
