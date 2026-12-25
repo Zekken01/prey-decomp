@@ -568,7 +568,7 @@ void idRenderWorldLocal::ProjectDecalOntoWorld( const idFixedWinding &winding, c
 		session->writeDemo->WriteInt( -1 );
 		session->writeDemo->WriteInt( numPoints );
 		for ( int j = 0; j < numPoints; j++ ) {
-			session->writeDemo->WriteVec5( winding[j] );
+			session->writeDemo->Write( winding[j].ToFloatPtr(), sizeof( idVec5 ) );
 		}
 		session->writeDemo->WriteVec3( projectionOrigin );
 		session->writeDemo->WriteBool( parallel );
@@ -657,7 +657,7 @@ void idRenderWorldLocal::ProjectDecal( qhandle_t entityHandle, const idFixedWind
 		session->writeDemo->WriteInt( entityHandle );
 		session->writeDemo->WriteInt( numPoints );
 		for ( int i = 0; i < numPoints; i++ ) {
-			session->writeDemo->WriteVec5( winding[i] );
+			session->writeDemo->Write( winding[i].ToFloatPtr(), sizeof( idVec5 ) );
 		}
 		session->writeDemo->WriteVec3( projectionOrigin );
 		session->writeDemo->WriteBool( parallel );

@@ -145,15 +145,6 @@ public:
 	virtual void				FatalError( const char *fmt, ... ) id_attribute((format(printf,2,3)));
 	virtual const idLangDict *	GetLanguageDict( void );
 
-	// HUMANHEAD: iTunes jukebox (Mac build)
-	virtual bool				SetiTunesTrack( int track, idList<idVec3> &speakers );
-	virtual void				StopiTunesControlThread( void );
-	virtual void				StopiTunesTrack( void );
-	virtual void				PauseiTunesTrack( void );
-	virtual void				UnPauseiTunesTrack( void );
-	virtual float				GetCurrentiTunesAmplitude( void );
-	virtual int					GetNumiTunesTracks( void );
-	virtual void				SetiTunesJukeboxVolume( float volume );
 
 	// MACOS_X: Prey's idCommonLocal has no KeysFromBinding / BindingFromKey wrappers
 
@@ -410,7 +401,7 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 
 		if ( !logFile && !recursing ) {
 			struct tm *newtime;
-			ID_TIME_T aclock;
+			time_t aclock;
 			const char *fileName = com_logFileName.GetString()[0] ? com_logFileName.GetString() : "qconsole.log";
 
 			// fileSystem->OpenFileWrite can cause recursive prints into here
@@ -824,7 +815,6 @@ idCommonLocal::Quit
 ==================
 */
 void idCommonLocal::Quit( void ) {
-	StopiTunesTrack();	// HUMANHEAD
 
 #ifdef ID_ALLOW_TOOLS
 	if ( com_editors & EDITOR_RADIANT ) {
@@ -1297,7 +1287,7 @@ void Com_WriteBindings_f( const idCmdArgs &args ) {
 	commonLocal.Printf( "Writing %s.\n", filename.c_str() );
 	idFile *f = fileSystem->OpenFileWrite( filename, "fs_savepath" );
 	if ( !f ) {
-		__builtin_trap();	// UNVERIFIED: the binary has int $5 here, which is what this GCC emits for a trap
+		__asm { int 3 }	// UNVERIFIED on Windows; the Mac binary traps here
 	}
 	idKeyInput::WriteBindings( f );
 	fileSystem->CloseFile( f );
@@ -1627,7 +1617,7 @@ void idCommonLocal::InitLanguageDict( void ) {
 	idStrList langList = langFiles->GetList();
 
 	StartupVariable( "sys_lang", false );	// let it be set on the command line - this is needed because this init happens very early
-	idStr langName = Sys_GetSystemLanguage();	// MACOS_X: the Mac build asks the system for the language
+	idStr langName = cvarSystem->GetCVarString( "sys_lang" );
 
 	//Loop through the list and filter
 	idStrList currentLangList = langList;
@@ -3407,7 +3397,6 @@ void idCommonLocal::InitGame( void ) {
 
 	// re-override anything from the config files with command line args
 	StartupVariable( NULL, false );
-	Sys_UpdateConsole();	// MACOS_X
 
 	// if any archived cvars are modified after this, we will trigger a writing of the config file
 	cvarSystem->ClearModifiedFlags( CVAR_ARCHIVE );
@@ -3530,44 +3519,3 @@ void idCommonLocal::ShutdownGame( bool reloading ) {
 	fileSystem->Shutdown( reloading );
 }
 
-// HUMANHEAD: iTunes jukebox wrappers; the OSX_ functions live in the Mac sys code
-bool	OSX_PlayiTunesTrack( int track, idList<idVec3> &speakers );
-void	OSX_StopiTunesControlThread( void );
-void	OSX_StopiTunesTrack( void );
-void	OSX_PauseiTunesTrack( void );
-void	OSX_UnPauseiTunesTrack( void );
-float	OSX_GetCurrentAmplitude( void );
-int		OSX_GetNumiTunesTracks( void );
-void	OSX_SetiTunesJukeboxVolume( float volume );
-
-bool idCommonLocal::SetiTunesTrack( int track, idList<idVec3> &speakers ) {
-	return OSX_PlayiTunesTrack( track, speakers );
-}
-
-void idCommonLocal::StopiTunesControlThread( void ) {
-	OSX_StopiTunesControlThread();
-}
-
-void idCommonLocal::StopiTunesTrack( void ) {
-	OSX_StopiTunesTrack();
-}
-
-void idCommonLocal::PauseiTunesTrack( void ) {
-	OSX_PauseiTunesTrack();
-}
-
-void idCommonLocal::UnPauseiTunesTrack( void ) {
-	OSX_UnPauseiTunesTrack();
-}
-
-float idCommonLocal::GetCurrentiTunesAmplitude( void ) {
-	return OSX_GetCurrentAmplitude();
-}
-
-int idCommonLocal::GetNumiTunesTracks( void ) {
-	return OSX_GetNumiTunesTracks();
-}
-
-void idCommonLocal::SetiTunesJukeboxVolume( float volume ) {
-	OSX_SetiTunesJukeboxVolume( volume );
-}

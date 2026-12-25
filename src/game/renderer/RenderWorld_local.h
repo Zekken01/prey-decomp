@@ -86,6 +86,14 @@ typedef struct gamePortal_s {
 } gamePortal_t;
 
 
+#ifndef __SOUNDPORTALTRACE__	// also in sound/snd_local.h
+#define __SOUNDPORTALTRACE__
+typedef struct soundPortalTrace_s {
+	int		portalArea;
+	const struct soundPortalTrace_s	*prevStack;
+} soundPortalTrace_t;
+#endif
+
 class idRenderWorldLocal : public idRenderWorld {
 public:
 							idRenderWorldLocal();

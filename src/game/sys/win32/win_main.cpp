@@ -476,7 +476,7 @@ void Sys_Mkdir( const char *path ) {
 Sys_FileTimeStamp
 =================
 */
-ID_TIME_T Sys_FileTimeStamp( FILE *fp ) {
+long Sys_FileTimeStamp( FILE *fp ) {
 	struct _stat st;
 	_fstat( _fileno( fp ), &st );
 	return (long) st.st_mtime;

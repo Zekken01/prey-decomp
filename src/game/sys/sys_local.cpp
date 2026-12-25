@@ -40,6 +40,47 @@ idCVar sys_lang( "sys_lang", "english", CVAR_SYSTEM | CVAR_ARCHIVE,  "", sysLang
 idSysLocal			sysLocal;
 idSys *				sys = &sysLocal;
 
+// HUMANHEAD: the Logitech keyboard's display
+bool idSysLocal::LGLCD_Init( void ) {
+	return Sys_LGLCD_Init();
+}
+
+void idSysLocal::LGLCD_Shutdown( void ) {
+	Sys_LGLCD_Shutdown();
+}
+
+bool idSysLocal::LGLCD_Valid( void ) {
+	return Sys_LGLCD_Valid();
+}
+
+void idSysLocal::LGLCD_UploadImage( unsigned char *pixels, int w, int h, bool highPriority, bool flipColor ) {
+	Sys_LGLCD_UploadImage( pixels, w, h, highPriority, flipColor );
+}
+
+bool idSysLocal::LGLCD_ReadSoftButtons( DWORD *out ) {
+	return Sys_LGLCD_ReadSoftButtons( out );
+}
+
+void idSysLocal::LGLCD_DrawBegin( void ) {
+	Sys_LGLCD_DrawBegin();
+}
+
+void idSysLocal::LGLCD_DrawFinish( bool clearBuffer ) {
+	Sys_LGLCD_DrawFinish( clearBuffer );
+}
+
+void idSysLocal::LGLCD_DrawRaw( unsigned char *pixels, int x, int y, int w, int h, int pitch, bool flipColor, bool layered, int rotate ) {
+	Sys_LGLCD_DrawRaw( pixels, x, y, w, h, pitch, flipColor, layered, rotate );
+}
+
+void idSysLocal::LGLCD_DrawText( const char *text, int x, int y, bool layered ) {
+	Sys_LGLCD_DrawText( text, x, y, layered );
+}
+
+void idSysLocal::LGLCD_DrawShape( int shapeType, int x, int y, int sizeX, int sizeY, int parm, bool layered ) {
+	Sys_LGLCD_DrawShape( shapeType, x, y, sizeX, sizeY, parm, layered );
+}
+
 void idSysLocal::DebugPrintf( const char *fmt, ... ) {
 	va_list argptr;
 

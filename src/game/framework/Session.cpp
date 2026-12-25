@@ -1707,7 +1707,6 @@ Exits with mapSpawned = false
 ===============
 */
 void idSessionLocal::UnloadMap() {
-	common->StopiTunesTrack();	// HUMANHEAD
 
 	StopPlayingRenderDemo();
 

@@ -1636,7 +1636,7 @@ const char *idSoundSystemLocal::GetDefaultDeviceName( void ) {
 // keeps an index register as the binary does. Both arrays are in __data.
 char idSoundSystemLocal::defaultDeviceName[128] = "";
 // DECOMP: deviceName and soundSystem come after it in the binary's data order
-char idSoundSystemLocal::deviceName[1024] __attribute__((aligned(32))) = "";	// HUMANHEAD; DECOMP: 32-byte aligned in the binary
+char idSoundSystemLocal::deviceName[1024] = "";	// HUMANHEAD; DECOMP: 32-byte aligned in the binary
 idSoundSystem	*soundSystem  = &soundSystemLocal;
 
 

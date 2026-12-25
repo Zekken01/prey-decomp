@@ -2106,7 +2106,7 @@ void GLimp_EnableLogging( bool enable ) {
 	if ( enable ) {
 		if ( !tr.logFile ) {
 			struct tm		*newtime;
-			ID_TIME_T			aclock;
+			time_t			aclock;
 			idStr			qpath;
 			int				i;
 			const char		*path;

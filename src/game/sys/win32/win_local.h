@@ -154,9 +154,9 @@ typedef struct {
 
 	HINSTANCE		hInstDI;			// direct input
 
-	LPDIRECTINPUT8			g_pdi;
-	LPDIRECTINPUTDEVICE8	g_pMouse;
-	LPDIRECTINPUTDEVICE8	g_pKeyboard;
+	LPDIRECTINPUT			g_pdi;
+	LPDIRECTINPUTDEVICE	g_pMouse;
+	LPDIRECTINPUTDEVICE	g_pKeyboard;
 
 	HANDLE			renderCommandsEvent;
 	HANDLE			renderCompletedEvent;

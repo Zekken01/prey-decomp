@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "qe3.h"
+#include "../../framework/BuildVersion.h"
 
 BOOL CALLBACK EditCommandDlgProc (
     HWND hwndDlg,	// handle to dialog box

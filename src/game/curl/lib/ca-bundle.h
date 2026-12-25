@@ -1,1 +1,2 @@
-/* ca bundle path set in here*/
+/* This file is generated automatically */
+#undef CURL_CA_BUNDLE /* unknown */

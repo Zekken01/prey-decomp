@@ -608,7 +608,7 @@ Spawns the particles a recorded smoke emission has due by now. Returns
 false once the system will never emit again.
 ================
 */
-__attribute__((noinline)) bool hhRenderDemoSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemStartTime, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
+bool hhRenderDemoSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemStartTime, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
 	bool	continues = false;
 
 	if ( !tr.primaryView || !smoke ) {
@@ -945,7 +945,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		readDemo->ReadInt( entityHandle );
 		readDemo->ReadInt( numPoints );
 		for ( int i = 0; i < numPoints; i++ ) {
-			readDemo->ReadVec5( point );
+			readDemo->Read( point.ToFloatPtr(), sizeof( idVec5 ) );
 			winding.AddPoint( point );
 		}
 		readDemo->ReadVec3( projectionOrigin );
