@@ -261,9 +261,14 @@ bool GetFloatForKey(entity_t *ent, const char *key, float *f) {
  =======================================================================================================================
  =======================================================================================================================
  */
-bool GetMatrixForKey(entity_t *ent, const char *key, idMat3 &mat) {
+bool GetMatrixForKey(entity_t *ent, const char *key, idMat3 &mat, const idDict *defaults) {
 	const char	*k;
 	k = ValueForKey(ent, key);
+	// HUMANHEAD: the entity class may have the value
+	if (defaults && (!k || strlen(k) == 0)) {
+		return defaults->GetMatrix(key, "1 0 0 0 1 0 0 0 1", mat);
+	}
+	// HUMANHEAD END
 	if (k && strlen(k) > 0) {
 		sscanf
 		(

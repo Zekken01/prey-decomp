@@ -298,7 +298,7 @@ void Drag_Begin( int x, int y, int buttons,
 
 	// shift LBUTTON = select entire brush
 	if (buttons == (MK_LBUTTON | MK_SHIFT) && g_qeglobals.d_select_mode != sel_curvepoint) {
-		int nFlag = ( ::GetAsyncKeyState( VK_MENU ) != 0 ) ? SF_CYCLE : 0;
+		int nFlag = ( ::GetAsyncKeyState( VK_MENU ) & 0x8000 ) ? SF_CYCLE : 0;
 		if (dir[0] == 0 || dir[1] == 0 || dir[2] == 0) {		// extremely low chance of this happening from camera
 			Select_Ray(origin, dir, nFlag | SF_ENTITIES_FIRST); // hack for XY
 		}

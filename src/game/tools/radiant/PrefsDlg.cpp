@@ -347,7 +347,6 @@ void CPrefsDlg::LoadPrefs() {
 	strBuff = GetCvarString( TINYSIZE_KEY, "0.5" );
 	m_fTinySize = atof(strBuff );
 	m_nAutoSave = GetCvarInt( AUTOSAVETIME_KEY, 5 );
-	if ( m_nAutoSave <= 0 ) { m_nAutoSave = 1; }
 	m_strAutoSave.Format("%i", m_nAutoSave );
 	m_bSnapShots = GetCvarInt( SNAPSHOT_KEY, 0 );
 	m_nStatusSize = GetCvarInt( STATUS_KEY, 10 );

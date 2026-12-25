@@ -825,6 +825,7 @@ CMainFrame::CMainFrame() {
 	m_pYZWnd = NULL;
 	m_pXZWnd = NULL;
 	m_pActiveXY = NULL;
+	m_fMoveSpeed = 32.0f;		// HUMANHEAD
 	m_bCamPreview = true;
 	nurbMode = 0;
 }

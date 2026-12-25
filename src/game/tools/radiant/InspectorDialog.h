@@ -64,7 +64,7 @@ public:
 	void UpdateEntitySel(eclass_t *ent);
 	void UpdateSelectedEntity();
 	void FillClassList();
-	bool GetSelectAllCriteria(idStr &key, idStr &val);
+	void GetSelectAllCriteria(idStr &key, idStr &val);
 
 	afx_msg void OnSize(UINT nType, int cx, int cy);
 	afx_msg void OnDestroy();

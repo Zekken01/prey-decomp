@@ -704,7 +704,7 @@ idWinding *Brush_MakeFaceWinding(brush_t *b, face_t *face, bool keepOnPlaneWindi
 				idMath::Fabs(face->plane[3] - clip->plane[3]) < 0.01f ) { // identical plane, use the later one
 			if (past) {
 				delete w;
-				common->Printf("Unable to create face winding on brush\n");
+				common->Printf("Unable to create face winding on brush: %d\n", b->numberId);
 				return NULL;
 			}
 			continue;
@@ -722,6 +722,7 @@ idWinding *Brush_MakeFaceWinding(brush_t *b, face_t *face, bool keepOnPlaneWindi
 
 	if ( w->GetNumPoints() < 3) {
 		delete w;
+		common->Printf("Unable to create face winding on brush: %d\n", b->numberId);		// HUMANHEAD
 		w = NULL;
 	}
 
@@ -2466,7 +2467,6 @@ brush_t *Brush_FullClone(brush_t *b) {
 	return n;
 }
 
-extern bool GetMatrixForKey(entity_t *ent, const char *key, idMat3 &mat);
 extern bool Patch_Intersect(patchMesh_t *pm, idVec3 origin, idVec3 direction , float &scale);
 extern bool RayIntersectsTri
 			(
@@ -3511,7 +3511,7 @@ bool Entity_GetRotationMatrixAngles( entity_t *e, idMat3 &mat, idAngles &angles 
 	int angle;
 
 	/* the angle keyword is a yaw value, except for two special markers */
-	if ( GetMatrixForKey( e, "rotation", mat ) ) {
+	if ( GetMatrixForKey( e, "rotation", mat, &e->eclass->defArgs ) ) {
 		angles = mat.ToAngles();
 		return true;
 	}

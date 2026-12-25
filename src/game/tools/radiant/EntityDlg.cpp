@@ -659,12 +659,16 @@ const char *CEntityDlg::AngleKey() {
 	if (editEntity == NULL) {
 		return "";
 	}
-	
-	if (editEntity->eclass->nShowFlags & ECLASS_MOVER) {
-		return "movedir";
+
+	// HUMANHEAD: the class may be missing
+	if (editEntity->eclass) {
+		if (editEntity->eclass->nShowFlags & ECLASS_MOVER) {
+			return "movedir";
+		}
+		return "angle";
 	}
 
-	return "angle";
+	return "";
 }
 
 

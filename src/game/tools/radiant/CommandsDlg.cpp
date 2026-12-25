@@ -81,6 +81,15 @@ BOOL CCommandsDlg::OnInitDialog()
 	for (int n = 0; n < nCount; n++)
 	{
 		CString strLine;
+		// HUMANHEAD: commands without a key
+		if (g_Commands[n].m_nKey == 0)
+		{
+			strLine = g_Commands[n].m_strCommand;
+			m_lstCommands.AddString(strLine);
+			fileout.Write(strLine, strLine.GetLength());
+			fileout.Write("\r\n", 2);
+			continue;
+		}
 		char c = g_Commands[n].m_nKey;
 		CString strKeys = CString( c );
 		for (int k = 0; k < g_nKeyCount; k++)

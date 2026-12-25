@@ -112,13 +112,12 @@ void CInspectorDialog::UpdateSelectedEntity() {
 	entityDlg.SetKeyValPairs();
 }
 
-bool CInspectorDialog::GetSelectAllCriteria(idStr &key, idStr &val) {
+void CInspectorDialog::GetSelectAllCriteria(idStr &key, idStr &val) {
 	CString k, v;
 	entityDlg.editKey.GetWindowText(k);
 	entityDlg.editVal.GetWindowText(v);
 	key = k;
 	val = v;
-	return true;
 }
 
 

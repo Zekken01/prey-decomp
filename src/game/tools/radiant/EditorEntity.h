@@ -61,7 +61,7 @@ bool		GetVector4ForKey (entity_t *ent, const char *key, idVec4 &vec);
 bool		GetFloatForKey(entity_t *end, const char *key, float *f);
 void		SetKeyVec3(entity_t *ent, const char *key, idVec3 v);
 void		SetKeyMat3(entity_t *ent, const char *key, idMat3 m);
-bool		GetMatrixForKey(entity_t *ent, const char *key, idMat3 &mat);
+bool		GetMatrixForKey(entity_t *ent, const char *key, idMat3 &mat, const idDict *defaults = NULL);
 
 void		Entity_UpdateSoundEmitter( entity_t *ent );
 idCurve<idVec3> *Entity_MakeCurve( entity_t *e );

@@ -1625,6 +1625,52 @@ void CXYWnd::OnPaint() {
 
 /*
  =======================================================================================================================
+    HUMANHEAD: a light whose class has a model gets a second brush for the model
+ =======================================================================================================================
+ */
+void AddLightModel(entity_t *ent, eclass_t *ec, brush_t *brush) {
+	idStr	name;
+
+	if (ent && ec && (ec->nShowFlags & ECLASS_LIGHT) && brush) {
+		name = ec->defArgs.GetString("model");
+		if (name.Length()) {
+			brush->owner->eclass = ec;
+			brush->owner->lightOrigin = ent->origin;
+			brush->trackLightOrigin = true;
+
+			idRenderModel *model = renderModelManager->FindModel(name);
+			idBounds	bo;
+			idVec3		mins, maxs;
+			if (dynamic_cast<idRenderModelPrt*>(model)) {
+				bo.Zero();
+				bo.ExpandSelf(12.0f);
+			}
+			else {
+				bo = model->Bounds(NULL);
+			}
+			VectorCopy(bo[0], mins);
+			VectorCopy(bo[1], maxs);
+			for (int i = 0; i < 3; i++) {
+				if (mins[i] == maxs[i]) {
+					mins[i] -= 1;
+					maxs[i] += 1;
+				}
+			}
+			VectorAdd(mins, ent->origin, mins);
+			VectorAdd(maxs, ent->origin, maxs);
+
+			brush_t *b = Brush_Create(mins, maxs, &ec->texdef);
+			Entity_LinkBrush(ent, b);
+			b->owner->eclass = ec;
+			b->modelHandle = model;
+			Brush_AddToList(b, &active_brushes);
+			Select_Brush(b);
+		}
+	}
+}
+
+/*
+ =======================================================================================================================
  =======================================================================================================================
  */
 void CXYWnd::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) {
@@ -1653,7 +1699,7 @@ void CreateEntityFromName(char *pName, brush_t *pBrush, bool forceFixed, idVec3 
 	// create it
 	petNew = Entity_Create(pecNew, forceFixed);
 
-	if (petNew && idStr::Icmp(pName, "light") == 0 ) {
+	if (petNew && pecNew && (pecNew->nShowFlags & ECLASS_LIGHT)) {		// HUMANHEAD: all kinds of lights
 		idVec3	rad = max - min;
 		rad *= 0.5;
 		if (rad.x != 0 && rad.y != 0 && rad.z != 0) {
@@ -1700,7 +1746,7 @@ void CreateEntityFromName(char *pName, brush_t *pBrush, bool forceFixed, idVec3 
 	//
 	Select_Brush(petNew->brushes.onext);
 	Brush_Build(petNew->brushes.onext);
-
+	AddLightModel(petNew, pecNew, petNew->brushes.onext);
 }
 
 /*
@@ -3238,10 +3284,21 @@ bool FilterBrush(brush_t *pb) {
 		if (strstr(pb->brush_faces->texdef.name, "clip")) {
 			return true;
 		}
+		// HUMANHEAD
+		if (strstr(pb->brush_faces->texdef.name, "hover_zone")) {
+			return true;
+		}
+		if (strstr(pb->brush_faces->texdef.name, "aassolid")) {
+			return true;
+		}
 	}
 
 	if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_TRIGGERS) {
 		if (strstr(pb->brush_faces->texdef.name, "trig")) {
+			return true;
+		}
+		// HUMANHEAD
+		if (strstr(pb->brush_faces->texdef.name, "volume")) {
 			return true;
 		}
 	}
