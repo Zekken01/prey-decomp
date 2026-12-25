@@ -1,5 +1,14 @@
 # Plan for the Windows 1.4 decompilation
 
+## The originals
+
+- `gamex86.dll` is the SDK's source with few changes: double-byte text in `idLexer`, a flag set while menus and the HUD
+  are drawn, and vomiters that no longer spawn movables. The installation also has an older one of September 2006 in
+  `base/game00.pk4`, which the newer one replaces. It is not a target.
+- Steam's `prey.exe` is encrypted. The 1.4 patch for the CD version contains the same file without encryption.
+- About 90% of the server's functions are the same as in the client, addresses aside (`tools/win/overlap.py`).
+- None of them was built with link-time code generation.
+
 ## Compiler
 
 Visual C++ 2005 Service Pack 1 (14.00.50727.762) for all three targets. The server names the Service Pack 1 libraries
