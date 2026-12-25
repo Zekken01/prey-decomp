@@ -1,9 +1,9 @@
 """Compile the files of a Visual Studio 2005 project of the Prey SDK with its Release settings.
 
-Usage: python tools/win/cc.py <source root> <project.vcproj> <output folder> [rtm|sp1] [name filter]
+Usage: python tools/win/cc.py <source root> <project.vcproj> <output folder> [sp1|rtm] [name filter]
 
 The compilers are expected in $PREY_MSVC (default ../../toolchains next to the repository),
-as msvc80-rtm (14.00.50727.42) and msvc80-sp1 (14.00.50727.762).
+as msvc80-sp1 (14.00.50727.762) and, if wanted, msvc80-rtm (14.00.50727.42).
 """
 import concurrent.futures as cf, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -45,7 +45,7 @@ def project(path):
 
 def main():
     src, proj, out = sys.argv[1:4]
-    cl, env = environment(sys.argv[4] if len(sys.argv) > 4 else "rtm")
+    cl, env = environment(sys.argv[4] if len(sys.argv) > 4 else "sp1")
     want = sys.argv[5] if len(sys.argv) > 5 else ""
     defs, files = project(proj)
     os.makedirs(out, exist_ok=True)

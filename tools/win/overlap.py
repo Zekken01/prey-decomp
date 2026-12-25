@@ -37,9 +37,9 @@ def norm(f):
             if not 0<=x<len(b) and abs(x)<0x400000: b[i+1:i+5]=b'\0\0\0\0'; i+=5; continue
         i+=1
     return bytes(b)
-X={k:[(a,norm(f)) for a,f in load(p)] for k,p in (('client','orig/prey.exe'),('server','orig/PREYDed.exe'),('dll06','orig/gamex86_2006-09-18.dll'),('dll07','orig/gamex86_2007-09-20.dll'))}
+X={k:[(a,norm(f)) for a,f in load(p)] for k,p in (('client','orig/prey.exe'),('server','orig/PREYDed.exe'),('game','orig/gamex86_2007-09-20.dll'))}
 for k,F in X.items(): print(k,len(F),'functions',sum(len(f) for a,f in F),'bytes')
 def cmp(a,b):
     s=collections.Counter(f for _,f in X[b]); same=[f for _,f in X[a] if f in s]; A=X[a]
     print('%s functions also in %s: %d of %d (%.0f%%), %.0f%% of bytes'%(a,b,len(same),len(A),100*len(same)/len(A),100*sum(map(len,same))/sum(len(f) for _,f in A)))
-cmp('server','client'); cmp('client','server'); cmp('dll07','dll06'); cmp('dll06','dll07')
+cmp('server','client'); cmp('client','server')
