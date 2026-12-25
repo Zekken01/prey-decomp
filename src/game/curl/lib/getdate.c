@@ -1768,6 +1768,7 @@ ToHour (int Hours, MERIDIAN Meridian)
       abort ();
     }
   /* NOTREACHED */
+  return 0;
 }
 
 static int

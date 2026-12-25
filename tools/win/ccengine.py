@@ -25,9 +25,21 @@ def base_flags(which):
     return cc.FLAGS + ["/D" + d for d in defines_for(which)] + INCLUDES
 
 
-# The original's header declared more names than ours, and how many (modulo 64) shows in the compiler's choices:
-# this many make up for them. Found by trying all 64 on files Human Head took over from Doom 3 without a change.
-HEADER_PAD = int(os.environ.get("HEADER_PAD", 45))
+# Which registers and stack slots the compiler picks depends now and then on how many names it has seen, modulo 64.
+# The original's header declared other names than ours: this many more make up for them. Found by trying all 64 on
+# files Human Head took over from Doom 3 without a change. Files of which our version declares other names than theirs
+# have a number of their own, names=N (or names=client/server) in engine_files.txt.
+HEADER_NAMES = int(os.environ.get("HEADER_NAMES", 59))
+
+
+def own_names(which):
+    """The files with a number of their own."""
+    found = {}
+    for l in open(os.path.join(cc.REPO, "config", "win", "engine_files.txt")):
+        if l[0] != "#" and "names=" in l:
+            n = l.split("names=")[1].split()[0].split("/")
+            found[l.split()[0]] = int(n[which == "server" and len(n) > 1])
+    return found
 
 
 def uses_header(path):
@@ -35,19 +47,17 @@ def uses_header(path):
     return "#pragma hdrstop" in s and "precompiled.h" in s[:s.index("#pragma hdrstop")]
 
 
-def precompile(which, out, cl, env, root):
-    """Make the precompiled header the way the original project did, and return the flags that use it.
-
-    It matters: which registers and stack slots the compiler picks depends on it now and then.
-    """
-    pch, src = os.path.join(out, "engine.pch"), os.path.join(root, "idlib", "_pch%d.cpp" % os.getpid())
+def precompile(which, out, cl, env, root, names=None):
+    """Make the precompiled header the way the original project did, and return the flags that use it."""
+    names = HEADER_NAMES if names is None else names
+    pch = os.path.join(out, "engine%d.pch" % names)
+    src = os.path.join(root, "idlib", "_pch%d_%d.cpp" % (os.getpid(), names))
     newest = max(os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(root) for f in fs if f.lower().endswith((".h", ".inl")))
-    stamp = pch + ".flags"
-    key = " ".join(base_flags(which) + [str(HEADER_PAD)])
+    stamp, key = pch + ".flags", " ".join(base_flags(which))
     if not (os.path.exists(pch) and os.path.exists(stamp) and open(stamp).read() == key and os.path.getmtime(pch) > newest):
         with open(src, "w") as f:
             f.write('#include "precompiled.h"\n')
-            f.writelines("struct _pad%d;\n" % i for i in range(HEADER_PAD))
+            f.writelines("struct _name%d;\n" % i for i in range(names))
             f.write("#pragma hdrstop\n")
         r = subprocess.run([cl] + base_flags(which) + ["/Yc", "/Fp" + pch, "/Fo" + os.path.join(out, "engine_pch.obj"), src],
                            cwd=root, env=env, capture_output=True, text=True, errors="replace")
@@ -57,6 +67,21 @@ def precompile(which, out, cl, env, root):
         with open(stamp, "w") as f:
             f.write(key)
     return ["/Yu", "/Fp" + pch]
+
+
+def flags_for(which, out, cl, env, root, name):
+    """All flags for one file."""
+    names = own_names(which).get(name)
+    flags = CURL if name.startswith("curl/") else base_flags(which)
+    if uses_header(os.path.join(root, name)):
+        return flags + precompile(which, out, cl, env, root, names)
+    if names is not None:
+        h = os.path.join(out, "names%d.h" % names)
+        if not os.path.exists(h):
+            with open(h, "w") as f:
+                f.writelines("struct _name%d;\n" % i for i in range(names))
+        return flags + ["/FI" + h]
+    return flags
 
 
 def files(which):
@@ -73,18 +98,16 @@ def main():
     cl, env = cc.environment("sp1")
     root = os.path.join(cc.REPO, "src", "game")
     os.makedirs(out, exist_ok=True)
-    header = precompile(which, out, cl, env, root)
+    todo = [f for f in files(which) if want in f.lower()]
+    flags = {f: flags_for(which, out, cl, env, root, f) for f in todo}
 
     def run(name):
         obj = os.path.join(out, name.replace("/", "__").rsplit(".", 1)[0] + ".obj")
-        flags = CURL if name.startswith("curl/") else base_flags(which)
-        if uses_header(os.path.join(root, name)):
-            flags = flags + header
-        r = subprocess.run([cl] + flags + ["/Fo" + obj, name.replace("/", "\\")],
+        r = subprocess.run([cl] + flags[name] + ["/Fo" + obj, name.replace("/", "\\")],
                            cwd=root, env=env, capture_output=True, text=True, errors="replace")
         return name, r.returncode, [l for l in (r.stdout + r.stderr).splitlines() if "error" in l][:2]
     with cf.ThreadPoolExecutor(os.cpu_count()) as ex:
-        results = list(ex.map(run, [f for f in files(which) if want in f.lower()]))
+        results = list(ex.map(run, todo))
     bad = [r for r in results if r[1]]
     for r in bad:
         print("FAILED", r[0], *r[2], sep="\n   ")

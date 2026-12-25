@@ -1,5 +1,5 @@
 # Source files of the engine: file, and whether it is in the client, the server or both.
-# From Doom 3's doomdll project, plus the files Prey added.
+# From Doom 3's doomdll project, plus the files Prey added. names=N: see HEADER_NAMES in tools/win/ccengine.py.
 cm/CollisionModel_contacts.cpp                       both
 cm/CollisionModel_contents.cpp                       both
 cm/CollisionModel_debug.cpp                          both
@@ -16,7 +16,7 @@ framework/CVarSystem.cpp                             both
 framework/DeclAF.cpp                                 both
 framework/DeclEntityDef.cpp                          both
 framework/DeclFX.cpp                                 both
-framework/DeclManager.cpp                            both
+framework/DeclManager.cpp                            both     names=52
 framework/DeclParticle.cpp                           both
 framework/DeclPDA.cpp                                both
 framework/DeclSkin.cpp                               both
@@ -249,7 +249,7 @@ tools/compilers/dmap/tritjunction.cpp                both
 tools/compilers/dmap/tritools.cpp                    both
 tools/compilers/dmap/ubrush.cpp                      both
 tools/compilers/dmap/usurface.cpp                    both
-tools/compilers/renderbump/renderbump.cpp            both
+tools/compilers/renderbump/renderbump.cpp            both     names=52
 tools/compilers/roqvq/codec.cpp                      both
 tools/compilers/roqvq/NSBitmapImageRep.cpp           both
 tools/compilers/roqvq/roq.cpp                        both
@@ -295,7 +295,7 @@ tools/materialeditor/MaterialDocManager.cpp          client
 tools/materialeditor/MaterialEditor.cpp              client
 tools/materialeditor/MaterialEditView.cpp            client
 tools/materialeditor/MaterialModifier.cpp            client
-tools/materialeditor/MaterialPreviewPropView.cpp     client
+tools/materialeditor/MaterialPreviewPropView.cpp     client   names=52
 tools/materialeditor/MaterialPreviewView.cpp         client
 tools/materialeditor/MaterialPropTreeView.cpp        client
 tools/materialeditor/MaterialTreeView.cpp            client
@@ -324,7 +324,7 @@ tools/radiant/DlgCamera.cpp                          client
 tools/radiant/DlgEvent.cpp                           client
 tools/radiant/DRAG.CPP                               client
 tools/radiant/ECLASS.CPP                             client
-tools/radiant/EditorBrush.cpp                        client
+tools/radiant/EditorBrush.cpp                        client   names=8
 tools/radiant/EditorBrushPrimit.cpp                  client
 tools/radiant/EditorEntity.cpp                       client
 tools/radiant/EditorMap.cpp                          client
@@ -367,7 +367,7 @@ tools/radiant/WaitDlg.cpp                            client
 tools/radiant/WaveOpen.cpp                           client
 tools/radiant/WIN_DLG.CPP                            client
 tools/radiant/WIN_QE3.CPP                            client
-tools/radiant/XYWnd.cpp                              client
+tools/radiant/XYWnd.cpp                              client   names=62
 tools/radiant/Z.CPP                                  client
 tools/radiant/ZClip.cpp                              client
 tools/radiant/ZWnd.cpp                               client
@@ -410,7 +410,7 @@ renderer/jpeg-6/jcapistd.c                           both
 renderer/jpeg-6/jctrans.c                            both
 curl/lib/base64.c                                    both
 curl/lib/connect.c                                   both
-curl/lib/cookie.c                                    both
+curl/lib/cookie.c                                    both     names=0
 curl/lib/dict.c                                      both
 curl/lib/easy.c                                      both
 curl/lib/escape.c                                    both
