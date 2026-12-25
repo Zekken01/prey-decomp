@@ -620,6 +620,9 @@ smp extensions, or asyncronously by another thread.
 */
 int		backEndStartTime, backEndFinishTime;
 void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
+	// r_debugRenderToTexture
+	int	c_draw3d = 0, c_draw2d = 0, c_setBuffers = 0, c_swapBuffers = 0, c_copyRenders = 0;
+
 	if ( cmds->commandId == RC_NOP && !cmds->next ) {
 		return;
 	}
@@ -633,17 +636,17 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 	globalImages->CompleteBackgroundImageLoads();
 
 	// HUMANHEAD: draw the glow views and build the glow images before anything else
-	const emptyCommand_t *glowCmds;
-	for ( glowCmds = cmds ; glowCmds ; glowCmds = (const emptyCommand_t *)glowCmds->next ) {
-		switch ( glowCmds->commandId ) {
+	const emptyCommand_t *cmd = cmds;
+	for ( ; cmds ; cmds = (const emptyCommand_t *)cmds->next ) {
+		switch ( cmds->commandId ) {
 		case RC_RENDER_GLOW_IMAGE:
-			RB_RenderGlowImage( glowCmds );
+			RB_RenderGlowImage( cmds );
 			break;
 		case RC_SET_BUFFER:
-			RB_SetBuffer( glowCmds );
+			RB_SetBuffer( cmds );
 			break;
 		case RC_DRAW_GLOW_VIEW:
-			RB_RenderGlow( glowCmds );
+			RB_RenderGlow( cmds );
 			break;
 		default:
 			break;
@@ -651,16 +654,13 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 	}
 	// HUMANHEAD END
 
-	// r_debugRenderToTexture
-	int	c_draw3d = 0, c_draw2d = 0, c_setBuffers = 0, c_swapBuffers = 0, c_copyRenders = 0;
-
-	for ( ; cmds ; cmds = (const emptyCommand_t *)cmds->next ) {
-		switch ( cmds->commandId ) {
+	for ( ; cmd ; cmd = (const emptyCommand_t *)cmd->next ) {
+		switch ( cmd->commandId ) {
 		case RC_NOP:
 			break;
 		case RC_DRAW_VIEW:
-			RB_DrawView( cmds );
-			if ( ((const drawSurfsCommand_t *)cmds)->viewDef->viewEntitys ) {
+			RB_DrawView( cmd );
+			if ( ((const drawSurfsCommand_t *)cmd)->viewDef->viewEntitys ) {
 				c_draw3d++;
 			}
 			else {
@@ -668,15 +668,15 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 			}
 			break;
 		case RC_SET_BUFFER:
-			RB_SetBuffer( cmds );
+			RB_SetBuffer( cmd );
 			c_setBuffers++;
 			break;
 		case RC_SWAP_BUFFERS:
-			RB_SwapBuffers( cmds );
+			RB_SwapBuffers( cmd );
 			c_swapBuffers++;
 			break;
 		case RC_COPY_RENDER:
-			RB_CopyRender( cmds );
+			RB_CopyRender( cmd );
 			c_copyRenders++;
 			break;
 		case RC_DRAW_GLOW_VIEW:		// HUMANHEAD: done above

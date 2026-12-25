@@ -206,7 +206,7 @@ float idDeclTable::Integrate( float frac ) const {
 	}
 
 	float inverseNumAreas = 1.0f / numAreas;
-	int area = ( int )( numAreas * frac );
+	int area = idMath::FtoiFast( numAreas * frac );
 	float previous = IntegratePreviousAreas( area, inverseNumAreas );
 	float f = fmodf( frac, inverseNumAreas );
 	return ( ( values[area] - values[area + 1] ) * f * 0.5f + values[area] ) * f + previous;

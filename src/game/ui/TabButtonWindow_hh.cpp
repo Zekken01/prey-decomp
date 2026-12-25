@@ -22,9 +22,6 @@ hhTabButtonWindow::~hhTabButtonWindow() {
 }
 
 hhTabControlWindow *hhTabButtonWindow::GetController( void ) {
-	if ( !parent ) {
-		return NULL;
-	}
 	return dynamic_cast<hhTabControlWindow *>( parent );
 }
 
@@ -143,9 +140,8 @@ void hhTabButtonWindow::DrawBackground( const idRectangle &drawRect ) {
 		return;
 	}
 
-	hhTabControlWindow *controller = GetController();
-	if ( controller ) {
-		color = idVec4( controller->sepColor.x, controller->sepColor.y, controller->sepColor.z, controller->sepColor.w );
+	if ( GetController() ) {
+		color = GetController()->sepColor;
 	} else {
 		color = colorWhite;
 	}

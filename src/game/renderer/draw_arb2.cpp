@@ -226,25 +226,31 @@ void	RB_ARB2_CustomDrawInteraction( const drawInteraction_t *din ) {
 	globalImages->specularTableImage->Bind();
 
 	if ( r_normalizeBumpmap.GetBool() ) {
-		if ( !r_correctSpecular.GetBool() ) {
+		if ( r_correctSpecular.GetBool() ) {
+			if ( r_cubemapNormalize.GetBool() ) {
+				qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_ALL );
+				qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_ALL );
+			} else {
+				qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMPH );
+				qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMPH );
+			}
+		} else {
 			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMP );
 			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMP );
-		} else if ( r_cubemapNormalize.GetBool() ) {
-			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_ALL );
-			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_ALL );
-		} else {
-			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMPH );
-			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMPH );
 		}
-	} else if ( !r_correctSpecular.GetBool() ) {
-		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION );
-		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION );
-	} else if ( r_cubemapNormalize.GetBool() ) {
-		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_CUBEMAPS );
-		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_CUBEMAPS );
 	} else {
-		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_UPDATE );
-		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_UPDATE );
+		if ( r_correctSpecular.GetBool() ) {
+			if ( r_cubemapNormalize.GetBool() ) {
+				qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_CUBEMAPS );
+				qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_CUBEMAPS );
+			} else {
+				qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_UPDATE );
+				qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_UPDATE );
+			}
+		} else {
+			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION );
+			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION );
+		}
 	}
 }
 
@@ -265,25 +271,31 @@ void RB_ARB2_CreateDrawInteractions( const drawSurf_t *surf ) {
 	// bind the vertex program
 // HUMANHEAD: pick the interaction program from the quality cvars
 	if ( r_normalizeBumpmap.GetBool() ) {
-		if ( !r_correctSpecular.GetBool() ) {
+		if ( r_correctSpecular.GetBool() ) {
+			if ( r_cubemapNormalize.GetBool() ) {
+				qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_ALL );
+				qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_ALL );
+			} else {
+				qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMPH );
+				qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMPH );
+			}
+		} else {
 			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMP );
 			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMP );
-		} else if ( r_cubemapNormalize.GetBool() ) {
-			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_ALL );
-			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_ALL );
-		} else {
-			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_NORMBUMPH );
-			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_NORMBUMPH );
 		}
-	} else if ( !r_correctSpecular.GetBool() ) {
-		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION );
-		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION );
-	} else if ( r_cubemapNormalize.GetBool() ) {
-		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_CUBEMAPS );
-		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_CUBEMAPS );
 	} else {
-		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_UPDATE );
-		qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_UPDATE );
+		if ( r_correctSpecular.GetBool() ) {
+			if ( r_cubemapNormalize.GetBool() ) {
+				qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_CUBEMAPS );
+				qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_CUBEMAPS );
+			} else {
+				qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION_UPDATE );
+				qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION_UPDATE );
+			}
+		} else {
+			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_INTERACTION );
+			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_INTERACTION );
+		}
 	}
 // HUMANHEAD END
 

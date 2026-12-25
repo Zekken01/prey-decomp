@@ -61,9 +61,6 @@ bool hhTabWindow::ParseInternalVar( const char *_name, idParser *src ) {
 }
 
 hhTabControlWindow *hhTabWindow::GetController( void ) {
-	if ( !parent ) {
-		return NULL;
-	}
 	return dynamic_cast<hhTabControlWindow *>( parent );
 }
 

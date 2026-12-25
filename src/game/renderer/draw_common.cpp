@@ -995,11 +995,10 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 		}
 		// spirit walk stages
 		if ( backEnd.viewDef ) {
-			if ( !backEnd.viewDef->renderView.viewSpiritEntities ) {
-				if ( pStage->isSpiritWalk ) {
-					continue;
-				}
-			} else if ( pStage->isNotSpiritWalk ) {
+			if ( !backEnd.viewDef->renderView.viewSpiritEntities && pStage->isSpiritWalk ) {
+				continue;
+			}
+			if ( backEnd.viewDef->renderView.viewSpiritEntities && pStage->isNotSpiritWalk ) {
 				continue;
 			}
 		}
@@ -1393,71 +1392,69 @@ static void RB_T_Shadow( const drawSurf_t *surf ) {
 	// HUMANHEAD: one-pass two-sided stencil when the card has it; mirrored
 	// views swap the increment and decrement, since their winding is flipped.
 	// Shadows we are inside of use depth-fail, the rest depth-pass.
-	if ( r_useTwoSidedStencil.GetBool() ) {
-		if ( glConfig.twoSidedStencilAvailable ) {
-			if ( backEnd.viewDef->isMirror ) {
-				qglActiveStencilFaceEXT( GL_BACK );
-				if ( external ) {
-					qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilDecr );
-				} else {
-					qglStencilOp( GL_KEEP, tr.stencilIncr, GL_KEEP );
-				}
-				qglActiveStencilFaceEXT( GL_FRONT );
-				if ( external ) {
-					qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilIncr );
-				} else {
-					qglStencilOp( GL_KEEP, tr.stencilDecr, GL_KEEP );
-				}
+	if ( r_useTwoSidedStencil.GetBool() && glConfig.twoSidedStencilAvailable ) {
+		if ( backEnd.viewDef->isMirror ) {
+			qglActiveStencilFaceEXT( GL_BACK );
+			if ( external ) {
+				qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilDecr );
 			} else {
-				qglActiveStencilFaceEXT( GL_BACK );
-				if ( external ) {
-					qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilIncr );
-				} else {
-					qglStencilOp( GL_KEEP, tr.stencilDecr, GL_KEEP );
-				}
-				qglActiveStencilFaceEXT( GL_FRONT );
-				if ( external ) {
-					qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilDecr );
-				} else {
-					qglStencilOp( GL_KEEP, tr.stencilIncr, GL_KEEP );
-				}
+				qglStencilOp( GL_KEEP, tr.stencilIncr, GL_KEEP );
 			}
-			qglEnable( GL_STENCIL_TEST_TWO_SIDE_EXT );
-			GL_Cull( CT_TWO_SIDED );
-			RB_DrawShadowElementsWithCounters( tri, numIndexes );
-			GL_Cull( CT_FRONT_SIDED );
-			qglDisable( GL_STENCIL_TEST_TWO_SIDE_EXT );
-			return;
-		}
-		if ( glConfig.atiTwoSidedStencilAvailable ) {
-			if ( backEnd.viewDef->isMirror ) {
-				if ( external ) {
-					qglStencilOpSeparateATI( GL_FRONT, GL_KEEP, GL_KEEP, tr.stencilIncr );
-					qglStencilOpSeparateATI( GL_BACK, GL_KEEP, GL_KEEP, tr.stencilDecr );
-				} else {
-					qglStencilOpSeparateATI( GL_FRONT, GL_KEEP, tr.stencilDecr, GL_KEEP );
-					qglStencilOpSeparateATI( GL_BACK, GL_KEEP, tr.stencilIncr, GL_KEEP );
-				}
+			qglActiveStencilFaceEXT( GL_FRONT );
+			if ( external ) {
+				qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilIncr );
 			} else {
-				if ( external ) {
-					qglStencilOpSeparateATI( GL_BACK, GL_KEEP, GL_KEEP, tr.stencilIncr );
-					qglStencilOpSeparateATI( GL_FRONT, GL_KEEP, GL_KEEP, tr.stencilDecr );
-				} else {
-					qglStencilOpSeparateATI( GL_BACK, GL_KEEP, tr.stencilDecr, GL_KEEP );
-					qglStencilOpSeparateATI( GL_FRONT, GL_KEEP, tr.stencilIncr, GL_KEEP );
-				}
+				qglStencilOp( GL_KEEP, tr.stencilDecr, GL_KEEP );
 			}
-			GL_Cull( CT_TWO_SIDED );
-			RB_DrawShadowElementsWithCounters( tri, numIndexes );
-			GL_Cull( CT_FRONT_SIDED );
-			return;
+		} else {
+			qglActiveStencilFaceEXT( GL_BACK );
+			if ( external ) {
+				qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilIncr );
+			} else {
+				qglStencilOp( GL_KEEP, tr.stencilDecr, GL_KEEP );
+			}
+			qglActiveStencilFaceEXT( GL_FRONT );
+			if ( external ) {
+				qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilDecr );
+			} else {
+				qglStencilOp( GL_KEEP, tr.stencilIncr, GL_KEEP );
+			}
 		}
+		qglEnable( GL_STENCIL_TEST_TWO_SIDE_EXT );
+		GL_Cull( CT_TWO_SIDED );
+		RB_DrawShadowElementsWithCounters( tri, numIndexes );
+		GL_Cull( CT_FRONT_SIDED );
+		qglDisable( GL_STENCIL_TEST_TWO_SIDE_EXT );
+		return;
+	}
+	if ( r_useTwoSidedStencil.GetBool() && glConfig.atiTwoSidedStencilAvailable ) {
+		if ( backEnd.viewDef->isMirror ) {
+			if ( external ) {
+				qglStencilOpSeparateATI( GL_FRONT, GL_KEEP, GL_KEEP, tr.stencilIncr );
+				qglStencilOpSeparateATI( GL_BACK, GL_KEEP, GL_KEEP, tr.stencilDecr );
+			} else {
+				qglStencilOpSeparateATI( GL_FRONT, GL_KEEP, tr.stencilDecr, GL_KEEP );
+				qglStencilOpSeparateATI( GL_BACK, GL_KEEP, tr.stencilIncr, GL_KEEP );
+			}
+		} else {
+			if ( external ) {
+				qglStencilOpSeparateATI( GL_BACK, GL_KEEP, GL_KEEP, tr.stencilIncr );
+				qglStencilOpSeparateATI( GL_FRONT, GL_KEEP, GL_KEEP, tr.stencilDecr );
+			} else {
+				qglStencilOpSeparateATI( GL_BACK, GL_KEEP, tr.stencilDecr, GL_KEEP );
+				qglStencilOpSeparateATI( GL_FRONT, GL_KEEP, tr.stencilIncr, GL_KEEP );
+			}
+		}
+		GL_Cull( CT_TWO_SIDED );
+		RB_DrawShadowElementsWithCounters( tri, numIndexes );
+		GL_Cull( CT_FRONT_SIDED );
+		return;
 	}
 
-	if ( !external ) {
-		qglStencilOp( GL_KEEP, tr.stencilDecr, GL_KEEP );
-	} else {
+	if ( external ) {
 		qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilIncr );
+	} else {
+		qglStencilOp( GL_KEEP, tr.stencilDecr, GL_KEEP );
 	}
 	GL_Cull( CT_FRONT_SIDED );
 	RB_DrawShadowElementsWithCounters( tri, numIndexes );
@@ -2136,14 +2133,14 @@ void RB_DrawGlowOverlay( void ) {
 	globalImages->glowCompositeImage->Bind();
 
 	qglBegin( GL_QUADS );
-	qglTexCoord2f( 0, 0 );
-	qglVertex2f( 0, 0 );
-	qglTexCoord2f( 0, 1 );
-	qglVertex2f( 0, 1 );
-	qglTexCoord2f( 1, 1 );
-	qglVertex2f( 1, 1 );
-	qglTexCoord2f( 1, 0 );
-	qglVertex2f( 1, 0 );
+	glTexCoord2f( 0, 0 );
+	glVertex2f( 0, 0 );
+	glTexCoord2f( 0, 1 );
+	glVertex2f( 0, 1 );
+	glTexCoord2f( 1, 1 );
+	glVertex2f( 1, 1 );
+	glTexCoord2f( 1, 0 );
+	glVertex2f( 1, 0 );
 	qglEnd();
 
 	qglPopMatrix();

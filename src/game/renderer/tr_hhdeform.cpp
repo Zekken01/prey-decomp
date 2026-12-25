@@ -228,8 +228,8 @@ void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfT
 	idVec3 center = bounds.GetCenter();
 	idVec3 pinch( pinchX, center.y, center.z );
 	idVec3 offset( vec3_origin.x - pinch.x, vec3_origin.y - pinch.y, vec3_origin.z - pinch.z );
-	idVec3 end;
 	idVec3 start;
+	idVec3 end;
 	end = ( center + idVec3( bounds[1].x, 0.0f, 0.0f ) ) * ent->axis;
 	start = ( center + idVec3( bounds[0].x, 0.0f, 0.0f ) ) * ent->axis;
 
@@ -242,7 +242,8 @@ void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfT
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		idVec3 p;
-		p = tri->verts[i].xyz;
+		idDrawVert &dv65 = tri->verts[i];
+		p = dv65.xyz;
 		p += offset;
 		float dist = idMath::Fabs( p.x );
 		if ( width > dist ) {
@@ -251,7 +252,7 @@ void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfT
 			p.z *= scale;
 		}
 		p -= offset;
-		tri->verts[i].xyz = p;
+		dv65.xyz = p;
 	}
 }
 

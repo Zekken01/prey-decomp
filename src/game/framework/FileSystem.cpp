@@ -787,7 +787,7 @@ const char *idFileSystemLocal::BuildOSPath( const char *base, const char *game, 
 
 		if ( testPath.HasUpper() ) {
 
-			// HUMANHEAD: no "Non-portable" warning
+			common->Warning( "Non-portable: path contains uppercase characters: %s", testPath.c_str() );
 
 			// attempt a fixup on the fly
 			if ( fs_caseSensitiveOS.GetBool() ) {
@@ -4216,7 +4216,7 @@ account for actual decls and for addon maps
 */
 int idFileSystemLocal::GetNumMaps() {
 	int				i;
-	searchpath_t	*search = NULL;
+	searchpath_t	*search;
 	int				ret = declManager->GetNumDecls( DECL_MAPDEF );
 	
 	// add to this all addon decls - coming from all addon packs ( searched or not )
@@ -4247,7 +4247,7 @@ const idDict * idFileSystemLocal::GetMapDecl( int idecl ) {
 	const idDecl			*mapDecl;
 	const idDeclEntityDef	*mapDef;
 	int						numdecls = declManager->GetNumDecls( DECL_MAPDEF );
-	searchpath_t			*search = NULL;
+	searchpath_t			*search;
 	
 	if ( idecl < numdecls ) {
 		mapDecl = declManager->DeclByIndex( DECL_MAPDEF, idecl );

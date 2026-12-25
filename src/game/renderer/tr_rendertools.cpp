@@ -621,10 +621,9 @@ void RB_ShowLightCount( void ) {
 
 				const idDrawVert	*ac = (idDrawVert *)vertexCache.Position( surf->geo->ambientCache );
 				qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), &ac->xyz );
-				if ( passes > 0 ) {
-					for ( int j = 0 ; j < passes ; j++ ) {
-						RB_DrawElementsWithCounters( surf->geo );
-					}
+				while ( passes > 0 ) {
+					RB_DrawElementsWithCounters( surf->geo );
+					passes--;
 				}
 				// HUMANHEAD END
 			}
@@ -1141,7 +1140,9 @@ static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	}
 
 	float alpha = r_showTextureSize.GetInteger() * 0.5;
-	alpha = Min( 1.0f, alpha );
+	if ( alpha > 1.0f ) {
+		alpha = 1.0f;
+	}
 
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 	globalImages->BindNull();
@@ -1158,6 +1159,8 @@ static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		if ( !tri->verts ) {
 			continue;
 		}
+
+		r = g = b = 0;
 
 		const idMaterial *material = drawSurf->material;
 		int width, height;
@@ -1177,21 +1180,19 @@ static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 		int size = width * height;
 		if ( size <= 128 * 64 ) {
-			b = 1; g = 1; r = 1;
+			r = 1; g = 1; b = 1;
 		} else if ( size == 128 * 128 ) {
-			b = 1; g = 0; r = 0;
+			r = 0; g = 0; b = 1;
 		} else if ( size == 256 * 128 ) {
-			b = 1; g = 1; r = 0;
+			r = 0; g = 1; b = 1;
 		} else if ( size == 256 * 256 ) {
-			b = 0; g = 1; r = 0;
+			r = 0; g = 1; b = 0;
 		} else if ( size == 512 * 256 ) {
-			b = 0; g = 1; r = 1;
+			r = 1; g = 1; b = 0;
 		} else if ( size == 512 * 512 ) {
-			b = 0; g = 0.5f; r = 1;
+			r = 1; g = 0.5f; b = 0;
 		} else if ( size > 512 * 512 ) {
-			b = 0; g = 0; r = 1;
-		} else {
-			b = 0; g = 0; r = 0;
+			r = 1; g = 0; b = 0;
 		}
 
 		qglBegin( GL_TRIANGLES );

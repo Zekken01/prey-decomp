@@ -1485,6 +1485,7 @@ Written from the Mac binary.
 */
 void R_PBufferShot_f( const idCmdArgs &args ) {
 	static int lastNumber = 0;
+	int samples = 1;
 	idStr checkname;
 
 	if ( !GLW_PBufferValid() ) {
@@ -1492,7 +1493,6 @@ void R_PBufferShot_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	int samples = 1;
 	if ( args.Argc() > 1 ) {
 		samples = atoi( args.Argv( 1 ) );
 		if ( samples > MAX_BLENDS ) {
