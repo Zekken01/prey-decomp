@@ -213,6 +213,8 @@ static int floor0_inverse2(vorbis_block *vb,vorbis_look_floor *i,
   return(0);
 }
 
+int analysis_noisy=1;	/* Prey: see analysis.c */
+
 /* export hooks */
 vorbis_func_floor floor0_exportbundle={
   NULL,&floor0_unpack,&floor0_look,&floor0_free_info,

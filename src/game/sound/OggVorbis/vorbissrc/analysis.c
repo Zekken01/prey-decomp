@@ -26,7 +26,7 @@
 #include "os.h"
 #include "misc.h"
 
-int analysis_noisy=1;
+extern int analysis_noisy;	/* Prey: the original has it in floor0.c */
 
 /* decides between modes, dispatches to the appropriate mapping. */
 int vorbis_analysis(vorbis_block *vb, ogg_packet *op){
