@@ -31,6 +31,8 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "../../sys/win32/rc/Radiant_resource.h"
 #include "DialogColorPicker.h"
+#include "../radiant/QE3.H"
+#include "../radiant/LightDlg.h"		// HUMANHEAD
 
 #ifdef ID_DEBUG_MEMORY
 #undef new
@@ -474,6 +476,7 @@ CDialogColorPicker::CDialogColorPicker( COLORREF c, CWnd* pParent /*=NULL*/)
 	m_bInDrawAll = FALSE;
 	overBright = 1.0f;
 	UpdateParent = NULL;
+	lightDlg = NULL;
 }
 
 CDialogColorPicker::~CDialogColorPicker()
@@ -650,6 +653,12 @@ void CDialogColorPicker::OnMouseMove(UINT nFlags, CPoint point)
 
 			InvalidateRect(&brightRect,FALSE);
 			DrawHSB(&dc);
+
+			// HUMANHEAD
+			if ( lightDlg ) {
+				int c = GetColor();
+				lightDlg->UpdateColor( c & 255, ( c >> 8 ) & 255, ( c >> 16 ) & 255, GetOverBright() );
+			}
 		}
 	}
 	CDialog::OnMouseMove(nFlags, point);
@@ -831,6 +840,11 @@ void CDialogColorPicker::TrackPoint(CPoint pt)
 		DrawLines(&dc);
 		CalcCuboid();
 		DrawRGB(&dc);
+	}
+	// HUMANHEAD
+	if ( lightDlg ) {
+		int c = GetColor();
+		lightDlg->UpdateColor( c & 255, ( c >> 8 ) & 255, ( c >> 16 ) & 255, GetOverBright() );
 	}
 }
 
@@ -1296,12 +1310,13 @@ void CDialogColorPicker::OnBtnColor() {
 	DrawAll();
 }
 
-bool DoNewColor( int* i1, int* i2, int* i3, float *overBright, void (*Update)( float, float, float, float ) ) {
+bool DoNewColor( int* i1, int* i2, int* i3, float *overBright, void (*Update)( float, float, float, float ), CLightDlg *lightDlg ) {
 	COLORREF cr = (*i1) + ((*i2) <<8) + ((*i3) <<16);
 	CDialogColorPicker dlg( cr );
 	//CMyColorDialog dlg(cr, CC_FULLOPEN | CC_RGBINIT | CC_ANYCOLOR);
 
 	dlg.UpdateParent = Update;
+	dlg.lightDlg = lightDlg;		// HUMANHEAD
 
 	if ( dlg.DoModal() == IDOK ) {
 		*i1 = (dlg.GetColor() & 255);

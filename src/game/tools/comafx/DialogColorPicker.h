@@ -70,6 +70,8 @@ struct LineDesc {
 };
 
 
+class CLightDlg;
+
 class CDialogColorPicker : public CDialog
 {
 // Construction
@@ -88,6 +90,7 @@ public:
 	//}}AFX_DATA
 
 	void			(*UpdateParent)( float r, float g, float b, float a );
+	CLightDlg *		lightDlg;		// HUMANHEAD: shows the color while it changes
 
 	// Overrides
 	// ClassWizard generated virtual function overrides
@@ -188,6 +191,6 @@ protected:
 	float			overBright;
 };
 
-bool DoNewColor( int* i1, int* i2, int* i3, float *overBright, void (*Update)( float, float, float, float ) = NULL );
+bool DoNewColor( int* i1, int* i2, int* i3, float *overBright, void (*Update)( float, float, float, float ) = NULL, CLightDlg *lightDlg = NULL );
 
 #endif /* !__DIALOGCOLORPICKER__ */

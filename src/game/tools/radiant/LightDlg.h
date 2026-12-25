@@ -85,7 +85,7 @@ public:
 	void			UpdateDialogFromLightInfo( void );
 	void			UpdateDialog( bool updateChecks );
 	void			UpdateLightInfoFromDialog( void );
-	void			UpdateColor( float r, float g, float b, float a );
+	void			UpdateColor( int r, int g, int b, float a );
 	void			SetSpecifics();
 	void			EnableControls();
 	void			LoadLightTextures();

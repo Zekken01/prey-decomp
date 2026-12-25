@@ -847,14 +847,14 @@ void UpdateLightDialog( float r, float g, float b, float a ) {
 	g_LightDialog->UpdateColor( r, g, b, a );
 }
 
-void CLightDlg::UpdateColor( float r, float g, float b, float a ) {
+void CLightDlg::UpdateColor( int r, int g, int b, float a ) {
 	color[0] = a * r;
 	color[1] = a * g;
 	color[2] = a * b;
 	ColorButtons();
 	UpdateLightInfoFromDialog();
 	SaveLightInfo( NULL );
-	Sys_UpdateWindows( W_CAMERA );
+	Sys_UpdateWindows( W_ALL );
 }
 
 void CLightDlg::OnBtnColor() {
@@ -863,12 +863,23 @@ void CLightDlg::OnBtnColor() {
 	r = color[0];
 	g = color[1];
 	b = color[2];
+	// HUMANHEAD: cancel restores the color
+	int oldR = r;
+	int oldG = g;
+	int oldB = b;
 	if ( DoNewColor( &r, &g, &b, &ob, UpdateLightDialog ) ) {
 		color[0] = ob * r;
 		color[1] = ob * g;
 		color[2] = ob * b;
-		ColorButtons();
+	} else {
+		color[0] = oldR;
+		color[1] = oldG;
+		color[2] = oldB;
 	}
+	ColorButtons();
+	UpdateLightInfoFromDialog();
+	SaveLightInfo( NULL );
+	Sys_UpdateWindows( W_ALL );
 }
 
 void CLightDlg::OnCancel() {

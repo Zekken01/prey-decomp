@@ -170,12 +170,16 @@ private:
 	CString				viewOrigin;
 	CString				speedFrom;
 	CString				speedTo;
+	CString				speedRandom;			// HUMANHEAD
 	CString				rotationFrom;
 	CString				rotationTo;
+	CString				rotationRandom;			// HUMANHEAD
 	CString				sizeFrom;
 	CString				sizeTo;
+	CString				sizeRandom;			// HUMANHEAD
 	CString				aspectFrom;
 	CString				aspectTo;
+	CString				aspectRandom;			// HUMANHEAD
 	CString				customPath;
 	CString				customParms;
 	CString				trails;

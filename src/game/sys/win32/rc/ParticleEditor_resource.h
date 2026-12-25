@@ -28,6 +28,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #define IDD_DIALOG_PARTICLE_EDITOR               7000
 
+#define IDC_EDIT_ASPECTRANDOM                    7111
 #define IDC_BUTTON_UPDATE                        7200
 #define IDC_BUTTON_SAVE_PARTICLE                 7201
 #define IDC_COMBO_PARTICLES                      7202
@@ -136,6 +137,9 @@ If you have questions concerning this license or the applicable additional terms
 #define IDC_BUTTON_YDN                           7305
 #define IDC_BUTTON_ZUP                           7306
 #define IDC_BUTTON_ZDN                           7307
+#define IDC_EDIT_SPEEDRANDOM                     7308
+#define IDC_EDIT_SIZERANDOM                      7309
+#define IDC_EDIT_ROTATIONRANDOM                  7312
 
 
 // Next default values for new objects

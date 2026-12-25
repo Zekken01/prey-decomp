@@ -237,12 +237,16 @@ CDialogParticleEditor::CDialogParticleEditor(CWnd* pParent /*=NULL*/)
 	, viewOrigin(_T(""))
 	, speedFrom(_T(""))
 	, speedTo(_T(""))
+	, speedRandom(_T(""))
 	, rotationFrom(_T(""))
 	, rotationTo(_T(""))
+	, rotationRandom(_T(""))
 	, sizeFrom(_T(""))
 	, sizeTo(_T(""))
+	, sizeRandom(_T(""))
 	, aspectFrom(_T(""))
 	, aspectTo(_T(""))
+	, aspectRandom(_T(""))
 	, customPath(_T(""))
 	, customParms(_T(""))
 	, trails(_T(""))
@@ -295,12 +299,16 @@ void CDialogParticleEditor::DoDataExchange(CDataExchange* pDX) {
 	DDX_Text(pDX, IDC_EDIT_DIRECTIONPARM, directionParm);
 	DDX_Text(pDX, IDC_EDIT_SPEEDFROM, speedFrom);
 	DDX_Text(pDX, IDC_EDIT_SPEEDTO, speedTo);
+	DDX_Text(pDX, IDC_EDIT_SPEEDRANDOM, speedRandom);		// HUMANHEAD
 	DDX_Text(pDX, IDC_EDIT_ROTATIONFROM, rotationFrom);
 	DDX_Text(pDX, IDC_EDIT_ROTATIONTO, rotationTo);
+	DDX_Text(pDX, IDC_EDIT_ROTATIONRANDOM, rotationRandom);		// HUMANHEAD
 	DDX_Text(pDX, IDC_EDIT_SIZEFROM, sizeFrom);
 	DDX_Text(pDX, IDC_EDIT_SIZETO, sizeTo);
+	DDX_Text(pDX, IDC_EDIT_SIZERANDOM, sizeRandom);		// HUMANHEAD
 	DDX_Text(pDX, IDC_EDIT_ASPECTFROM, aspectFrom);
 	DDX_Text(pDX, IDC_EDIT_ASPECTTO, aspectTo);
+	DDX_Text(pDX, IDC_EDIT_ASPECTRANDOM, aspectRandom);		// HUMANHEAD
 	DDX_Text(pDX, IDC_EDIT_ORIENTATIONPARM1, trails);
 	DDX_Text(pDX, IDC_EDIT_ORIENTATIONPARM2, trailTime);
 	DDX_Check(pDX, IDC_CHECK_RANDOMDISTRIBUTION, randomDistribution);
@@ -943,12 +951,16 @@ void CDialogParticleEditor::ClearDlgVars() {
 	distribution = 1;
 	speedFrom = "";
 	speedTo = "";
+	speedRandom = "";
 	rotationFrom = "";
 	rotationTo = "";
+	rotationRandom = "";
 	sizeFrom = "";
 	sizeTo = "";
+	sizeRandom = "";
 	aspectFrom = "";
 	aspectTo = "";
+	aspectRandom = "";
 	customPath = "";
 	customParms = "";
 	trails = "";
@@ -1000,12 +1012,16 @@ void CDialogParticleEditor::CurStageToDlgVars() {
 	distribution = ps->distributionType;
 	speedFrom = va( "%.3f", ps->speed.from );
 	speedTo = va( "%.3f", ps->speed.to );
+	speedRandom = va( "%.3f", ps->speed.randomp );
 	rotationFrom = va( "%.3f", ps->rotationSpeed.from );
 	rotationTo = va( "%.3f", ps->rotationSpeed.to );
+	rotationRandom = va( "%.3f", ps->rotationSpeed.randomp );
 	sizeFrom = va( "%.3f", ps->size.from );
 	sizeTo = va( "%.3f", ps->size.to );
+	sizeRandom = va( "%.3f", ps->size.randomp );
 	aspectFrom = va( "%.3f", ps->aspect.from );
 	aspectTo = va( "%.3f", ps->aspect.to );
+	aspectRandom = va( "%.3f", ps->aspect.randomp );
 	trails = va( "%f", ps->orientationParms[0] );
 	trailTime = va( "%.3f", ps->orientationParms[1] );
 	cycles = va( "%.3f", ps->cycles );
@@ -1063,12 +1079,16 @@ void CDialogParticleEditor::DlgVarsToCurStage() {
 	ps->distributionType = static_cast<prtDistribution_t>( distribution );
 	ps->speed.from = atof( speedFrom );
 	ps->speed.to = atof( speedTo );
+	ps->speed.randomp = atof( speedRandom );
 	ps->rotationSpeed.from = atof( rotationFrom );
 	ps->rotationSpeed.to = atof( rotationTo );
+	ps->rotationSpeed.randomp = atof( rotationRandom );
 	ps->size.from = atof( sizeFrom );
 	ps->size.to = atof( sizeTo );
+	ps->size.randomp = atof( sizeRandom );
 	ps->aspect.from = atof( aspectFrom );
 	ps->aspect.to = atof( aspectTo );
+	ps->aspect.randomp = atof( aspectRandom );
 	ps->orientationParms[0] = atof( trails );
 	ps->orientationParms[1] = atof( trailTime );
 	ps->worldGravity = ( worldGravity == TRUE );
@@ -1273,7 +1293,7 @@ BOOL CDialogParticleEditor::OnInitDialog() {
 
 void CDialogParticleEditor::OnHScroll( UINT nSBCode, UINT nPos, CScrollBar* pScrollBar ) {
 	CDialog::OnHScroll( nSBCode, nPos, pScrollBar );
-	CSliderCtrl *ctrl = dynamic_cast< CSliderCtrl* >( pScrollBar );
+	CSliderCtrl *ctrl = reinterpret_cast< CSliderCtrl* >( pScrollBar );
 	if ( !ctrl ) {
 		return;
 	}
