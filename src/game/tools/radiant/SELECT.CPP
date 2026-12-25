@@ -1782,8 +1782,10 @@ void Select_AllOfType( bool filter ) {
 	float		limit, limit2;
 
 	if (filter || (selected_brushes.next != &selected_brushes && g_ptrSelectedFaces.GetSize() == 0)) {
-		bool	oneClass = false;
-		if (selected_brushes.next != &selected_brushes) {
+		bool	oneClass;
+		if (selected_brushes.next == &selected_brushes) {
+			oneClass = false;
+		} else {
 			oneClass = true;
 			e = selected_brushes.next->owner;
 			if (e == NULL) {
@@ -2033,22 +2035,25 @@ void Select_AllOfType( bool filter ) {
 			continue;
 		}
 
+		bool	doIt = false;
 		if (b->pPatch) {
 			if ( idStr::Icmp(strName, b->pPatch->d_texture->GetName()) == 0 ) {
 				numPatches++;
-				Brush_RemoveFromList(b);
-				Brush_AddToList(b, &selected_brushes);
+				doIt = true;
 			}
 		}
 		else {
 			for (face_t * pFace = b->brush_faces; pFace; pFace = pFace->next) {
 				if ( idStr::Icmp(strName, pFace->texdef.name) == 0 ) {
 					numBrushes++;
-					Brush_RemoveFromList(b);
-					Brush_AddToList(b, &selected_brushes);
+					doIt = true;
 					break;
 				}
 			}
+		}
+		if (doIt) {
+			Brush_RemoveFromList(b);
+			Brush_AddToList(b, &selected_brushes);
 		}
 	}
 	common->Printf("Selected brushes: %d (%d regular, %d %s)\n", numBrushes + numPatches, numBrushes, numPatches, (numPatches == 1) ? "patch" : "patches");
