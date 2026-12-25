@@ -147,7 +147,8 @@ void ListSounds_f( const idCmdArgs &args ) {
 				}
 				if ( sample->hardwareBuffer ) {
 					totalOpenALMemory += sample->objectSize * 2;
-				} else {
+				}
+				if ( !sample->hardwareBuffer ) {
 					totalMemory += sample->objectMemSize;
 				}
 			}
@@ -738,10 +739,7 @@ int idSoundSystemLocal::AsyncUpdate( int inTime ) {
 		soundStats.missedWindow++;
 	}
 
-	if ( useOpenAL ) {
-		// enable audio hardware caching
-		alcSuspendContext( openalContext );
-	} else {
+	if ( !useOpenAL ) {	// HUMANHEAD: the context is not suspended while mixing
 		// clear the buffer for all the mixing output
 		SIMDProcessor->Memset( finalMixBuffer, 0, MIXBUFFER_SAMPLES * sizeof(float) * numSpeakers );
 	}
@@ -751,10 +749,7 @@ int idSoundSystemLocal::AsyncUpdate( int inTime ) {
 		currentSoundWorld->MixLoop( newSoundTime, numSpeakers, finalMixBuffer );
 	}
 
-	if ( useOpenAL ) {
-		// disable audio hardware caching (this updates ALL settings since last alcSuspendContext)
-		alcProcessContext( openalContext );
-	} else {
+	if ( !useOpenAL ) {
 		short *dest = fBlock + nextWriteSamples * numSpeakers;
 
 		SIMDProcessor->MixedSoundToSamples( dest, finalMixBuffer, MIXBUFFER_SAMPLES * numSpeakers );
@@ -812,10 +807,7 @@ int idSoundSystemLocal::AsyncUpdateWrite( int inTime ) {
 	int sampleTime = dwCurrentBlock * MIXBUFFER_SAMPLES;	
 	int numSpeakers = snd_audio_hw->GetNumberOfSpeakers();
 
-	if ( useOpenAL ) {
-		// enable audio hardware caching
-		alcSuspendContext( openalContext );
-	} else {
+	if ( !useOpenAL ) {	// HUMANHEAD: the context is not suspended while mixing
 		// clear the buffer for all the mixing output
 		SIMDProcessor->Memset( finalMixBuffer, 0, MIXBUFFER_SAMPLES * sizeof(float) * numSpeakers );
 	}
@@ -825,10 +817,7 @@ int idSoundSystemLocal::AsyncUpdateWrite( int inTime ) {
 		currentSoundWorld->MixLoop( sampleTime, numSpeakers, finalMixBuffer );
 	}
 
-	if ( useOpenAL ) {
-		// disable audio hardware caching (this updates ALL settings since last alcSuspendContext)
-		alcProcessContext( openalContext );
-	} else {
+	if ( !useOpenAL ) {
 		short *dest = snd_audio_hw->GetMixBuffer();
 
 		SIMDProcessor->MixedSoundToSamples( dest, finalMixBuffer, MIXBUFFER_SAMPLES * numSpeakers );
@@ -1303,6 +1292,10 @@ ALuint idSoundSystemLocal::AllocOpenALSource( idSoundChannel *chan, bool looping
 
 	// Cycle through all sources
 	for ( i = 0; i < openalSourceCount; i++ ) {
+		// HUMANHEAD: mono and stereo voices are kept apart
+		if ( openalSources[i].stereo != stereo ) {
+			continue;
+		}
 		// Use any unused source first,
 		// Then find oldest single shot quiet source,
 		// Then find oldest looping quiet source and
@@ -1310,12 +1303,12 @@ ALuint idSoundSystemLocal::AllocOpenALSource( idSoundChannel *chan, bool looping
 		if ( !openalSources[i].inUse ) {
 			iUnused = i;
 			break;
-		}  else if ( !openalSources[i].looping && openalSources[i].chan->lastVolume < SND_EPSILON ) {
+		}  else if ( !openalSources[i].looping && openalSources[i].chan && openalSources[i].chan->lastVolume < SND_EPSILON ) {
 			if ( openalSources[i].startTime < timeOldestZeroVolSingleShot ) {
 				timeOldestZeroVolSingleShot = openalSources[i].startTime;
 				iOldestZeroVolSingleShot = i;
 			}
-		} else if ( openalSources[i].looping && openalSources[i].chan->lastVolume < SND_EPSILON ) {
+		} else if ( openalSources[i].looping && openalSources[i].chan && openalSources[i].chan->lastVolume < SND_EPSILON ) {
 			if ( openalSources[i].startTime < timeOldestZeroVolLooping ) {
 				timeOldestZeroVolLooping = openalSources[i].startTime;
 				iOldestZeroVolLooping = i;
@@ -1357,11 +1350,10 @@ ALuint idSoundSystemLocal::AllocOpenALSource( idSoundChannel *chan, bool looping
 		openalSources[index].chan = chan;
 		openalSources[index].inUse = true;
 		openalSources[index].looping = looping;
-		openalSources[index].stereo = stereo;
 
 		return openalSources[index].handle;
 	} else {
-		return NULL;
+		return (ALuint)-1;
 	}
 }
 

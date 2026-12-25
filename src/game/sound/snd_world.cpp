@@ -1194,7 +1194,7 @@ void idSoundWorldLocal::PlaceListener( const idVec3& origin, const idMat3& axis,
 	if ( listenerId == -1 ) {
 		for ( int i = 1; i < emitters.Num(); i++ ) {
 			idSoundEmitterLocal *def = emitters[i];
-			if ( def->removeStatus <= REMOVE_STATUS_WAITSAMPLEFINISHED ) {
+			if ( def->removeStatus < REMOVE_STATUS_SAMPLEFINISHED ) {
 				def->playing = false;
 				def->removeStatus = REMOVE_STATUS_SAMPLEFINISHED;
 			}
@@ -1911,11 +1911,12 @@ idSoundWorldLocal::GetLocalRefSoundVolume
 ===============
 */
 float idSoundWorldLocal::GetLocalRefSoundVolume() {
-	if ( localSound ) {
-		soundShaderParms_t *parms = localSound->GetSoundParms( NULL, SCHANNEL_ONE );
-		if ( parms ) {
-			return parms->volume;
-		}
+	if ( !localSound ) {
+		return -60.0f;	// silence in dB
+	}
+	soundShaderParms_t *parms = localSound->GetSoundParms( NULL, SCHANNEL_ONE );
+	if ( parms ) {
+		return parms->volume;
 	}
 	return -60.0f;	// silence in dB
 }
@@ -2021,10 +2022,7 @@ void idSoundWorldLocal::CalcEars( int numSpeakers, idVec3 spatializedOrigin, idV
 	ovec[1] = svec * listenerAxis[1];
 	ovec[2] = svec * listenerAxis[2];
 
-	// HUMANHEAD: leave a zero vector alone
-	if ( ovec.LengthSqr() != 0.0f ) {
-		ovec.Normalize();
-	}
+	ovec.Normalize();
 
 	if ( numSpeakers == 6 ) {
 		static idVec3	speakerVector[6] = {

@@ -164,6 +164,16 @@ int Sys_GetVideoRam( void ) {
 
 /*
 ================
+Sys_GetProcessMemoryInfo
+
+HUMANHEAD rww: does nothing in the release build
+================
+*/
+void Sys_GetProcessMemoryInfo( procMemoryStats_t &stats ) {
+}
+
+/*
+================
 Sys_GetCurrentMemoryStatus
 
 	returns OS mem info

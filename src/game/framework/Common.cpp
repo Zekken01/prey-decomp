@@ -1128,10 +1128,13 @@ static void Cmd_MemStats_f( const idCmdArgs &args ) {
 ===============
 Cmd_MemStatsProcess_f
 
-HUMANHEAD: empty on Mac
+HUMANHEAD
 ===============
 */
 static void Cmd_MemStatsProcess_f( const idCmdArgs &args ) {
+	procMemoryStats_t stats;
+	Sys_GetProcessMemoryInfo( stats );
+	common->Printf( "%i MB used for process (%i MB peak).\n", stats.workingSetSize >> 20, stats.peakWorkingSetSize >> 20 );
 }
 
 
@@ -1329,7 +1332,23 @@ static void PrintMemInfo_f( const idCmdArgs &args ) {
 	mi.assetTotals += mi.soundAssetsTotal;
 
 	common->Printf( " Used asset memory: %s bytes\n", idStr::FormatNumber( mi.assetTotals ).c_str() );
-	// MACOS_X: the Mac build writes no maps/printmeminfo.txt overview
+
+	// HUMANHEAD rww
+	procMemoryStats_t pm;
+	Sys_GetProcessMemoryInfo( pm );
+	common->Printf( "Process memory: %i MB (%i MB peak)\n", pm.workingSetSize >> 20, pm.peakWorkingSetSize >> 20 );
+
+	// write overview file
+	idFile *f = fileSystem->OpenFileAppend( "maps/game/report_all.txt", false, "fs_basepath" );
+	if ( !f ) {
+		return;
+	}
+	if ( f->Length() <= 0 ) {
+		f->Printf( "%25s  %10s %10s %10s %10s %10s %10s %10s\n", "Map", "Total", "Image", "Model", "Anims", "Sound", "Process", "Peak" );
+		f->Printf( "%25s  %10s %10s %10s %10s %10s %10s %10s\n", "--------------------", "--------", "--------", "--------", "--------", "--------", "--------", "--------" );
+	}
+	f->Printf( "%25s: %10i %10i %10i %10i %10i %10i %10i\n", mi.filebase.c_str(), mi.assetTotals >> 20, mi.imageAssetsTotal >> 20, mi.modelAssetsTotal >> 20, mi.animAssetsTotal >> 20, mi.soundAssetsTotal >> 20, pm.workingSetSize >> 20, pm.peakWorkingSetSize >> 20 );
+	fileSystem->CloseFile( f );
 }
 
 #ifdef ID_ALLOW_TOOLS
