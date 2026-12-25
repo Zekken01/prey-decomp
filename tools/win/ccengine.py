@@ -80,6 +80,8 @@ def flags_for(which, out, cl, env, root, name):
         return base_flags(which) + ["/Yc", "/Fp" + os.path.join(out, "header.pch")]
     names = own_names(which).get(name)
     flags = CURL if name.startswith("curl/") else base_flags(which)
+    if name == HEADER_SOURCE:
+        return flags + ["/Yuprecompiled.h"] + precompile(which, out, cl, env, root)[1:]
     if uses_header(os.path.join(root, name)):
         return flags + precompile(which, out, cl, env, root, names)
     if names is not None:

@@ -72,8 +72,8 @@ static char		THIS_FILE[] = __FILE__;
 CString			g_strAppPath;						// holds the full path of the executable
 CMainFrame		*g_pParentWnd = NULL;				// used to precast to CMainFrame
 bool			g_bCloning = false;					// HUMANHEAD: Select_Clone is running
-CString			g_strProject;						// holds the active project filename
 CPrefsDlg		g_Preferences;						// global prefs instance
+CString			g_strProject;						// holds the active project filename
 CPrefsDlg		&g_PrefsDlg = g_Preferences;		// reference used throughout
 int				g_nUpdateBits = 0;					// window update flags
 bool			g_bScreenUpdates = true;			// whether window painting is active, used in a few places

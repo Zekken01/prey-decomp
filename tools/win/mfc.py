@@ -15,7 +15,7 @@ import concurrent.futures as cf, os, re, struct, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cc
 
-COMPILED = ["wincore", "bartool", "dlgcore", "occmgr", "thrdcore"]
+COMPILED = ["wincore", "bartool", "dlgcore", "dlgtempl", "docmulti", "doctempl", "occmgr", "thrdcore"]
 ORIGINAL_INCLUDE = "C:\\Program Files\\Microsoft Visual Studio 8\\VC\\atlmfc\\include\\"
 MICROSOFT = "f:\\rtm\\vctools\\vc7libs\\ship\\atlmfc\\"
 FLAGS = ("/nologo /c /D_X86_ /W0 /Zc:wchar_t /Zl /EHsc /GR /GS /Gm- /O1 /GyF /MT /D_MBCS /D_AFX_DISABLE_DEPRECATED "
