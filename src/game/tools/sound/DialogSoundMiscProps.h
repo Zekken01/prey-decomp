@@ -3,10 +3,10 @@
 
 // HUMANHEAD: "Misc Props" of the sound editor, the random delay, volume and position of a speaker
 
-class CDialogSoundMiscProps : public CDialog
+class CSndMiscProps : public CDialog
 {
 public:
-	CDialogSoundMiscProps(CWnd* pParent = NULL);
+	CSndMiscProps(CWnd* pParent = NULL);
 
 	void			Set( const idDict *source );
 	void			Get( idDict *source );

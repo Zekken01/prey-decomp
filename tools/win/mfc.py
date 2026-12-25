@@ -7,7 +7,8 @@ original names its headers in C:\\Program Files\\Microsoft Visual Studio 8, and 
 
 Microsoft's own library of that release was compiled from the same source, so its objects are used, with the paths in
 their strings changed to the original's. The exception are the files that call FreeResource: an MFC header makes that a
-function that does nothing, which Microsoft's build does not see. They are compiled here. The source at hand is Service
+function that does nothing, which the compiler does not see with a precompiled header and debug information, as in
+Microsoft's build. Human Head's was made without debug information. Those files are compiled here. The source at hand is Service
 Pack 1's, so the few places it changed in them are put back first.
 """
 import concurrent.futures as cf, os, re, struct, subprocess, sys
@@ -17,7 +18,7 @@ import cc
 COMPILED = ["wincore", "bartool", "dlgcore", "occmgr", "thrdcore"]
 ORIGINAL_INCLUDE = "C:\\Program Files\\Microsoft Visual Studio 8\\VC\\atlmfc\\include\\"
 MICROSOFT = "f:\\rtm\\vctools\\vc7libs\\ship\\atlmfc\\"
-FLAGS = ("/nologo /c /D_X86_ /W0 /Zc:wchar_t /Zl /EHsc /GR /GS /Gm- /O1 /GyF /Z7 /MT /D_MBCS /D_AFX_DISABLE_DEPRECATED "
+FLAGS = ("/nologo /c /D_X86_ /W0 /Zc:wchar_t /Zl /EHsc /GR /GS /Gm- /O1 /GyF /MT /D_MBCS /D_AFX_DISABLE_DEPRECATED "
          "/D_AFX_NOFORCE_MANIFEST /D_ATL_NOFORCE_MANIFEST /D_CRT_NOFORCE_MANIFEST /D_ATL_ENABLE_PTM_WARNING").split()
 
 # Where Service Pack 1's source differs from the first release's: file, new, old
@@ -177,8 +178,12 @@ def main():
             k += 1 + extra
 
     flags = FLAGS + ["/I" + include_path(work)]
-    for n in COMPILED:
-        r = subprocess.run([cl] + flags + ["/Fo" + os.path.join(work, n + ".obj"), n + ".cpp"], cwd=folder, env=env,
+    # the precompiled header matters: without it the variables of wincore.cpp come out in another order
+    write(os.path.join(folder, "header.cpp"), '#include "stdafx.h"\n')
+    for n in ["header"] + COMPILED:
+        use = "/Yc" if n == "header" else "/Yu"
+        r = subprocess.run([cl] + flags + [use + "stdafx.h", "/Fp" + os.path.join(work, "stdafx.pch"),
+                                           "/Fo" + os.path.join(work, n + ".obj"), n + ".cpp"], cwd=folder, env=env,
                            capture_output=True, text=True, errors="replace")
         if r.returncode:
             sys.exit(r.stdout)

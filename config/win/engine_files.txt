@@ -259,7 +259,6 @@ tools/comafx/DialogColorPicker.cpp                   client
 tools/comafx/DialogGoToLine.cpp                      client
 tools/comafx/DialogName.cpp                          client
 tools/comafx/StdAfx.cpp                              client
-tools/af/DialogAFName.cpp                            client
 tools/comafx/VectorCtl.cpp                           client
 tools/common/AlphaPopup.cpp                          client
 tools/common/ColorButton.cpp                         client
@@ -291,6 +290,7 @@ tools/af/DialogAFConstraintHinge.cpp                 client
 tools/af/DialogAFConstraintSlider.cpp                client
 tools/af/DialogAFConstraintSpring.cpp                client
 tools/af/DialogAFConstraintUniversal.cpp             client
+tools/af/DialogAFName.cpp                            client
 tools/af/DialogAFProperties.cpp                      client
 tools/af/DialogAFView.cpp                            client
 tools/decl/DialogDeclBrowser.cpp                     client

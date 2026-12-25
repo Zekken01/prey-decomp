@@ -72,6 +72,7 @@ static char		THIS_FILE[] = __FILE__;
 CString			g_strAppPath;						// holds the full path of the executable
 CMainFrame		*g_pParentWnd = NULL;				// used to precast to CMainFrame
 bool			g_bCloning = false;					// HUMANHEAD: Select_Clone is running
+CString			g_strProject;						// holds the active project filename
 CPrefsDlg		g_Preferences;						// global prefs instance
 CPrefsDlg		&g_PrefsDlg = g_Preferences;		// reference used throughout
 int				g_nUpdateBits = 0;					// window update flags
@@ -83,7 +84,6 @@ bool			g_bScreenUpdates = true;			// whether window painting is active, used in 
 // bool g_bSnapToGrid = true; // early use, no longer in use, clamping pref will
 // be used
 //
-CString			g_strProject;						// holds the active project filename
 
 #define D3XP_ID_FILE_SAVE_COPY ( WM_USER + 28476 )
 #define D3XP_ID_SHOW_MODELS ( WM_USER + 28477 )
@@ -385,15 +385,19 @@ SNavKeyInfo		g_NavKeys[NAV_KEY_COUNT] = {
 	{ NAV_INFODISPLAY, "infodisplay", 0 }
 };
 
-int				g_nNavStyle = 1;					// 1: Doom 3's camera, 2: mouse look
-int				g_nInvertPitch = 0;
-int				g_nInvertZTrans = 0;
-float			g_fCapsLockScale = 1.0f;			// camera speed factor with caps lock on
-int				g_nReticleMode = 0;
-float			g_fReticleScale = 1.0f;
+int				g_nInvertLockYaw;
+int				g_nInvertLockPitch;
 float			g_ReticleColor[3];
-int				g_nInvertLockPitch = 0;
-int				g_nInvertLockYaw = 0;
+float			g_fReticleScale;
+int				g_nReticleMode;
+float			g_fCapsLockScale;					// camera speed factor with caps lock on
+int				g_nInvertZTrans;
+int				g_nInvertPitch;
+int				g_nNavStyle;						// 1: Doom 3's camera, 2: mouse look
+
+inline float CMainFrame::GetMoveSpeed() {
+	return (GetKeyState(VK_CAPITAL) & 1) ? m_fMoveSpeed * g_fCapsLockScale : m_fMoveSpeed;
+}
 // HUMANHEAD END
 
 const int		CMD_TEXTUREWAD_END = CMD_TEXTUREWAD + 127;

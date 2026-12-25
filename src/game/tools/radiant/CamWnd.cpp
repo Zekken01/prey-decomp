@@ -1245,25 +1245,7 @@ void CCamWnd::SetProjectionMatrix() {
 #endif
 }
 
-// HUMANHEAD: names of the surface types
-static const char *surfaceTypeNames[] = {
-	"none",
-	"metal",
-	"stone",
-	"flesh",
-	"wood",
-	"cardboard",
-	"liquid",
-	"glass",
-	"tile",
-	"wallwalk",
-	"altmetal",
-	"forcefield",
-	"pipe",
-	"spirit",
-	"chaff"
-};
-
+// HUMANHEAD
 void CCamWnd::DrawInfoText(int x, int y, const char *text) {
 	int len = strlen(text);
 	qglColor3f(0, 0, 0);
@@ -1520,6 +1502,24 @@ void CCamWnd::Cam_Draw() {
 			}
 		}
 		else if (m_nInfoDisplay == 2) {
+			static const char *surfaceTypeNames[] = {
+				"none",
+				"metal",
+				"stone",
+				"flesh",
+				"wood",
+				"cardboard",
+				"liquid",
+				"glass",
+				"tile",
+				"wallwalk",
+				"altmetal",
+				"forcefield",
+				"pipe",
+				"spirit",
+				"chaff",
+				NULL
+			};
 			qertrace_t	t = Test_Ray(m_Camera.origin, m_Camera.vpn, 0);
 			const idMaterial *material = t.face ? t.face->d_texture : NULL;
 			if (material) {

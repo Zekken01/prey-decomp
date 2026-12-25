@@ -136,9 +136,7 @@ public:
 	}
 	void OnPrecisionCursorCycle();
 	// HUMANHEAD
-	float GetMoveSpeed() {
-		return (GetKeyState(VK_CAPITAL) & 1) ? m_fMoveSpeed * g_fCapsLockScale : m_fMoveSpeed;
-	}
+	float GetMoveSpeed();
 	void ShowGame( bool setViewPos );
 	// HUMANHEAD END
 

@@ -5,8 +5,8 @@
 
 #include "DialogSoundMiscProps.h"
 
-CDialogSoundMiscProps::CDialogSoundMiscProps(CWnd* pParent /*=NULL*/)
-	: CDialog(CDialogSoundMiscProps::IDD, pParent)
+CSndMiscProps::CSndMiscProps(CWnd* pParent /*=NULL*/)
+	: CDialog(CSndMiscProps::IDD, pParent)
 	, useRandomDelay(false)
 	, minDelay(0.0f)
 	, maxDelay(0.0f)
@@ -19,7 +19,7 @@ CDialogSoundMiscProps::CDialogSoundMiscProps(CWnd* pParent /*=NULL*/)
 {
 }
 
-void CDialogSoundMiscProps::DoDataExchange(CDataExchange* pDX)
+void CSndMiscProps::DoDataExchange(CDataExchange* pDX)
 {
 	CDialog::DoDataExchange(pDX);
 	DDX_Check(pDX, IDC_CHECK_RANDOMDELAY, (int &)useRandomDelay);
@@ -33,7 +33,7 @@ void CDialogSoundMiscProps::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_EDIT_MAXRADIUS, maxRadius);
 }
 
-BEGIN_MESSAGE_MAP(CDialogSoundMiscProps, CDialog)
+BEGIN_MESSAGE_MAP(CSndMiscProps, CDialog)
 	ON_WM_CLOSE()
 	ON_BN_CLICKED(IDC_CHECK_RANDOMDELAY, OnCheckRandomDelay)
 	ON_BN_CLICKED(IDC_CHECK_RANDOMVOLUME, OnCheckRandomVolume)
@@ -41,12 +41,12 @@ BEGIN_MESSAGE_MAP(CDialogSoundMiscProps, CDialog)
 	ON_BN_CLICKED(IDC_BTN_APPLY_MISCPROPS, OnBtnApply)
 END_MESSAGE_MAP()
 
-void CDialogSoundMiscProps::OnClose()
+void CSndMiscProps::OnClose()
 {
 	CDialog::OnClose();
 }
 
-void CDialogSoundMiscProps::Set( const idDict *source )
+void CSndMiscProps::Set( const idDict *source )
 {
 	if ( source ) {
 		useRandomDelay = source->GetBool( "s_useRandomDelay" );
@@ -58,16 +58,16 @@ void CDialogSoundMiscProps::Set( const idDict *source )
 		useRandomPosition = source->GetBool( "s_useRandomPosition" );
 		minRadius = source->GetFloat( "s_minRadius" );
 		maxRadius = source->GetFloat( "s_maxRadius" );
-		UpdateData( FALSE );
-
-		OnCheckRandomDelay();
-		OnCheckRandomVolume();
-		OnCheckRandomPosition();
-		UpdateData( FALSE );
 	}
+	UpdateData( FALSE );
+
+	OnCheckRandomDelay();
+	OnCheckRandomVolume();
+	OnCheckRandomPosition();
+	UpdateData( FALSE );
 }
 
-void CDialogSoundMiscProps::Get( idDict *source )
+void CSndMiscProps::Get( idDict *source )
 {
 	UpdateData( TRUE );
 	if ( source == NULL ) {
@@ -85,7 +85,7 @@ void CDialogSoundMiscProps::Get( idDict *source )
 	source->SetFloat( "s_maxRadius", maxRadius );
 }
 
-void CDialogSoundMiscProps::OnCheckRandomDelay()
+void CSndMiscProps::OnCheckRandomDelay()
 {
 	CWnd *minWnd = GetDlgItem( IDC_EDIT_MINDELAY );
 	CWnd *maxWnd = GetDlgItem( IDC_EDIT_MAXDELAY );
@@ -108,7 +108,7 @@ void CDialogSoundMiscProps::OnCheckRandomDelay()
 	}
 }
 
-void CDialogSoundMiscProps::OnCheckRandomVolume()
+void CSndMiscProps::OnCheckRandomVolume()
 {
 	CWnd *minWnd = GetDlgItem( IDC_EDIT_MINVOLUME );
 	CWnd *maxWnd = GetDlgItem( IDC_EDIT_MAXVOLUME );
@@ -145,7 +145,7 @@ void CDialogSoundMiscProps::OnCheckRandomVolume()
 	}
 }
 
-void CDialogSoundMiscProps::OnCheckRandomPosition()
+void CSndMiscProps::OnCheckRandomPosition()
 {
 	CWnd *minWnd = GetDlgItem( IDC_EDIT_MINRADIUS );
 	CWnd *maxWnd = GetDlgItem( IDC_EDIT_MAXRADIUS );
@@ -168,7 +168,7 @@ void CDialogSoundMiscProps::OnCheckRandomPosition()
 	}
 }
 
-BOOL CDialogSoundMiscProps::OnInitDialog()
+BOOL CSndMiscProps::OnInitDialog()
 {
 	BOOL result = CDialog::OnInitDialog();
 
@@ -189,7 +189,7 @@ BOOL CDialogSoundMiscProps::OnInitDialog()
 	return result;
 }
 
-void CDialogSoundMiscProps::OnBtnApply()
+void CSndMiscProps::OnBtnApply()
 {
 	idDict dict;
 	idList<idEntity*> list;

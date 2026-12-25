@@ -53,7 +53,7 @@ extern HTREEITEM FindTreeItem(CTreeCtrl *tree, HTREEITEM root, const char *text,
 /////////////////////////////////////////////////////////////////////////////
 // CDialogSound dialog
 CDialogSound *g_SoundDialog = NULL;
-CDialogSoundMiscProps *g_SoundMiscPropsDialog = NULL;		// HUMANHEAD
+CSndMiscProps *g_SoundMiscPropsDialog = NULL;		// HUMANHEAD
 
 
 CDialogSound::CDialogSound(CWnd* pParent /*=NULL*/)
@@ -877,7 +877,7 @@ void CDialogSound::OnBtnMiscProps() {
 	const idDict *dict = NULL;
 
 	if ( g_SoundMiscPropsDialog == NULL ) {
-		g_SoundMiscPropsDialog = new CDialogSoundMiscProps( this );
+		g_SoundMiscPropsDialog = new CSndMiscProps( this );
 	}
 	if ( g_SoundMiscPropsDialog->GetSafeHwnd() == NULL ) {
 		g_SoundMiscPropsDialog->Create( IDD_DIALOG_SOUND_MISCPROPS );
