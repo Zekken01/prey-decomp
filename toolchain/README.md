@@ -1,6 +1,6 @@
 # Toolchain
 
-Cross compiler, linker and assembler that reproduce the original Mac i386 code. They run in a dedicated WSL distro named `prey-decomp` (Ubuntu 18.04). The main [README](../README.md#setup) has the short setup; this file has the details.
+Cross compiler, linker and assembler that reproduce the original Mac i386 code. They run in a dedicated WSL distro named `prey-decomp` (Ubuntu 18.04). [`docs/BUILDING.md`](../docs/BUILDING.md#setup) has the short setup; this file has the details.
 
 Run every command from the repository root. The scripts find the repository from their own location.
 

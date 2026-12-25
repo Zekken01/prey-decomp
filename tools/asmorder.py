@@ -3,7 +3,7 @@
 A few objects still come out of GCC with two or three functions in a different
 order from the original. The functions themselves match; the order comes from
 ties in GCC 4.0's inliner that no source change found so far reproduces (see
-README, "Matching notes"). For those objects, listed in
+docs/BUILDING.md). For those objects, listed in
 config/<cfg>/asmorder.txt, tools/link.sh runs this script on the assembly
 before assembling the object it links. The scoreboard still compiles the
 plain source, so these objects keep showing as out of order there.
