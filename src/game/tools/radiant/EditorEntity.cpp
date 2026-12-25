@@ -653,7 +653,7 @@ entity_t *Entity_PostParse(entity_t *ent, brush_t *pList) {
 		}
 	}
 
-	if (ent->eclass->fixedsize || hasModel) {			// fixed size entity
+	if (e->fixedsize || hasModel) {			// fixed size entity
 		if (ent->brushes.onext != &ent->brushes) {
 			for (b = ent->brushes.onext; b != &ent->brushes; b = b->onext) {
 				b->entityModel = true;
@@ -706,7 +706,7 @@ entity_t *Entity_PostParse(entity_t *ent, brush_t *pList) {
 		if (!hasModel || (ent->eclass->nShowFlags & ECLASS_LIGHT && hasModel)) {
 			// create a custom brush
 			if (ent->trackLightOrigin) {
-				mins = e->mins + ent->lightOrigin;
+				mins = ent->lightOrigin + e->mins;
 				maxs = e->maxs + ent->lightOrigin;
 			} else {
 				mins = e->mins + ent->origin;
@@ -714,7 +714,7 @@ entity_t *Entity_PostParse(entity_t *ent, brush_t *pList) {
 			}
 
 			b = Brush_Create(mins, maxs, &e->texdef);
-			GetMatrixForKey(ent, "rotation", ent->rotation);
+			GetMatrixForKey(ent, "rotation", ent->rotation, &e->defArgs);
 			Entity_LinkBrush(ent, b);
 			b->trackLightOrigin = ent->trackLightOrigin;
 			if ( e->texdef.name == NULL ) {
