@@ -22,7 +22,10 @@ hhTabButtonWindow::~hhTabButtonWindow() {
 }
 
 hhTabControlWindow *hhTabButtonWindow::GetController( void ) {
-	return dynamic_cast<hhTabControlWindow *>( parent );
+	if ( parent ) {
+		return dynamic_cast<hhTabControlWindow *>( parent );
+	}
+	return NULL;
 }
 
 void hhTabButtonWindow::SetActive( bool b ) {
