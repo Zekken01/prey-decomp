@@ -766,6 +766,12 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 		start44kHz = soundSystemLocal.GetCurrent44kHzTime() + MIXBUFFER_SAMPLES;
 	}
 
+#ifdef ID_DEDICATED
+	// HUMANHEAD: the server never plays a sound, so any length does
+	Sys_LeaveCriticalSection();
+	return 1000;
+#else
+
 	//
 	// pick which sound to play from the shader
 	//
@@ -956,6 +962,7 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 	Sys_LeaveCriticalSection();
 
 	return length;
+#endif
 }
 
 /*

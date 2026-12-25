@@ -490,6 +490,7 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 		alListenerfv( AL_POSITION, listenerPosition );
 		alListenerfv( AL_ORIENTATION, listenerOrientation );
 
+#ifndef ID_DEDICATED
 		// HUMANHEAD: up to four areas (the listener's and its three nearest neighbours) share the EAX FX slots
 		if ( soundSystemLocal.s_useEAXReverb.GetBool() ) {
 			if ( soundSystemLocal.efxloaded && !isMenuWorld ) {
@@ -747,6 +748,7 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 			}
 		}
 		// HUMANHEAD END
+#endif
 	}
 
 	// debugging option to mute all but a single soundEmitter

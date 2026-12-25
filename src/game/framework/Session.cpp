@@ -2695,35 +2695,48 @@ bool idSessionLocal::CheckDemoFade( void ) {
 		return false;
 	}
 	float rate = cvarSystem->GetCVarFloat( "e3_demofadeoutrate" );
+	int fadeFrames;
 	if ( readDemo && numDemoFrames == 1 ) {
-		timeToFade = cvarSystem->GetCVarBool( "e3_demoshotrelease" ) != 0;
+		if ( !cvarSystem->GetCVarBool( "e3_demoshotrelease" ) ) {
+			timeToFade = false;
+		} else {
+			timeToFade = true;
+		}
 	} else {
-		int fadeFrames = (int)( 0.45f / rate );
-		if ( fadeFrames <= 0 ) {
+		fadeFrames = 0.45f / rate;
+		if ( fadeFrames < 1 ) {
 			fadeFrames = 1;
 		}
-		timeToFade = fadeFrames > readDemo->FramesRemaining();
+		if ( readDemo->FramesRemaining() < fadeFrames ) {
+			timeToFade = true;
+		} else {
+			timeToFade = false;
+		}
 	}
 	if ( timeToFade ) {
 		if ( !wasFading ) {
 			e3_rdFadeSoundLast = cvarSystem->GetCVarFloat( "s_volume_dB" );
 			e3_rdFadeScreen = 0.0f;
 		}
-		rate = ( 0.0001f > rate ) ? 0.0001f : rate;
+		if ( rate < 0.0001f ) {
+			rate = 0.0001f;
+		}
 		float volume = cvarSystem->GetCVarFloat( "s_volume_dB" );
 		if ( e3_rdFadeScreen < 1.0f ) {
 			if ( !preTime ) {
 				preTime = eventLoop->Milliseconds();
 			}
 			float frac = ( eventLoop->Milliseconds() - preTime ) * 0.0625f;
-			frac = ( 10.0f < frac ) ? 10.0f : frac;
+			if ( frac > 10.0f ) {
+				frac = 10.0f;
+			}
 			preTime = eventLoop->Milliseconds();
 			e3_rdFadeScreen += rate * frac;
 			if ( e3_rdFadeScreen > 1.0f ) {
 				e3_rdFadeScreen = 1.0f;
 			}
-			float fadeVolume = rate * 24.0f * frac;
-			cvarSystem->SetCVarFloat( "s_volume_dB", volume - fadeVolume );
+			volume -= rate * 24.0f * frac;
+			cvarSystem->SetCVarFloat( "s_volume_dB", volume );
 		}
 	} else {
 		preTime = 0;
@@ -2750,10 +2763,12 @@ void idSessionLocal::FadeDemoIn( void ) {
 		if ( !preTime ) {
 			preTime = eventLoop->Milliseconds();
 		}
-		float maxFrac = 10.0f;
-		float frac = Min( maxFrac, ( eventLoop->Milliseconds() - preTime ) * 0.0625f );
+		float frac = ( eventLoop->Milliseconds() - preTime ) * 0.0625f;
+		if ( frac > 10.0f ) {
+			frac = 10.0f;
+		}
 		preTime = eventLoop->Milliseconds();
-		e3_rdFadeScreen -= frac * rate;
+		e3_rdFadeScreen -= rate * frac;
 		if ( e3_rdFadeScreen < 0.0f ) {
 			e3_rdFadeScreen = 0.0f;
 		}
