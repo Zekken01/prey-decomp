@@ -73,7 +73,8 @@ Sets every vertex to an opaque grey level.
 =================
 */
 void HH_DeformVertexColor( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float f = idMath::ClampFloat( 0.0f, 1.0f, ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] ) * 255.0f;
+	float f = idMath::ClampFloat( 0.0f, 1.0f, ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] );
+	f *= 255.0f;
 	byte c = (byte)f;
 	dword color = ( 255 << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
 	for ( int i = 0; i < tri->numVerts; i++ ) {
@@ -342,14 +343,14 @@ void HH_DeformRipple( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		idVec3 v;
-		v.x = tri->verts[i].xyz.x;
-		v.y = tri->verts[i].xyz.y;
-		v.z = tri->verts[i].xyz.z;
+		v = tri->verts[i].xyz;
 		float height = v.z;
 		v.z = 0.0f;
 		float len = v.NormalizeFast();
-		float r = idMath::Sin( height * idMath::TWO_PI / radius + time ) * amplitude + len;
-		v *= r;
+		float phase = idMath::TWO_PI * height / radius;
+		float r = idMath::Sin( phase + time ) * amplitude + len;
+		v.x *= r;
+		v.y *= r;
 		v.z = height;
 		tri->verts[i].xyz = v;
 	}
@@ -533,9 +534,7 @@ void HH_DeformFlatten( const viewDef_t *view, const renderEntity_t *ent, srfTria
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		idVec3 v;
-		v.x = tri->verts[i].xyz.x;
-		v.y = tri->verts[i].xyz.y;
-		v.z = tri->verts[i].xyz.z;
+		v = tri->verts[i].xyz;
 		float len = v.LengthFast();
 		v.z = amount * v.z;
 		v.NormalizeFast();
@@ -552,19 +551,19 @@ Wobbles the vertex normals.
 =================
 */
 void HH_DeformRays( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float phase;
 	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
+	float time = ( ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime );
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 &normal = tri->verts[i].normal;
 		idVec3 n;
-		n = tri->verts[i].normal;
-		phase = time + i;
-		n.x += idMath::Sin( 0.0f + phase ) * amplitude;
-		n.y += idMath::Sin( phase + 0.3f ) * amplitude;
-		n.z += idMath::Sin( 0.6f + phase ) * amplitude;
+		n = normal;
+		float f = i;
+		n.x += idMath::Sin( f + time + 0.0f ) * amplitude;
+		n.y += idMath::Sin( f + time + 0.3f ) * amplitude;
+		n.z += idMath::Sin( f + time + 0.6f ) * amplitude;
 		n.NormalizeFast();
-		tri->verts[i].normal = n;
+		normal = n;
 	}
 }
 
@@ -580,14 +579,16 @@ void HH_DeformPod( const viewDef_t *view, const renderEntity_t *ent, srfTriangle
 	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
 	float radius = ent->bounds[1].LengthFast();
 	float time = speed * tr.frameShaderTime;
-	float offset = ( ent->origin.x + ent->origin.y + ent->origin.z ) * 0.2f;
+	float offset = 0.2f * ( ent->origin.x + ent->origin.y + ent->origin.z );
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v = tri->verts[i].xyz * scale;
+		idVec3 v;
+		v = tri->verts[i].xyz * scale;
 		float height = v.z;
 		v.z = 0.0f;
 		float len = v.NormalizeFast();
-		float r = idMath::Sin( height * idMath::TWO_PI / radius + time + offset ) * 1.1f + len;
+		float phase = height * idMath::TWO_PI / radius;
+		double r = idMath::Sin( phase + time + offset ) * 1.1f + len;
 		v *= r;
 		v.z = height;
 		tri->verts[i].xyz = v;
