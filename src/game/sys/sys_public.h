@@ -392,7 +392,9 @@ void			Sys_GrabMouseCursor( bool grabIt );
 void			Sys_ShowWindow( bool show );
 bool			Sys_IsWindowVisible( void );
 void			Sys_ShowConsole( int visLevel, bool quitOnClose );
+#ifndef GAME_DLL
 void			Sys_PostQuit( void );		// HUMANHEAD
+#endif
 
 
 void			Sys_Mkdir( const char *path );
@@ -621,7 +623,9 @@ public:
 extern idSys *				sys;
 
 bool Sys_LoadOpenAL( void );
+#ifndef GAME_DLL
 bool Sys_CanUseOpenAL( void );	// HUMANHEAD
+#endif
 void Sys_FreeOpenAL( void );
 
 #endif /* !__SYS_PUBLIC__ */
