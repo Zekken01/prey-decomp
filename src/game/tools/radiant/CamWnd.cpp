@@ -87,6 +87,7 @@ CCamWnd::CCamWnd() {
 	selectMode = false;
 	soundMode = false;
 	saveValid = false;
+	m_bNavigating = false;		// HUMANHEAD
 	Cam_Init();
 }
 
@@ -117,6 +118,7 @@ BEGIN_MESSAGE_MAP(CCamWnd, CWnd)
 	ON_WM_KILLFOCUS()
 	ON_WM_SETFOCUS()
 	ON_WM_TIMER()
+	ON_WM_MOUSEWHEEL()
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 /*
@@ -250,12 +252,12 @@ extern void Select_RotateTexture(float amt, bool absolute);
 void CCamWnd::OnMouseMove(UINT nFlags, CPoint point) {
 	CRect	r;
 	GetClientRect(r);
-	if	(GetCapture() == this && (GetAsyncKeyState(VK_MENU) & 0x8000) && !((GetAsyncKeyState(VK_SHIFT) & 0x8000) || (GetAsyncKeyState(VK_CONTROL) & 0x8000))) {
+	if	(!m_bNavigating && GetCapture() == this && (GetAsyncKeyState(VK_MENU) & 0x8000) && !((GetAsyncKeyState(VK_SHIFT) & 0x8000) || (GetAsyncKeyState(VK_CONTROL) & 0x8000))) {
 		if (GetAsyncKeyState(VK_CONTROL) & 0x8000) {
 			Select_RotateTexture((float)point.y - m_ptLastCursor.y);
 		}
 		else if (GetAsyncKeyState(VK_SHIFT) & 0x8000) {
-			Select_ScaleTexture((float)point.x - m_ptLastCursor.x, (float)m_ptLastCursor.y - point.y);
+			Select_ScaleTexture((float)point.x - m_ptLastCursor.x, (float)m_ptLastCursor.y - point.y, true, true);
 		}
 		else {
 			Select_ShiftTexture((float)point.x - m_ptLastCursor.x, (float)m_ptLastCursor.y - point.y);
@@ -274,6 +276,15 @@ void CCamWnd::OnMouseMove(UINT nFlags, CPoint point) {
  */
 void CCamWnd::OnLButtonDown(UINT nFlags, CPoint point) {
 	m_ptLastCursor = point;
+	// HUMANHEAD: the crosshair selects in navigation mode
+	if (m_bNavigating) {
+		m_bNavSelecting = true;
+		qertrace_t	t = Test_Ray(m_Camera.origin, m_Camera.vpn, 0);
+		m_bNavSelect = !t.selected;
+		Select_Ray(m_Camera.origin, m_Camera.vpn, 0);
+		return;
+	}
+	// HUMANHEAD END
 	OriginalMouseDown(nFlags, point);
 }
 
@@ -397,6 +408,11 @@ int CCamWnd::OnCreate(LPCREATESTRUCT lpCreateStruct) {
 void CCamWnd::OriginalMouseUp(UINT nFlags, CPoint point) {
 	CRect	r;
 	GetClientRect(r);
+	// HUMANHEAD
+	if (g_nNavStyle == 2 && m_bNavigating && !(nFlags & MK_RBUTTON)) {
+		StopNavigation();
+	}
+	// HUMANHEAD END
 	Cam_MouseUp(point.x, r.bottom - 1 - point.y, nFlags);
 	if (!(nFlags & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON))) {
 		ReleaseCapture();
@@ -519,13 +535,174 @@ void CCamWnd::Cam_PositionDrag() {
 	Sys_GetCursorPos(&x, &y);
 	if (x != m_ptCursor.x || y != m_ptCursor.y) {
 		x -= m_ptCursor.x;
-		VectorMA(m_Camera.origin, x, m_Camera.vright, m_Camera.origin);
+		VectorMA(m_Camera.origin, x * 0.4, m_Camera.vright, m_Camera.origin);
 		y -= m_ptCursor.y;
-		m_Camera.origin[2] -= y;
+		// HUMANHEAD: the navigation mode has a setting for the direction
+		if (g_nNavStyle == 1) {
+			m_Camera.origin[2] -= y;
+		}
+		else {
+			m_Camera.origin[2] += (g_nInvertZTrans ? y * 0.4f : -(float)y * 0.4f);
+		}
 		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
 		Sys_UpdateWindows(W_CAMERA | W_XY_OVERLAY);
 	}
 }
+
+/*
+ =======================================================================================================================
+    HUMANHEAD: 3D navigation mode. While the right mouse button is down the mouse turns the camera, the keys of
+    g_NavKeys move it or make the mouse do something else.
+ =======================================================================================================================
+ */
+void CCamWnd::Cam_NavLook() {
+	int x, y;
+	Sys_GetCursorPos(&x, &y);
+	if (x != m_ptCursor.x || y != m_ptCursor.y) {
+		x -= m_ptCursor.x;
+		y -= m_ptCursor.y;
+		m_Camera.angles[YAW] -= x / 5.0;
+		m_Camera.angles[PITCH] += (g_nInvertPitch ? y / 5.0 : -(float)y / 5.0);
+		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
+		Sys_UpdateWindows(W_CAMERA | W_XY_OVERLAY);
+	}
+}
+
+// turns the camera around the locked target
+void CCamWnd::Cam_NavOrbit() {
+	int x, y;
+	Sys_GetCursorPos(&x, &y);
+	if (x != m_ptCursor.x || y != m_ptCursor.y) {
+		x -= m_ptCursor.x;
+		y -= m_ptCursor.y;
+
+		idVec3		dir;
+		idAngles	angles;
+		dir = m_Camera.origin - m_vLockTarget;
+		angles = dir.ToAngles();
+		angles.yaw += (g_nInvertLockYaw ? (double)x : -(double)x) / 5.0;
+		angles.pitch += (g_nInvertLockPitch ? y / 5.0 : -(float)y / 5.0);
+		if (angles.pitch > -180.0f) {
+			if (angles.pitch < -85.0f) {
+				angles.pitch = -85.0f;
+			}
+		}
+		else if (angles.pitch > -275.0f) {
+			angles.pitch = -275.0f;
+		}
+
+		m_Camera.origin = angles.ToForward() * m_fLockDist + m_vLockTarget;
+		dir = m_vLockTarget - m_Camera.origin;
+		m_Camera.angles = dir.ToAngles();
+		m_Camera.angles[PITCH] = -m_Camera.angles[PITCH];
+		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
+		Sys_UpdateWindows(W_CAMERA | W_XY_OVERLAY);
+	}
+}
+
+void CCamWnd::Cam_NavDrive() {
+	int x, y;
+	Sys_GetCursorPos(&x, &y);
+	if (x != m_ptCursor.x || y != m_ptCursor.y) {
+		x -= m_ptCursor.x;
+		y -= m_ptCursor.y;
+		m_Camera.angles[YAW] -= x / 5.0;
+		VectorMA(m_Camera.origin, -(float)y * 0.4f, m_Camera.forward, m_Camera.origin);
+		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
+		Sys_UpdateWindows(W_CAMERA | W_XY_OVERLAY);
+	}
+}
+
+void CCamWnd::Cam_ShiftTexture() {
+	int x, y;
+	Sys_GetCursorPos(&x, &y);
+	if (x != m_ptCursor.x || y != m_ptCursor.y) {
+		x -= m_ptCursor.x;
+		y -= m_ptCursor.y;
+		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
+		Select_ShiftTexture((g_nScaleHow & SCALE_X) ? 0.0f : x * 0.0012f, (g_nScaleHow & SCALE_Y) ? 0.0f : y * -0.0012f);
+	}
+}
+
+void CCamWnd::Cam_ScaleTexture() {
+	int x, y;
+	Sys_GetCursorPos(&x, &y);
+	if (x != m_ptCursor.x || y != m_ptCursor.y) {
+		x -= m_ptCursor.x;
+		y -= m_ptCursor.y;
+		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
+		Select_ScaleTexture((g_nScaleHow & SCALE_X) ? 1.0f : 1.0f - x / 585.0, (g_nScaleHow & SCALE_Y) ? 1.0f : 1.0f + y / 585.0, true, false);
+	}
+}
+
+void CCamWnd::Cam_RotateTexture() {
+	int x, y;
+	Sys_GetCursorPos(&x, &y);
+	if (x != m_ptCursor.x) {
+		x -= m_ptCursor.x;
+		SetCursorPos(m_ptCursor.x, m_ptCursor.y);
+		Select_RotateTexture(x * 0.012f);
+	}
+}
+
+void CCamWnd::StartNavigation() {
+	if (!m_bNavigating) {
+		m_nNavTime = 0;
+		m_nNavKeys = 0;
+		m_bNavigating = true;
+		m_bNavCaption = true;
+		m_bNavSelecting = false;
+		m_nInfoDisplay = 0;
+		UpdateCaption();
+		while (ShowCursor(FALSE) >= 0) {
+		}
+		if (g_nReticleMode == 1) {
+			Sys_UpdateWindows(W_CAMERA);
+		}
+	}
+}
+
+void CCamWnd::StopNavigation() {
+	if (m_bNavigating) {
+		m_nNavKeys = 0;
+		m_bNavigating = false;
+		UpdateCaption();
+		while (ShowCursor(TRUE) < 0) {
+		}
+		if (m_nInfoDisplay) {
+			m_nInfoDisplay = 0;
+			Sys_UpdateWindows(W_CAMERA);
+		}
+		else if (g_nReticleMode == 1) {
+			Sys_UpdateWindows(W_CAMERA);
+		}
+	}
+}
+
+void CCamWnd::NavKey(int key, bool down) {
+	if (down) {
+		if (key == NAV_MODIFIER1 || key == NAV_MODIFIER2) {
+			m_nNavModifier = key;
+		}
+		m_nNavKeys |= 1 << key;
+	}
+	else {
+		m_nNavKeys &= ~(1 << key);
+	}
+}
+
+void CCamWnd::CycleInfoDisplay() {
+	m_nInfoDisplay++;
+	if (m_nInfoDisplay == 3) {
+		m_nInfoDisplay = 0;
+	}
+}
+
+void CCamWnd::SetLockTarget(const idVec3 &target, float dist) {
+	m_vLockTarget = target;
+	m_fLockDist = dist;
+}
+// HUMANHEAD END
 
 void CCamWnd::Cam_MouseLook() {
 	CPoint current;
@@ -553,6 +730,72 @@ void CCamWnd::Cam_MouseControl(float dtime) {
 	int		xl, xh;
 	int		yl, yh;
 	float	xf, yf;
+
+	// HUMANHEAD: 3D navigation mode
+	if (g_nNavStyle == 2) {
+		if (m_bNavigating) {
+			m_nNavTime += dtime * 1024.0;
+			bool	caption = (m_nNavTime % 1200) < 800;
+			if (caption != m_bNavCaption) {
+				m_bNavCaption = caption;
+				UpdateCaption();
+			}
+
+			bool	moved = false;
+			bool	locked = (m_nNavKeys >> NAV_LOCKTARGET) & 1;
+			float	move = g_PrefsDlg.m_nMoveSpeed * dtime;
+			move *= (GetKeyState(VK_CAPITAL) & 1) ? g_fCapsLockScale * 0.25 : 0.25;
+
+			if (GetKeyState(g_NavKeys[NAV_FORWARD].m_nVKKey) & 0x8000) {
+				if (locked) {
+					if (1.0f > m_fLockDist - move) {
+						move = m_fLockDist - 1.0f;
+						m_fLockDist = 1.0f;
+					}
+					else {
+						m_fLockDist -= move;
+					}
+				}
+				VectorMA(m_Camera.origin, move, m_Camera.vpn, m_Camera.origin);
+				moved = true;
+			}
+			if (GetKeyState(g_NavKeys[NAV_BACK].m_nVKKey) & 0x8000) {
+				VectorMA(m_Camera.origin, -move, m_Camera.vpn, m_Camera.origin);
+				if (locked) {
+					m_fLockDist += move;
+				}
+				moved = true;
+			}
+			if (!locked) {
+				if (GetKeyState(g_NavKeys[NAV_LEFT].m_nVKKey) & 0x8000) {
+					VectorMA(m_Camera.origin, -move, m_Camera.vright, m_Camera.origin);
+					moved = true;
+				}
+				if (GetKeyState(g_NavKeys[NAV_RIGHT].m_nVKKey) & 0x8000) {
+					VectorMA(m_Camera.origin, move, m_Camera.vright, m_Camera.origin);
+					moved = true;
+				}
+				if (GetKeyState(g_NavKeys[NAV_UP].m_nVKKey) & 0x8000) {
+					m_Camera.origin[2] += move;
+					moved = true;
+				}
+				if (GetKeyState(g_NavKeys[NAV_DOWN].m_nVKKey) & 0x8000) {
+					m_Camera.origin[2] -= move;
+					moved = true;
+				}
+			}
+
+			if (moved) {
+				Cam_BuildMatrix();
+				int nUpdate = (g_PrefsDlg.m_bCamXYUpdate) ? (W_CAMERA | W_XY) : (W_CAMERA);
+				Sys_UpdateWindows(nUpdate);
+				g_pParentWnd->PostMessage(WM_TIMER, 0, 0);
+			}
+		}
+		return;
+	}
+	// HUMANHEAD END
+
 	if (g_PrefsDlg.m_nMouseButtons == 2) {
 		if (m_nCambuttonstate != (MK_RBUTTON | MK_SHIFT)) {
 			return;
@@ -662,6 +905,11 @@ void CCamWnd::Cam_MouseDown(int x, int y, int buttons) {
 	}
 
 	if ( buttons == MK_RBUTTON ) {
+		// HUMANHEAD
+		if ( g_nNavStyle == 2 ) {
+			StartNavigation();
+		}
+		// HUMANHEAD END
 		Cam_MouseControl( 0.1f );
 		return;
 	}
@@ -689,7 +937,49 @@ void CCamWnd::Cam_MouseMoved(int x, int y, int buttons) {
 	m_ptButton.x = x;
 	m_ptButton.y = y;
 
-	if (buttons == (MK_RBUTTON | MK_CONTROL)) {
+	// HUMANHEAD: 3D navigation mode
+	if (g_nNavStyle == 2) {
+		if (buttons & MK_RBUTTON) {
+			if (m_nNavKeys & (1 << NAV_LOCKTARGET)) {
+				Cam_NavOrbit();
+			}
+			else if (m_nNavKeys & (1 << NAV_TEXPOSITION)) {
+				Cam_ShiftTexture();
+			}
+			else if (m_nNavKeys & (1 << NAV_TEXSCALE)) {
+				Cam_ScaleTexture();
+			}
+			else if (m_nNavKeys & (1 << NAV_TEXROTATE)) {
+				Cam_RotateTexture();
+			}
+			else {
+				int first = (m_nNavModifier == NAV_MODIFIER1) ? NAV_MODIFIER1 : NAV_MODIFIER2;
+				int second = (m_nNavModifier == NAV_MODIFIER1) ? NAV_MODIFIER2 : NAV_MODIFIER1;
+				if (m_nNavKeys & (1 << first)) {
+					if (first == NAV_MODIFIER1) {
+						Cam_PositionDrag();
+					}
+					else {
+						Cam_NavDrive();
+					}
+				}
+				else if (m_nNavKeys & (1 << second)) {
+					if (second == NAV_MODIFIER1) {
+						Cam_PositionDrag();
+					}
+					else {
+						Cam_NavDrive();
+					}
+				}
+				else {
+					Cam_NavLook();
+				}
+			}
+			return;
+		}
+	}
+	// HUMANHEAD END
+	else if (buttons == (MK_RBUTTON | MK_CONTROL)) {
 		Cam_PositionDrag();
 		Sys_UpdateWindows(W_XY | W_CAMERA | W_Z);
 		return;
@@ -943,6 +1233,42 @@ void CCamWnd::SetProjectionMatrix() {
 #endif
 }
 
+// HUMANHEAD: names of the surface types
+static const char *surfaceTypeNames[] = {
+	"none",
+	"metal",
+	"stone",
+	"flesh",
+	"wood",
+	"cardboard",
+	"liquid",
+	"glass",
+	"tile",
+	"wallwalk",
+	"altmetal",
+	"forcefield",
+	"pipe",
+	"spirit",
+	"chaff"
+};
+
+void CCamWnd::DrawInfoText(int x, int y, const char *text) {
+	int len = strlen(text);
+	qglColor3f(0, 0, 0);
+	qglRasterPos2i(x - 1, y);
+	qglCallLists(len, GL_UNSIGNED_BYTE, text);
+	qglRasterPos2i(x + 1, y);
+	qglCallLists(len, GL_UNSIGNED_BYTE, text);
+	qglRasterPos2i(x, y - 1);
+	qglCallLists(len, GL_UNSIGNED_BYTE, text);
+	qglRasterPos2i(x, y + 1);
+	qglCallLists(len, GL_UNSIGNED_BYTE, text);
+	qglColor3f(1, 1, 1);
+	qglRasterPos2i(x, y);
+	qglCallLists(len, GL_UNSIGNED_BYTE, text);
+}
+// HUMANHEAD END
+
 void CCamWnd::Cam_Draw() {
 	brush_t *brush;
 	face_t	*face;
@@ -1128,6 +1454,80 @@ void CCamWnd::Cam_Draw() {
 	if (g_qeglobals.d_pointfile_display_list) {
 		Pointfile_Draw();
 	}
+
+	// HUMANHEAD: the crosshair
+	if (g_nReticleMode == 2 || (g_nReticleMode == 1 && m_bNavigating)) {
+		float	oldWidth = 1.0f;
+		qglGetFloatv(GL_LINE_WIDTH, &oldWidth);
+		qglDisable(GL_DEPTH_TEST);
+
+		idVec3	center, point;
+		VectorMA(m_Camera.origin, 16.0, m_Camera.vpn, center);
+		for (int i = 0; i < 2; i++) {
+			float	divide = 2 - i;
+			qglColor3f(g_ReticleColor[0] / divide, g_ReticleColor[1] / divide, g_ReticleColor[2] / divide);
+			qglLineWidth(i ? 1.0f : 3.0f);
+			qglBegin(GL_LINES);
+			float	angle = 0.0f;
+			for (int j = 0; j < 4; j++) {
+				float	c = idMath::Cos(angle);
+				float	s = idMath::Sin(angle);
+				float	radius = g_fReticleScale * (0.1 + i * 0.05);
+				VectorMA(center, radius * s, m_Camera.vup, point);
+				VectorMA(point, radius * c, m_Camera.right, point);
+				qglVertex3f(point.x, point.y, point.z);
+				radius = g_fReticleScale * (0.5 - i * 0.05);
+				VectorMA(center, radius * s, m_Camera.vup, point);
+				VectorMA(point, radius * c, m_Camera.right, point);
+				qglVertex3f(point.x, point.y, point.z);
+				angle += idMath::HALF_PI;
+			}
+			qglEnd();
+		}
+		qglLineWidth(oldWidth);
+		qglEnable(GL_DEPTH_TEST);
+	}
+
+	// facts about what the crosshair is on
+	if (m_nInfoDisplay) {
+		qglMatrixMode(GL_PROJECTION);
+		qglLoadIdentity();
+		qglOrtho(0, m_Camera.width, m_Camera.height, 0, 0, 1);
+
+		if (m_nInfoDisplay == 1) {
+			qertrace_t	t = Test_Ray(m_Camera.origin, m_Camera.vpn, 0);
+			if (t.brush && t.brush->owner) {
+				CString		str;
+				entity_t	*ent = t.brush->owner;
+				int			count = ent->epairs.GetNumKeyVals();
+				for (int i = 0; i < count; i++) {
+					const idKeyValue *kv = ent->epairs.GetKeyVal(i);
+					str.Format("%s: %s", kv->GetKey().c_str(), kv->GetValue().c_str());
+					DrawInfoText(10, 32 + i * 12, str);
+				}
+			}
+		}
+		else if (m_nInfoDisplay == 2) {
+			qertrace_t	t = Test_Ray(m_Camera.origin, m_Camera.vpn, 0);
+			const idMaterial *material = t.face ? t.face->d_texture : NULL;
+			if (material) {
+				CString		str;
+				str.Format("       name: %s", material->GetName());
+				DrawInfoText(10, 20, str);
+				str.Format("       size: W: %i H: %i", material->GetEditorImage()->uploadWidth, material->GetEditorImage()->uploadHeight);
+				DrawInfoText(10, 32, str);
+				str.Format("description: %s", material->GetDescription());
+				DrawInfoText(10, 44, str);
+				str.Format("     matter: %s", surfaceTypeNames[material->GetSurfaceType()]);
+				DrawInfoText(10, 56, str);
+				str.Format("     stages: %i", material->GetNumStages());
+				DrawInfoText(10, 68, str);
+				str.Format("       decl: %s, line %i", material->GetFileName(), material->GetLineNum());
+				DrawInfoText(10, 80, str);
+			}
+		}
+	}
+	// HUMANHEAD END
 
 	//
 	// bind back to the default texture so that we don't have problems elsewhere
@@ -1333,6 +1733,11 @@ void CCamWnd::BuildEntityRenderState( entity_t *ent, bool update) {
 				}
 				refent.joints = ( idJointMat * )Mem_Alloc16( refent.numJoints * sizeof( *refent.joints ) );
 				const idMD5Anim *anim = gameEdit->ANIM_GetAnimFromEntityDef(spawnArgs.GetString("classname"), str);
+				// HUMANHEAD
+				if ( !anim ) {
+					anim = gameEdit->ANIM_GetAnimFromArgs( &spawnArgs, str );
+				}
+				// HUMANHEAD END
 				int frame = spawnArgs.GetInt("frame") + 1;
 				if ( frame < 1 ) {
 					frame = 1;
@@ -1881,6 +2286,7 @@ void CCamWnd::UpdateCaption() {
 		strCaption += (animationMode) ? " +anim" : "";
 	}
 	strCaption += (soundMode) ? " +snd" : "";
+	strCaption += (m_bNavigating && m_bNavCaption) ? "  [ Navigation Mode ]" : "";		// HUMANHEAD
 	SetWindowText(strCaption);
 }
 
@@ -2117,6 +2523,18 @@ void CCamWnd::Cam_Render() {
 	Cam_BuildMatrix();
 }
 
+
+// HUMANHEAD
+BOOL CCamWnd::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
+{
+	int delta = zDelta;
+	VectorMA(m_Camera.origin, delta / 120.0 * 96.0, m_Camera.vpn, m_Camera.origin);
+	Cam_BuildMatrix();
+	int nUpdate = (g_PrefsDlg.m_bCamXYUpdate) ? (W_CAMERA | W_XY) : (W_CAMERA);
+	Sys_UpdateWindows(nUpdate);
+	return TRUE;
+}
+// HUMANHEAD END
 
 void CCamWnd::OnTimer(UINT nIDEvent) 
 {

@@ -53,6 +53,8 @@ public:
 	}
 
 	bool IsDocked ( CWnd* wnd );
+	bool IsDocked ( int ID );			// HUMANHEAD
+	bool IsShown ( int ID );			// HUMANHEAD
 
 	protected:
 	int CTabsDlg::PreTranslateMessage ( MSG* msg );

@@ -59,6 +59,26 @@ struct SKeyInfo
 	unsigned int m_nVKKey;
 };
 
+// HUMANHEAD: 3D navigation mode of the camera window
+struct SNavKeyInfo
+{
+	int m_nKey;					// one of the NAV_ constants
+	char* m_strName;
+	unsigned int m_nVKKey;
+};
+
+extern SNavKeyInfo	g_NavKeys[NAV_KEY_COUNT];
+extern int			g_nNavStyle;
+extern int			g_nInvertPitch;
+extern int			g_nInvertZTrans;
+extern float		g_fCapsLockScale;
+extern int			g_nReticleMode;
+extern float		g_fReticleScale;
+extern float		g_ReticleColor[3];
+extern int			g_nInvertLockPitch;
+extern int			g_nInvertLockYaw;
+// HUMANHEAD END
+
 
 
 
@@ -115,6 +135,12 @@ public:
 		return &nurb;
 	}
 	void OnPrecisionCursorCycle();
+	// HUMANHEAD
+	float GetMoveSpeed() {
+		return (GetKeyState(VK_CAPITAL) & 1) ? m_fMoveSpeed * g_fCapsLockScale : m_fMoveSpeed;
+	}
+	void ShowGame( bool setViewPos );
+	// HUMANHEAD END
 
 	virtual ~CMainFrame();
 	CXYWnd* GetXYWnd() {return m_pXYWnd;};
@@ -153,6 +179,7 @@ protected:  // control bar embedded members
 	CZWnd* m_pZWnd;
 	CString m_strStatus[15];
 	CXYWnd* m_pActiveXY;
+	float m_fMoveSpeed;			// HUMANHEAD: camera speed
 	bool m_bCamPreview;
 	bool busy;
 	bool nurbMode;
@@ -263,6 +290,7 @@ public:
 	afx_msg void OnSelectionArbitraryrotation();
 	afx_msg void OnSelectionClone();
 	afx_msg void OnSelectionConnect();
+	afx_msg void OnSelectionConnectReverse();
 	afx_msg void OnSelectionCsgsubtract();
 	afx_msg void OnSelectionCsgmerge();
 	afx_msg void OnSelectionDelete();
@@ -517,6 +545,7 @@ public:
 	afx_msg void OnSelectionCombine();
 	afx_msg void OnPatchCombine();
 	afx_msg void OnShowDoom();
+	afx_msg void OnShowGameSetViewPos();
 	afx_msg void OnViewRendermode();
 	afx_msg void OnViewRebuildrenderdata();
 	afx_msg void OnViewRealtimerebuild();
@@ -526,6 +555,11 @@ public:
 	afx_msg void OnAxialTextureByHeight();
 	afx_msg void OnAxialTextureArbitrary();
 	afx_msg void OnSelectionExportToobj();
+	afx_msg void OnSelectionExportToobjCenter();
+	afx_msg void OnSelectionExportToase();
+	afx_msg void OnSelectionExportToaseCenter();
+	afx_msg void OnSelectionExportTolwo();
+	afx_msg void OnSelectionExportTolwoCenter();
 	afx_msg void OnSelectionExportToCM();
 	afx_msg void OnViewRenderselection();
 	afx_msg void OnSelectNomodels();

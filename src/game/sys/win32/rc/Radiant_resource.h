@@ -872,6 +872,17 @@ If you have questions concerning this license or the applicable additional terms
 #define ID_SELECTION_VIEW_WIREFRAMEOFF           30403
 #define ID_SELECTION_VIEW_VISIBLEON              30404
 #define ID_SELECTION_VIEW_VISIBLEOFF             30405
+#define ID_SELECTION_SELECTFILTERED              30406
+#define ID_SELECTION_CONNECT_REVERSE             30407
+#define ID_SHOW_GAME_SETVIEWPOS                  30408
+
+#define ID_SELECTION_EXPORT_TOOBJ_CENTER         10556
+#define ID_SELECTION_EXPORT_TOASE                10557
+#define ID_SELECTION_EXPORT_TOASE_CENTER         10558
+#define ID_SELECTION_EXPORT_TOLWO                10559
+#define ID_SELECTION_EXPORT_TOLWO_CENTER         10560
+#define ID_ENTITY_OPTIMIZE_STATICS               10561
+#define ID_VIEW_INVERTHIDDEN                     10563
 #define ID_ENTITY_START                          40000
 #define ID_ENTITY_END                            45000
 
@@ -881,7 +892,7 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                1
 #define _APS_NEXT_RESOURCE_VALUE        10083
-#define _APS_NEXT_COMMAND_VALUE         30406
+#define _APS_NEXT_COMMAND_VALUE         30409
 #define _APS_NEXT_CONTROL_VALUE         10555
 #define _APS_NEXT_SYMED_VALUE           10083
 #endif

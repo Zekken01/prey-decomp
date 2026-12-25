@@ -273,6 +273,26 @@ void CTabsDlg::FocusWindow ( int ID )
 	}
 }
 
+// HUMANHEAD
+bool CTabsDlg::IsDocked ( int ID )
+{
+	DockedWindowInfo* info = NULL;
+	m_Windows.Lookup( (WORD)ID , (void*&)info);
+
+	return ( info->m_State == DockedWindowInfo::DOCKED );
+}
+
+bool CTabsDlg::IsShown ( int ID )
+{
+	int current = m_Tabs.GetCurSel();
+
+	DockedWindowInfo* info = NULL;
+	m_Windows.Lookup( (WORD)ID , (void*&)info);
+
+	return ( info->m_State == DockedWindowInfo::DOCKED && current == info->m_TabControlIndex );
+}
+// HUMANHEAD END
+
 void CTabsDlg::UpdateTabControlIndices ()
 {	
 	TCITEM item;

@@ -57,6 +57,26 @@ typedef struct
 } camera_t;
 
 
+// HUMANHEAD: keys of the 3D navigation mode, bits of CCamWnd::m_nNavKeys
+enum {
+	NAV_FORWARD,
+	NAV_BACK,
+	NAV_UP,
+	NAV_DOWN,
+	NAV_LEFT,
+	NAV_RIGHT,
+	NAV_MODIFIER1,
+	NAV_MODIFIER2,
+	NAV_TELEPORT,
+	NAV_TEXPOSITION,
+	NAV_TEXSCALE,
+	NAV_TEXROTATE,
+	NAV_LOCKTARGET,
+	NAV_INFODISPLAY,
+	NAV_KEY_COUNT
+};
+// HUMANHEAD END
+
 /////////////////////////////////////////////////////////////////////////////
 // CCamWnd window
 class CXYWnd;
@@ -129,11 +149,31 @@ public:
 		m_Camera.angles = angles;
 	}
 
+	// HUMANHEAD
+	bool IsNavigating() const {
+		return m_bNavigating;
+	}
+	void StartNavigation();
+	void StopNavigation();
+	void NavKey( int key, bool down );
+	void CycleInfoDisplay();
+	void SetLockTarget( const idVec3 &target, float dist );
+	// HUMANHEAD END
+
 protected:
 	void Cam_Init();
 	void Cam_BuildMatrix();
 	void Cam_PositionDrag();
 	void Cam_MouseLook();
+	// HUMANHEAD
+	void Cam_ShiftTexture();
+	void Cam_ScaleTexture();
+	void Cam_RotateTexture();
+	void Cam_NavLook();
+	void Cam_NavOrbit();
+	void Cam_NavDrive();
+	void DrawInfoText( int x, int y, const char *text );
+	// HUMANHEAD END
 	void Cam_MouseDown(int x, int y, int buttons);
 	void Cam_MouseUp (int x, int y, int buttons);
 	void Cam_MouseMoved (int x, int y, int buttons);
@@ -152,6 +192,18 @@ protected:
 	bool	selectMode;
 	bool	animationMode;
 	bool	soundMode;
+	// HUMANHEAD
+	unsigned int m_nNavKeys;			// navigation keys that are down
+	bool	m_bNavigating;
+	bool	m_bNavCaption;			// the caption blinks
+	int		m_nNavTime;
+	int		m_nInfoDisplay;
+	float	m_fLockDist;
+	idVec3	m_vLockTarget;
+	int		m_nNavModifier;			// the modifier that was pressed last
+	bool	m_bNavSelecting;
+	bool	m_bNavSelect;
+	// HUMANHEAD END
 	void	FreeRendererState();
 	void	UpdateCaption();
 	bool	BuildBrushRenderData(brush_t *brush);
@@ -193,6 +245,7 @@ protected:
 	afx_msg void OnSize(UINT nType, int cx, int cy);
 	afx_msg void OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags);
 	afx_msg void OnTimer(UINT nIDEvent);
+	afx_msg BOOL OnMouseWheel(UINT nFlags, short zDelta, CPoint pt);
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 };

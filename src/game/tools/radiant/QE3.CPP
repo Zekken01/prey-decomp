@@ -289,11 +289,13 @@ bool QE_SaveProject(const char *pProjectFile) {
     ConnectEntities Sets target / name on the two entities selected from the first selected to the secon
  =======================================================================================================================
  */
-void ConnectEntities(void) {
+// HUMANHEAD: reverse connects them to the last one selected
+void ConnectEntities( bool reverse ) {
 	entity_t	*e1;
 	const char		*target;
 	idStr strTarget;
 	int i, t;
+	int first, last;
 
 	if (g_qeglobals.d_select_count < 2) {
 		Sys_Status("Must have at least two brushes selected.", 0);
@@ -301,7 +303,15 @@ void ConnectEntities(void) {
 		return;
 	}
 
-	e1 = g_qeglobals.d_select_order[0]->owner;
+	if ( reverse ) {
+		e1 = g_qeglobals.d_select_order[g_qeglobals.d_select_count - 1]->owner;
+		first = 0;
+		last = g_qeglobals.d_select_count - 1;
+	} else {
+		e1 = g_qeglobals.d_select_order[0]->owner;
+		first = 1;
+		last = g_qeglobals.d_select_count;
+	}
 
 	for (i = 0; i < g_qeglobals.d_select_count; i++) {
 		if (g_qeglobals.d_select_order[i]->owner == world_entity) {
@@ -311,7 +321,7 @@ void ConnectEntities(void) {
 		}
 	}
 
-	for (i = 1; i < g_qeglobals.d_select_count; i++) {
+	for (i = first; i < last; i++) {
 		if (e1 == g_qeglobals.d_select_order[i]->owner) {
 			Sys_Status("Brushes are from same entity.", 0);
 			Sys_Beep();
@@ -333,7 +343,7 @@ void ConnectEntities(void) {
 		t = 0;
 	}
 
-	for (i = 1; i < g_qeglobals.d_select_count; i++) {
+	for (i = first; i < last; i++) {
 		target = ValueForKey(g_qeglobals.d_select_order[i]->owner, "name");
 		if (target && *target) {
 			strTarget = target;
@@ -351,7 +361,7 @@ void ConnectEntities(void) {
 	Sys_UpdateWindows(W_XY | W_CAMERA);
 
 	Select_Deselect();
-	Select_Brush(g_qeglobals.d_select_order[1]);
+	Select_Brush(g_qeglobals.d_select_order[first]);
 }
 
 /*

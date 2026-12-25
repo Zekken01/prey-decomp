@@ -240,7 +240,7 @@ void SetupVertexSelection (void);
 void SelectEdgeByRay (idVec3 org, idVec3 dir);
 void SelectVertexByRay (idVec3 org, idVec3 dir);
 
-void ConnectEntities (void);
+void ConnectEntities( bool reverse = false );
 
 extern	int	update_bits;
 

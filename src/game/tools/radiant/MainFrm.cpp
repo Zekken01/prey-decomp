@@ -93,13 +93,62 @@ CString			g_strProject;						// holds the active project filename
 // VK_??? equivelant m_nModifiers are key states as follows bit 0 - shift 1 - alt
 // 2 - control 4 - press only
 //
-#define SPEED_MOVE	32.0f
 #define SPEED_TURN	22.5f
 
 #define MAX_GRID	64.0f
 #define MIN_GRID	0.125f
 
 SCommandInfo	g_Commands[] = {
+	{ "Layout_Top",                         0, 0, ID_VIEW_XY },
+	{ "Layout_Side",                        0, 0, ID_VIEW_SIDE },
+	{ "Layout_Front",                       0, 0, ID_VIEW_FRONT },
+	{ "Window_ToggleViewSide",              0, 0, ID_TOGGLEVIEW_YZ },
+	{ "Window_ToggleViewFront",             0, 0, ID_TOGGLEVIEW_XZ },
+	{ "BSP_Command1",                       0, 0, CMD_BSPCOMMAND },
+	{ "BSP_Command2",                       0, 0, CMD_BSPCOMMAND + 1 },
+	{ "BSP_Command3",                       0, 0, CMD_BSPCOMMAND + 2 },
+	{ "BSP_Command4",                       0, 0, CMD_BSPCOMMAND + 3 },
+	{ "BSP_Command5",                       0, 0, CMD_BSPCOMMAND + 4 },
+	{ "BSP_Command6",                       0, 0, CMD_BSPCOMMAND + 5 },
+	{ "BSP_Command7",                       0, 0, CMD_BSPCOMMAND + 6 },
+	{ "BSP_Command8",                       0, 0, CMD_BSPCOMMAND + 7 },
+	{ "BSP_Command9",                       0, 0, CMD_BSPCOMMAND + 8 },
+	{ "BSP_Command10",                      0, 0, CMD_BSPCOMMAND + 9 },
+	{ "BSP_Command11",                      0, 0, CMD_BSPCOMMAND + 10 },
+	{ "BSP_Command12",                      0, 0, CMD_BSPCOMMAND + 11 },
+	{ "BSP_Command13",                      0, 0, CMD_BSPCOMMAND + 12 },
+	{ "BSP_Command14",                      0, 0, CMD_BSPCOMMAND + 13 },
+	{ "BSP_Command15",                      0, 0, CMD_BSPCOMMAND + 14 },
+	{ "BSP_Command16",                      0, 0, CMD_BSPCOMMAND + 15 },
+	{ "Show_ToggleNames",                   0, 0, ID_VIEW_SHOWNAMES },
+	{ "Show_ToggleBlocks",                  0, 0, ID_VIEW_SHOWBLOCKS },
+	{ "Show_ToggleCoordinates",             0, 0, ID_VIEW_SHOWCOORDINATES },
+	{ "Show_ToggleEntities",                0, 0, ID_VIEW_SHOWENT },
+	{ "Show_TogglePath",                    0, 0, ID_VIEW_SHOWPATH },
+	{ "Show_ToggleDynamics",                0, 0, ID_VIEW_SHOWWATER },
+	{ "Show_ToggleClipBrush",               0, 0, ID_VIEW_SHOWCLIP },
+	{ "Show_ToggleHintBrush",               0, 0, ID_VIEW_SHOWHINT },
+	{ "Show_ToggleWorld",                   0, 0, ID_VIEW_SHOWWORLD },
+	{ "Show_ToggleCaulk",                   0, 0, ID_VIEW_SHOWCAULK },
+	{ "Show_ToggleAngles",                  0, 0, ID_VIEW_SHOWANGLES },
+	{ "Show_ToggleVisPortals",              0, 0, ID_VIEW_SHOW_SHOWVISPORTALS },
+	{ "Show_ToggleNoDraw",                  0, 0, ID_VIEW_SHOW_NODRAW },
+	{ "Show_ToggleCombatNodes",             0, 0, ID_VIEW_SHOWCOMBATNODES },
+	{ "Show_ToggleTriggers",                0, 0, ID_VIEW_SHOWTRIGGERS },
+	{ "Selection_SelectCompleteTall",       0, 0, ID_SELECTION_SELECTCOMPLETETALL },
+	{ "Selection_SelectTouching",           0, 0, ID_SELECTION_SELECTTOUCHING },
+	{ "Selection_SelectPartialtall",        0, 0, ID_SELECTION_SELECTPARTIALTALL },
+	{ "Selection_SelectInside",             0, 0, ID_SELECTION_SELECTINSIDE },
+	{ "Selection_SelectAllTargets",         0, 0, ID_SELECT_ALLTARGETS },
+	{ "Selection_CSGHollow",                0, 0, ID_SELECTION_MAKEHOLLOW },
+	{ "Selection_CSGSubtract",              0, 0, ID_SELECTION_CSGSUBTRACT },
+	{ "Selection_RotateX",                  0, 0, ID_BRUSH_ROTATEX },
+	{ "Selection_RotateY",                  0, 0, ID_BRUSH_ROTATEY },
+	{ "Selection_RotateZ",                  0, 0, ID_BRUSH_ROTATEZ },
+	{ "Selection_FlipX",                    0, 0, ID_BRUSH_FLIPX },
+	{ "Selection_FlipY",                    0, 0, ID_BRUSH_FLIPY },
+	{ "Selection_FlipZ",                    0, 0, ID_BRUSH_FLIPZ },
+	{ "Selection_ConnectReverse",           0, 0, ID_SELECTION_CONNECT_REVERSE },
 	{ "Texture_AxialByHeight",   'U', 0,	ID_SELECT_AXIALTEXTURE_BYHEIGHT },
 	{ "Texture_AxialArbitrary",  'U', RAD_SHIFT, ID_SELECT_AXIALTEXTURE_ARBITRARY },
 	{ "Texture_AxialByWidth",    'U', RAD_CONTROL, ID_SELECT_AXIALTEXTURE_BYWIDTH },
@@ -119,14 +168,11 @@ SCommandInfo	g_Commands[] = {
 	{ "Texture_InvertX",         'I', RAD_CONTROL|RAD_SHIFT, ID_CURVE_NEGATIVETEXTUREY },
 	{ "Texture_InvertY",         'I', RAD_SHIFT, ID_CURVE_NEGATIVETEXTUREX },
 	{ "Texture_ToggleLock",      'T', RAD_SHIFT, ID_TOGGLE_LOCK },
-
 	{ "Texture_ShowAllTextures", 'A', RAD_CONTROL, ID_TEXTURES_SHOWALL },
-
 	{ "Edit_Copy",              'C', RAD_CONTROL, ID_EDIT_COPYBRUSH },
 	{ "Edit_Paste",             'V', RAD_CONTROL, ID_EDIT_PASTEBRUSH },
 	{ "Edit_Undo",              'Z', RAD_CONTROL, ID_EDIT_UNDO },
 	{ "Edit_Redo",              'Y', RAD_CONTROL, ID_EDIT_REDO },
-
 	{ "Camera_Forward",          VK_UP, 0, ID_CAMERA_FORWARD },
 	{ "Camera_Back",             VK_DOWN, 0, ID_CAMERA_BACK },
 	{ "Camera_Left",             VK_LEFT, 0, ID_CAMERA_LEFT },
@@ -140,17 +186,14 @@ SCommandInfo	g_Commands[] = {
 	{ "Camera_UpFloor",          VK_PRIOR, 0, ID_VIEW_UPFLOOR },
 	{ "Camera_DownFloor",        VK_NEXT, 0, ID_VIEW_DOWNFLOOR },
 	{ "Camera_CenterView",       VK_END, 0, ID_VIEW_CENTER },
-
 	{ "Grid_ZoomOut",            VK_INSERT, 0, ID_VIEW_ZOOMOUT },
 	{ "FileSaveCopy",            'C', RAD_CONTROL|RAD_ALT|RAD_SHIFT, D3XP_ID_FILE_SAVE_COPY },
 	{ "ShowHideModels",          'M', RAD_CONTROL, D3XP_ID_SHOW_MODELS },
 	{ "NextView",                VK_HOME, 0, ID_VIEW_NEXTVIEW },
 	{ "Grid_ZoomIn",             VK_DELETE, 0, ID_VIEW_ZOOMIN },
-
 	{ "Grid_SetPoint5",          '4', RAD_SHIFT, ID_GRID_POINT5 },
 	{ "Grid_SetPoint25",         '3', RAD_SHIFT, ID_GRID_POINT25 },
 	{ "Grid_SetPoint125",        '2', RAD_SHIFT, ID_GRID_POINT125 },
-	//{ "Grid_SetPoint0625",     '1', RAD_SHIFT, ID_GRID_POINT0625 },
 	{ "Grid_Set1",               '1', 0, ID_GRID_1 },
 	{ "Grid_Set2",               '2', 0, ID_GRID_2 },
 	{ "Grid_Set4",               '3', 0, ID_GRID_4 },
@@ -160,18 +203,13 @@ SCommandInfo	g_Commands[] = {
 	{ "Grid_Set64",              '7', 0, ID_GRID_64 },
 	{ "Grid_Down",               219, 0, ID_GRID_PREV },
 	{ "Grid_Up",                 221, 0, ID_GRID_NEXT },
-
 	{ "Grid_Toggle",             '0', 0, ID_GRID_TOGGLE },
 	{ "Grid_ToggleSizePaint",    'Q', RAD_PRESS, ID_SELECTION_TOGGLESIZEPAINT },
-
 	{ "Grid_PrecisionCursorMode",VK_F11, 0 , ID_PRECISION_CURSOR_CYCLE},
-
 	{ "Grid_NextView",           VK_TAB, RAD_CONTROL, ID_VIEW_NEXTVIEW },
 	{ "Grid_ToggleCrosshairs",   'X', RAD_SHIFT, ID_VIEW_CROSSHAIR },
-
 	{ "Grid_ZZoomOut",           VK_INSERT, RAD_CONTROL, ID_VIEW_ZZOOMOUT },
 	{ "Grid_ZZoomIn",            VK_DELETE, RAD_CONTROL, ID_VIEW_ZZOOMIN },
-
 	{ "Brush_Make3Sided",        '3', RAD_CONTROL, ID_BRUSH_3SIDED },
 	{ "Brush_Make4Sided",        '4', RAD_CONTROL, ID_BRUSH_4SIDED },
 	{ "Brush_Make5Sided",        '5', RAD_CONTROL, ID_BRUSH_5SIDED },
@@ -179,16 +217,12 @@ SCommandInfo	g_Commands[] = {
 	{ "Brush_Make7Sided",        '7', RAD_CONTROL, ID_BRUSH_7SIDED },
 	{ "Brush_Make8Sided",        '8', RAD_CONTROL, ID_BRUSH_8SIDED },
 	{ "Brush_Make9Sided",        '9', RAD_CONTROL, ID_BRUSH_9SIDED },
-
 	{ "Leak_NextSpot",           'K', RAD_CONTROL|RAD_SHIFT, ID_MISC_NEXTLEAKSPOT },
 	{ "Leak_PrevSpot",           'L', RAD_CONTROL|RAD_SHIFT, ID_MISC_PREVIOUSLEAKSPOT },
-
 	{ "File_Open",               'O', RAD_CONTROL, ID_FILE_OPEN },
 	{ "File_Save",               'S', RAD_CONTROL, ID_FILE_SAVE },
-
 	{ "TAB",                      VK_TAB, 0, ID_PATCH_TAB },
 	{ "TAB",                      VK_TAB, RAD_SHIFT, ID_PATCH_TAB },
-
 	{ "Patch_BendMode",           'B', 0, ID_PATCH_BEND },
 	{ "Patch_FreezeVertices",     'F', 0, ID_CURVE_FREEZE },
 	{ "Patch_UnFreezeVertices",   'F', RAD_CONTROL, ID_CURVE_UNFREEZE },
@@ -208,21 +242,18 @@ SCommandInfo	g_Commands[] = {
 	{ "Patch_Naturalize",         'N', RAD_CONTROL, ID_PATCH_NATURALIZE },
 	{ "Patch_SnapToGrid",         'G', RAD_CONTROL, ID_SELECT_SNAPTOGRID },
 	{ "Patch_CapCurrentCurve",    'C', RAD_SHIFT, ID_CURVE_CAP },
-
+	{ "Patch_MatrixTranspose",              'M', RAD_CONTROL|RAD_SHIFT, ID_CURVE_MATRIX_TRANSPOSE },
 	{ "Clipper_Toggle",          'X', 0, ID_VIEW_CLIPPER },
 	{ "Clipper_ClipSelected",    VK_RETURN, 0, ID_CLIP_SELECTED },
 	{ "Clipper_SplitSelected",   VK_RETURN, RAD_SHIFT, ID_SPLIT_SELECTED },
 	{ "Clipper_FlipClip",        VK_RETURN, RAD_CONTROL, ID_FLIP_CLIP },
-
 	{ "CameraClip_ZoomOut",       219, RAD_CONTROL, ID_VIEW_CUBEOUT },
 	{ "CameraClip_ZoomIn",        221, RAD_CONTROL, ID_VIEW_CUBEIN },
 	{ "CameraClip_Toggle",        220, RAD_CONTROL, ID_VIEW_CUBICCLIPPING },
-
 	{ "ViewTab_EntityInfo",     'N', 0, ID_VIEW_ENTITY },
 	{ "ViewTab_Console",        'O', 0, ID_VIEW_CONSOLE },
 	{ "ViewTab_Textures",       'T', 0, ID_VIEW_TEXTURE },
 	{ "ViewTab_MediaBrowser",   'M', 0, ID_VIEW_MEDIABROWSER },
-
 	{ "Window_SurfaceInspector",'S', 0, ID_TEXTURES_INSPECTOR },
 	{ "Window_PatchInspector",  'S', RAD_SHIFT, ID_PATCH_INSPECTOR },
 	{ "Window_EntityList",      'I', 0, ID_EDIT_ENTITYINFO },
@@ -232,15 +263,12 @@ SCommandInfo	g_Commands[] = {
 	{ "Window_ToggleZ",         'Z', RAD_CONTROL|RAD_SHIFT, ID_TOGGLEZ },
 	{ "Window_LightEditor",     'J', 0, ID_PROJECTED_LIGHT },
 	{ "Window_EntityColor",     'K', 0, ID_MISC_SELECTENTITYCOLOR },
-
 	{ "Selection_DragEdges",     'E', 0, ID_SELECTION_DRAGEDGES },
 	{ "Selection_DragVertices",  'V', 0, ID_SELECTION_DRAGVERTECIES },
 	{ "Selection_Clone",         VK_SPACE, 0, ID_SELECTION_CLONE },
 	{ "Selection_Delete",        VK_BACK, 0, ID_SELECTION_DELETE },
 	{ "Selection_UnSelect",      VK_ESCAPE, 0, ID_SELECTION_DESELECT },
-	{ "Selection_Invert",        'I' , 0 , ID_SELECTION_INVERT },
 	{ "Selection_ToggleMoveOnly",'W', 0, ID_SELECTION_MOVEONLY },
-
 	{ "Selection_MoveDown",     VK_SUBTRACT, 0, ID_SELECTION_MOVEDOWN },
 	{ "Selection_MoveUp",       VK_ADD, 0, ID_SELECTION_MOVEUP },
 	{ "Selection_DumpBrush",    'D', RAD_SHIFT, ID_SELECTION_PRINT },
@@ -252,19 +280,18 @@ SCommandInfo	g_Commands[] = {
 	{ "Selection_Connect",      'K', RAD_CONTROL, ID_SELECTION_CONNECT },
 	{ "Selection_Ungroup",      'G', RAD_SHIFT, ID_SELECTION_UNGROUPENTITY },
 	{ "Selection_CSGMerge",     'M', RAD_SHIFT, ID_SELECTION_CSGMERGE },
-	
 	{ "Selection_CenterOrigin",           'O', RAD_SHIFT, ID_SELECTION_CENTER_ORIGIN },
 	{ "Selection_SelectCompleteEntity",   'E' , RAD_CONTROL|RAD_ALT|RAD_SHIFT , ID_SELECT_COMPLETE_ENTITY },
 	{ "Selection_SelectAllOfType",        'A', RAD_SHIFT, ID_SELECT_ALL },
-
+	{ "Selection_SelectEntitiesWithFilter", 'Z', RAD_SHIFT, ID_SELECTION_SELECTFILTERED },
+	{ "Show_InvertHidden",                  'V', RAD_SHIFT, ID_VIEW_INVERTHIDDEN },
+	{ "Selection_Invert",        'I' , 0 , ID_SELECTION_INVERT },
 	{ "Show_ToggleLights",       '0' , RAD_ALT , ID_VIEW_SHOWLIGHTS },
 	{ "Show_TogglePatches",      'P', RAD_CONTROL, ID_VIEW_SHOWCURVES },
 	{ "Show_ToggleClip",         'L', RAD_CONTROL, ID_VIEW_SHOWCLIP },
-
 	{ "Show_HideSelected",       'H', 0, ID_VIEW_HIDESHOW_HIDESELECTED },
 	{ "Show_ShowHidden",         'H', RAD_SHIFT, ID_VIEW_HIDESHOW_SHOWHIDDEN },
 	{ "Show_HideNotSelected",    'H', RAD_CONTROL|RAD_SHIFT, ID_VIEW_HIDESHOW_HIDENOTSELECTED },
-
 	{ "Render_ToggleSound",      VK_F9, 0, ID_VIEW_RENDERSOUND },
 	{ "Render_ToggleSelections", VK_F8, 0, ID_VIEW_RENDERSELECTION },
 	{ "Render_RebuildData",      VK_F7, 0, ID_VIEW_REBUILDRENDERDATA },
@@ -272,17 +299,14 @@ SCommandInfo	g_Commands[] = {
 	{ "Render_ToggleEntityOutlines", VK_F5, 0, ID_VIEW_RENDERENTITYOUTLINES },
 	{ "Render_ToggleRealtimeBuild",  VK_F4, 0, ID_VIEW_REALTIMEREBUILD },
 	{ "Render_Toggle",           VK_F3, 0, ID_VIEW_RENDERMODE },
-
 	{ "Find_Textures",    'F', RAD_SHIFT, ID_TEXTURE_REPLACEALL },
-	{ "Find_Entity",       VK_F3, RAD_CONTROL, ID_MISC_FINDORREPLACEENTITY},	
+	{ "Find_Entity",       VK_F3, RAD_CONTROL, ID_MISC_FINDORREPLACEENTITY},
 	{ "Find_NextEntity",   VK_F3,RAD_SHIFT, ID_MISC_FINDNEXTENT},
-
-	{ "_ShowDOOM",               VK_F2, 0, ID_SHOW_DOOM },
-
+	{ "_ShowGame",                          VK_F2, 0, ID_SHOW_DOOM },
+	{ "_ShowGameSetViewPos",                0, 0, ID_SHOW_GAME_SETVIEWPOS },
 	{ "Rotate_MouseRotate",            'R', 0, ID_SELECT_MOUSEROTATE },
 	{ "Rotate_ToggleFlatRotation",     'R', RAD_CONTROL, ID_VIEW_CAMERAUPDATE },
 	{ "Rotate_CycleRotationAxis",      'R', RAD_SHIFT, ID_TOGGLE_ROTATELOCK },
-
 	{ "_AutoCaulk",	             'A', RAD_CONTROL|RAD_SHIFT, ID_AUTOCAULK },	// ctrl-shift-a, since SHIFT-A is already taken
 };
 
@@ -330,12 +354,46 @@ SKeyInfo		g_Keys[] = {
 	{ "NumPad7", VK_NUMPAD7 },
 	{ "NumPad8", VK_NUMPAD8 },
 	{ "NumPad9", VK_NUMPAD9 },
+	{ "Shift", VK_SHIFT },
+	{ "Control", VK_CONTROL },
+	{ "Ctrl", VK_CONTROL },
+	{ "Alt", VK_MENU },
+	{ "Undefined", 0 },
 	{ "[", 219 },
 	{ "]", 221 },
 	{ "\\", 220 }
 };
 
 int				g_nKeyCount = sizeof(g_Keys) / sizeof(SKeyInfo);
+
+// HUMANHEAD: keys of the 3D navigation mode, read from radiant.ini
+SNavKeyInfo		g_NavKeys[NAV_KEY_COUNT] = {
+	{ NAV_FORWARD, "forward", 0 },
+	{ NAV_BACK, "back", 0 },
+	{ NAV_UP, "up", 0 },
+	{ NAV_DOWN, "down", 0 },
+	{ NAV_LEFT, "left", 0 },
+	{ NAV_RIGHT, "right", 0 },
+	{ NAV_MODIFIER1, "modifier1", 0 },
+	{ NAV_MODIFIER2, "modifier2", 0 },
+	{ NAV_TELEPORT, "teleport", 0 },
+	{ NAV_TEXPOSITION, "texposition", 0 },
+	{ NAV_TEXSCALE, "texscale", 0 },
+	{ NAV_TEXROTATE, "texrotate", 0 },
+	{ NAV_LOCKTARGET, "locktarget", 0 },
+	{ NAV_INFODISPLAY, "infodisplay", 0 }
+};
+
+int				g_nNavStyle = 1;					// 1: Doom 3's camera, 2: mouse look
+int				g_nInvertPitch = 0;
+int				g_nInvertZTrans = 0;
+float			g_fCapsLockScale = 1.0f;			// camera speed factor with caps lock on
+int				g_nReticleMode = 0;
+float			g_fReticleScale = 1.0f;
+float			g_ReticleColor[3];
+int				g_nInvertLockPitch = 0;
+int				g_nInvertLockYaw = 0;
+// HUMANHEAD END
 
 const int		CMD_TEXTUREWAD_END = CMD_TEXTUREWAD + 127;
 const int		CMD_BSPCOMMAND_END = CMD_BSPCOMMAND + 127;
@@ -431,6 +489,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_SELECTION_ARBITRARYROTATION, OnSelectionArbitraryrotation)
 	ON_COMMAND(ID_SELECTION_CLONE, OnSelectionClone)
 	ON_COMMAND(ID_SELECTION_CONNECT, OnSelectionConnect)
+	ON_COMMAND(ID_SELECTION_CONNECT_REVERSE, OnSelectionConnectReverse)
 	ON_COMMAND(ID_SELECTION_CSGSUBTRACT, OnSelectionCsgsubtract)
 	ON_COMMAND(ID_SELECTION_CSGMERGE, OnSelectionCsgmerge)
 	ON_COMMAND(ID_SELECTION_DELETE, OnSelectionDelete)
@@ -661,6 +720,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_SELECTION_COMBINE, OnSelectionCombine)
 	ON_COMMAND(ID_PATCH_COMBINE, OnPatchCombine)
 	ON_COMMAND(ID_SHOW_DOOM, OnShowDoom)
+	ON_COMMAND(ID_SHOW_GAME_SETVIEWPOS, OnShowGameSetViewPos)
 	ON_COMMAND(ID_VIEW_RENDERMODE, OnViewRendermode)
 	ON_COMMAND(ID_VIEW_REBUILDRENDERDATA, OnViewRebuildrenderdata)
 	ON_COMMAND(ID_VIEW_REALTIMEREBUILD, OnViewRealtimerebuild)
@@ -670,6 +730,11 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_SELECT_AXIALTEXTURE_BYHEIGHT, OnAxialTextureByHeight)
 	ON_COMMAND(ID_SELECT_AXIALTEXTURE_ARBITRARY, OnAxialTextureArbitrary)
 	ON_COMMAND(ID_SELECTION_EXPORT_TOOBJ, OnSelectionExportToobj)
+	ON_COMMAND(ID_SELECTION_EXPORT_TOOBJ_CENTER, OnSelectionExportToobjCenter)
+	ON_COMMAND(ID_SELECTION_EXPORT_TOASE, OnSelectionExportToase)
+	ON_COMMAND(ID_SELECTION_EXPORT_TOASE_CENTER, OnSelectionExportToaseCenter)
+	ON_COMMAND(ID_SELECTION_EXPORT_TOLWO, OnSelectionExportTolwo)
+	ON_COMMAND(ID_SELECTION_EXPORT_TOLWO_CENTER, OnSelectionExportTolwoCenter)
 	ON_COMMAND(ID_SELECTION_EXPORT_TOCM, OnSelectionExportToCM)
 	ON_COMMAND(ID_VIEW_RENDERSELECTION, OnViewRenderselection)
 	ON_COMMAND(ID_SELECT_NOMODELS, OnSelectNomodels)
@@ -956,6 +1021,10 @@ void CMainFrame::ShowMenuItemKeyBindings(CMenu *pMenu) {
 		MenuItemInfo.fMask = MIIM_TYPE;
 		MenuItemInfo.dwTypeData = key;
 		MenuItemInfo.cch = sizeof(key);
+		if (!g_Commands[i].m_nKey) {		// HUMANHEAD: no default key
+			continue;
+		}
+
 		if (!pMenu->GetMenuItemInfo(g_Commands[i].m_nCommand, &MenuItemInfo)) {
 			continue;
 		}
@@ -1237,7 +1306,7 @@ void CMainFrame::LoadCommandMap() {
 			strBuff.TrimLeft();
 			strBuff.TrimRight();
 			strBuff.MakeUpper();
-			if (nLen == 1) {	// most often case.. deal with first
+			if (strBuff.GetLength() == 1) {	// most often case.. deal with first
 				g_Commands[i].m_nKey = __toascii(strBuff.GetAt(0));
 			}
 			else {				// special key
@@ -1250,6 +1319,47 @@ void CMainFrame::LoadCommandMap() {
 			}
 		}
 	}
+
+	// HUMANHEAD: the 3D navigation mode
+	for (int i = 0; i < NAV_KEY_COUNT; i++) {
+		int nLen = GetPrivateProfileString("3D Navigation", g_NavKeys[i].m_strName, "", pBuff, 1024, strINI);
+		if (nLen > 0) {
+			CString strBuff = pBuff;
+			strBuff.MakeUpper();
+			if (nLen == 1) {
+				g_NavKeys[i].m_nVKKey = __toascii(strBuff.GetAt(0));
+			}
+			else {
+				for (int j = 0; j < g_nKeyCount; j++) {
+					if (strBuff.CompareNoCase(g_Keys[j].m_strName) == 0) {
+						g_NavKeys[i].m_nVKKey = g_Keys[j].m_nVKKey;
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	g_nNavStyle = idMath::ClampInt( 1, 2, GetPrivateProfileInt("3D Navigation", "Style", 1, strINI) );
+	g_nInvertPitch = GetPrivateProfileInt("3D Navigation", "InvertPitch", 0, strINI);
+	g_nInvertZTrans = GetPrivateProfileInt("3D Navigation", "InvertZTrans", 0, strINI);
+	g_nInvertLockPitch = GetPrivateProfileInt("3D Navigation", "InvertLockPitch", 0, strINI);
+	g_nInvertLockYaw = GetPrivateProfileInt("3D Navigation", "InvertLockYaw", 0, strINI);
+	GetPrivateProfileString("3D Navigation", "CapsLockScale", "1.0", pBuff, 1024, strINI);
+	g_fCapsLockScale = atof(pBuff);
+	g_nReticleMode = idMath::ClampInt( 0, 2, GetPrivateProfileInt("3D Navigation", "ReticleMode", 0, strINI) );
+	GetPrivateProfileString("3D Navigation", "ReticleScale", "1.0", pBuff, 1024, strINI);
+	g_fReticleScale = idMath::ClampFloat( 0.1f, 10.0f, atof(pBuff) );
+
+	int r = 50, g = 230, b = 50;
+	GetPrivateProfileString("3D Navigation", "ReticleColor", "50 230 50", pBuff, 1024, strINI);
+	if (sscanf(pBuff, " %d , %d , %d", &r, &g, &b) != 3) {
+		sscanf(pBuff, " %d %d %d", &r, &g, &b);
+	}
+	g_ReticleColor[0] = ( r & 255 ) / 255.0;
+	g_ReticleColor[1] = ( g & 255 ) / 255.0;
+	g_ReticleColor[2] = ( b & 255 ) / 255.0;
+	// HUMANHEAD END
 }
 
 /*
@@ -1583,6 +1693,17 @@ void CMainFrame::OnClose() {
  =======================================================================================================================
  */
 void CMainFrame::OnKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags) {
+	// HUMANHEAD: 3D navigation mode
+	if (m_pCamWnd && m_pCamWnd->IsNavigating()) {
+		for (int i = 0; i < NAV_KEY_COUNT; i++) {
+			if (nChar == g_NavKeys[i].m_nVKKey) {
+				m_pCamWnd->NavKey(g_NavKeys[i].m_nKey, false);
+				return;
+			}
+		}
+	}
+	// HUMANHEAD END
+
 	// run through our list to see if we have a handler for nChar
 
 	for (int i = 0; i < g_nCommandCount; i++) {
@@ -1667,6 +1788,41 @@ void CMainFrame::OnSysKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) {
  =======================================================================================================================
  */
 void CMainFrame::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) {
+	// HUMANHEAD: 3D navigation mode
+	if (m_pCamWnd && m_pCamWnd->IsNavigating()) {
+		if (nChar == g_NavKeys[NAV_TELEPORT].m_nVKKey) {
+			qertrace_t	t = Test_Ray(m_pCamWnd->Camera().origin, m_pCamWnd->Camera().vpn, 0);
+			if (t.brush) {
+				VectorMA(m_pCamWnd->Camera().origin, t.dist - 16.0, m_pCamWnd->Camera().vpn, m_pCamWnd->Camera().origin);
+				Sys_UpdateWindows(W_CAMERA | W_XY);
+			}
+			return;
+		}
+		if (nChar == g_NavKeys[NAV_LOCKTARGET].m_nVKKey) {
+			if (!(nFlags & 0x4000)) {
+				qertrace_t	t = Test_Ray(m_pCamWnd->Camera().origin, m_pCamWnd->Camera().vpn, 0);
+				if (t.brush && t.dist > 1.0f) {
+					idVec3	target;
+					VectorMA(m_pCamWnd->Camera().origin, t.dist, m_pCamWnd->Camera().vpn, target);
+					m_pCamWnd->SetLockTarget(target, t.dist);
+					m_pCamWnd->NavKey(NAV_LOCKTARGET, true);
+				}
+			}
+			return;
+		}
+		if (nChar == g_NavKeys[NAV_INFODISPLAY].m_nVKKey) {
+			m_pCamWnd->CycleInfoDisplay();
+			Sys_UpdateWindows(W_CAMERA);
+			return;
+		}
+		for (int i = 0; i < NAV_KEY_COUNT; i++) {
+			if (nChar == g_NavKeys[i].m_nVKKey) {
+				m_pCamWnd->NavKey(g_NavKeys[i].m_nKey, true);
+				return;
+			}
+		}
+	}
+	// HUMANHEAD END
 
 	for (int i = 0; i < g_nCommandCount; i++) {
 		if (g_Commands[i].m_nKey == nChar) {	// find a match?
@@ -3335,6 +3491,11 @@ void CMainFrame::OnSelectionConnect() {
 	ConnectEntities();
 }
 
+// HUMANHEAD
+void CMainFrame::OnSelectionConnectReverse() {
+	ConnectEntities( true );
+}
+
 /*
  =======================================================================================================================
  =======================================================================================================================
@@ -3660,7 +3821,7 @@ void CMainFrame::OnCameraAngleup() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraBack() {
-	VectorMA(m_pCamWnd->Camera().origin, -SPEED_MOVE, m_pCamWnd->Camera().forward, m_pCamWnd->Camera().origin);
+	VectorMA(m_pCamWnd->Camera().origin, -GetMoveSpeed(), m_pCamWnd->Camera().forward, m_pCamWnd->Camera().origin);
 
 	int nUpdate = (g_PrefsDlg.m_bCamXYUpdate) ? (W_CAMERA | W_XY) : (W_CAMERA);
 	Sys_UpdateWindows(nUpdate);
@@ -3671,7 +3832,7 @@ void CMainFrame::OnCameraBack() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraDown() {
-	m_pCamWnd->Camera().origin[2] -= SPEED_MOVE;
+	m_pCamWnd->Camera().origin[2] -= GetMoveSpeed();
 	Sys_UpdateWindows(W_CAMERA | W_XY | W_Z);
 }
 
@@ -3680,7 +3841,7 @@ void CMainFrame::OnCameraDown() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraForward() {
-	VectorMA(m_pCamWnd->Camera().origin, SPEED_MOVE, m_pCamWnd->Camera().forward, m_pCamWnd->Camera().origin);
+	VectorMA(m_pCamWnd->Camera().origin, GetMoveSpeed(), m_pCamWnd->Camera().forward, m_pCamWnd->Camera().origin);
 
 	int nUpdate = (g_PrefsDlg.m_bCamXYUpdate) ? (W_CAMERA | W_XY) : (W_CAMERA);
 	Sys_UpdateWindows(nUpdate);
@@ -3713,7 +3874,7 @@ void CMainFrame::OnCameraRight() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraStrafeleft() {
-	VectorMA(m_pCamWnd->Camera().origin, -SPEED_MOVE, m_pCamWnd->Camera().right, m_pCamWnd->Camera().origin);
+	VectorMA(m_pCamWnd->Camera().origin, -GetMoveSpeed(), m_pCamWnd->Camera().right, m_pCamWnd->Camera().origin);
 
 	int nUpdate = (g_PrefsDlg.m_bCamXYUpdate) ? (W_CAMERA | W_XY) : (W_CAMERA);
 	Sys_UpdateWindows(nUpdate);
@@ -3724,7 +3885,7 @@ void CMainFrame::OnCameraStrafeleft() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraStraferight() {
-	VectorMA(m_pCamWnd->Camera().origin, SPEED_MOVE, m_pCamWnd->Camera().right, m_pCamWnd->Camera().origin);
+	VectorMA(m_pCamWnd->Camera().origin, GetMoveSpeed(), m_pCamWnd->Camera().right, m_pCamWnd->Camera().origin);
 
 	int nUpdate = (g_PrefsDlg.m_bCamXYUpdate) ? (W_CAMERA | W_XY) : (W_CAMERA);
 	Sys_UpdateWindows(nUpdate);
@@ -3735,7 +3896,7 @@ void CMainFrame::OnCameraStraferight() {
  =======================================================================================================================
  */
 void CMainFrame::OnCameraUp() {
-	m_pCamWnd->Camera().origin[2] += SPEED_MOVE;
+	m_pCamWnd->Camera().origin[2] += GetMoveSpeed();
 	Sys_UpdateWindows(W_CAMERA | W_XY | W_Z);
 }
 
@@ -6323,8 +6484,8 @@ void CMainFrame::OnActivate(UINT nState, CWnd *pWndOther, BOOL bMinimized) {
 		// start playing the editor sound world
 		soundSystem->SetPlayingSoundWorld( g_qeglobals.sw );
 	}
-	else {
-		 //com_editorActive = false;
+	else if ( m_pCamWnd ) {
+		m_pCamWnd->StopNavigation();		// HUMANHEAD
 	}
 }
 
@@ -6575,14 +6736,38 @@ void CMainFrame::OnPatchCombine() {
 	}
 }
 
-void CMainFrame::OnShowDoom() 
+// HUMANHEAD: with setViewPos the player is moved to the editor's camera
+void CMainFrame::ShowGame( bool setViewPos )
 {
 	int show = ::IsWindowVisible(win32.hWnd) ? SW_HIDE : SW_NORMAL;
-	if (show == SW_NORMAL) {
-		g_Inspectors->SetMode(W_TEXTURE);
+	if (show == SW_NORMAL && g_Inspectors->IsShown(W_MEDIA)) {
+		if (g_Inspectors->IsDocked(W_TEXTURE)) {
+			g_Inspectors->SetMode(W_TEXTURE);
+		} else if (g_Inspectors->IsDocked(W_ENTITY)) {
+			g_Inspectors->SetMode(W_ENTITY);
+		} else {
+			g_Inspectors->SetMode(W_CONSOLE);
+		}
+	}
+	if (setViewPos && show == SW_NORMAL) {
+		char cmd[256];
+		idVec3 origin = m_pCamWnd->Camera().origin;
+		idStr::snPrintf( cmd, sizeof( cmd ), "setviewpos %f %f %f %f\n", origin.x, origin.y, origin.z, m_pCamWnd->Camera().angles.yaw );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
 	}
 	::ShowWindow(win32.hWnd, show);
 }
+
+void CMainFrame::OnShowDoom()
+{
+	ShowGame( false );
+}
+
+void CMainFrame::OnShowGameSetViewPos()
+{
+	ShowGame( true );
+}
+// HUMANHEAD END
 
 void CMainFrame::OnViewRendermode() 
 {
@@ -6662,11 +6847,40 @@ void CMainFrame::OnAxialTextureArbitrary() {
 	Sys_UpdateWindows(W_CAMERA);
 }
 
-extern void Select_ToOBJ();
-void CMainFrame::OnSelectionExportToobj() 
+extern void Select_ToOBJ( bool center );
+extern void Select_ToASE( bool center );
+extern void Select_ToLWO( bool center );
+void CMainFrame::OnSelectionExportToobj()
 {
-	Select_ToOBJ();
+	Select_ToOBJ( false );
 }
+
+// HUMANHEAD
+void CMainFrame::OnSelectionExportToobjCenter()
+{
+	Select_ToOBJ( true );
+}
+
+void CMainFrame::OnSelectionExportToase()
+{
+	Select_ToASE( false );
+}
+
+void CMainFrame::OnSelectionExportToaseCenter()
+{
+	Select_ToASE( true );
+}
+
+void CMainFrame::OnSelectionExportTolwo()
+{
+	Select_ToLWO( false );
+}
+
+void CMainFrame::OnSelectionExportTolwoCenter()
+{
+	Select_ToLWO( true );
+}
+// HUMANHEAD END
 
 extern void Select_ToCM();
 void CMainFrame::OnSelectionExportToCM()
