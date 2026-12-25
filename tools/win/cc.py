@@ -1,0 +1,75 @@
+"""Compile the files of a Visual Studio 2005 project of the Prey SDK with its Release settings.
+
+Usage: python tools/win/cc.py <source root> <project.vcproj> <output folder> [rtm|sp1] [name filter]
+
+The compilers are expected in $PREY_MSVC (default ../../toolchains next to the repository),
+as msvc80-rtm (14.00.50727.42) and msvc80-sp1 (14.00.50727.762).
+"""
+import concurrent.futures as cf, os, re, subprocess, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+MSVC = os.environ.get("PREY_MSVC") or os.path.join(os.path.dirname(REPO), "toolchains")
+FLAGS = "/nologo /c /O2 /Ob2 /Oi /Ot /Oy /GF /MT /GS- /Gy /GR /EHsc /Zc:forScope /W0".split()
+
+
+def environment(version):
+    root = os.path.join(MSVC, "msvc80-" + version)
+    env = {k: v for k, v in os.environ.items() if k.upper() not in ("CL", "_CL_", "LINK")}
+    env["PATH"] = os.path.join(root, "bin") + ";" + os.path.join(root, "PlatformSDK", "bin") + ";" + env["PATH"]
+    env["INCLUDE"] = ";".join(os.path.join(root, d) for d in ("atlmfc/include", "include", "PlatformSDK/include"))
+    env["LIB"] = ";".join(os.path.join(root, d) for d in ("atlmfc/lib", "lib", "PlatformSDK/lib"))
+    return os.path.join(root, "bin", "cl.exe"), env
+
+
+def project(path):
+    """Release definitions and [(file, precompiled header mode, its name)]: 0 none, 1 create, 2 use."""
+    s = open(path, encoding="latin1").read()
+    conf = [c for c in re.finditer(r'<Configuration\s+Name="Release\|Win32"(.*?)</Configuration>', s, re.S)][0][1]
+    defs = re.search(r'PreprocessorDefinitions="([^"]*)"', conf)[1].split(",")
+    files, default = [], re.search(r'PrecompiledHeaderFile="([^"]*)"', conf)[1]
+    for m in re.finditer(r'<File\s+RelativePath="([^"]*\.cpp)"\s*>(.*?)</File>', s, re.S):
+        mode, pch = 2, default
+        c = re.search(r'<FileConfiguration\s+Name="Release\|Win32"(.*?)</FileConfiguration>', m[2], re.S)
+        if c:
+            if 'ExcludedFromBuild="true"' in c[1]:
+                continue
+            p = re.search(r'UsePrecompiledHeader="(\d)"', c[1])
+            mode = int(p[1]) if p else mode
+            p = re.search(r'PrecompiledHeaderFile="([^"]*)"', c[1])
+            pch = p[1] if p else pch
+        files.append((m[1].replace("\\", "/").lstrip("./"), mode, os.path.basename(pch)))
+    return defs, files
+
+
+def main():
+    src, proj, out = sys.argv[1:4]
+    cl, env = environment(sys.argv[4] if len(sys.argv) > 4 else "rtm")
+    want = sys.argv[5] if len(sys.argv) > 5 else ""
+    defs, files = project(proj)
+    os.makedirs(out, exist_ok=True)
+    out = os.path.abspath(out)
+    base = [cl] + FLAGS + ["/D" + d for d in defs if d]
+
+    def run(item):
+        name, mode, pch = item
+        pch = "/Fp" + os.path.join(out, pch)
+        head = re.split(rb"#\s*pragma\s+hdrstop", open(os.path.join(src, name), "rb").read())[0]
+        if mode == 2 and re.sub(rb'//[^\n]*|/\*.*?\*/|#\s*include\s*"[^"\n]*precompiled\.h"|\s', b"", head, flags=re.S):
+            mode = 0  # something else comes before the shared header, and /Yu would skip it
+        obj = os.path.join(out, name.replace("/", "__")[:-4] + ".obj")
+        r = subprocess.run(base + ([] if mode == 0 else ["/Yc" if mode == 1 else "/Yu", pch]) + ["/Fo" + obj, name.replace("/", "\\")],
+                           cwd=src, env=env, capture_output=True, text=True, errors="replace")
+        return name, r.returncode, [l for l in (r.stdout + r.stderr).splitlines() if "error" in l][:3]
+    first = [f for f in files if f[1] == 1]
+    rest = [f for f in files if f[1] != 1 and want.lower() in f[0].lower()]
+    results = [run(f) for f in first]
+    with cf.ThreadPoolExecutor(os.cpu_count()) as ex:
+        results += ex.map(run, rest)
+    bad = [r for r in results if r[1]]
+    for r in bad:
+        print("FAILED", r[0], *r[2], sep="\n   ")
+    print("%d files, %d failed" % (len(results), len(bad)))
+
+
+if __name__ == "__main__":
+    main()
