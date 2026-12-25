@@ -107,7 +107,7 @@ char *PB_Q_Serverinfo( void ) {
 	return "";
 }
 
-void PBsdk_Out( char *msg, int level ) {
+extern "C" void PBsdk_Out( char *msg, int level ) {
 	bool notify = true;
 	char *text = msg;
 	if ( !idStr::Icmpn( msg, "[skipnotify]", 12 ) ) {
