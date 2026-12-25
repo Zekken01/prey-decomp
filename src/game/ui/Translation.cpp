@@ -39,10 +39,7 @@ SawTooth
 ===============
 */
 float SawTooth( float t ) {
-	if ( t < 0.5f ) {
-		return t * 2.0f;
-	}
-	return ( 1.0f - t ) * 2.0f;
+	return t < 0.5f ? t * 2.0f : ( 1.0f - t ) * 2.0f;
 }
 
 /*
@@ -62,7 +59,7 @@ ValidCharacter
 ===============
 */
 bool ValidCharacter( char c ) {
-	return ( c != '\\' && ( c == '\t' || c == '\n' || c >= 32 ) );
+	return ( c != '\\' && ( c == '\n' || c == '\t' || c >= 32 ) );
 }
 
 // character ranges that alien text shifts within
@@ -169,6 +166,7 @@ void idWindow::DrawAlienTranslation( float alpha, bool translated ) {
 	idRectangle rect = textRect;
 	int normalFont = dc->FindFont( "fonts" );
 	idVec4 color = foreColor;
+	color.w = alpha;
 	float time = gui->GetTime() * 0.0625f;
 
 	if ( translated ) {
@@ -176,18 +174,18 @@ void idWindow::DrawAlienTranslation( float alpha, bool translated ) {
 		offset.x = idMath::Cos( time * 0.01f ) * gui_translationOffset_x.GetFloat() * alpha;
 		offset.y = ( idMath::Sin( time * 0.02f ) * gui_translationOffset_y.GetFloat() + gui_translationOffset_vertical.GetFloat() ) * alpha;
 		offset.z = alpha * gui_translationOffset_z.GetFloat();
+		color.w = 0.05f;
 		dc->alienPasses = 10;
 		dc->alienSpread = 0.0f;
 		dc->alienJitter = 0.04f;
 		dc->alienOffset = offset * Hermite( alpha, translationN1, translationN2, translationS1, translationS2 );
-		color.w = 0.05f;
-		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+		dc->DrawText( text.c_str(), textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
 
 		dc->SetFont( normalFont );
 		rect.y -= 6.0f;
 		dc->alienPasses = 15;
 		dc->alienSpread = 0.4f;
-		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+		dc->DrawText( text.c_str(), textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
 
 		dc->alienPasses = 1;
 		dc->alienSpread = 1.0f;
@@ -199,9 +197,8 @@ void idWindow::DrawAlienTranslation( float alpha, bool translated ) {
 	} else {
 		dc->SetFont( normalFont );
 		rect.y -= 6.0f;
-		color.w = alpha;
 	}
-	dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+	dc->DrawText( text.c_str(), textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
 	dc->alienPasses = 0;
 	dc->SetFont( fontNum );
 	dc->alienOffset.Zero();
@@ -223,6 +220,7 @@ void idSimpleWindow::DrawAlienTranslation( float alpha, bool translated ) {
 	idRectangle rect = textRect;
 	int normalFont = dc->FindFont( "fonts" );
 	idVec4 color = foreColor;
+	color.w = alpha;
 	float time = gui->GetTime() * 0.0625f;
 
 	if ( translated ) {
@@ -230,18 +228,18 @@ void idSimpleWindow::DrawAlienTranslation( float alpha, bool translated ) {
 		offset.x = idMath::Cos( time * 0.01f ) * gui_translationOffset_x.GetFloat() * alpha;
 		offset.y = ( idMath::Sin( time * 0.02f ) * gui_translationOffset_y.GetFloat() + gui_translationOffset_vertical.GetFloat() ) * alpha;
 		offset.z = alpha * gui_translationOffset_z.GetFloat();
+		color.w = 0.05f;
 		dc->alienPasses = 10;
 		dc->alienSpread = 0.0f;
 		dc->alienJitter = 0.04f;
 		dc->alienOffset = offset * Hermite( alpha, translationN1, translationN2, translationS1, translationS2 );
-		color.w = 0.05f;
-		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+		dc->DrawText( text.c_str(), textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
 
 		dc->SetFont( normalFont );
 		rect.y -= 6.0f;
 		dc->alienPasses = 15;
 		dc->alienSpread = 0.4f;
-		dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+		dc->DrawText( text.c_str(), textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
 
 		dc->alienPasses = 1;
 		dc->alienSpread = 1.0f;
@@ -253,9 +251,8 @@ void idSimpleWindow::DrawAlienTranslation( float alpha, bool translated ) {
 	} else {
 		dc->SetFont( normalFont );
 		rect.y -= 6.0f;
-		color.w = alpha;
 	}
-	dc->DrawText( text, textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
+	dc->DrawText( text.c_str(), textScale, textAlign, color, rect, !( flags & WIN_NOWRAP ), -1 );
 	dc->alienPasses = 0;
 	dc->SetFont( fontNum );
 	dc->alienOffset.Zero();
