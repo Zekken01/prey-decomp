@@ -1007,19 +1007,13 @@ static void R_CoronaDeform( drawSurf_t *surf ) {
 		// find the midpoint
 		v = &tri->verts[i];
 
-		mid[0] = 0.25f * (v->xyz[0] + (v+1)->xyz[0] + (v+2)->xyz[0] + (v+3)->xyz[0]);
-		mid[1] = 0.25f * (v->xyz[1] + (v+1)->xyz[1] + (v+2)->xyz[1] + (v+3)->xyz[1]);
-		mid[2] = 0.25f * (v->xyz[2] + (v+1)->xyz[2] + (v+2)->xyz[2] + (v+3)->xyz[2]);
+		mid[0] = 0.25 * (v->xyz[0] + (v+1)->xyz[0] + (v+2)->xyz[0] + (v+3)->xyz[0]);
+		mid[1] = 0.25 * (v->xyz[1] + (v+1)->xyz[1] + (v+2)->xyz[1] + (v+3)->xyz[1]);
+		mid[2] = 0.25 * (v->xyz[2] + (v+1)->xyz[2] + (v+2)->xyz[2] + (v+3)->xyz[2]);
 
 		// pull the sprite toward the viewer
 		delta = mid - localViewer;
-		float sqrLength = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
-		if ( sqrLength ) {
-			float invLength = idMath::InvSqrt( sqrLength );
-			delta.x *= invLength;
-			delta.y *= invLength;
-			delta.z *= invLength;
-		}
+		delta.Normalize();
 		mid = localViewer + delta * 10.0f;
 
 		radius = surf->shaderRegisters[ surf->material->GetDeformRegister(0) ] * 2.0f;
