@@ -17,7 +17,7 @@ class hhShuttle;
 class hhTractorBeam : public idClass {
 	CLASS_PROTOTYPE( hhTractorBeam );
 
-	friend class hhShuttle;	// MACPORT: class-key added for GCC
+	friend		hhShuttle;
 
 public:
 				hhTractorBeam();
@@ -78,7 +78,7 @@ protected:
 class hhShuttle : public hhVehicle {
 	CLASS_PROTOTYPE( hhShuttle );
 
-	friend class			hhTractorBeam;	// MACPORT: class-key added for GCC
+	friend					hhTractorBeam;
 
 public:
 	virtual					~hhShuttle();

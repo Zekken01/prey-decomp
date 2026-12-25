@@ -60,17 +60,11 @@ void hhBlackJack::Save(idSaveGame *savefile) const {
 
 	savefile->WriteInt( PlayerHand.Num() );		// Saving of idList<card_t>
 	for( i = 0; i < PlayerHand.Num(); i++ ) {
-		savefile->WriteInt( PlayerHand[i].Suit );	// MACOS_X: endian-safe
-		savefile->WriteInt( PlayerHand[i].Value );
-		savefile->Write( &PlayerHand[i].Name, 1 );
-		savefile->Write( &PlayerHand[i].Visible, 1 );
+		savefile->Write(&PlayerHand[i], sizeof(card_t));
 	}
 	savefile->WriteInt( DealerHand.Num() );		// Saving of idList<card_t>
 	for( i = 0; i < DealerHand.Num(); i++ ) {
-		savefile->WriteInt( DealerHand[i].Suit );	// MACOS_X: endian-safe
-		savefile->WriteInt( DealerHand[i].Value );
-		savefile->Write( &DealerHand[i].Name, 1 );
-		savefile->Write( &DealerHand[i].Visible, 1 );
+		savefile->Write(&DealerHand[i], sizeof(card_t));
 	}
 
 	savefile->WriteInt(Bet);
@@ -99,20 +93,14 @@ void hhBlackJack::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( num );
 	PlayerHand.SetNum( num );
 	for( i = 0; i < num; i++ ) {
-		savefile->ReadInt( PlayerHand[i].Suit );	// MACOS_X: endian-safe
-		savefile->ReadInt( PlayerHand[i].Value );
-		savefile->Read( &PlayerHand[i].Name, 1 );
-		savefile->Read( &PlayerHand[i].Visible, 1 );
+		savefile->Read(&PlayerHand[i], sizeof(card_t));
 	}
 
 	DealerHand.Clear();
 	savefile->ReadInt( num );
 	DealerHand.SetNum( num );
 	for( i = 0; i < num; i++ ) {
-		savefile->ReadInt( DealerHand[i].Suit );	// MACOS_X: endian-safe
-		savefile->ReadInt( DealerHand[i].Value );
-		savefile->Read( &DealerHand[i].Name, 1 );
-		savefile->Read( &DealerHand[i].Visible, 1 );
+		savefile->Read(&DealerHand[i], sizeof(card_t));
 	}
 
 	savefile->ReadInt(Bet);

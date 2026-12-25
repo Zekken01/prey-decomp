@@ -7,8 +7,6 @@ class hhJukeBox : public hhConsole {
 public:
 	CLASS_PROTOTYPE( hhJukeBox );
 
-						~hhJukeBox();	// MACOS_X: stops the iTunes track
-
 	void				Spawn( void );
 	void				Save( idSaveGame *savefile ) const;
 	void				Restore( idRestoreGame *savefile );
@@ -24,7 +22,6 @@ public:
 	void				UpdateView();
 	void				UpdateVolume();
 	void				UpdateEntityVolume(idEntity *ent);
-	idList<idVec3>		iTunesGetSpeakerLocations();	// MACOS_X
 
 	void				Event_SetNumTracks(int newNumTracks);
 	void				Event_SetTrack(int newTrack);
@@ -38,11 +35,6 @@ protected:
 	int					numTracks;
 	int					currentHistorySample;
 	idList<idEntity*>	speakers;
-
-	// MACOS_X: the Mac jukebox plays the player's iTunes library. Names are UNVERIFIED.
-	bool				iTunesRestart;		// 0x384, resend the track to iTunes on the next think
-	int					iTunesTrack;		// 0x388
-	bool				iTunesPlaying;		// 0x38c
 };
 
 

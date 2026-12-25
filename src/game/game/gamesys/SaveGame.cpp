@@ -620,30 +620,6 @@ void idSaveGame::WriteRefSound( const refSound_t &refSound ) {
 }
 
 /*
-===================
-idSaveGame::WriteUsercmd
-===================
-*/
-void idSaveGame::WriteUsercmd( const usercmd_t &usercmd ) {
-	WriteInt( usercmd.gameFrame );
-	WriteInt( usercmd.gameTime );
-	WriteInt( usercmd.duplicateCount );
-	WriteByte( usercmd.buttons );
-	WriteSignedChar( usercmd.forwardmove );
-	WriteSignedChar( usercmd.rightmove );
-	WriteSignedChar( usercmd.upmove );
-	WriteShort( usercmd.angles[0] );
-	WriteShort( usercmd.angles[1] );
-	WriteShort( usercmd.angles[2] );
-	WriteShort( usercmd.mx );
-	WriteShort( usercmd.my );
-	WriteSignedChar( usercmd.impulse );
-	WriteByte( usercmd.flags );
-	WriteInt( usercmd.sequence );
-}
-
-
-/*
 ================
 idSaveGame::WriteRenderView
 ================
@@ -673,6 +649,29 @@ void idSaveGame::WriteRenderView( const renderView_t &view ) {
 	for( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
 		WriteFloat( view.shaderParms[ i ] );
 	}
+}
+
+/*
+===================
+idSaveGame::WriteUsercmd
+===================
+*/
+void idSaveGame::WriteUsercmd( const usercmd_t &usercmd ) {
+	WriteInt( usercmd.gameFrame );
+	WriteInt( usercmd.gameTime );
+	WriteInt( usercmd.duplicateCount );
+	WriteByte( usercmd.buttons );
+	WriteSignedChar( usercmd.forwardmove );
+	WriteSignedChar( usercmd.rightmove );
+	WriteSignedChar( usercmd.upmove );
+	WriteShort( usercmd.angles[0] );
+	WriteShort( usercmd.angles[1] );
+	WriteShort( usercmd.angles[2] );
+	WriteShort( usercmd.mx );
+	WriteShort( usercmd.my );
+	WriteSignedChar( usercmd.impulse );
+	WriteByte( usercmd.flags );
+	WriteInt( usercmd.sequence );
 }
 
 /*
@@ -1610,20 +1609,17 @@ int idRestoreGame::GetBuildNumber( void ) {
 
 // HUMANHEAD ADDITIONS
 
-// DECOMP: both event-def functions call the idFile methods directly. Going
-// through WriteInt/ReadInt gives the same code, but their inline copies move
-// these two later in the Mac build's emission order.
 void idSaveGame::WriteEventDef( const idEventDef *event ) {
 	int value = -1;
 	if (event != NULL) {
 		value = event->GetEventNum();
 	}
-	file->WriteInt( value );
+	file->Write( &value, sizeof( value ) );
 }
 
 void idRestoreGame::ReadEventDef( const idEventDef *&event ) {
 	int value;
-	file->ReadInt( value );
+	file->Read( &value, sizeof( value ) );
 	if (value == -1) {
 		event = NULL;
 	}

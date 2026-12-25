@@ -146,9 +146,6 @@ ID_INLINE float idVec2::Normalize( void ) {
 	float sqrLength, invLength;
 
 	sqrLength = x * x + y * y;
-	if ( sqrLength == 0.0f ) {
-		return 0.0f;
-	}
 	invLength = idMath::InvSqrt( sqrLength );
 	x *= invLength;
 	y *= invLength;
@@ -159,9 +156,6 @@ ID_INLINE float idVec2::NormalizeFast( void ) {
 	float lengthSqr, invLength;
 
 	lengthSqr = x * x + y * y;
-	if ( lengthSqr == 0.0f ) {
-		return 0.0f;
-	}
 	invLength = idMath::RSqrt( lengthSqr );
 	x *= invLength;
 	y *= invLength;
@@ -522,9 +516,6 @@ ID_INLINE float idVec3::NormalizeFast( void ) {
 	float sqrLength, invLength;
 
 	sqrLength = x * x + y * y + z * z;
-	if ( sqrLength == 0.0f ) {
-		return 0.0f;
-	}
 	invLength = idMath::RSqrt( sqrLength );
 	x *= invLength;
 	y *= invLength;
@@ -647,9 +638,6 @@ ID_INLINE float idVec3::Normalize( void ) {
 	float sqrLength, invLength;
 
 	sqrLength = x * x + y * y + z * z;
-	if ( sqrLength == 0.0f ) {
-		return 0.0f;
-	}
 	invLength = idMath::InvSqrt( sqrLength );
 	x *= invLength;
 	y *= invLength;

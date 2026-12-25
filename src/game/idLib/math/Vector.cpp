@@ -226,11 +226,8 @@ idVec3 idVec3::ToNormal() const {
 	float sqrLength, invLength;
 
 	sqrLength = x * x + y * y + z * z;
-	if ( sqrLength != 0.0f ) {
-		invLength = idMath::InvSqrt( sqrLength );
-		return *this * invLength;
-	}
-	return idVec3( 0 );
+	invLength = idMath::InvSqrt( sqrLength );
+	return *this * invLength;
 }
 // HUMANHEAD END
 

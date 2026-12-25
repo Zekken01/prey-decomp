@@ -276,8 +276,130 @@ private:
 	int						spawnId;
 };
 
-// MACPORT: the idEntityPtr inline definitions are at the end of this file, below the
-// declarations of gameLocal and idEntity (same move Doom 3 GPL made for GCC).
+template< class type >
+ID_INLINE idEntityPtr<type>::idEntityPtr() {
+	spawnId = 0;
+}
+
+template< class type >
+ID_INLINE void idEntityPtr<type>::Save( idSaveGame *savefile ) const {
+	savefile->WriteInt( spawnId );
+}
+
+template< class type >
+ID_INLINE void idEntityPtr<type>::Restore( idRestoreGame *savefile ) {
+	savefile->ReadInt( spawnId );
+}
+
+//HUMANHEAD: aob - moved operator= code to this helper function
+#ifdef HUMANHEAD
+template< class type >
+ID_INLINE void idEntityPtr<type>::Clear() {
+	spawnId = 0;
+}
+
+template< class type >
+ID_INLINE bool idEntityPtr<type>::IsEqualTo( const idEntity *ent ) const {
+	return GetEntity() == ent;
+}
+
+template< class type >
+ID_INLINE bool idEntityPtr<type>::IsEqualTo( const idEntityPtr<type> &ent ) const {
+	return IsEqualTo( ent.GetEntity() );
+}
+
+template< class type >
+ID_INLINE bool idEntityPtr<type>::operator==( const idEntity *ent ) const {
+	return IsEqualTo( ent );
+}
+
+template< class type >
+ID_INLINE bool idEntityPtr<type>::operator==( const idEntityPtr<type> &ent ) const {
+	return IsEqualTo( ent );
+}
+
+template< class type >
+ID_INLINE bool idEntityPtr<type>::operator!=( const idEntity *ent ) const {
+	return !IsEqualTo( ent );
+}
+
+template< class type >
+ID_INLINE bool idEntityPtr<type>::operator!=( const idEntityPtr<type> &ent ) const {
+	return !IsEqualTo( ent );
+}
+
+template< class type >
+ID_INLINE idEntityPtr<type> &idEntityPtr<type>::Assign( const idEntityPtr<type> &ent ) {
+	return Assign( ent.GetEntity() );
+}
+
+template< class type >
+ID_INLINE idEntityPtr<type> &idEntityPtr<type>::Assign( const idEntity *ent ) {
+	if ( ent == NULL ) {
+		spawnId = 0;
+	} else {
+		//HUMANHEAD rww - take cent bits into account
+		spawnId = ( gameLocal.spawnIds[ent->entityNumber] << GENTITYNUM_BITS_PLUSCENT ) | ent->entityNumber;
+	}
+	return *this;
+}
+
+template< class type >
+ID_INLINE idEntityPtr<type> &idEntityPtr<type>::operator=( const idEntityPtr<type> &ent ) {
+	return Assign( ent );
+}
+
+template< class type >
+ID_INLINE idEntityPtr<type> &idEntityPtr<type>::operator=( const idEntity *ent ) {
+	return Assign( ent );
+}
+#else
+template< class type >
+ID_INLINE idEntityPtr<type> &idEntityPtr<type>::operator=( type *ent ) {
+	if ( ent == NULL ) {
+		spawnId = 0;
+	} else {
+		spawnId = ( gameLocal.spawnIds[ent->entityNumber] << GENTITYNUM_BITS ) | ent->entityNumber;
+	}
+	return *this;
+}
+#endif
+// HUMANHEAD END
+
+template< class type >
+ID_INLINE bool idEntityPtr<type>::SetSpawnId( int id ) {
+	if ( id == spawnId ) {
+		return false;
+	}
+	//HUMANHEAD rww - take cent bits into account
+	if ( ( id >> GENTITYNUM_BITS_PLUSCENT ) == gameLocal.spawnIds[ id & ( ( 1 << GENTITYNUM_BITS_PLUSCENT ) - 1 ) ] ) {
+		spawnId = id;
+		return true;
+	}
+	return false;
+}
+
+template< class type >
+ID_INLINE bool idEntityPtr<type>::IsValid( void ) const {
+	//HUMANHEAD rww - take cent bits into account
+	return ( gameLocal.spawnIds[ spawnId & ( ( 1 << GENTITYNUM_BITS_PLUSCENT ) - 1 ) ] == ( spawnId >> GENTITYNUM_BITS_PLUSCENT ) );
+}
+
+template< class type >
+ID_INLINE type *idEntityPtr<type>::GetEntity( void ) const {
+	//HUMANHEAD rww - take cent bits into account
+	int entityNum = spawnId & ( ( 1 << GENTITYNUM_BITS_PLUSCENT ) - 1 );
+	if ( ( gameLocal.spawnIds[ entityNum ] == ( spawnId >> GENTITYNUM_BITS_PLUSCENT ) ) ) {
+		return static_cast<type *>( gameLocal.entities[ entityNum ] );
+	}
+	return NULL;
+}
+
+template< class type >
+ID_INLINE int idEntityPtr<type>::GetEntityNum( void ) const {
+	//HUMANHEAD rww - take cent bits into account
+	return ( spawnId & ( ( 1 << GENTITYNUM_BITS_PLUSCENT ) - 1 ) );
+}
 
 //============================================================================
 
@@ -624,12 +746,10 @@ public:
 	//HUMANHEAD END
 
 	//HUMANHEAD rww
-#ifdef _WIN32	// MACPORT: the Logitech LCD members do not exist on Mac (mapFileName follows uniqueObjRefs in the binary)
 	bool					logitechLCDEnabled;
 	bool					logitechLCDDisplayAlt;
 	DWORD					logitechLCDButtonsLast;
 	int						logitechLCDUpdateTime;
-#endif
 	//HUMANHEAD END
 
 protected:	// HUMANHEAD
@@ -986,137 +1106,5 @@ const int	CINEMATIC_SKIP_DELAY	= SEC2MS( 2.0f );
 //HUMANHEAD: aob - must be after Script_Thread.h
 #include "../prey/prey_script_thread.h"
 //HUMANHEAD END
-
-// MACPORT: moved from above and from script/Script_Program.h; code is unchanged.
-template< class type >
-ID_INLINE idEntityPtr<type>::idEntityPtr() {
-	spawnId = 0;
-}
-
-template< class type >
-ID_INLINE void idEntityPtr<type>::Save( idSaveGame *savefile ) const {
-	savefile->WriteInt( spawnId );
-}
-
-template< class type >
-ID_INLINE void idEntityPtr<type>::Restore( idRestoreGame *savefile ) {
-	savefile->ReadInt( spawnId );
-}
-
-//HUMANHEAD: aob - moved operator= code to this helper function
-#ifdef HUMANHEAD
-template< class type >
-ID_INLINE void idEntityPtr<type>::Clear() {
-	spawnId = 0;
-}
-
-template< class type >
-ID_INLINE bool idEntityPtr<type>::IsEqualTo( const idEntity *ent ) const {
-	return GetEntity() == ent;
-}
-
-template< class type >
-ID_INLINE bool idEntityPtr<type>::IsEqualTo( const idEntityPtr<type> &ent ) const {
-	return IsEqualTo( ent.GetEntity() );
-}
-
-template< class type >
-ID_INLINE bool idEntityPtr<type>::operator==( const idEntity *ent ) const {
-	return IsEqualTo( ent );
-}
-
-template< class type >
-ID_INLINE bool idEntityPtr<type>::operator==( const idEntityPtr<type> &ent ) const {
-	return IsEqualTo( ent );
-}
-
-template< class type >
-ID_INLINE bool idEntityPtr<type>::operator!=( const idEntity *ent ) const {
-	return !IsEqualTo( ent );
-}
-
-template< class type >
-ID_INLINE bool idEntityPtr<type>::operator!=( const idEntityPtr<type> &ent ) const {
-	return !IsEqualTo( ent );
-}
-
-template< class type >
-ID_INLINE idEntityPtr<type> &idEntityPtr<type>::Assign( const idEntityPtr<type> &ent ) {
-	return Assign( ent.GetEntity() );
-}
-
-template< class type >
-ID_INLINE idEntityPtr<type> &idEntityPtr<type>::Assign( const idEntity *ent ) {
-	if ( ent == NULL ) {
-		spawnId = 0;
-	} else {
-		//HUMANHEAD rww - take cent bits into account
-		spawnId = ( gameLocal.spawnIds[ent->entityNumber] << GENTITYNUM_BITS_PLUSCENT ) | ent->entityNumber;
-	}
-	return *this;
-}
-
-template< class type >
-ID_INLINE idEntityPtr<type> &idEntityPtr<type>::operator=( const idEntityPtr<type> &ent ) {
-	return Assign( ent );
-}
-
-template< class type >
-ID_INLINE idEntityPtr<type> &idEntityPtr<type>::operator=( const idEntity *ent ) {
-	return Assign( ent );
-}
-#else
-template< class type >
-ID_INLINE idEntityPtr<type> &idEntityPtr<type>::operator=( type *ent ) {
-	if ( ent == NULL ) {
-		spawnId = 0;
-	} else {
-		spawnId = ( gameLocal.spawnIds[ent->entityNumber] << GENTITYNUM_BITS ) | ent->entityNumber;
-	}
-	return *this;
-}
-#endif
-// HUMANHEAD END
-
-template< class type >
-ID_INLINE bool idEntityPtr<type>::SetSpawnId( int id ) {
-	if ( id == spawnId ) {
-		return false;
-	}
-	//HUMANHEAD rww - take cent bits into account
-	if ( ( id >> GENTITYNUM_BITS_PLUSCENT ) == gameLocal.spawnIds[ id & ( ( 1 << GENTITYNUM_BITS_PLUSCENT ) - 1 ) ] ) {
-		spawnId = id;
-		return true;
-	}
-	return false;
-}
-
-template< class type >
-ID_INLINE bool idEntityPtr<type>::IsValid( void ) const {
-	//HUMANHEAD rww - take cent bits into account
-	return ( gameLocal.spawnIds[ spawnId & ( ( 1 << GENTITYNUM_BITS_PLUSCENT ) - 1 ) ] == ( spawnId >> GENTITYNUM_BITS_PLUSCENT ) );
-}
-
-template< class type >
-ID_INLINE type *idEntityPtr<type>::GetEntity( void ) const {
-	//HUMANHEAD rww - take cent bits into account
-	int entityNum = spawnId & ( ( 1 << GENTITYNUM_BITS_PLUSCENT ) - 1 );
-	if ( ( gameLocal.spawnIds[ entityNum ] == ( spawnId >> GENTITYNUM_BITS_PLUSCENT ) ) ) {
-		return static_cast<type *>( gameLocal.entities[ entityNum ] );
-	}
-	return NULL;
-}
-
-template< class type >
-ID_INLINE int idEntityPtr<type>::GetEntityNum( void ) const {
-	//HUMANHEAD rww - take cent bits into account
-	return ( spawnId & ( ( 1 << GENTITYNUM_BITS_PLUSCENT ) - 1 ) );
-}
-
-template<class type, etype_t etype, class returnType>
-ID_INLINE void idScriptVariable<type, etype, returnType>::LinkTo( idScriptObject &obj, const char *name ) {
-	// MACOS_X: the Mac build has no check for a missing field
-	data = ( type * )obj.GetVariable( name, etype );
-}
 
 #endif	/* !__GAME_LOCAL_H__ */

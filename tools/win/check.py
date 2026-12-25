@@ -201,7 +201,7 @@ def run(img, units):
                     break
             if new is None and u.code and len(u.cand) == 1 and sum(b - a for a, b in pieces(u)) >= 12:
                 new = u.cand[0]
-            if new is None and u.code and turn > 5 and u.at is not None and u.cand:
+            if new is None and u.code and turn > 5 and u.at is not None:
                 new = u.at
             if new != u.at:
                 u.at, changed = new, changed + 1
@@ -231,9 +231,9 @@ def run(img, units):
                     for u in run_[::step]:
                         if u.at is not None and id(u) not in silent:
                             last = u
-                        elif u.at is None and last is not None and u.cand:
+                        elif u.at is None and last is not None and sum(y - x for x, y in pieces(u)) >= 5:
                             a = (last.at + last.size + 15 & ~15) if step == 1 else last.at - (u.size + 15 & ~15)
-                            if a in u.cand and a not in taken:
+                            if a not in taken and fits(img, u, a, cache):
                                 u.at, last = a, u
                                 taken.add(a)
                                 changed += 1

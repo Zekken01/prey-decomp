@@ -222,14 +222,10 @@ ID_INLINE void idPluecker::Zero( void ) {
 }
 
 ID_INLINE void idPluecker::FromLine( const idVec3 &start, const idVec3 &end ) {
-	// HUMANHEAD: products in double precision, all taken before the first store
-	double d0 = (double)start[0] * end[1] - (double)end[0] * start[1];
-	double d1 = (double)start[0] * end[2] - (double)end[0] * start[2];
-	double d3 = (double)start[1] * end[2] - (double)end[1] * start[2];
-	p[0] = d0;
-	p[1] = d1;
+	p[0] = start[0] * end[1] - end[0] * start[1];
+	p[1] = start[0] * end[2] - end[0] * start[2];
 	p[2] = start[0] - end[0];
-	p[3] = d3;
+	p[3] = start[1] * end[2] - end[1] * start[2];
 	p[4] = start[2] - end[2];
 	p[5] = end[1] - start[1];
 }
@@ -293,14 +289,7 @@ ID_INLINE void idPluecker::ToDir( idVec3 &dir ) const {
 }
 
 ID_INLINE float idPluecker::PermutedInnerProduct( const idPluecker &a ) const {
-	// HUMANHEAD: summed in double precision
-	double d0 = (double)p[0] * a.p[4];
-	double d1 = (double)p[1] * a.p[5];
-	double d2 = (double)p[2] * a.p[3];
-	double d3 = (double)p[4] * a.p[0];
-	double d4 = (double)p[5] * a.p[1];
-	double d5 = (double)p[3] * a.p[2];
-	return (float)( d0 + d1 + d2 + d3 + d4 + d5 );
+	return p[0] * a.p[4] + p[1] * a.p[5] + p[2] * a.p[3] + p[4] * a.p[0] + p[5] * a.p[1] + p[3] * a.p[2];
 }
 
 ID_INLINE float idPluecker::Length( void ) const {

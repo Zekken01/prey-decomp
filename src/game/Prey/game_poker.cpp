@@ -37,18 +37,12 @@ hhPokerHand::hhPokerHand() {
 }
 
 void hhPokerHand::Save(idSaveGame *savefile) const {
-	// MACOS_X: endian-safe; keeps the original's swapped counts
-	for (int i=0; i<NUM_SUITS; i++) {
-		savefile->WriteInt(values[i].count);
-	}
-	for (int i=0; i<NUM_CARD_VALUES; i++) {
-		savefile->WriteInt(suits[i].count);
-	}
+	savefile->Write(values, sizeof(suitHist_t)*NUM_SUITS);
+	savefile->Write(suits, sizeof(valueHist_t)*NUM_CARD_VALUES);
 
 	savefile->WriteInt(cards.Num());			// idList<hhCard>
 	for (int i=0; i<cards.Num(); i++) {
-		savefile->WriteInt(cards[i].value);	// MACOS_X: endian-safe
-		savefile->WriteInt(cards[i].suit);
+		savefile->Write(&cards[i], sizeof(hhCard));
 	}
 }
 
@@ -56,20 +50,14 @@ void hhPokerHand::Restore( idRestoreGame *savefile ) {
 	int i, num;
 	hhCard card;
 
-	// MACOS_X: endian-safe; keeps the original's swapped counts
-	for (i=0; i<NUM_SUITS; i++) {
-		savefile->ReadInt(values[i].count);
-	}
-	for (i=0; i<NUM_CARD_VALUES; i++) {
-		savefile->ReadInt(suits[i].count);
-	}
+	savefile->Read(values, sizeof(suitHist_t)*NUM_SUITS);
+	savefile->Read(suits, sizeof(valueHist_t)*NUM_CARD_VALUES);
 
 	cards.Clear();
 	savefile->ReadInt( num );
 	cards.SetNum( num );
 	for( i = 0; i < num; i++ ) {
-		savefile->ReadInt(card.value);	// MACOS_X: endian-safe
-		savefile->ReadInt(card.suit);
+		savefile->Read(&card, sizeof(hhCard));
 		cards[i] = card;
 	}
 }
@@ -752,22 +740,18 @@ void hhPoker::BestHand(float probability) {
 					}
 					if (value == -1) {	// Need a value
 						value = CARD_ACE;
-						hhCard card(value, suit);
-						while (!deck.HasCard(card)) {
+						while (!deck.HasCard(hhCard(value, suit))) {
 							value--;
-							card = hhCard(value, suit);
 						}
 					}
 				}
 				else if (value != -1) {
 					// Choose a suit different from held values
 					suit = 0;
-					hhCard card(value, suit);
-					while ( !deck.HasCard(card) ) {
+					while ( !deck.HasCard(hhCard(value, suit)) ) {
 						if (++suit >= NUM_SUITS) {
 							break;
 						}
-						card = hhCard(value, suit);
 					}
 					if (suit >= NUM_SUITS) {	// Can't make our hand - set back to a used card and it will break out to next possibility below
 						suit = SUIT_DIAMONDS;
@@ -775,11 +759,10 @@ void hhPoker::BestHand(float probability) {
 				}
 
 				// Add card to hand
-				hhCard card(value,suit);
 				if (value == -1) {	// This means any card is okay, give one from deck
 					hand.AddCard(deck.GetCard());
 				}
-				else if (deck.HasCard(card)) {
+				else if (deck.HasCard(hhCard(value,suit))) {
 					hand.AddCard(deck.GetCard(value, suit));
 				}
 				else {

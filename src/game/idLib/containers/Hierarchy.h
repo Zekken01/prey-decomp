@@ -225,9 +225,35 @@ type *idHierarchy<type>::GetSibling( void ) const {
 	return NULL;
 }
 
-// MACPORT: idHierarchy<type>::GetPriorSiblingNode is defined in Hierarchy_inl.h, which
-// precompiled.h includes after framework/Common.h. Its body calls idLib::common->Error,
-// and GCC needs idCommon complete where a template is defined, not where it is used.
+/*
+================
+idHierarchy<type>::GetPriorSiblingNode
+
+Returns NULL if no parent, or if it is the first child.
+================
+*/
+template< class type >
+idHierarchy<type> *idHierarchy<type>::GetPriorSiblingNode( void ) const {
+	if ( !parent || ( parent->child == this ) ) {
+		return NULL;
+	}
+
+	idHierarchy<type> *prev;
+	idHierarchy<type> *node;
+
+	node = parent->child;
+	prev = NULL;
+	while( ( node != this ) && ( node != NULL ) ) {
+		prev = node;
+		node = node->sibling;
+	}
+
+	if ( node != this ) {
+		idLib::common->Error( "idHierarchy::GetPriorSibling: could not find node in parent's list of children" );
+	}
+
+	return prev;
+}
 
 /*
 ================

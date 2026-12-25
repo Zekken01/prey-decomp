@@ -4,7 +4,7 @@
 #include "precompiled.h"
 #pragma hdrstop
 
-#if !defined( ID_REDIRECT_NEWDELETE ) && !defined( MACOS_X )	// MACPORT: as in Doom 3 GPL; Mac idStr uses plain new/delete
+#ifndef ID_REDIRECT_NEWDELETE
 	#define USE_STRING_DATA_ALLOCATOR
 #endif
 
@@ -37,6 +37,15 @@ const char *units[2][4] =
 	{ "B", "KB", "MB", "GB" },
 	{ "B/s", "KB/s", "MB/s", "GB/s" }
 };
+
+/*
+============
+idStr::ColorForIndex
+============
+*/
+idVec4 & idStr::ColorForIndex( int i ) {
+	return g_color_table[ i & 15 ];
+}
 
 /*
 ============
@@ -196,16 +205,6 @@ int idStr::FindText( const char *str, const char *text, bool casesensitive, int 
 		}
 	}
 	return -1;
-}
-
-
-/*
-============
-idStr::ColorForIndex
-============
-*/
-idVec4 & idStr::ColorForIndex( int i ) {
-	return g_color_table[ i & 15 ];
 }
 
 /*

@@ -22,7 +22,7 @@ public:
 
 template< class type >
 hhStack<type>::hhStack(int newgranularity) {
-	this->SetGranularity(newgranularity);	// MACPORT: this-> on inherited members, for GCC
+	SetGranularity(newgranularity);
 }
 
 template< class type >
@@ -31,18 +31,18 @@ hhStack<type>::~hhStack(void) {
 
 template< class type >
 ID_INLINE type hhStack<type>::Top(void) {
-	assert(this->Num() > 0);
+	assert(Num() > 0);
 
-	return this->list[this->Num()-1];
+	return list[Num()-1];
 }
 
 template< class type >
 ID_INLINE type hhStack<type>::Pop(void) {
 
-	assert(this->Num() > 0);
+	assert(Num() > 0);
 
 	type obj = Top();
-	this->SetNum(this->Num()-1, false);
+	SetNum(Num()-1, false);
 	return obj;
 }
 
@@ -53,7 +53,7 @@ ID_INLINE void hhStack<type>::Push(type &object) {
 
 template< class type >
 ID_INLINE bool hhStack<type>::Empty(void) {
-	return this->Num() == 0;
+	return Num() == 0;
 }
 
 template< class type >

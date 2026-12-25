@@ -23,7 +23,7 @@ class hhWeapon: public hhAnimatedEntity {
 	CLASS_PROTOTYPE( hhWeapon );
 
 	//HUMANHEAD: aob - used to allow physics object to have access to hhWeaponBases' private methods and vars
-	friend class			hhPhysics_StaticWeapon;	// MACPORT: class-key added for GCC
+	friend					hhPhysics_StaticWeapon;
 	//HUMANHEAD END
 
 	public:

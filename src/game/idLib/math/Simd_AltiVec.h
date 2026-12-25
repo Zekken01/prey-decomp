@@ -81,7 +81,7 @@
 //#define DRAWVERT_PADDED
 
 class idSIMD_AltiVec : public idSIMD_Generic {
-#if defined(MACOS_X) && defined(__ppc__)	// MACPORT: PowerPC only, as in Doom 3 GPL
+#ifdef MACOS_X
 public:
 
 	virtual const char * VPCALL GetName( void ) const;

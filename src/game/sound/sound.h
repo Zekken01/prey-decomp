@@ -258,12 +258,6 @@ public:
 	virtual	int				Index( void ) const = 0;
 };
 
-// HUMANHEAD: also used by idRenderWorldLocal::SoundPortalFlow_r
-typedef struct soundPortalTrace_s {
-	int		portalArea;
-	const struct soundPortalTrace_s	*prevStack;
-} soundPortalTrace_t;
-
 /*
 ===============================================================================
 

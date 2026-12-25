@@ -23,13 +23,7 @@ CLASS_DECLARATION(hhConsole, hhJukeBox)
 END_CLASS
 
 
-hhJukeBox::~hhJukeBox() {
-	common->StopiTunesTrack();
-}
-
 void hhJukeBox::Spawn() {
-	iTunesRestart = false;
-	iTunesTrack = 1;
 	track = 1;
 	currentHistorySample = 0;
 	numTracks = spawnArgs.GetInt("numtracks", "1");
@@ -58,8 +52,6 @@ void hhJukeBox::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( track );
 	savefile->ReadInt( numTracks );
 	savefile->ReadInt( currentHistorySample );
-	iTunesRestart = true;
-	iTunesTrack = track;
 
 	speakers.Clear();
 	savefile->ReadInt( num );
@@ -100,34 +92,7 @@ void hhJukeBox::SetTrack(int newTrack) {
 	track = idMath::ClampInt(1, numTracks, newTrack);
 }
 
-idList<idVec3> hhJukeBox::iTunesGetSpeakerLocations() {
-	idList<idVec3> speakerLocations;
-	int num = targets.Num();
-
-	if ( num <= 0 ) {
-		common->Printf( "Warn: no speakers defined for the jukebox\n" );
-		speakerLocations.Append( GetOrigin() );
-	} else {
-		for ( int ix = 0; ix < num; ix++ ) {
-			if ( targets[ix].IsValid() && targets[ix]->IsType( hhSound::Type ) ) {
-				speakerLocations.Append( targets[ix]->GetOrigin() );
-			}
-		}
-	}
-	return speakerLocations;
-}
-
 void hhJukeBox::PlayCurrentTrack() {
-	iTunesTrack = track;
-	idList<idVec3> speakerLocations = iTunesGetSpeakerLocations();
-	if ( common->SetiTunesTrack( track, speakerLocations ) ) {
-		iTunesPlaying = true;
-		StopCurrentTrack();
-		return;
-	}
-	iTunesPlaying = false;
-	common->StopiTunesTrack();
-
 	const char *shaderName = spawnArgs.GetString(va("snd_song%d", track), NULL);
 	const idSoundShader *shader = declManager->FindSound(shaderName);
 	int time = 0;
@@ -190,8 +155,6 @@ bool hhJukeBox::HandleSingleGuiCommand(idEntity *entityGui, idLexer *src) {
 		UpdateView();
 	}
 	else if (token.Icmp("turnoff") == 0) {
-		common->StopiTunesTrack();
-		iTunesPlaying = false;
 		StopCurrentTrack();
 		BecomeInactive(TH_MISC3);
 		UpdateView();
@@ -219,7 +182,6 @@ bool hhJukeBox::HandleSingleGuiCommand(idEntity *entityGui, idLexer *src) {
 }
 
 void hhJukeBox::UpdateEntityVolume(idEntity *ent) {
-	common->SetiTunesJukeboxVolume( volume );
 	ent->HH_SetSoundVolume(volume, SND_CHANNEL_VOICE);
 }
 
@@ -238,27 +200,13 @@ void hhJukeBox::UpdateVolume() {
 
 void hhJukeBox::Think() {
 
-	if ( iTunesRestart ) {
-		iTunesRestart = false;
-		idList<idVec3> speakerLocations = iTunesGetSpeakerLocations();
-		if ( ( thinkFlags & TH_MISC3 ) && common->SetiTunesTrack( track, speakerLocations ) ) {
-			iTunesPlaying = true;
-			StopCurrentTrack();
-		} else {
-			iTunesPlaying = false;
-		}
-	}
-
 	hhConsole::Think();
 
 	if (thinkFlags & TH_MISC3) {
 		float amplitude = 0.0f;
 
 		//TODO: This sampling really only needs to take place once/render
-		if ( iTunesPlaying ) {
-			amplitude = common->GetCurrentiTunesAmplitude();
-		}
-		else if (refSound.referenceSound && refSound.referenceSound->CurrentlyPlaying()) {
+		if (refSound.referenceSound && refSound.referenceSound->CurrentlyPlaying()) {
 			amplitude = refSound.referenceSound->CurrentAmplitude();
 		}
 		else if (targets.Num() && targets[0].IsValid() && targets[0].GetEntity()->IsType(hhSound::Type) ) {

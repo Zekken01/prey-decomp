@@ -19,23 +19,15 @@ void hhInventory::Clear() {
 }
 
 void hhInventory::Save(idSaveGame *savefile) const {
-	int i, numAlt = MAX_WEAPONS, numRaised = MAX_WEAPONS;
 	idInventory::Save( savefile );
 
 	savefile->WriteBool(bHasDeathwalked);
-	// MACOS_X: saved field by field, with the bit field in little endian order
-	savefile->WriteInt( maxSpirit );
-	__typeof__( requirements ) littleRequirements = requirements;
-	LittleBitField( &littleRequirements, sizeof( littleRequirements ) );
-	savefile->Write( &littleRequirements, sizeof( littleRequirements ) );
+	savefile->Write(&maxSpirit, sizeof(maxSpirit));
+	savefile->Write(&requirements, sizeof(requirements));
 	savefile->WriteInt( storedHealth );
 	savefile->WriteString( energyType.c_str() );
-	for ( i = 0; i < numAlt; i++ ) {
-		savefile->WriteBool( altMode[i] );
-	}
-	for ( i = 0; i < numRaised; i++ ) {
-		savefile->WriteBool( weaponRaised[i] );
-	}
+	savefile->Write(&altMode, sizeof(altMode));
+	savefile->Write(&weaponRaised, sizeof(weaponRaised));
 	savefile->WriteInt( zoomFov );
 }
 
@@ -43,18 +35,12 @@ void hhInventory::Restore( idRestoreGame *savefile ) {
 	idInventory::Restore( savefile );
 
 	savefile->ReadBool(bHasDeathwalked);
-	// MACOS_X: saved field by field, with the bit field in little endian order
-	savefile->ReadInt( maxSpirit );
-	savefile->Read( &requirements, sizeof( requirements ) );
-	LittleBitField( &requirements, sizeof( requirements ) );
+	savefile->Read(&maxSpirit, sizeof(maxSpirit));
+	savefile->Read(&requirements, sizeof(requirements));
 	savefile->ReadInt( storedHealth );
 	savefile->ReadString( energyType );
-	for ( int i = 0; i < MAX_WEAPONS; i++ ) {
-		savefile->ReadBool( altMode[i] );
-	}
-	for ( int i = 0; i < MAX_WEAPONS; i++ ) {
-		savefile->ReadBool( weaponRaised[i] );
-	}
+	savefile->Read(&altMode, sizeof(altMode));
+	savefile->Read(&weaponRaised, sizeof(weaponRaised));
 	memset( lastShot, 0, sizeof( lastShot ) );		//HUMANHEAD bjk PATCH 7-27-06
 	savefile->ReadInt( zoomFov );
 }
@@ -529,7 +515,7 @@ float hhInventory::AmmoPercentage(idPlayer *player, ammo_t type) {
 	float amount = ammo[type];
 	const char *ammoName = idWeapon::GetAmmoNameForNum( type );
 	float max = MaxAmmoForAmmoClass( player, ammoName );
-	max = ( ( 1.0f > max ) ? 1.0f : max );	// MACOS_X: the windows.h max() macro, written out
+	max = max(1, max);
 	return amount / max;
 }
 

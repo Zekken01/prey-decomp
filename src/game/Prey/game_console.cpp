@@ -136,7 +136,7 @@ void hhConsole::Save(idSaveGame *savefile) const {
 	savefile->WriteFloat( translationAlpha.GetStartValue() );
 	savefile->WriteFloat( translationAlpha.GetEndValue() );
 
-	savefile->WriteInt( transState );	// MACOS_X: endian-safe
+	savefile->Write( &transState, sizeof(transState) );
 	savefile->WriteBool( bTimeEventsAlways );
 	savefile->WriteBool( bUsesRand );
 	savefile->WriteObject( perchSpot );
@@ -167,7 +167,7 @@ void hhConsole::Restore( idRestoreGame *savefile ) {
 	savefile->ReadFloat( set );
 	translationAlpha.SetEndValue( set );
 
-	savefile->ReadInt( reinterpret_cast<int &>( transState ) );	// MACOS_X: endian-safe
+	savefile->Read( &transState, sizeof(transState) );
 	savefile->ReadBool( bTimeEventsAlways );
 	savefile->ReadBool( bUsesRand );
 	savefile->ReadObject( reinterpret_cast<idClass *&>(perchSpot) );
@@ -766,7 +766,7 @@ void hhConsoleAlarm::Event_SpawnMonster() {
 		idClipModel *cm;
 		idClipModel *clipModels[ MAX_GENTITIES ];
 		entDef->GetVector( "size", "0", entSize );
-		idBounds bounds = idBounds( ent->GetOrigin() ).Expand( ( ( entSize.x > entSize.y ) ? entSize.x : entSize.y ) );	// MACOS_X: the windows.h max() macro, written out
+		idBounds bounds = idBounds( ent->GetOrigin() ).Expand( max( entSize.x, entSize.y ) );
 		int num = gameLocal.clip.ClipModelsTouchingBounds( bounds, MASK_MONSTERSOLID, clipModels, MAX_GENTITIES );
 		if ( ai_debugBrain.GetBool() ) {
 			gameRenderWorld->DebugBounds( colorRed, bounds, vec3_origin, 5000 );

@@ -40,21 +40,20 @@
 #if defined(MACOS_X) || defined(__APPLE__)
 
 #include "osx/apple_bool.h"
-#include "osx/macport.h"	// MACPORT
 
-// MACPORT: one universal build string and OS id, as in Doom 3 GPL; the Mac binary
-// carries "MacOSX-universal"
-#define BUILD_STRING				"MacOSX-universal"
-#define BUILD_OS_ID					1
 #ifdef __ppc__
+	#define BUILD_STRING				"MacOSX-ppc"
+	#define BUILD_OS_ID					1
 	#define	CPUSTRING					"ppc"
 	#define CPU_EASYARGS				0
 #elif defined(__i386__)
+	#define BUILD_STRING				"MacOSX-x86"
 	#define	CPUSTRING					"x86"
 	#define CPU_EASYARGS				1
 #endif
 
-#define ALIGN16( x )					x __attribute__ ((aligned (16)))	// as Doom 3 GPL; the Intel Mac build aligns
+//#define ALIGN16( x )					( (x) __attribute__ ((aligned (16))) )
+#define ALIGN16( x )					x
 #ifdef __MWERKS__
 #define PACKED
 #include <alloca.h>
@@ -309,9 +308,6 @@ int				Sys_GetVideoRam( void );
 // returns amount of drive space in path
 int				Sys_GetDriveFreeSpace( const char *path );
 
-// MACPORT: Windows-only (Creative driver check, Logitech LCD keyboard). The Mac
-// binary has none of these symbols, and DWORD does not exist there.
-#ifdef _WIN32
 //HUMANHEAD rww
 //disallow openal with old creative drivers (so we don't get molested by bluescreens)
 bool			Sys_CheckCreativeDrivers(void);
@@ -327,7 +323,6 @@ void			Sys_LGLCD_DrawFinish(bool clearBuffer);
 void			Sys_LGLCD_DrawRaw(unsigned char *pixels, int x, int y, int w, int h, int pitch, bool flipColor, bool layered, int rotate);
 void			Sys_LGLCD_DrawText(const char *text, int x, int y, bool layered);
 void			Sys_LGLCD_DrawShape(int shapeType, int x, int y, int sizeX, int sizeY, int parm, bool layered);
-#endif // _WIN32
 //HUMANHEAD END
 
 // returns memory stats
@@ -417,8 +412,6 @@ void			Sys_SetFatalError( const char *error );
 
 // display perference dialog
 void			Sys_DoPreferences( void );
-void			Sys_UpdateConsole( void );	// MACOS_X: called by InitGame after the startup variables
-const char *	Sys_GetSystemLanguage( void );	// MACOS_X: language name from the system settings
 
 
 #if GAMEPAD_SUPPORT	// VENOM BEGIN
@@ -594,7 +587,6 @@ public:
 	virtual bool			UnlockMemory( void *ptr, int bytes ) = 0;
 
 	//HUMANHEAD rww
-#ifdef _WIN32 // MACPORT: idSysLocal in the Mac binary has no LGLCD_* methods
 	//logitech lcd keyboard interface functions
 	virtual bool			LGLCD_Init(void) = 0;
 	virtual void			LGLCD_Shutdown(void) = 0;
@@ -606,7 +598,6 @@ public:
 	virtual void			LGLCD_DrawRaw(unsigned char *pixels, int x, int y, int w, int h, int pitch, bool flipColor, bool layered, int rotate) = 0;
 	virtual void			LGLCD_DrawText(const char *text, int x, int y, bool layered) = 0;
 	virtual void			LGLCD_DrawShape(int shapeType, int x, int y, int sizeX, int sizeY, int parm, bool layered) = 0;
-#endif // _WIN32
 	//HUMANHEAD END
 
 	virtual void			GetCallStack( address_t *callStack, const int callStackSize ) = 0;

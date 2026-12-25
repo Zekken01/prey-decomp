@@ -143,7 +143,7 @@ dword PackColor( const idVec4 &color ) {
 
 #if defined(_WIN32) || defined(__linux__)
 	return ( dx << 0 ) | ( dy << 8 ) | ( dz << 16 ) | ( dw << 24 );
-#elif defined(MACOS_X)	// MACOS_X: the Mac build packs colors in this order on Intel too
+#elif defined(MACOS_X)
 	return ( dx << 24 ) | ( dy << 16 ) | ( dz << 8 ) | ( dw << 0 );
 #else
 #error OS define is required!
@@ -161,7 +161,7 @@ void UnpackColor( const dword color, idVec4 &unpackedColor ) {
 						( ( color >> 8 ) & 255 ) * ( 1.0f / 255.0f ), 
 						( ( color >> 16 ) & 255 ) * ( 1.0f / 255.0f ),
 						( ( color >> 24 ) & 255 ) * ( 1.0f / 255.0f ) );
-#elif defined(MACOS_X)	// MACOS_X: the Mac build packs colors in this order on Intel too
+#elif defined(MACOS_X)
 	unpackedColor.Set( ( ( color >> 24 ) & 255 ) * ( 1.0f / 255.0f ),
 						( ( color >> 16 ) & 255 ) * ( 1.0f / 255.0f ), 
 						( ( color >> 8 ) & 255 ) * ( 1.0f / 255.0f ),
@@ -185,7 +185,7 @@ dword PackColor( const idVec3 &color ) {
 
 #if defined(_WIN32) || defined(__linux__)
 	return ( dx << 0 ) | ( dy << 8 ) | ( dz << 16 );
-#elif defined(MACOS_X)	// MACOS_X: the Mac build packs colors in this order on Intel too
+#elif defined(MACOS_X)
 	return ( dy << 16 ) | ( dz << 8 ) | ( dx << 0 );
 #else
 #error OS define is required!
@@ -202,7 +202,7 @@ void UnpackColor( const dword color, idVec3 &unpackedColor ) {
 	unpackedColor.Set( ( ( color >> 0 ) & 255 ) * ( 1.0f / 255.0f ),
 						( ( color >> 8 ) & 255 ) * ( 1.0f / 255.0f ), 
 						( ( color >> 16 ) & 255 ) * ( 1.0f / 255.0f ) );
-#elif defined(MACOS_X)	// MACOS_X: the Mac build packs colors in this order on Intel too
+#elif defined(MACOS_X)
 	unpackedColor.Set( ( ( color >> 16 ) & 255 ) * ( 1.0f / 255.0f ),
 						( ( color >> 8 ) & 255 ) * ( 1.0f / 255.0f ),
 						( ( color >> 0 ) & 255 ) * ( 1.0f / 255.0f ) );
@@ -392,9 +392,9 @@ void RevBitFieldSwap( void *bp, int elsize) {
 		t = v;
 		for (i = 7; i; i--)
 		{
+			t |= v & 1;
 			t <<= 1;
 			v >>= 1;
-			t |= v & 1;
 		}
 		*p++ = t;
 	}

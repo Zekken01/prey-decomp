@@ -19,7 +19,7 @@ public:
 	virtual void		Run( int time );
 
 	// HUMANHEAD nla
-	void				SetUseAxis( ::fxAxis theAxis ) { };	// MACPORT: qualified; the class redeclares fxAxis below
+	void				SetUseAxis( fxAxis theAxis ) { };
 	void				SetFxInfo( const hhFxInfo &i ) { fxInfo = i; setFxInfo = true; removeWhenDone = fxInfo.RemoveWhenDone(); GetRenderEntity()->weaponDepthHack = fxInfo.UseWeaponDepthHack(); }
 	bool				RemoveWhenDone() { return( removeWhenDone ); }
 	void				RemoveWhenDone( bool remove ) { removeWhenDone = remove; }

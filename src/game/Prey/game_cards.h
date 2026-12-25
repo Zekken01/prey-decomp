@@ -36,7 +36,7 @@
 		int				Value() const;
 		int				Suit() const;
 
-	public:	// MACOS_X: saved field by field by the card games
+	private:
 		int				value;
 		int				suit;
 	};

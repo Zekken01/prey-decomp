@@ -61,8 +61,7 @@ void hhDeck::Save(idSaveGame *savefile) const {
 	int i;
 	savefile->WriteInt( cards.Num() );		// hhStack<hhCard>
 	for (i=0; i<cards.Num(); i++) {
-		savefile->WriteInt( cards[i].value );	// MACOS_X: endian-safe
-		savefile->WriteInt( cards[i].suit );
+		savefile->Write(&cards[i], sizeof(hhCard));
 	}
 }
 
@@ -74,8 +73,7 @@ void hhDeck::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( num );
 	cards.SetNum( num );
 	for (i=0; i<num; i++) {
-		savefile->ReadInt( card.value );	// MACOS_X: endian-safe
-		savefile->ReadInt( card.suit );
+		savefile->Read(&card, sizeof(hhCard));
 		cards[i] = card;
 	}
 }

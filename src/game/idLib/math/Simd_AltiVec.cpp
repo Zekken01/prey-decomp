@@ -30,7 +30,7 @@
 //
 //===============================================================
 
-#if defined(MACOS_X) && defined(__ppc__)	// MACPORT: PowerPC only, as in Doom 3 GPL
+#ifdef MACOS_X
 
 // Data struct sizes
 

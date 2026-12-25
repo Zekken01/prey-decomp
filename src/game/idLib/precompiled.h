@@ -6,14 +6,6 @@
 
 #ifdef __cplusplus
 
-// MACPORT: Doom 3 GPL engine files name timestamps ID_TIME_T. In this engine they are
-// unsigned int (idFile::Timestamp, and R_LoadImage's mangled name takes unsigned int*).
-// Sys_FileTimeStamp and Sys_TimeStampToStr alone use long (sys_public.h, binary symbols).
-#ifndef ID_TIME_T
-#define ID_TIME_T unsigned int
-#endif
-
-
 //-----------------------------------------------------
 
 #ifdef _WIN32
@@ -103,7 +95,6 @@
 #include "../framework/CmdSystem.h"
 #include "../framework/CVarSystem.h"
 #include "../framework/Common.h"
-#include "../idlib/containers/Hierarchy_inl.h"	// MACPORT: needs idCommon complete
 #include "../framework/File.h"
 #include "../framework/FileSystem.h"
 #include "../framework/UsercmdGen.h"

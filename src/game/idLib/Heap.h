@@ -267,8 +267,7 @@ idDynamicAlloc<type, baseBlockSize, minBlockSize>::~idDynamicAlloc( void ) {
 
 template<class type, int baseBlockSize, int minBlockSize>
 void idDynamicAlloc<type, baseBlockSize, minBlockSize>::Init( void ) {
-	// MACPORT: `freeTree.Init();` removed, as in Doom 3 GPL. This libc-malloc variant
-	// of the class has no freeTree member; MSVC never noticed, GCC rejects it.
+	freeTree.Init();
 }
 
 template<class type, int baseBlockSize, int minBlockSize>

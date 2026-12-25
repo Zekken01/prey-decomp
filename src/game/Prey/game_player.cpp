@@ -1690,7 +1690,7 @@ void hhPlayer::Weapon_Combat( void ) {
 			if ( !weapon.GetEntity()->AmmoAvailable() ) {
 				// weapons can switch automatically if they have no more ammo
 				NextBestWeapon();
-			} else {	// MACOS_X: the Mac build predates HUMANHEAD bjk PATCH 9-11-06
+			} else if( !gameLocal.isMultiplayer || inventory.lastShot[idealWeapon] < gameLocal.time ) {		//HUMANHEAD bjk PATCH 9-11-06
 				weapon.GetEntity()->Raise();
 				state = GetScriptFunction( "RaiseWeapon" );
 				if ( state ) {
@@ -3058,7 +3058,12 @@ void hhPlayer::PlayPainSound() {
 		return;
 	}
 	
-	// MACOS_X: the Mac build predates the PCF rww 09/15/06 female mp pain sound
+	//HUMANHEAD PCF rww 09/15/06 - female mp sounds
+	if (IsFemale()) {
+		StartSound( "snd_pain_small_female", SND_CHANNEL_VOICE );
+		return;
+	}
+	//HUMANHEAD END
 	idPlayer::PlayPainSound();
 }
 
@@ -3592,8 +3597,14 @@ void hhPlayer::Killed( idEntity *inflictor, idEntity *attacker, int damage, cons
 	}
 	//HUMANHEAD END
 
-	// MACOS_X: the Mac build predates the PCF rww 09/15/06 female mp death sound
+	//HUMANHEAD PCF rww 09/15/06 - female mp sounds
+	if (IsFemale()) {
+		StartSound( "snd_death_female", SND_CHANNEL_VOICE );
+	}
+	else {
+		//HUMANHEAD END
 	StartSound( "snd_death", SND_CHANNEL_VOICE );
+	}
 
 	if ( gameLocal.isMultiplayer && !gameLocal.isCoop ) {
 		idPlayer *killer = NULL;
@@ -6387,8 +6398,14 @@ void hhPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		StartRagdoll();
 		physicsObj.SetMovementType( PM_DEAD );
 		if ( !stateHitch ) {
-			// MACOS_X: the Mac build predates the PCF rww 09/15/06 female mp death sound
+			//HUMANHEAD PCF rww 09/15/06 - female mp sounds
+			if (IsFemale()) {
+				StartSound( "snd_death_female", SND_CHANNEL_VOICE, 0, false, NULL );
+			}
+			else {
+				//HUMANHEAD END
 			StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, NULL );
+		}
 		}
 		if ( weapon.GetEntity() ) {
 			weapon.GetEntity()->OwnerDied();
@@ -6897,17 +6914,8 @@ void hhPlayer::Event_DDAHeartBeat() {
 //================
 void hhPlayer::Save( idSaveGame *savefile ) const {
 	// Public vars
-	// MACOS_X: weapon info is saved field by field, not as raw memory
-	for ( int i = 0; i < 15; i++ ) {
-		savefile->WriteInt( weaponInfo[i].ammoType );
-		savefile->WriteInt( weaponInfo[i].ammoLow );
-		savefile->WriteInt( weaponInfo[i].ammoMax );
-		savefile->WriteInt( weaponInfo[i].ammoRequired );
-		savefile->WriteInt( altWeaponInfo[i].ammoType );
-		savefile->WriteInt( altWeaponInfo[i].ammoLow );
-		savefile->WriteInt( altWeaponInfo[i].ammoMax );
-		savefile->WriteInt( altWeaponInfo[i].ammoRequired );
-	}
+	savefile->Write(weaponInfo, sizeof(weaponInfo_t)*15);
+	savefile->Write(altWeaponInfo, sizeof(weaponInfo_t)*15);
 	savefile->WriteFloat( lighterTemperature );
 	savefile->WriteRenderLight( lighter );
 	//HUMANHEAD PCF mdl 05/04/06 - Don't save light handles
@@ -7021,17 +7029,8 @@ void hhPlayer::Save( idSaveGame *savefile ) const {
 //================
 void hhPlayer::Restore( idRestoreGame *savefile ) {
 	// Public vars
-	// MACOS_X: weapon info is saved field by field, not as raw memory
-	for ( int i = 0; i < 15; i++ ) {
-		savefile->ReadInt( weaponInfo[i].ammoType );
-		savefile->ReadInt( weaponInfo[i].ammoLow );
-		savefile->ReadInt( weaponInfo[i].ammoMax );
-		savefile->ReadInt( weaponInfo[i].ammoRequired );
-		savefile->ReadInt( altWeaponInfo[i].ammoType );
-		savefile->ReadInt( altWeaponInfo[i].ammoLow );
-		savefile->ReadInt( altWeaponInfo[i].ammoMax );
-		savefile->ReadInt( altWeaponInfo[i].ammoRequired );
-	}
+	savefile->Read(weaponInfo, sizeof(weaponInfo_t)*15);
+	savefile->Read(altWeaponInfo, sizeof(weaponInfo_t)*15);
 	savefile->ReadFloat( lighterTemperature );
 	savefile->ReadRenderLight( lighter );
 	//HUMANHEAD PCF mdl 05/04/06 - Don't save light handles
@@ -7712,7 +7711,7 @@ void hhPlayer::SetupWeaponInfo() {
 
 					ammoName = idWeapon::GetAmmoNameForNum( weaponInfo[ix].ammoType );
 					maxAmmo = inventory.MaxAmmoForAmmoClass( this, ammoName );
-					weaponInfo[ix].ammoMax = ( ( 1.0f > maxAmmo ) ? 1.0f : maxAmmo );	// MACOS_X: the windows.h max() macro, written out
+					weaponInfo[ix].ammoMax = max(1, maxAmmo);
 				}
 
 				fireInfoName = weaponObjDecl->dict.GetString("def_altFireInfo");
@@ -7724,7 +7723,7 @@ void hhPlayer::SetupWeaponInfo() {
 
 					ammoName = idWeapon::GetAmmoNameForNum( altWeaponInfo[ix].ammoType );
 					maxAmmo = inventory.MaxAmmoForAmmoClass( this, ammoName );
-					altWeaponInfo[ix].ammoMax = ( ( 1.0f > maxAmmo ) ? 1.0f : maxAmmo );	// MACOS_X: the windows.h max() macro, written out
+					altWeaponInfo[ix].ammoMax = max(1, maxAmmo);
 				}
 			}
 		}

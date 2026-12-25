@@ -38,12 +38,10 @@ void hhGameLocal::Init( void ) {
 	P_InitConsoleCommands();
 
 	//HUMANHEAD rww - check lglcd validity and reset values
-#ifdef _WIN32	// MACPORT: the Logitech LCD members do not exist on Mac (mapFileName follows uniqueObjRefs in the binary)
 	logitechLCDEnabled = sys->LGLCD_Valid();
 	logitechLCDDisplayAlt = false;
 	logitechLCDButtonsLast = 0;
 	logitechLCDUpdateTime = 0;
-#endif
 	//HUMANHEAD END
 }
 
@@ -111,11 +109,9 @@ void hhGameLocal::MapShutdown( void ) {
 void hhGameLocal::InitFromNewMap( const char *mapName, idRenderWorld *renderWorld, idSoundWorld *soundWorld, bool isServer, bool isClient, int randseed ) {
 	
 	//HUMANHEAD rww - throw up the prey logo if using the logitech lcd screen
-#ifdef _WIN32	// MACPORT
 	if (logitechLCDEnabled) {
 		sys->LGLCD_UploadImage(NULL, -1, -1, false, true);
 	}
-#endif
 	//HUMANHEAD END
 
 	talonTargets.Clear(); // CJR:  Must be before idGameLocal::InitFromNewMap()
@@ -579,7 +575,6 @@ void hhGameLocal::RadiusPush( const idVec3 &origin, const float radius, const fl
 
 //HUMANHEAD rww
 void hhGameLocal::LogitechLCDUpdate(void) {
-#ifdef _WIN32	// MACPORT: empty on Mac; the binary's function is a single ret
 	hhPlayer *pl = (hhPlayer *)GetLocalPlayer();
 	if (!pl) {
 		return;
@@ -663,7 +658,6 @@ void hhGameLocal::LogitechLCDUpdate(void) {
 		sys->LGLCD_DrawShape(0, 0, 0, 0, 0, 0, false); //base
 		sys->LGLCD_DrawShape(1, 21, 21, 13, 1, (int)-pl->GetViewAngles().yaw, true); //line
 	sys->LGLCD_DrawFinish(false);
-#endif
 }
 //HUMANHEAD END
 
@@ -926,13 +920,11 @@ gameReturn_t hhGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 	D_DrawDebugLines();
 
 	//HUMANHEAD rww
-#ifdef _WIN32	// MACPORT: the Logitech LCD members do not exist on Mac (mapFileName follows uniqueObjRefs in the binary)
 	if (logitechLCDEnabled) {
 		PROFILE_START("LogitechLCDUpdate", PROFMASK_NORMAL);
 		LogitechLCDUpdate();
 		PROFILE_STOP("LogitechLCDUpdate", PROFMASK_NORMAL);
 	}
-#endif
 	//HUMANHEAD END
 
 	return ret;

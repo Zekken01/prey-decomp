@@ -257,8 +257,13 @@ ID_INLINE void idScriptVariable<type, etype, returnType>::Unlink( void ) {
 	data = NULL;
 }
 
-// MACPORT: idScriptVariable::LinkTo is defined at the end of Game_local.h, below the
-// declaration of gameLocal, which GCC requires to be visible here.
+template<class type, etype_t etype, class returnType>
+ID_INLINE void idScriptVariable<type, etype, returnType>::LinkTo( idScriptObject &obj, const char *name ) {
+	data = ( type * )obj.GetVariable( name, etype );
+	if ( !data ) {
+		gameLocal.Error( "Missing '%s' field in script object '%s'", name, obj.GetTypeName() );
+	}
+}
 
 template<class type, etype_t etype, class returnType>
 ID_INLINE idScriptVariable<type, etype, returnType> &idScriptVariable<type, etype, returnType>::operator=( const returnType &value ) {

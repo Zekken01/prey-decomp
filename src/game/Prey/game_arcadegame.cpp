@@ -540,23 +540,16 @@ void hhArcadeGame::DoPlayerMove() {
 		return;
 	}
 
-	// MACPORT: the SDK passes idVec2 temporaries to non-const references,
-	// which GCC rejects. Two locals filled with Set() give the Mac build's
-	// emission order (the inline constructors they avoid would move
-	// SmoothMovement after MoveForDirection).
-	idVec2 xMove, yMove;
-	xMove.Set(playerMove.x, 0);
-	yMove.Set(0, playerMove.y);
-	bool bValidXMove = playerMove.x && MoveIsValid(xMove, player);
-	bool bValidYMove = playerMove.y && MoveIsValid(yMove, player);
+	bool bValidXMove = playerMove.x && MoveIsValid(idVec2(playerMove.x, 0), player);
+	bool bValidYMove = playerMove.y && MoveIsValid(idVec2(0, playerMove.y), player);
 
 	// Allow move direction to alternate between X and Y
 	if (player.lastMove.x) {
 		if (bValidYMove) {
-			DoMove(yMove, player);
+			DoMove(idVec2(0, playerMove.y), player);
 		}
 		else if (bValidXMove) {
-			DoMove(xMove, player);
+			DoMove(idVec2(playerMove.x, 0), player);
 		}
 		else if (MoveIsValid(player.lastMove, player)) {
 			DoMove(player.lastMove, player);
@@ -564,10 +557,10 @@ void hhArcadeGame::DoPlayerMove() {
 	}
 	else {
 		if (bValidXMove) {
-			DoMove(xMove, player);
+			DoMove(idVec2(playerMove.x, 0), player);
 		}
 		else if (bValidYMove) {
-			DoMove(yMove, player);
+			DoMove(idVec2(0, playerMove.y), player);
 		}
 		else if (MoveIsValid(player.lastMove, player)) {
 			DoMove(player.lastMove, player);

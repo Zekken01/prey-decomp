@@ -49,16 +49,6 @@ void hhVehicleThruster::Restore( idRestoreGame *savefile ) {
 	savefile->ReadVec3(localVelocity);
 }
 
-void hhPilotVehicleInterface::TakeControl( hhVehicle* theVehicle, idActor* thePilot ) {
-	vehicle = theVehicle;
-	pilot = thePilot;
-
-	if( theVehicle ) {
-		theVehicle->AcceptPilot( this );
-	}
-}
-
-
 void hhVehicleThruster::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	WriteBindToSnapshot(msg);
 	GetPhysics()->WriteToSnapshot(msg);
@@ -159,16 +149,6 @@ void hhVehicleThruster::SetSmoker(bool bSmoker, idVec3 &offset, idVec3 &dir) {
 	}
 }
 
-
-
-void hhPilotVehicleInterface::ReleaseControl() {
-	if (vehicle.IsValid()) {
-		vehicle->ReleaseControl();
-	}
-	vehicle = NULL;
-	pilot = NULL;
-}
-
 void hhVehicleThruster::SetThruster(bool on) {
 
 	if (fxSmoke.IsValid() && fxSmoke.GetEntity()) {
@@ -258,6 +238,29 @@ void hhPilotVehicleInterface::Restore( idRestoreGame *savefile ) {
 		savefile->ReadBool(underScriptControl);
 }
 
+void hhPilotVehicleInterface::RetrievePilotInput( usercmd_t& cmds, idAngles& viewAngles ) {
+	if( pilot.IsValid() ) {
+		pilot->GetPilotInput( cmds, viewAngles );
+	}
+}
+
+void hhPilotVehicleInterface::TakeControl( hhVehicle* theVehicle, idActor* thePilot ) {
+	vehicle = theVehicle;
+	pilot = thePilot;
+
+	if( theVehicle ) {
+		theVehicle->AcceptPilot( this );
+	}
+}
+
+void hhPilotVehicleInterface::ReleaseControl() {
+	if (vehicle.IsValid()) {
+		vehicle->ReleaseControl();
+	}
+	vehicle = NULL;
+	pilot = NULL;
+}
+
 idVec3 hhPilotVehicleInterface::DeterminePilotOrigin() const {
 	assert( vehicle.IsValid() );
 
@@ -280,13 +283,6 @@ hhVehicle* hhPilotVehicleInterface::GetVehicle() const {
 
 idActor* hhPilotVehicleInterface::GetPilot() const {
 	return pilot.GetEntity();
-}
-
-
-void hhPilotVehicleInterface::RetrievePilotInput( usercmd_t& cmds, idAngles& viewAngles ) {
-	if( pilot.IsValid() ) {
-		pilot->GetPilotInput( cmds, viewAngles );
-	}
 }
 
 bool hhPilotVehicleInterface::InvalidVehicleImpulse( int impulse ) {
@@ -508,50 +504,10 @@ void hhPlayerVehicleInterface::Restore( idRestoreGame *savefile ) {
 	translationAlpha.SetEndValue( set );
 }
 
-void hhVehicle::Save(idSaveGame *savefile) const {
-	savefile->WriteStaticObject(physicsObj);
-	savefile->WriteMat3(modelAxis);
-
-	if( fireController ) {
-		savefile->WriteBool(true);
-        savefile->WriteStaticObject(*fireController);
-	} else {
-		savefile->WriteBool(false);
+void hhPlayerVehicleInterface::UpdateControlHand( const usercmd_t& cmds ) {
+	if( controlHand.IsValid() ) {
+		controlHand->UpdateControlDirection( idVec3(Sign(cmds.forwardmove), Sign(cmds.rightmove), Sign(cmds.upmove)) );
 	}
-
-	savefile->WriteUsercmd(oldCmds);
-
-	headlight.Save(savefile);
-	domelight.Save(savefile);
-
-	savefile->WriteBool(bHeadlightOn);
-	savefile->WriteInt(currentPower);
-	savefile->WriteFloat(thrustFactor);
-	savefile->WriteFloat(thrustMin);
-	savefile->WriteFloat(thrustMax);
-	savefile->WriteFloat(thrustAccel);
-	savefile->WriteFloat(thrustScale);
-	savefile->WriteFloat(dockBoostFactor);
-
-	dock.Save(savefile);
-	lastAttacker.Save(savefile);
-
-	savefile->WriteInt(lastAttackTime);
-	savefile->WriteInt(vehicleClipMask);
-	savefile->WriteInt(vehicleContents);
-	savefile->WriteBool(bDamageSelfOnCollision);
-	savefile->WriteBool(bDamageOtherOnCollision);
-	savefile->WriteBool(bDisallowAttackUntilRelease);
-	savefile->WriteBool(bDisallowAltAttackUntilRelease);
-	savefile->WriteInt(thrusterCost);
-	savefile->WriteInt(validThrustTime);
-
-	savefile->WriteEventDef(attackFunc);
-	savefile->WriteEventDef(finishedAttackingFunc);
-	savefile->WriteEventDef(altAttackFunc);
-	savefile->WriteEventDef(finishedAltAttackingFunc);
-
-	savefile->WriteBool(noDamage);
 }
 
 void hhPlayerVehicleInterface::CreateControlHand( hhPlayer* pilot, const char* handName ) {
@@ -621,6 +577,21 @@ void hhPlayerVehicleInterface::TakeControl( hhVehicle* vehicle, idActor* pilot )
 	}
 }
 
+void hhPlayerVehicleInterface::ReleaseControl() {
+	if( vehicle.IsValid() ) {
+		hud = NULL;
+		uniqueHud = true;
+		if (!gameLocal.isClient) {
+			RemoveHand();
+		} else {
+			if (controlHand.IsValid() && controlHand.GetEntity()) {
+				controlHand->Hide();
+			}
+		}
+	}
+
+	hhPilotVehicleInterface::ReleaseControl();
+}
 
 void hhPlayerVehicleInterface::DrawHUD( idUserInterface* _hud ) {
 	if( vehicle.IsValid() && vehicle->IsVehicle() && _hud ) {
@@ -738,6 +709,52 @@ void hhVehicle::Spawn() {
 	else {
 		physicsObj.DropToFloor();
 	}
+}
+
+void hhVehicle::Save(idSaveGame *savefile) const {
+	savefile->WriteStaticObject(physicsObj);
+	savefile->WriteMat3(modelAxis);
+
+	if( fireController ) {
+		savefile->WriteBool(true);
+        savefile->WriteStaticObject(*fireController);
+	} else {
+		savefile->WriteBool(false);
+	}
+
+	savefile->WriteUsercmd(oldCmds);
+
+	headlight.Save(savefile);
+	domelight.Save(savefile);
+
+	savefile->WriteBool(bHeadlightOn);
+	savefile->WriteInt(currentPower);
+	savefile->WriteFloat(thrustFactor);
+	savefile->WriteFloat(thrustMin);
+	savefile->WriteFloat(thrustMax);
+	savefile->WriteFloat(thrustAccel);
+	savefile->WriteFloat(thrustScale);
+	savefile->WriteFloat(dockBoostFactor);
+
+	dock.Save(savefile);
+	lastAttacker.Save(savefile);
+
+	savefile->WriteInt(lastAttackTime);
+	savefile->WriteInt(vehicleClipMask);
+	savefile->WriteInt(vehicleContents);
+	savefile->WriteBool(bDamageSelfOnCollision);
+	savefile->WriteBool(bDamageOtherOnCollision);
+	savefile->WriteBool(bDisallowAttackUntilRelease);
+	savefile->WriteBool(bDisallowAltAttackUntilRelease);
+	savefile->WriteInt(thrusterCost);
+	savefile->WriteInt(validThrustTime);
+
+	savefile->WriteEventDef(attackFunc);
+	savefile->WriteEventDef(finishedAttackingFunc);
+	savefile->WriteEventDef(altAttackFunc);
+	savefile->WriteEventDef(finishedAltAttackingFunc);
+
+	savefile->WriteBool(noDamage);
 }
 
 void hhVehicle::Restore( idRestoreGame *savefile ) {
@@ -1098,7 +1115,7 @@ float hhVehicle::CmdScale( const usercmd_t* cmd ) const {
 	idVec3 abscmd(abs(cmd->forwardmove), abs(cmd->rightmove), abs(cmd->upmove));
 
 	// Bound the cmd vector to a sphere whose radius is equal to the longest cmd axis
-	int desiredLength = ( ( ( ( abscmd[0] > abscmd[1] ) ? abscmd[0] : abscmd[1] ) > abscmd[2] ) ? ( ( abscmd[0] > abscmd[1] ) ? abscmd[0] : abscmd[1] ) : abscmd[2] );	// MACOS_X: the windows.h max() macro, written out
+	int desiredLength = max(max(abscmd[0], abscmd[1]), abscmd[2]);
 	if ( desiredLength != 0.0f ) {
 		float currentLength = abscmd.Length();
 		scale = desiredLength / currentLength;
@@ -1154,27 +1171,6 @@ void hhVehicle::ProcessPilotInput( const usercmd_t* cmds, const idAngles* viewAn
 
 	memcpy( &oldCmds, cmds, sizeof(usercmd_t) );
 }
-
-
-void hhVehicle::Headlight( bool on ) {
-	bHeadlightOn = on;
-	float timeOffset = -MS2SEC(gameLocal.time);
-
-	if( headlight.IsValid() ) {
-		headlight->SetLightParm(SHADERPARM_TIMEOFFSET, timeOffset);
-		SetShaderParm(7, timeOffset);
-
-		if (bHeadlightOn) {
-			headlight->SetLightParm(6, 1.0f);	// Fade light in
-			SetShaderParm(6, 1.0f);				// Fade light cone in
-		}
-		else {
-			headlight->SetLightParm(6, 0.0f);	// Fade out
-			SetShaderParm(6, 0.0f);				// Fade out
-		}
-	}
-}
-
 
 void hhVehicle::ProcessButtons( const usercmd_t& cmds ) {
 
@@ -1277,80 +1273,6 @@ void hhVehicle::ApplyImpulse( idEntity* ent, int id, const idVec3& point, const 
 	hhRenderEntity::ApplyImpulse( ent, id, point, impulse );
 }
 
-void hhVehicle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
-	physicsObj.ReadFromSnapshot( msg );
-	currentPower = msg.ReadBits(20);
-	health = msg.ReadBits(12);
-	bool headlightOn = !!msg.ReadBits(1);
-	if (headlightOn != bHeadlightOn) {
-		Headlight(headlightOn);
-	}
-
-	idCQuat modelQuat;
-	modelQuat.x = msg.ReadFloat();
-	modelQuat.y = msg.ReadFloat();
-	modelQuat.z = msg.ReadFloat();
-	modelAxis = modelQuat.ToMat3();
-
-	renderEntity.suppressSurfaceInViewID = msg.ReadBits(GENTITYNUM_BITS);
-
-	/*
-	currentPower = msg.ReadBits(32);
-	thrustFactor = msg.ReadFloat();
-	thrustMin = msg.ReadFloat();
-	thrustMax = msg.ReadFloat();
-	thrustAccel = msg.ReadFloat();
-	thrustScale = msg.ReadFloat();
-	dockBoostFactor = msg.ReadFloat();
-	*/
-
-	int newVehicleClipMask = msg.ReadBits(32);
-	if (newVehicleClipMask != vehicleClipMask) {
-		physicsObj.SetClipMask(newVehicleClipMask);
-		vehicleClipMask = newVehicleClipMask;
-	}
-	int newVehicleContents = msg.ReadBits(32);
-	if (newVehicleContents != vehicleContents) {
-		physicsObj.SetContents(newVehicleContents);
-		vehicleContents = newVehicleContents;
-	}
-
-	bool hidden = !!msg.ReadBits(1);
-	if (hidden != IsHidden()) {
-		if (hidden) {
-			Hide();
-		} else {
-			Show();
-		}
-	}
-
-	int spawnId;
-
-	spawnId = msg.ReadBits(32); //rwwFIXME why is 0 check needed? something checking the container strangely?
-	if (!spawnId) {
-		dock = NULL;
-	}
-	else {
-		dock.SetSpawnId(spawnId);
-	}
-	spawnId = msg.ReadBits(32);
-	if (!spawnId) {
-		domelight = NULL;
-	}
-	else {
-		if (domelight.SetSpawnId(spawnId)) {
-			domelight->Bind( this, true );
-			domelight->SetLightParm(SHADERPARM_TIMEOFFSET, -MS2SEC(gameLocal.time));
-		}
-	}
-	ReadBindFromSnapshot( msg );
-
-	int barrelIndex = msg.ReadBits(8);
-	if (fireController) {
-		fireController->barrelOffsets.SetCurrentIndex(barrelIndex);
-	}
-}
-
 void hhVehicle::ApplyImpulse( const idVec3& impulse ) {
 	ApplyImpulse( gameLocal.world, 0, GetOrigin() + physicsObj.GetCenterOfMass(), impulse * physicsObj.GetMass() );
 }
@@ -1394,8 +1316,9 @@ void hhVehicle::CreateDomeLight() {
 	}
 }
 
-
-
+void hhVehicle::FreeDomeLight() {
+	SAFE_REMOVE( domelight );
+}
 
 void hhVehicle::CreateHeadLight() {
 	if ( spawnArgs.GetBool("headlight") ) {
@@ -1440,9 +1363,23 @@ void hhVehicle::FreeHeadLight() {
 	SAFE_REMOVE( headlight );
 }
 
+void hhVehicle::Headlight( bool on ) {
+	bHeadlightOn = on;
+	float timeOffset = -MS2SEC(gameLocal.time);
 
-void hhVehicle::FreeDomeLight() {
-	SAFE_REMOVE( domelight );
+	if( headlight.IsValid() ) {
+		headlight->SetLightParm(SHADERPARM_TIMEOFFSET, timeOffset);
+		SetShaderParm(7, timeOffset);
+
+		if (bHeadlightOn) {
+			headlight->SetLightParm(6, 1.0f);	// Fade light in
+			SetShaderParm(6, 1.0f);				// Fade light cone in
+		}
+		else {
+			headlight->SetLightParm(6, 0.0f);	// Fade out
+			SetShaderParm(6, 0.0f);				// Fade out
+		}
+	}
 }
 
 void hhVehicle::Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &dir, const char *damageDefName, const float damageScale, const int location ) {
@@ -1728,18 +1665,6 @@ void hhVehicle::Explode( idEntity *attacker, idVec3 dir ) {
 	StartSound("snd_death", SND_CHANNEL_ANY);
 }
 
-
-
-void hhPlayerVehicleInterface::UpdateControlHand( const usercmd_t& cmds ) {
-	if( controlHand.IsValid() ) {
-		// MACPORT: the SDK passes a temporary to a non-const reference. A local
-		// filled with Set() gives the Mac build's emission order.
-		idVec3 dir;
-		dir.Set( Sign(cmds.forwardmove), Sign(cmds.rightmove), Sign(cmds.upmove) );
-		controlHand->UpdateControlDirection( dir );
-	}
-}
-
 bool hhVehicle::HasPower( int amount ) const {
 	return currentPower >= amount;
 }
@@ -1811,6 +1736,79 @@ void hhVehicle::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	}
 }
 
+void hhVehicle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+	physicsObj.ReadFromSnapshot( msg );
+	currentPower = msg.ReadBits(20);
+	health = msg.ReadBits(12);
+	bool headlightOn = !!msg.ReadBits(1);
+	if (headlightOn != bHeadlightOn) {
+		Headlight(headlightOn);
+	}
+
+	idCQuat modelQuat;
+	modelQuat.x = msg.ReadFloat();
+	modelQuat.y = msg.ReadFloat();
+	modelQuat.z = msg.ReadFloat();
+	modelAxis = modelQuat.ToMat3();
+
+	renderEntity.suppressSurfaceInViewID = msg.ReadBits(GENTITYNUM_BITS);
+
+	/*
+	currentPower = msg.ReadBits(32);
+	thrustFactor = msg.ReadFloat();
+	thrustMin = msg.ReadFloat();
+	thrustMax = msg.ReadFloat();
+	thrustAccel = msg.ReadFloat();
+	thrustScale = msg.ReadFloat();
+	dockBoostFactor = msg.ReadFloat();
+	*/
+
+	int newVehicleClipMask = msg.ReadBits(32);
+	if (newVehicleClipMask != vehicleClipMask) {
+		physicsObj.SetClipMask(newVehicleClipMask);
+		vehicleClipMask = newVehicleClipMask;
+	}
+	int newVehicleContents = msg.ReadBits(32);
+	if (newVehicleContents != vehicleContents) {
+		physicsObj.SetContents(newVehicleContents);
+		vehicleContents = newVehicleContents;
+	}
+
+	bool hidden = !!msg.ReadBits(1);
+	if (hidden != IsHidden()) {
+		if (hidden) {
+			Hide();
+		} else {
+			Show();
+		}
+	}
+
+	int spawnId;
+
+	spawnId = msg.ReadBits(32); //rwwFIXME why is 0 check needed? something checking the container strangely?
+	if (!spawnId) {
+		dock = NULL;
+	}
+	else {
+		dock.SetSpawnId(spawnId);
+	}
+	spawnId = msg.ReadBits(32);
+	if (!spawnId) {
+		domelight = NULL;
+	}
+	else {
+		if (domelight.SetSpawnId(spawnId)) {
+			domelight->Bind( this, true );
+			domelight->SetLightParm(SHADERPARM_TIMEOFFSET, -MS2SEC(gameLocal.time));
+		}
+	}
+	ReadBindFromSnapshot( msg );
+
+	int barrelIndex = msg.ReadBits(8);
+	if (fireController) {
+		fireController->barrelOffsets.SetCurrentIndex(barrelIndex);
+	}
+}
 
 void hhVehicle::ClientPredictionThink( void ) {
 	Think();
@@ -1922,19 +1920,3 @@ void hhVehicle::Event_EjectPilot() {
 	EjectPilot();
 }
 
-
-void hhPlayerVehicleInterface::ReleaseControl() {
-	if( vehicle.IsValid() ) {
-		hud = NULL;
-		uniqueHud = true;
-		if (!gameLocal.isClient) {
-			RemoveHand();
-		} else {
-			if (controlHand.IsValid() && controlHand.GetEntity()) {
-				controlHand->Hide();
-			}
-		}
-	}
-
-	hhPilotVehicleInterface::ReleaseControl();
-}
