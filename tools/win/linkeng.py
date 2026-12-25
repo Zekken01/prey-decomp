@@ -75,23 +75,28 @@ def directed(arguments, output, choices, folder, tool):
     """
     libraries, members = loaded(output)
     members = [m for m in members if os.path.basename(m[0]).lower() != "dinput.lib"]  # it has imports too and nothing to direct
+    label = lambda m: "%s:%s" % (os.path.basename(m[0])[:-4], m[1])
+    for one, other in fold.read_takes(choices):
+        m = [m for m in members if label(m) == one][0]
+        members.remove(m)
+        members.insert([label(x) for x in members].index(other), m)
     objects = [a for a in arguments if a.lower().endswith(".obj")]
     modules = [(os.path.basename(a), open(a, "rb").read()) for a in objects]
-    modules += [("%s:%s" % (os.path.basename(m[0])[:-4], m[1]), libraries[m[0]][m[2]][1]) for m in members]
+    modules += [(label(m), libraries[m[0]][m[2]][1]) for m in members]
     moves, moved = fold.read_moves(choices), {}
     not_found = []
-    for i, (label, d) in enumerate(modules):
-        if label in moves:
-            d, m = fold.move(d, label, moves[label])
-            modules[i], moved[i] = (label, d), d
+    for i, (module, d) in enumerate(modules):
+        if module in moves:
+            d, m = fold.move(d, module, moves[module])
+            modules[i], moved[i] = (module, d), d
             not_found += m
     changed, missing = fold.steer(modules, fold.read_list(choices), [m[4] for m in members if m[3] == 1])
     changed, missing = {**moved, **changed}, missing + not_found
     for module, name in missing[:20]:
         print("not found:", module, name)
     files, single = {}, {}
-    for i, (label, d) in enumerate(modules):
-        name = os.path.basename(objects[i]) if i < len(objects) else "%04d_%s.obj" % (i, re.sub(r"\W", "_", label))
+    for i, (module, d) in enumerate(modules):
+        name = os.path.basename(objects[i]) if i < len(objects) else "%04d_%s.obj" % (i, re.sub(r"\W", "_", module))
         path = os.path.join(folder, name)
         d = changed.get(i, d)
         if i < len(objects):

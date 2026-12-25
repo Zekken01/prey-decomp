@@ -2,7 +2,7 @@
 
 Usage: python tools/win/check.py <original> <report> <object folder or .lib> [...]
 
-Every section of the objects is a unit. A code unit is a candidate for each 16-byte aligned place
+Every section of the objects is a unit. A code unit is a candidate for each place of its alignment
 whose bytes agree outside the relocated fields. Units with one candidate are placed first. What their
 relocated fields point to votes on where functions, tables and data are, and so on until nothing
 changes. A code unit is
@@ -51,7 +51,7 @@ class Image:
 
 
 class Unit:
-    __slots__ = ("obj", "name", "group", "code", "bss", "size", "data", "rel", "cand", "at", "status", "why")
+    __slots__ = ("obj", "name", "group", "code", "bss", "size", "data", "rel", "cand", "at", "status", "why", "align")
 
 
 def load(paths):
@@ -87,6 +87,7 @@ def load(paths):
             u = Unit()
             u.group = (obj, sname)
             u.obj, u.code, u.bss, u.size = obj, bool(ch & 0x20), bool(ch & 0x80), size
+            u.align = 1 << max((ch >> 20 & 15) - 1, 0)
             u.name = names[0][2] if names else "%s:%d" % (sname.decode("latin1"), k)
             u.data = b"" if u.bss else d[ptr:ptr + size]
             u.rel, u.cand, u.at, u.status, u.why = [], None, None, None, ""
@@ -142,7 +143,7 @@ def candidates(img, u):
         if p < 0:
             return hits
         s = p - a
-        if s >= 0 and s % 16 == 0 and all(text[s + x:s + y] == u.data[x:y] for x, y in runs):
+        if s >= 0 and s % u.align == 0 and all(text[s + x:s + y] == u.data[x:y] for x, y in runs):
             hits.append(img.text_at + s)
             if len(hits) > 4000:
                 return hits
@@ -164,6 +165,21 @@ def fits(img, u, at, cache):
         else:
             raw = img.read(at, u.size)
             cache[k] = raw is not None and all(raw[x:y] == u.data[x:y] for x, y in pieces(u))
+    return cache[k]
+
+
+def deep(img, u, at, cache, depth=0):
+    """Whether the data u refers to has the right contents too, and what that refers to."""
+    k = (id(u), at, "deep")
+    if k not in cache:
+        cache[k] = True
+        for off, typ, t, name in u.rel:
+            if t is None or isinstance(t, str) or t[0].code or t[0].bss:
+                continue
+            a = target(img, u, at, off, typ)
+            if a is None or not fits(img, t[0], a - t[1], cache) or depth < 3 and not deep(img, t[0], a - t[1], cache, depth + 1):
+                cache[k] = False
+                break
     return cache[k]
 
 
@@ -191,6 +207,11 @@ def run(img, units):
                 if a is not None:
                     r.append((key(t), a - (t[1] if not isinstance(t, str) and t[0].code else 0), name))
         return seen[k]
+
+    def agrees(u, a, best):
+        """Whether the functions u calls, were it at a, are where they are known to be."""
+        u.at = a
+        return all(best.get(k, by_id[k].at or x) == x for k, x, _ in refs(u) if isinstance(k, int))
     uses = collections.defaultdict(list)
     for loc in img.fixups:
         if img.text_at <= loc < img.text_at + len(img.text):
@@ -213,10 +234,18 @@ def run(img, units):
         for u in units:
             new = None
             own = votes.get(id(u)) if u.code else secs.get(id(u))
+            was, second = u.at, None
             for a, _ in own.most_common(6) if own else ():
-                if fits(img, u, a, cache):
-                    new = a
-                    break
+                if fits(img, u, a, cache) and (u.size > 40 or deep(img, u, a, cache)):
+                    if agrees(u, a, best):
+                        new = a
+                        break
+                    second = second or a
+            if new is None and second and turn > 5 and u.code and 12 <= u.size <= 64 and u.cand and len(u.cand) < 400:
+                good = [a for a in u.cand if agrees(u, a, best) and deep(img, u, a, cache)]
+                new = good[0] if len(good) == 1 else None
+            new = new or second
+            u.at = was
             if new is None and u.code and len(u.cand) == 1 and sum(b - a for a, b in pieces(u)) >= 12:
                 new = u.cand[0]
             if new is None and u.code and turn > 5 and u.at is not None:
@@ -242,7 +271,7 @@ def run(img, units):
                     good = []
                     for c in u.cand:
                         u.at = c
-                        if c not in taken and all(place(k, a) == a for k, a, _ in refs(u)):
+                        if c not in taken and all(place(k, a) == a for k, a, _ in refs(u)) and deep(img, u, c, cache):
                             good.append(c)
                     u.at = good[0] if len(good) == 1 else None
                     changed += u.at is not None
@@ -259,7 +288,7 @@ def run(img, units):
                         a += 0 if isinstance(t, str) or not t[0].code else t[1]
                         for loc in uses.get(a + struct.unpack_from("<I", u.data, off)[0], ()):
                             at = loc - off
-                            if at in taken or at % 16 or not fits(img, u, at, cache):
+                            if at in taken or at % u.align or not fits(img, u, at, cache):
                                 continue
                             u.at = at
                             if all(best.get(k, x) == x for k, x, _ in refs(u)):
@@ -279,7 +308,7 @@ def run(img, units):
                         if u.at is not None and id(u) not in silent:
                             last = u
                         elif u.at is None and last is not None and sum(y - x for x, y in pieces(u)) >= 5:
-                            a = (last.at + last.size + 15 & ~15) if step == 1 else last.at - (u.size + 15 & ~15)
+                            a = (last.at + last.size + u.align - 1 & -u.align) if step == 1 else (last.at - u.size & -u.align)
                             if a not in taken and fits(img, u, a, cache):
                                 u.at, last = a, u
                                 taken.add(a)

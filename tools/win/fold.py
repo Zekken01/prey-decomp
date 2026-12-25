@@ -11,6 +11,9 @@ A module is an object of the engine, or library:member.
 Where a function stands is given by the source, except for a few functions of templates and pieces of exception handling
 that come out in another order than the original's. For them:  move <module> <symbol> after <symbol>
 or "after -" for the first of its kind.
+
+The linker takes the members of a library in the order it comes to need them, also for functions it drops later:
+    take <library:member> before <library:member>
 """
 import collections, os, struct
 
@@ -46,7 +49,7 @@ class Object:
         self.by_name = {}
         for sec, (_, _, name) in self.first.items():
             self.by_name.setdefault(name, sec)
-        self.relocs, self.added, self.addends = {}, [], {}
+        self.relocs, self.added, self.addends, self.removed = {}, [], {}, set()
 
     def add(self, name, value, sec):
         self.added.append((name, value, sec))
@@ -59,6 +62,11 @@ class Object:
             struct.pack_into("<I", d, at + 4, symbol)
         for at, value in self.addends.items():
             struct.pack_into("<I", d, at, value & 0xffffffff)
+        start = 20 + struct.unpack_from("<H", d, 16)[0]
+        for sec in self.removed:
+            at = start + 40 * (sec - 1) + 36
+            struct.pack_into("<I", d, at, struct.unpack_from("<I", d, at)[0] | 0x800)
+            d[at - 36:at - 28] = b".removed"
         if not self.added:
             return bytes(d)
         size, = struct.unpack_from("<I", d, self.strs)
@@ -106,6 +114,10 @@ def move(data, label, moves):
     return bytes(d), missing
 
 
+def read_takes(path):
+    return [(l.split()[1], l.split()[3]) for l in open(path) if l.startswith("take ")]
+
+
 def read_moves(path):
     found = collections.defaultdict(list)
     for l in open(path):
@@ -118,7 +130,7 @@ def read_moves(path):
 def read_list(path):
     found = []
     for l in open(path):
-        if l.strip() and l[0] != "#" and not l.startswith("move "):
+        if l.strip() and l[0] != "#" and not l.startswith(("move ", "take ")):
             kept, rest = l.rstrip("\n").split(" = ")
             found.append((tuple(kept.split(" ")), [tuple(x.split(" ")) for x in rest.split(" | ")]))
     return found
@@ -158,6 +170,8 @@ def steer(modules, entries, wanted=()):
             t = find(*m)
             if t and t != k:
                 goes[t] = (name, val, k)
+                if objects[t[0]].sections[t[1] - 1][0].endswith(b"$x"):  # these stay with their function, used or not
+                    objects[t[0]].removed.add(t[1])
     for i, o in enumerate(objects):
         new = {}
         for name, size, raw, p, count, flags in o.sections:
@@ -189,7 +203,7 @@ def steer(modules, entries, wanted=()):
                     o.addends[where] = struct.unpack_from("<I", o.data, where)[0] + val - start
     for name in wanted:
         objects[0].add(name, 0, 0)
-    return {i: o.write() for i, o in enumerate(objects) if o.added or o.relocs}, missing
+    return {i: o.write() for i, o in enumerate(objects) if o.added or o.relocs or o.removed}, missing
 
 
 def library(path, member, data):

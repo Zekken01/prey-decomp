@@ -805,7 +805,9 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	demoCommand_t	dc;
 	qhandle_t		h;
-	int		data[2];
+	int entityHandle;
+	bool view;
+	char tmp;
 
 	if ( !readDemo->ReadInt( (int&)dc ) ) {
 		// a demoShot may not have an endFrame, but it is still valid
@@ -873,7 +875,6 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		readDemo->ReadBool( renderView->cramZNear );
 		readDemo->ReadBool( renderView->forceUpdate );
 		// binary compatibility with win32 padded structures
-		char tmp;
 		readDemo->ReadChar( tmp );
 		readDemo->ReadChar( tmp );
 		readDemo->ReadInt( renderView->time );
@@ -885,7 +886,6 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		 }
 
 		// HUMANHEAD: the scope and shuttle view flags travel with the view
-		bool view;
 		readDemo->Read( &view, 1 );
 		renderSystem->SetScopeView( view );
 		readDemo->Read( &view, 1 );
@@ -951,7 +951,6 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 	// HUMANHEAD: Prey demo commands
 	case DC_PROJECT_DECAL: {
 		PROFILE_SCOPE( "DemoProjectDecal", PROFMASK_NORMAL );
-		int				entityHandle;
 		idVec5			point;
 		int				numPoints;
 		bool			parallel;
@@ -992,13 +991,12 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	case DC_SMOKE_EVENT: {
 		PROFILE_SCOPE( "DemoEmitSmoke", PROFMASK_NORMAL );
-		int			systemTimeOffset;
 		float		diversity;
 		idVec3		origin;
 		idMat3		axis;
 
 		const idDeclParticle *smoke = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, readDemo->ReadHashString() ) );
-		readDemo->ReadInt( systemTimeOffset );
+		readDemo->ReadInt( entityHandle );
 		readDemo->ReadFloat( diversity );
 		readDemo->ReadFloat( origin.x );
 		readDemo->ReadFloat( origin.y );
@@ -1013,7 +1011,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		readDemo->ReadFloat( axis[2].y );
 		readDemo->ReadFloat( axis[2].z );
 		if ( smoke ) {
-			g_rdSmokeParticles.EmitSmoke( smoke, renderView->time - systemTimeOffset, diversity, origin, axis );
+			g_rdSmokeParticles.EmitSmoke( smoke, renderView->time - entityHandle, diversity, origin, axis );
 		}
 		break;
 	}
@@ -1083,6 +1081,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	case DC_SET_PORTAL_STATE:
 		{
+			int		data[2];
 			readDemo->ReadInt( data[0] );
 			readDemo->ReadInt( data[1] );
 			SetPortalState( data[0], data[1] );

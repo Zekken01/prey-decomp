@@ -1680,6 +1680,26 @@ soundSubtitleList_t *idSoundSystemLocal::GetSubtitleList( int subIndex ) {
 	return &subtitleList[subIndex-1];
 }
 
+int idSoundSystemLocal::GetSubtitleIndex( const char *soundName ) {
+	char	name[1024];
+	int		i;
+
+	MakeSoundNameCanonical( soundName, name, sizeof( name ) );
+
+	int key = subtitleHash.GenerateKey( name, false );
+	for ( i = subtitleHash.First( key ); i >= 0; i = subtitleHash.Next( i ) ) {
+		if ( !subtitleList[i].soundName.Icmp( name ) ) {
+			return i + 1;
+		}
+	}
+
+	soundSubtitleList_t newList;
+	newList.soundName = soundName;
+	i = subtitleList.Append( newList );
+	subtitleHash.Add( key, i );
+	return i + 1;
+}
+
 /*
 ===================
 idSoundSystemLocal::SetSubtitleData
@@ -1701,25 +1721,6 @@ void idSoundSystemLocal::SetSubtitleData( int subIndex, int subNum, const char *
 	subs[subNum].subChannel = subChannel;
 }
 
-int idSoundSystemLocal::GetSubtitleIndex( const char *soundName ) {
-	char	name[1024];
-	int		i;
-
-	MakeSoundNameCanonical( soundName, name, sizeof( name ) );
-
-	int key = subtitleHash.GenerateKey( name, false );
-	for ( i = subtitleHash.First( key ); i >= 0; i = subtitleHash.Next( i ) ) {
-		if ( !subtitleList[i].soundName.Icmp( name ) ) {
-			return i + 1;
-		}
-	}
-
-	soundSubtitleList_t newList;
-	newList.soundName = soundName;
-	i = subtitleList.Append( newList );
-	subtitleHash.Add( key, i );
-	return i + 1;
-}
 
 
 
