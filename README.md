@@ -1,28 +1,30 @@
 # Prey 1.4 for Windows, decompilation
 
-**Early work: the compilers are identified and the first builds are compared, but no function counts as matched yet.** The goal is C++ source that compiles to the same code as the last Windows release of **Prey** (Human Head Studios, 2006), version 1.4 of 20 November 2007. It starts from the finished decompilation of the Mac version 1.2, which is on the branch [`mac-1.2`](https://github.com/Zekken01/prey-decomp/tree/mac-1.2).
+**In progress.** The goal is C++ source that compiles to the same code as the last Windows release of **Prey** (Human Head Studios, 2006), version 1.4 of 20 November 2007. It starts from the finished decompilation of the Mac version 1.2, which is on the branch [`mac-1.2`](https://github.com/Zekken01/prey-decomp/tree/mac-1.2).
 
-| Original | What | Functions, about | Code found in the first build |
-|---|---|---|---|
-| `prey.exe` | client | 11,300 | 60.8% |
-| `PREYDed.exe` | dedicated server | 6,500 | 63.9% |
-| `gamex86.dll`, September 2006 | game library | 11,900 | 94.1% |
-| `gamex86.dll`, September 2007 | game library | 11,900 | 94.0% |
+| Original | What | State |
+|---|---|---|
+| `gamex86.dll`, 20 September 2007 | game library | **97.2% of the code bytes match**, addresses included |
+| `PREYDed.exe` | dedicated server | not started; unedited source gives 63.9% of the code, addresses not checked |
+| `prey.exe` | client | not started; unedited source gives 60.8% of the code, addresses not checked |
 
-"Code found" means that unedited source, compiled with Visual C++ 2005, gives the same bytes somewhere in the original, leaving out the addresses the linker fills in. It shows how good the starting point is. A function counts as matched only once its addresses agree too, and that is not checked yet. [`config/win/PLAN.md`](config/win/PLAN.md) has the details and the order of work.
+The figure for the game library leaves out the padding between functions and includes Microsoft's runtime. A function matches if its bytes are the same and everything it refers to is where the rest of the program expects it (`tools/win/check.py`). The library itself is not linked yet. [`config/win/PLAN.md`](config/win/PLAN.md) has the details and the order of work.
+
+The 1.4 game installation also contains an older `gamex86.dll` of September 2006, which the newer one replaces. It is not a target.
 
 What is known so far:
 
-- The 2006 game library was built with the first release of Visual C++ 2005 (14.00.50727.42), the 2007 one with Service Pack 1 (14.00.50727.762). The two engine files also use Service Pack 1. There is no sign of link-time code generation.
+- All three were built with Visual C++ 2005 Service Pack 1 (14.00.50727.762), without link-time code generation.
 - The compiler settings are those in the Prey SDK's own project files.
+- The game library is the source of the Prey SDK with few changes: double-byte text in `idLexer`, a flag set while menus and the HUD are drawn, and vomiters that no longer spawn movables.
 - The client contains the level editor and the other Doom 3 tools, which the Mac version lacks. Doom 3's GPL source provides them.
-- About 90% of the server's functions are the same as in the client, addresses aside, and about 83% of the two game libraries' functions are the same (`tools/win/overlap.py`).
+- About 90% of the server's functions are the same as in the client, addresses aside (`tools/win/overlap.py`).
 - The Windows files have no function names. Names come from the Mac binaries, and from the Linux 1.4 game library, which exports about 14,500 of them.
 - Steam's `prey.exe` is encrypted. The 1.4 patch for the CD version contains the same file without encryption; `config/win/originals.txt` lists the expected files.
 
 The originals are not in this repository. You need your own copy of the game.
 
-Everything below describes the Mac version.
+Everything below describes the Mac version. Its build does not work on this branch, because `src/game/game`, `src/game/Prey`, `src/game/idLib` and six shared headers are the Windows ones here; use the branch `mac-1.2` for it.
 
 ---
 

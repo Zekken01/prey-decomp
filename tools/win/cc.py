@@ -9,7 +9,9 @@ import concurrent.futures as cf, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 MSVC = os.environ.get("PREY_MSVC") or os.path.join(os.path.dirname(REPO), "toolchains")
-FLAGS = "/nologo /c /O2 /Ob2 /Oi /Ot /Oy /GF /MT /GS- /Gy /GR /EHsc /Zc:forScope /W0".split()
+# The projects use /Zi; /Z7 generates the same code without a shared .pdb. It matters: functions with aligned
+# variables keep a copy of the return address for the debugger.
+FLAGS = "/nologo /c /O2 /Ob2 /Oi /Ot /Oy /GF /MT /GS- /Gy /GR /EHsc /Zc:forScope /Z7 /W0".split()
 
 
 def environment(version):

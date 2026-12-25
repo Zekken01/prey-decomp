@@ -259,16 +259,18 @@ def main():
                 cover[u.at] = (max(old[0], u.size), old[1] or good)
     c = collections.Counter(u.status for u in code)
     print("%s: code sections %s" % (os.path.basename(sys.argv[1]), dict(c)))
-    total = len(img.text)
-    good = sum(n for n, g in cover.values() if g)
-    print("matched, addresses included: %d places, %d of %d bytes (%.2f%%)" % (sum(g for _, g in cover.values()), good, total, 100 * good / total))
-    print("bytes agree, an address does not: %d places, %d bytes" % (sum(not g for _, g in cover.values()), sum(n for n, g in cover.values() if not g)))
-    gaps, end = [], img.text_at
-    for at in sorted(cover) + [img.text_at + total]:
+    gaps, end, pad = [], img.text_at, 0
+    for at in sorted(cover) + [img.text_at + len(img.text)]:
         g = img.read(end, at - end) if at > end else b""
         if len(g.strip(b"\xcc")) >= 5:
             gaps.append((end, len(g)))
+        else:
+            pad += len(g)
         end = max(end, at + cover.get(at, (0,))[0])
+    total = len(img.text) - pad
+    good = sum(n for n, g in cover.values() if g)
+    print("matched, addresses included: %d places, %d of %d bytes without padding (%.2f%%)" % (sum(g for _, g in cover.values()), good, total, 100 * good / total))
+    print("bytes agree, an address does not: %d places, %d bytes" % (sum(not g for _, g in cover.values()), sum(n for n, g in cover.values() if not g)))
     print("open: %d places, %d bytes" % (len(gaps), sum(n for _, n in gaps)))
     with open(sys.argv[2], "w") as o:
         for u in sorted(code, key=lambda u: (u.at is None, u.at or 0, u.obj)):

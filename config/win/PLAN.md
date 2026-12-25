@@ -1,44 +1,50 @@
 # Plan for the Windows 1.4 decompilation
 
-## Compilers
+## Compiler
 
-| Version | Used for | Evidence |
-|---|---|---|
-| Visual C++ 2005, 14.00.50727.42 | `gamex86.dll` of 18 September 2006 | 92.5% of the code found with it, 71.7% with Service Pack 1 (same sources) |
-| Visual C++ 2005 Service Pack 1, 14.00.50727.762 | `gamex86.dll` of 20 September 2007 | 92.4% of the code found with it, 72.0% with the first release (same sources) |
-| Service Pack 1 | `PREYDed.exe`, `prey.exe` | paths of the Service Pack 1 libraries in the server; first builds match |
+Visual C++ 2005 Service Pack 1 (14.00.50727.762) for all three targets. The server names the Service Pack 1 libraries
+in its strings. For the game library of 2007, the same sources gave 92.4% of the code with it and 72.0% with the
+first release of Visual C++ 2005.
 
 Flags are those of the Release configuration in the Prey SDK's `2005game.vcproj` and `2005idlib.vcproj`:
-`/O2 /Ob2 /Oi /Ot /Oy /GF /MT /GS- /Gy /GR /EHsc /Zc:forScope`. No link-time code generation.
+`/O2 /Ob2 /Oi /Ot /Oy /GF /MT /GS- /Gy /GR /EHsc /Zc:forScope /Zi`. `tools/win/cc.py` uses `/Z7` instead of `/Zi`:
+same code, no shared `.pdb`. Leaving the debug information out changes functions with aligned variables.
 
-The project uses three precompiled headers (`game`, `prey` and one for `TypeInfo.cpp`). `tools/win/cc.py` reads them from the project file.
+The project uses three precompiled headers (`game`, `prey` and one for `TypeInfo.cpp`). `tools/win/cc.py` reads them
+from the project file.
 
-## First measurement, 24 December 2026
+## Game library
 
-Unedited sources, fields filled in by the linker left out, 16-byte alignment required:
+`gamex86.dll` of 20 September 2007, from `base/game03.pk4`. 97.2% of its code matches, addresses included
+(24 December 2026).
 
-| Original | Sources tried | Code found |
-|---|---|---|
-| `gamex86.dll` 2006 | Prey SDK, C runtime | 94.1% |
-| `gamex86.dll` 2007 | Prey SDK, C runtime | 94.0% |
-| `PREYDed.exe` | Mac engine, Prey SDK idLib, C runtime, MFC, Doom 3 editors | 63.9% |
-| `prey.exe` | the same | 60.8% |
+    python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib sp1
+    python tools/win/cc.py src/game src/game/2005game.vcproj build/win/game sp1
+    python tools/win/check.py orig/gamex86_2007-09-20.dll build/check07.txt build/win/game build/win/idlib <msvc>/lib/libcmt.lib <msvc>/lib/libcpmt.lib
 
-These numbers say how good the starting point is. They are not a count of matched functions: where calls and data
-references point is not checked yet, and short functions can be found in the wrong place.
+Open, largest first:
+
+- Functions that differ only in the order of operands or instructions: `hhPlayer::Killed` (one addition),
+  `hhAIVehicleInterface::RetrievePilotInput`, `hhPod` and `hhSphere::GetPhysicsToVisualTransform`,
+  `hhUtils::ProjectOntoScreen`, `idMultiplayerGame::Draw`.
+- `hhPlayer::UpdateHud`, `idGameLocal::SpawnPlayer` and `idAnimManager::PrintMemInfo` match without debug
+  information and do not with it. The cause is not known.
+- Not looked at yet: `hhGravitySwitch::Event_PostSpawn`, `idModelExport::ConvertMayaToMD5`,
+  `hhAnim::InitFrameCommandEvent`, `idParser::ReadToken`, part of `idSIMD_SSE::DeriveTangents`.
+- The original's idLib calls `new[]` and `delete[]` where our objects call `new` and `delete`.
+- Start-up functions of static objects whose order in the original is not settled, and 15 KB of the C runtime.
 
 ## Order of work
 
-1. Game library, 2006 build. The SDK is dated a few days before it. About 100 places are open, most of them in the
-   C runtime and in the SSE code of idLib, which is assembly.
-2. Game library, 2007 build. Same source, other compiler; find the few real differences.
-3. A Windows source tree for the engine on this branch: the Mac engine source, plus the editors and `sys/win32`
+1. Close the list above, then link the library and compare it with the original.
+2. A Windows source tree for the engine on this branch: the Mac engine source, plus the editors and `sys/win32`
    from Doom 3's GPL release, plus `sys/stub` for the server.
-4. Dedicated server. It is the smaller engine, with `ID_DEDICATED` defined. That is not yet done in the measurement above.
-5. Client.
-6. Links that are byte-identical to the originals.
+3. Dedicated server. It is the smaller engine, with `ID_DEDICATED` defined.
+4. Client.
+5. Links that are byte-identical to the originals.
 
-A function counts as matched once its code and every address in it agree with the original.
+First measurement of the engine, with the unedited Mac source, the Prey SDK's idLib, the C runtime, MFC and the
+Doom 3 editors: 63.9% of the server's code and 60.8% of the client's are found, addresses not checked.
 
 ## References
 
