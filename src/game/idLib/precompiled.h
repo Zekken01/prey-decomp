@@ -8,6 +8,9 @@
 
 //-----------------------------------------------------
 
+// Engine files that come from Doom 3's GPL release name time stamps ID_TIME_T; in this engine they are unsigned int.
+#define ID_TIME_T unsigned int
+
 #ifdef _WIN32
 
 #define _ATL_CSTRING_EXPLICIT_CONSTRUCTORS	// prevent auto literal to string conversion

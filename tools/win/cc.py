@@ -4,6 +4,7 @@ Usage: python tools/win/cc.py <source root> <project.vcproj> <output folder> [sp
 
 The compilers are expected in $PREY_MSVC (default ../../toolchains next to the repository),
 as msvc80-sp1 (14.00.50727.762) and, if wanted, msvc80-rtm (14.00.50727.42).
+The DirectX SDK of June 2010 is taken from $DXSDK_DIR or its usual place.
 """
 import concurrent.futures as cf, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +19,8 @@ def environment(version):
     root = os.path.join(MSVC, "msvc80-" + version)
     env = {k: v for k, v in os.environ.items() if k.upper() not in ("CL", "_CL_", "LINK")}
     env["PATH"] = os.path.join(root, "bin") + ";" + os.path.join(root, "PlatformSDK", "bin") + ";" + env["PATH"]
-    env["INCLUDE"] = ";".join(os.path.join(root, d) for d in ("atlmfc/include", "include", "PlatformSDK/include"))
+    dx = os.environ.get("DXSDK_DIR") or r"C:\Program Files (x86)\Microsoft DirectX SDK (June 2010)"
+    env["INCLUDE"] = ";".join([os.path.join(root, d) for d in ("atlmfc/include", "include", "PlatformSDK/include")] + [os.path.join(dx, "Include")])
     env["LIB"] = ";".join(os.path.join(root, d) for d in ("atlmfc/lib", "lib", "PlatformSDK/lib"))
     return os.path.join(root, "bin", "cl.exe"), env
 
@@ -27,9 +29,10 @@ def project(path):
     """Release definitions and [(file, precompiled header mode, its name)]: 0 none, 1 create, 2 use."""
     s = open(path, encoding="latin1").read()
     conf = [c for c in re.finditer(r'<Configuration\s+Name="Release\|Win32"(.*?)</Configuration>', s, re.S)][0][1]
-    # Human Head built with their own project files, which cannot have had _D3SDK for the game: without it all of
-    # Game_local.h is in the precompiled header, and only then are the functions in the original's order.
-    defs = [d for d in re.search(r'PreprocessorDefinitions="([^"]*)"', conf)[1].split(",") if d != "_D3SDK" or "__IDLIB__" in conf]
+    # Human Head built with their own project files, which cannot have had _D3SDK: without it all of Game_local.h is in
+    # the game's precompiled header, and only then are its functions in the original's order. idLib then sees MFC, which
+    # shows in the original as calls to operator new[] and delete[].
+    defs = [d for d in re.search(r'PreprocessorDefinitions="([^"]*)"', conf)[1].split(",") if d != "_D3SDK"]
     files, default = [], re.search(r'PrecompiledHeaderFile="([^"]*)"', conf)[1]
     for m in re.finditer(r'<File\s+RelativePath="([^"]*\.cpp)"\s*>(.*?)</File>', s, re.S):
         mode, pch = 2, default
