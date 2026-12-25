@@ -63,7 +63,24 @@ idCVar Win32Vars_t::win_viewlog( "win_viewlog", "0", CVAR_SYSTEM | CVAR_INTEGER,
 idCVar Win32Vars_t::win_timerUpdate( "win_timerUpdate", "0", CVAR_SYSTEM | CVAR_BOOL, "allows the game to be updated while dragging the window" );
 idCVar Win32Vars_t::win_allowMultipleInstances( "win_allowMultipleInstances", "0", CVAR_SYSTEM | CVAR_BOOL, "allow multiple instances running concurrently" );
 
+// HUMANHEAD: the display of Logitech's keyboards
+static byte					lcdBuffer[LGLCD_BMP_WIDTH * LGLCD_BMP_HEIGHT];
+static lgLcdDeviceDesc		lcdDeviceDesc = { 0 };
+static lgLcdConnectContext	lcdConnectContext = { 0 };
+static DWORD				lcdSoftButtons = 0;
+static bool					lcdValid = false;
+static byte *				lcdFont = NULL;
+static byte *				lcdCompass = NULL;
+static byte *				lcdLogo = NULL;
+static byte *				lcdTommy = NULL;
+static byte *				lcdWeapon = NULL;
+extern lgLcdBitmap160x43x1	lcdBitmap;
+
+static int fpuExceptions = 0;	// HUMANHEAD
+
 Win32Vars_t	win32;
+
+static lgLcdOpenContext		lcdOpenContext;	// HUMANHEAD
 
 // not a hard limit, just what we keep track of for debugging
 xthreadInfo *g_threads[MAX_THREADS];
@@ -73,7 +90,6 @@ int g_thread_count = 0;
 static sysMemoryStats_t exeLaunchMemoryStats;
 
 static	xthreadInfo	threadInfo;
-static	HANDLE		hTimer;
 
 /*
 ================
@@ -119,18 +135,6 @@ bool Sys_CanUseOpenAL( void ) {
 ===============================================================================
 */
 
-static byte					lcdBuffer[LGLCD_BMP_WIDTH * LGLCD_BMP_HEIGHT];
-static lgLcdOpenContext		lcdOpenContext;
-static lgLcdDeviceDesc		lcdDeviceDesc;
-static lgLcdConnectContext	lcdConnectContext;
-static DWORD				lcdSoftButtons;
-static bool					lcdValid;
-static byte *				lcdFont;
-static byte *				lcdCompass;
-static byte *				lcdLogo;
-static byte *				lcdTommy;
-static byte *				lcdWeapon;
-static lgLcdBitmap160x43x1	lcdBitmap;
 
 /*
 ================
@@ -1128,6 +1132,9 @@ sysEvent_t	eventQue[MAX_QUED_EVENTS];
 int			eventHead = 0;
 int			eventTail = 0;
 
+static	HANDLE		hTimer;
+lgLcdBitmap160x43x1	lcdBitmap = { 0 };	// HUMANHEAD
+
 /*
 ================
 Sys_QueEvent
@@ -1279,8 +1286,6 @@ Sys_ToggleFPUExceptions_f
 HUMANHEAD
 ================
 */
-static int fpuExceptions = 0;
-
 void Sys_ToggleFPUExceptions_f( const idCmdArgs &args ) {
 	__asm {
 		fnclex

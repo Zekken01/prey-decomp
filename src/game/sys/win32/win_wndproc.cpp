@@ -180,6 +180,7 @@ static byte s_scantoshift[128] =
 
 // HUMANHEAD: nothing uses these. Name UNVERIFIED.
 float wnd_testValues[6] = { 123.456f, 123.456f, 123.456f, 123.456f, 123.456f, 123.456f };
+int wnd_testCounts[2] = { 0, 0 };
 
 
 /*

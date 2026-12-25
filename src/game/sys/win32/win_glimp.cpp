@@ -282,8 +282,8 @@ LONG WINAPI FakeWndProc (
 */
 
 static HPBUFFERARB	pbuffer = NULL;
-static HDC			pbufferDC;
-static HGLRC		pbufferRC;
+static HDC			pbufferDC = NULL;
+static HGLRC		pbufferRC = NULL;
 static glconfig_t	pbufferSavedConfig;
 
 static GLuint		pbufferTexture = -1;

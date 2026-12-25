@@ -55,8 +55,11 @@ idCVar	e3_demoIndex( "e3_demoIndex", "0", CVAR_INTEGER, "" );
 // HUMANHEAD END
 
 idSessionLocal		sessLocal;
-int					g_rdRenderCrop[3];	// HUMANHEAD: crop width, height, power of two
-static float		e3_rdFadeScreen;			// HUMANHEAD: E3 render-demo fade (Mac binary)
+// HUMANHEAD: in the order the original has them
+float				e3_rdFadeScreen;	// E3 render-demo fade
+logCmd_t			g_logCmd;
+int					g_rdRenderCrop[3];	// crop width, height, power of two
+// HUMANHEAD END
 static float		e3_rdFadeSoundLast = -999.0f;	// HUMANHEAD (defined in the binary's data order)
 idSession			*session = &sessLocal;
 // HUMANHEAD: render demo capture to image (nothing in the shipped game sets these)
@@ -3308,7 +3311,6 @@ void idSessionLocal::Frame() {
 idSessionLocal::RunGameTic
 ================
 */
-static logCmd_t	g_logCmd;	// HUMANHEAD: file-scope static in the Mac binary
 
 void idSessionLocal::RunGameTic() {
 	usercmd_t	cmd;

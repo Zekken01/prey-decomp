@@ -631,7 +631,7 @@ typedef struct bitFlag_s {
 	int			bit;
 } bitFlag_t;
 
-static byte fpuState[128], *statePtr = fpuState;
+static byte fpuState[136], *statePtr = fpuState;
 static char fpuString[2048];
 static bitFlag_t controlWordFlags[] = {
 	{ "Invalid operation", 0 },

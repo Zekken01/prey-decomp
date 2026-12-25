@@ -8,9 +8,10 @@ import cc, ccengine
 
 FLAGS = "/NOLOGO /INCREMENTAL:NO /DEBUG /SUBSYSTEM:WINDOWS /STACK:4194304 /OPT:REF /OPT:ICF /MACHINE:I386 /fixed:no".split()
 PDB_PATH = {"client": "c:\\code\\prey\\ReleaseDLL\\PREY.pdb", "server": "c:\\code\\prey\\DedicatedReleaseDLL\\PREYded.pdb"}
-LIBS = "opengl32.lib winmm.lib wsock32.lib iphlpapi.lib version.lib dinput.lib dsound.lib dxguid.lib eaxguid.lib lgLcd.lib".split()
-CLIENT_LIBS = "glu32.lib".split()
+LIBS = {"server": "winmm.lib opengl32.lib wsock32.lib iphlpapi.lib version.lib".split(),
+        "client": "winmm.lib opengl32.lib glu32.lib wsock32.lib iphlpapi.lib version.lib".split()}
 IDE_LIBS = "kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib".split()
+LAST_LIBS = "dinput.lib dsound.lib dxguid.lib lgLcd.lib".split()
 
 
 # When the originals were linked, and the identifiers of their .pdb files
@@ -86,7 +87,7 @@ def main():
                    cwd=os.path.join(root, "sys", "win32", "rc"), check=True, capture_output=True)
     code = tool("link", FLAGS + ["/OUT:" + out, "/PDB:" + base + ".pdb", "/PDBALTPATH:" + PDB_PATH[which], "/MAP:" + base + ".map",
                                  "/MANIFEST", "/MANIFESTFILE:" + out + ".intermediate.manifest"] + extra
-                + LIBS + (CLIENT_LIBS if which == "client" else []) + [ids, curl] + IDE_LIBS + objects + [res])
+                + LIBS[which] + [ids, "eaxguid.lib", curl] + IDE_LIBS + LAST_LIBS + objects + [res])
     if code:
         sys.exit(code)
     tool("mt", ["/nologo", "/manifest", out + ".intermediate.manifest", "/outputresource:" + out + ";#1"])
