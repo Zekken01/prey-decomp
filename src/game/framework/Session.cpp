@@ -2608,6 +2608,7 @@ HUMANHEAD: written from the Mac binary
 ================
 */
 void idSessionLocal::FadeDemoIn( void ) {
+	float frac = 0.0f;
 	static int preTime = 0;
 
 	if ( e3_rdFadeScreen > 0.0f ) {
@@ -2622,7 +2623,7 @@ void idSessionLocal::FadeDemoIn( void ) {
 		if ( !preTime ) {
 			preTime = eventLoop->Milliseconds();
 		}
-		float frac = ( eventLoop->Milliseconds() - preTime ) * 0.0625f;
+		frac = ( eventLoop->Milliseconds() - preTime ) * 0.0625f;
 		if ( frac > 10.0f ) {
 			frac = 10.0f;
 		}

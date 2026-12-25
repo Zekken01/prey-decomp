@@ -624,7 +624,14 @@ void idSessionLocal::UpdateSoundOptions() {
 #else
 	idStr names = soundSystem->GetDeviceName( 0 );
 	int i = 1;
-	while ( soundSystem->GetDeviceName( i ) && idStr::Length( soundSystem->GetDeviceName( i ) ) ) {
+	int length = 0;
+	while ( soundSystem->GetDeviceName( i ) ) {
+		const char *name = soundSystem->GetDeviceName( i );
+		for ( length = 0; name[length]; length++ ) {
+		}
+		if ( !length ) {
+			break;
+		}
 		names += ';';
 		names += soundSystem->GetDeviceName( i );
 		i++;

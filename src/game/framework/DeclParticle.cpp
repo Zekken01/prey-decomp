@@ -136,7 +136,7 @@ void idDeclParticle::GetStageBounds( idParticleStage *stage, idDrawVert *particl
 			for ( j = 0 ; j < numVerts ; j += 4 ) {
 				idVec3 center;
 				center = particleVerts[j].xyz + particleVerts[j+1].xyz + particleVerts[j+2].xyz + particleVerts[j+3].xyz;
-				center *= 0.25f;
+				center = 0.25f * center;
 				idVec3 dir = center - particleVerts[j].xyz;
 				float radius = dir.Length();
 

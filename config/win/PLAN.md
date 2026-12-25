@@ -68,7 +68,7 @@ dropped, adds that it held five addresses.
 
 ## Engine
 
-State on 25 December 2026, addresses included: 96.9% of the server's code bytes and 95.4% of the client's.
+State on 25 December 2026, addresses included: 97.4% of the server's code bytes and 96.0% of the client's.
 
     python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib_eng sp1 "" engine
     python tools/win/ccengine.py server build/win/server

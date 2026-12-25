@@ -477,9 +477,11 @@ void hhProfilerLocal::StartProfile( const char *timingName, bool AllowDuplicates
 	}
 	int timing = GetTiming( timingName );
 	running.Push( timing );
-	if ( AllowDuplicates || tree.FindNode( timing ) == -1 ) {
-		currentNode = tree.AddNode( currentNode, timing );
+	int node;
+	if ( AllowDuplicates || ( node = tree.FindNode( timing ) ) == -1 ) {
+		node = tree.AddNode( currentNode, timing );
 	}
+	currentNode = node;
 	timings[timing].timers[frame].Start();
 }
 
@@ -537,12 +539,10 @@ void hhProfilerLocal::StartProfileCategory( const char *timingName, int mode ) {
 	}
 	int timing = GetTiming( timingName );
 	running.Push( timing );
-	if ( frameTimings.FindIndex( timing ) < 0 ) {
-		frameTimings.Append( timing );
-		if ( frameTimings.Num() >= PROFILER_MAX_TIMINGS ) {
-			common->Warning( "Exceeded max timings" );
-			return;
-		}
+	frameTimings.AddUnique( timing );
+	if ( frameTimings.Num() >= PROFILER_MAX_TIMINGS ) {
+		common->Warning( "Exceeded max timings" );
+		return;
 	}
 	timings[timing].timers[frame].Start();
 }
@@ -627,8 +627,8 @@ ID_INLINE void hhProfilerLocal::StartInteractive( void ) {
 	if ( !interactive ) {
 		const char *cmd = gui->Activate( true, com_frameTime );
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
-		interactive = true;
 	}
+	interactive = true;
 }
 
 /*
@@ -640,8 +640,8 @@ ID_INLINE void hhProfilerLocal::StopInteractive( void ) {
 	if ( interactive ) {
 		const char *cmd = gui->Activate( false, com_frameTime );
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
-		interactive = false;
 	}
+	interactive = false;
 }
 
 /*
@@ -760,13 +760,17 @@ void hhProfilerLocal::UpdateCategories( void ) {
 		double time;
 		if ( milliseconds ) {
 			double sample = Milliseconds( timing, frame );
-			timings[timing].average = smoothing ? sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95 : sample;
-			time = timings[timing].average;
+			if ( smoothing ) {
+				sample = timings[timing].average = sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95;
+			}
+			time = sample;
 			gui->SetStateString( va( "keyms%d", i ), va( "%6.3f", time ) );
 		} else {
 			double sample = timings[timing].timers[frame].ClockTicks();
-			timings[timing].average = smoothing ? sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95 : sample;
-			time = timings[timing].average;
+			if ( smoothing ) {
+				sample = timings[timing].average = sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95;
+			}
+			time = sample;
 			gui->SetStateInt( va( "keyms%d", i ), time );
 		}
 		total += time;
@@ -829,14 +833,16 @@ void hhProfilerLocal::UpdateHierarchy( void ) {
 		gui->SetStateString( va( "keyname%d", i ), names[timing] );
 		double time;
 		if ( milliseconds ) {
-			double sample = Milliseconds( timing, frame );
-			timings[timing].average = smoothing ? sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95 : sample;
-			time = timings[timing].average;
+			time = Milliseconds( timing, frame );
+			if ( smoothing ) {
+				time = timings[timing].average = time * ( 1.0 - 0.95 ) + timings[timing].average * 0.95;
+			}
 			gui->SetStateString( va( "keyms%d", i ), va( "%6.3f", time ) );
 		} else {
-			double sample = timings[timing].timers[frame].ClockTicks();
-			timings[timing].average = smoothing ? sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95 : sample;
-			time = timings[timing].average;
+			time = timings[timing].timers[frame].ClockTicks();
+			if ( smoothing ) {
+				time = timings[timing].average = time * ( 1.0 - 0.95 ) + timings[timing].average * 0.95;
+			}
 			gui->SetStateInt( va( "keyms%d", i ), time );
 		}
 
@@ -872,11 +878,12 @@ cinData_t hhProfilerLocal::ImageForTime( const int milliseconds ) {
 		for ( int x = 0; x < PROFILER_NUM_FRAMES - 1; x++ ) {
 			int f = ( frame + x + 1 ) % PROFILER_NUM_FRAMES;
 			float y = 0.0f;
+			int bottom = 0;
 			for ( int i = 0; i < shown.Num(); i++ ) {
 				float height = Milliseconds( shown[i], f ) * scale;
 				if ( height > 0.5f ) {
 					int h = height;
-					int bottom = y;
+					bottom = y;
 					if ( bottom < PROFILER_GRAPH_HEIGHT - 1 ) {
 						if ( bottom + h >= PROFILER_GRAPH_HEIGHT - 1 ) {
 							h = PROFILER_GRAPH_HEIGHT - 1 - bottom;

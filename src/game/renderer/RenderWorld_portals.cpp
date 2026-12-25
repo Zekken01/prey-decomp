@@ -796,17 +796,6 @@ void idRenderWorldLocal::AddAreaRefs( int areaNum, const portalStack_t *ps ) {
 
 /*
 ===================
-SetValidSoundArea
-
-HUMANHEAD: marks an area the listener's sound flood reached
-===================
-*/
-void idRenderWorldLocal::SetValidSoundArea( int area ) {
-	validSoundAreas[area >> 3] |= 1 << ( area & 7 );
-}
-
-/*
-===================
 BuildConnectedAreas_r
 ===================
 */
@@ -1648,7 +1637,7 @@ bounds of its portals. Closed portals add distance and count as occlusions.
 ===================
 */
 void idRenderWorldLocal::SoundPortalFlow_r( int depth, const soundPortalTrace_t *prevStack, int areaNum, float dist, int occlusions, const idVec3 &origin ) {
-	if ( MAX_SOUND_PORTAL_TRACE_DISTANCE <= dist || depth == 10 || occlusions > 1 ) {
+	if ( dist >= MAX_SOUND_PORTAL_TRACE_DISTANCE || depth == 10 || occlusions > 1 ) {
 		return;
 	}
 

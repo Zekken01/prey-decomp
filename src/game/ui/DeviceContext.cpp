@@ -334,7 +334,7 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 	bool ident = !mat.IsIdentity();
 	if ( ident ) {
 		verts[0].xyz -= origin;
-		verts[0].xyz *= mat;
+		verts[0].xyz = mat * verts[0].xyz;
 		verts[0].xyz += origin;
 		verts[1].xyz -= origin;
 		verts[1].xyz *= mat;
@@ -343,7 +343,7 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 		verts[2].xyz *= mat;
 		verts[2].xyz += origin;
 		verts[3].xyz -= origin;
-		verts[3].xyz *= mat;
+		verts[3].xyz = mat * verts[3].xyz;
 		verts[3].xyz += origin;
 	}
 

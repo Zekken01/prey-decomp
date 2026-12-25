@@ -855,3 +855,14 @@ bool idRenderWorldLocal::CheckAreaForPortalSky( int areaNum ) {
 
 	return false;
 }
+
+/*
+===================
+SetValidSoundArea
+
+HUMANHEAD: marks an area the listener's sound flood reached
+===================
+*/
+void idRenderWorldLocal::SetValidSoundArea( int area ) {
+	validSoundAreas[area >> 3] |= 1 << ( area & 7 );
+}
