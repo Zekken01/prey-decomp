@@ -63,7 +63,7 @@ public:
 	int			FindNode( type data );
 	int			AddNode( int parent, type data );
 	void		ClearNodes( void );
-	bool		HasParent( int node ) { return IsValid( list[node].parent ); }
+	__forceinline bool	HasParent( int node ) { return IsValid( list[node].parent ); }
 	bool		HasChild( int node ) { return IsValid( list[node].child ); }
 	bool		HasNext( int node ) { return IsValid( list[node].next ); }
 	type		Data( int node ) { return list[node].data; }
@@ -198,6 +198,8 @@ private:
 	idVec4					GetColorVector( int index );
 	void					FrameEvents( void );
 	void					FrameCommand( void );
+	void					StartInteractive( void );
+	void					StopInteractive( void );
 	void					TraverseOut( void );
 	void					TraverseIn( int index );
 	void					UpdateCategories( void );
@@ -406,9 +408,9 @@ void hhProfilerLocal::StartProfileCategory( const char *timingName, int mode ) {
 		return;
 	}
 	if ( running.Num() > 0 ) {
-		idTimer &timer = timings[running.Top()].timers[frame];
-		if ( timer.IsRunning() ) {
-			timer.Stop();
+		int last = running.Top();
+		if ( timings[last].timers[frame].IsRunning() ) {
+			timings[last].timers[frame].Stop();
 		}
 	}
 	int timing = GetTiming( timingName );
@@ -499,6 +501,27 @@ void hhProfilerLocal::TraverseIn( int index ) {
 	}
 }
 
+ID_INLINE void hhProfilerLocal::StartInteractive( void ) {
+	if ( !interactive ) {
+		const char *cmd = gui->Activate( true, com_frameTime );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+		interactive = true;
+	}
+}
+
+/*
+================
+hhProfilerLocal::StopInteractive
+================
+*/
+ID_INLINE void hhProfilerLocal::StopInteractive( void ) {
+	if ( interactive ) {
+		const char *cmd = gui->Activate( false, com_frameTime );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+		interactive = false;
+	}
+}
+
 /*
 ================
 hhProfilerLocal::FrameCommand
@@ -520,9 +543,9 @@ void hhProfilerLocal::FrameCommand( void ) {
 		break;
 	case PROFCOMMAND_TOGGLEMODE:
 		ClearTimings();
+		capturing = true;
 		mode = ( mode + 1 ) % PROFMODE_NUM_MODES;
 		modeMask = 1 << mode;
-		capturing = true;
 		break;
 	case PROFCOMMAND_TOGGLEMS:
 		milliseconds ^= 1;
@@ -555,24 +578,15 @@ void hhProfilerLocal::FrameCommand( void ) {
 		switch ( g_profiler.GetInteger() ) {
 		case 0:
 			enabled = false;
-			if ( interactive ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, gui->Activate( false, com_frameTime ) );
-				interactive = false;
-			}
+			StopInteractive();
 			break;
 		case 1:
 			enabled = true;
-			if ( interactive ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, gui->Activate( false, com_frameTime ) );
-				interactive = false;
-			}
+			StopInteractive();
 			break;
 		default:
 			enabled = true;
-			if ( !interactive ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, gui->Activate( true, com_frameTime ) );
-				interactive = true;
-			}
+			StartInteractive();
 			break;
 		}
 	}
