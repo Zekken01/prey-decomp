@@ -60,9 +60,16 @@ public:
 				hhTree( void );
 
 	bool		IsValid( int node ) const;
-	int			FindNode( const type &data ) const;
+	int			FindNode( type data );
 	int			AddNode( int parent, type data );
 	void		ClearNodes( void );
+	bool		HasParent( int node ) { return IsValid( list[node].parent ); }
+	bool		HasChild( int node ) { return IsValid( list[node].child ); }
+	bool		HasNext( int node ) { return IsValid( list[node].next ); }
+	type		Data( int node ) { return list[node].data; }
+	int			Parent( int node ) { return list[node].parent; }
+	int			Child( int node ) { return list[node].child; }
+	int			Next( int node ) { return list[node].next; }
 
 private:
 	int			AllocNode( void );
@@ -79,7 +86,7 @@ ID_INLINE bool hhTree<type>::IsValid( int node ) const {
 }
 
 template< class type >
-int hhTree<type>::FindNode( const type &data ) const {
+int hhTree<type>::FindNode( type data ) {
 	for ( int i = 0; i < num; i++ ) {
 		if ( list[i].used && list[i].data == data ) {
 			return i;
@@ -195,6 +202,7 @@ private:
 	void					TraverseIn( int index );
 	void					UpdateCategories( void );
 	void					UpdateHierarchy( void );
+	double					Milliseconds( int timing, int f ) { return timings[timing].timers[f].Milliseconds(); }
 
 	bool					initialized;
 	bool					capturing;
@@ -363,8 +371,8 @@ void hhProfilerLocal::StopProfile() {
 	int timing = running.Pop();
 	idTimer &timer = timings[timing].timers[frame];
 	if ( timer.IsRunning() ) {
-		if ( tree.IsValid( tree[currentNode].parent ) ) {
-			currentNode = tree[currentNode].parent;
+		if ( tree.HasParent( currentNode ) ) {
+			currentNode = tree.Parent( currentNode );
 		}
 		timer.Stop();
 	}
@@ -462,8 +470,8 @@ void hhProfilerLocal::TraverseOut( void ) {
 	if ( categories ) {
 		return;
 	}
-	if ( tree.IsValid( tree[shownNode].parent ) ) {
-		shownNode = tree[shownNode].parent;
+	if ( tree.HasParent( shownNode ) ) {
+		shownNode = tree.Parent( shownNode );
 	}
 }
 
@@ -478,14 +486,14 @@ void hhProfilerLocal::TraverseIn( int index ) {
 	if ( categories ) {
 		return;
 	}
-	if ( tree.IsValid( tree[shownNode].child ) ) {
-		int node = tree[shownNode].child;
+	if ( tree.HasChild( shownNode ) ) {
+		int node = tree.Child( shownNode );
 		for ( int i = 0; i < index; i++ ) {
-			if ( tree.IsValid( tree[node].next ) ) {
-				node = tree[node].next;
+			if ( tree.HasNext( node ) ) {
+				node = tree.Next( node );
 			}
 		}
-		if ( tree.IsValid( tree[node].child ) ) {
+		if ( tree.HasChild( node ) ) {
 			shownNode = node;
 		}
 	}
@@ -667,18 +675,14 @@ void hhProfilerLocal::UpdateCategories( void ) {
 		gui->SetStateString( va( "keyname%d", i ), names[timing] );
 		double time;
 		if ( milliseconds ) {
-			time = timings[timing].timers[frame].Milliseconds();
-			if ( smoothing ) {
-				time = time * ( 1.0 - 0.95 ) + timings[timing].average * 0.95;
-			}
-			timings[timing].average = time;
+			double sample = Milliseconds( timing, frame );
+			timings[timing].average = smoothing ? sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95 : sample;
+			time = timings[timing].average;
 			gui->SetStateString( va( "keyms%d", i ), va( "%6.3f", time ) );
 		} else {
-			time = timings[timing].timers[frame].ClockTicks();
-			if ( smoothing ) {
-				time = time * ( 1.0 - 0.95 ) + timings[timing].average * 0.95;
-			}
-			timings[timing].average = time;
+			double sample = timings[timing].timers[frame].ClockTicks();
+			timings[timing].average = smoothing ? sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95 : sample;
+			time = timings[timing].average;
 			gui->SetStateInt( va( "keyms%d", i ), time );
 		}
 		total += time;
@@ -711,8 +715,9 @@ void hhProfilerLocal::UpdateHierarchy( void ) {
 
 	shownParent = tree[shownNode].data;
 	shown.Clear();
-	for ( int node = tree[shownNode].child; tree.IsValid( node ); node = tree[node].next ) {
-		shown.Append( tree[node].data );
+	for ( int node = tree.Child( shownNode ); tree.IsValid( node ); node = tree.Next( node ) ) {
+		int timing = tree.Data( node );
+		shown.Append( timing );
 	}
 
 	if ( !gui ) {
@@ -740,18 +745,14 @@ void hhProfilerLocal::UpdateHierarchy( void ) {
 		gui->SetStateString( va( "keyname%d", i ), names[timing] );
 		double time;
 		if ( milliseconds ) {
-			time = timings[timing].timers[frame].Milliseconds();
-			if ( smoothing ) {
-				time = time * ( 1.0 - 0.95 ) + timings[timing].average * 0.95;
-			}
-			timings[timing].average = time;
+			double sample = Milliseconds( timing, frame );
+			timings[timing].average = smoothing ? sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95 : sample;
+			time = timings[timing].average;
 			gui->SetStateString( va( "keyms%d", i ), va( "%6.3f", time ) );
 		} else {
-			time = timings[timing].timers[frame].ClockTicks();
-			if ( smoothing ) {
-				time = time * ( 1.0 - 0.95 ) + timings[timing].average * 0.95;
-			}
-			timings[timing].average = time;
+			double sample = timings[timing].timers[frame].ClockTicks();
+			timings[timing].average = smoothing ? sample * ( 1.0 - 0.95 ) + timings[timing].average * 0.95 : sample;
+			time = timings[timing].average;
 			gui->SetStateInt( va( "keyms%d", i ), time );
 		}
 
@@ -852,12 +853,12 @@ cinData_t hhProfilerLocal::ImageForTime( const int milliseconds ) {
 			int f = ( frame + x + 1 ) % PROFILER_NUM_FRAMES;
 			float y = 0.0f;
 			for ( int i = 0; i < shown.Num(); i++ ) {
-				float height = timings[shown[i]].timers[f].Milliseconds() * scale;
+				float height = Milliseconds( shown[i], f ) * scale;
 				if ( height > 0.5f ) {
 					int h = height;
 					int bottom = y;
 					if ( bottom < PROFILER_GRAPH_HEIGHT - 1 ) {
-						if ( h + bottom >= PROFILER_GRAPH_HEIGHT - 1 ) {
+						if ( bottom + h >= PROFILER_GRAPH_HEIGHT - 1 ) {
 							h = PROFILER_GRAPH_HEIGHT - 1 - bottom;
 						}
 						dword color = colors[i % PROFILER_NUM_COLORS];
