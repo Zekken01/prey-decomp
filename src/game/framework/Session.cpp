@@ -2553,10 +2553,9 @@ idStr idSessionLocal::GetLastSave( void ) {
 			common->Warning( "GetLastSave was a given a savefile that doesn't exist:  %s\n", path.c_str() );
 			continue;
 		}
-		ID_TIME_T t = timeStamp;
-		if ( t > newestTime ) {
+		if ( timeStamp > newestTime ) {
+			newestTime = timeStamp;
 			newest = name;
-			newestTime = t;
 		}
 	}
 	return newest;
@@ -2769,6 +2768,8 @@ void RenderDemoSmokeShutdown( void );
 // HUMANHEAD END
 
 void idSessionLocal::AdvanceRenderDemo( bool singleFrameOnly ) {
+	PROFILE_SCOPE( "AdvanceDemo", PROFMASK_NORMAL );
+
 	// HUMANHEAD
 	if ( com_demoPaused.GetBool() ) {
 		return;
@@ -3109,6 +3110,11 @@ void idSessionLocal::Draw() {
 	if ( !fullConsole ) {
 		console->Draw( false );
 	}
+
+	// HUMANHEAD pdm
+	PROFILE_START( "Profilers", PROFMASK_NORMAL );
+	profiler->DrawGraph();
+	PROFILE_STOP( "Profilers", PROFMASK_NORMAL );
 }
 
 /*
@@ -3117,6 +3123,7 @@ idSessionLocal::UpdateScreen
 ===============
 */
 void idSessionLocal::UpdateScreen( bool outOfSequence ) {
+	PROFILE_SCOPE( "Render", PROFMASK_NORMAL|PROFMASK_RENDERING );
 
 #ifdef _WIN32
 
@@ -3247,6 +3254,7 @@ void idSessionLocal::Frame() {
 	// Spin in place if needed.  The game should yield the cpu if
 	// it is running over 60 hz, because there is fundamentally
 	// nothing useful for it to do.
+	PROFILE_START( "Waiting", PROFMASK_NORMAL );
 	while( 1 ) {
 		latchedTicNumber = com_ticNumber;
 		if ( latchedTicNumber >= minTic ) {
@@ -3254,6 +3262,7 @@ void idSessionLocal::Frame() {
 		}
 		Sys_Sleep( 1 );
 	}
+	PROFILE_STOP( "Waiting", PROFMASK_NORMAL );
 #else
 	while( 1 ) {
 		latchedTicNumber = com_ticNumber;

@@ -388,6 +388,7 @@ void idUserInterfaceLocal::CallStartup() {
 }
 
 bool idUserInterfaceLocal::InitFromFile( const char *qpath, bool rebuild, bool cache ) { 
+	PROFILE_SCOPE( "GUIs", PROFMASK_NORMAL );
 
 	if ( !( qpath && *qpath ) ) { 
 		// FIXME: Memory leak!!
@@ -454,6 +455,7 @@ bool idUserInterfaceLocal::InitFromFile( const char *qpath, bool rebuild, bool c
 }
 
 const char *idUserInterfaceLocal::HandleEvent( const sysEvent_t *event, int _time, bool *updateVisuals ) {
+	PROFILE_SCOPE( "GUIs", PROFMASK_NORMAL );
 
 	time = _time;
 
@@ -483,6 +485,8 @@ const char *idUserInterfaceLocal::HandleEvent( const sysEvent_t *event, int _tim
 }
 
 void idUserInterfaceLocal::HandleNamedEvent ( const char* eventName ) {
+	PROFILE_SCOPE( "GUIs", PROFMASK_NORMAL );
+
 	desktop->RunNamedEvent( eventName );
 }
 
@@ -553,6 +557,8 @@ void idUserInterfaceLocal::StateChanged( int _time, bool redraw ) {
 
 
 void idUserInterfaceLocal::Redraw( int _time ) {
+	PROFILE_SCOPE( "GUIs", PROFMASK_NORMAL|PROFMASK_RENDERING );
+
 	if ( r_skipGuiShaders.GetInteger() > 5 ) {
 		return;
 	}

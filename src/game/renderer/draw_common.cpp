@@ -1480,6 +1480,8 @@ been set to 128 on any surfaces that might receive shadows
 =====================
 */
 void RB_StencilShadowPass( const drawSurf_t *drawSurfs ) {
+	PROFILE_SCOPE( "RB_StencilShadowPass", PROFMASK_RENDERING );
+
 	if ( !r_shadows.GetBool() ) {
 		return;
 	}
@@ -2030,16 +2032,23 @@ void	RB_STD_DrawView( void ) {
 	numDrawSurfs = backEnd.viewDef->numDrawSurfs;
 
 	// clear the z buffer, set the projection matrix, etc
+	PROFILE_START( "RB_BeginDrawingView", PROFMASK_RENDERING );
 	RB_BeginDrawingView();
+	PROFILE_STOP( "RB_BeginDrawingView", PROFMASK_RENDERING );
 
 	// decide how much overbrighting we are going to do
+	PROFILE_START( "RB_DetermineLightScale", PROFMASK_RENDERING );
 	RB_DetermineLightScale();
+	PROFILE_STOP( "RB_DetermineLightScale", PROFMASK_RENDERING );
 
 	// fill the depth buffer and clear color buffer to black except on
 	// subviews
+	PROFILE_START( "RB_FillDepthBuffer", PROFMASK_RENDERING );
 	RB_STD_FillDepthBuffer( drawSurfs, numDrawSurfs );
+	PROFILE_STOP( "RB_FillDepthBuffer", PROFMASK_RENDERING );
 
 	// main light renderer
+	PROFILE_START( "BackEndRenderer", PROFMASK_RENDERING );
 	switch( tr.backEndRenderer ) {
 	case BE_ARB:
 		RB_ARB_DrawInteractions();
@@ -2056,19 +2065,26 @@ void	RB_STD_DrawView( void ) {
 	case BE_R200:
 		RB_R200_DrawInteractions();
 		break;
-	}
+	}	PROFILE_STOP( "BackEndRenderer", PROFMASK_RENDERING );
+
 
 	// disable stencil shadow test
 	qglStencilFunc( GL_ALWAYS, 128, 255 );
 
 	// uplight the entire screen to crutch up not having better blending range
+	PROFILE_START( "RB_LightScale", PROFMASK_RENDERING );
 	RB_STD_LightScale();
+	PROFILE_STOP( "RB_LightScale", PROFMASK_RENDERING );
 
 	// now draw any non-light dependent shading passes
+	PROFILE_START( "RB_DrawShaderPasses", PROFMASK_RENDERING );
 	int	processed = RB_STD_DrawShaderPasses( drawSurfs, numDrawSurfs );
+	PROFILE_STOP( "RB_DrawShaderPasses", PROFMASK_RENDERING );
 
 	// fob and blend lights
+	PROFILE_START( "RB_FogAllLights", PROFMASK_RENDERING );
 	RB_STD_FogAllLights();
+	PROFILE_STOP( "RB_FogAllLights", PROFMASK_RENDERING );
 
 	// now draw any post-processing effects using _currentRender
 	if ( processed < numDrawSurfs ) {

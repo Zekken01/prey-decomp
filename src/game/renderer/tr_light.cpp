@@ -542,6 +542,8 @@ Both shadow and light surfaces have been generated.  Either or both surfaces may
 =================
 */
 void idRenderWorldLocal::CreateLightDefInteractions( idRenderLightLocal *ldef ) {
+	PROFILE_SCOPE( "CreateLightDefInteractions", PROFMASK_RENDERING );
+
 	areaReference_t		*eref;
 	areaReference_t		*lref;
 	idRenderEntityLocal		*edef;
@@ -633,11 +635,11 @@ void idRenderWorldLocal::CreateLightDefInteractions( idRenderLightLocal *ldef ) 
 				}
 			}
 
-			float	modelMatrix[16];
-			float	*m;
-
 			// HUMANHEAD: in demo playback cull before creating the interaction
 			if ( session->readDemo && r_demoInteractionHack.GetBool() ) {
+				float	modelMatrix[16];
+				float	*m;
+
 				if ( edef->viewCount == tr.viewCount ) {
 					m = edef->viewEntity->modelMatrix;
 				} else {
@@ -655,6 +657,8 @@ void idRenderWorldLocal::CreateLightDefInteractions( idRenderLightLocal *ldef ) 
 			// create a new interaction, but don't do any work other than bbox to frustum culling
 			//
 			idInteraction *inter = idInteraction::AllocAndLink( edef, ldef );
+			float	modelMatrix[16];
+			float	*m;
 
 			// do a check of the entity reference bounds against the light frustum,
 			// trying to avoid creating a viewEntity if it hasn't been already

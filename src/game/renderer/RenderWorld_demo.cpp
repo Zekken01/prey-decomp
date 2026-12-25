@@ -397,6 +397,7 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 		bool present;
 		session->readDemo->Read( &present, sizeof( present ) );
 		if ( present ) {
+			PROFILE_SCOPE( "DemoParticles", PROFMASK_NORMAL );
 			ent.hModel->InitEmpty( modelName );
 			ent.hModel->SetBounds( ent.bounds );
 			int numSurfaces;
@@ -493,6 +494,7 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 		ent.declBeam = declManager->FindBeam( session->readDemo->ReadHashString() );
 	}
 	if ( ent.beamNodes ) {
+		PROFILE_SCOPE( "DemoBeams", PROFMASK_NORMAL );
 		ent.beamNodes = (hhBeamNodes_t *)Mem_Alloc( ent.declBeam->numBeams * sizeof( hhBeamNodes_t ) );
 		for ( i = 0; i < ent.declBeam->numBeams; i++ ) {
 			for ( int j = 0; j < MAX_BEAM_NODES; j++ ) {
@@ -502,6 +504,7 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	}
 
 	if ( ent.remoteRenderView ) {
+		PROFILE_SCOPE( "DemoRemoteView", PROFMASK_NORMAL );
 		ent.remoteRenderView = new renderView_t;
 		session->readDemo->ReadInt( ent.remoteRenderView->viewID );
 		session->readDemo->ReadInt( ent.remoteRenderView->x );
@@ -520,6 +523,7 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 		if ( ent.gui[ i ] ) {
+			PROFILE_SCOPE( "DemoGUI", PROFMASK_NORMAL );
 			const char *guiName = session->readDemo->ReadHashString();
 			ent.gui[ i ] = uiManager->FindDemoGui( guiName );
 			if ( !ent.gui[ i ] ) {
@@ -537,6 +541,7 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	bool hasOverlay;
 	session->readDemo->Read( &hasOverlay, sizeof( hasOverlay ) );
 	if ( hasOverlay ) {
+		PROFILE_SCOPE( "DemoOverlays", PROFMASK_NORMAL );
 		if ( def->overlay ) {
 			idRenderModelOverlay::Free( def->overlay );
 		}
@@ -784,6 +789,8 @@ extern int g_rdRenderCrop[3];			// HUMANHEAD
 extern bool g_rdRenderUncrop;			// HUMANHEAD
 
 bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t *renderView, int *demoTimeOffset ) {
+	PROFILE_SCOPE( "ProcessDemoCommand", PROFMASK_NORMAL );
+
 	if ( !readDemo ) {
 		return false;
 	}
@@ -843,7 +850,8 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 		break;
 
-	case DC_RENDERVIEW:
+	case DC_RENDERVIEW: {
+		PROFILE_SCOPE( "DemoRenderView", PROFMASK_NORMAL );
 		readDemo->ReadInt( renderView->viewID );
 		readDemo->ReadInt( renderView->x );
 		readDemo->ReadInt( renderView->y );
@@ -900,6 +908,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		}
 		// HUMANHEAD END
 		return false;
+	}
 
 	case DC_UPDATE_ENTITYDEF:
 		ReadRenderEntity();
@@ -931,6 +940,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	// HUMANHEAD: Prey demo commands
 	case DC_PROJECT_DECAL: {
+		PROFILE_SCOPE( "DemoProjectDecal", PROFMASK_NORMAL );
 		int				entityHandle;
 		idVec5			point;
 		int				numPoints;
@@ -970,6 +980,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		return false;
 
 	case DC_SMOKE_EVENT: {
+		PROFILE_SCOPE( "DemoEmitSmoke", PROFMASK_NORMAL );
 		int			systemTimeOffset;
 		float		diversity;
 		idVec3		origin;
@@ -998,7 +1009,8 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 	}
 	// HUMANHEAD END
 
-	case DC_CAPTURE_RENDER:
+	case DC_CAPTURE_RENDER: {
+		PROFILE_SCOPE( "DemoCaptureRender", PROFMASK_NORMAL );
 		if ( r_showDemo.GetBool() ) {
 			common->Printf( "DC_CAPTURE_RENDER\n" );
 		}
@@ -1009,6 +1021,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 			g_rdRenderScratch = NULL;
 		}
 		break;
+	}
 
 	case DC_CROP_RENDER:
 		if ( r_showDemo.GetBool() ) {
@@ -1043,6 +1056,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	case DC_DEFINE_MODEL:
 		{
+		PROFILE_SCOPE( "DemoDefineModel", PROFMASK_NORMAL );
 		idRenderModel	*model = renderModelManager->AllocModel();
 		model->ReadFromDemoFile( session->readDemo );
 		// add to model manager, so we can find it
@@ -1308,6 +1322,8 @@ ReadRenderLight
 ================
 */
 void	idRenderWorldLocal::ReadRenderLight( ) {
+	PROFILE_SCOPE( "DemoLightDef", PROFMASK_NORMAL );
+
 	renderLight_t	light;
 	int				index;
 

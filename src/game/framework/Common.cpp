@@ -1839,11 +1839,10 @@ int idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict, bool
 	char slash = '\\';
 	char tab = 't';
 	char nl = 'n';
-	int count;
+	int count = 0;
 	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 	if ( fileSystem->ReadFile( fileName, (void**)&buffer ) > 0 ) {
 		src.LoadMemory( buffer, strlen(buffer), fileName );
-		count = 0;
 		if ( src.IsLoaded() ) {
 			// HUMANHEAD: only write the localized gui when asked, and into the save path
 			idFile *outFile = NULL;
@@ -1926,17 +1925,11 @@ int idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict, bool
 			}
 		}
 		fileSystem->FreeFile( (void*)buffer );
-		// DECOMP: a switch, because the binary lays the printf out as the likely path
-		switch ( count ) {
-			case 0:
-				break;
-			default:
-				common->Printf( "  strings: %d\n", count );
-				break;
+		if ( count ) {
+			common->Printf( "  strings: %d\n", count );
 		}
 	} else {
 		common->Warning( "Couldn't load: %s\n", fileName );
-		count = 0;
 	}
 	return count;
 }
@@ -2664,6 +2657,10 @@ idCommonLocal::Frame
 */
 void idCommonLocal::Frame( void ) {
 	try {
+		// HUMANHEAD pdm: everything that no other category counts
+		PROFILE_STOP( "Other", PROFMASK_ALL );
+		profiler->FrameBoundary();
+		PROFILE_START( "Other", PROFMASK_ALL );
 
 		// pump all the events
 		Sys_GenerateEvents();

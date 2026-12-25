@@ -188,11 +188,13 @@ bool hhSplineWindow::ParseInternalVar( const char *_name, idParser *src ) {
 		return true;
 	}
 	if ( idStr::Icmp( _name, "splinePoints" ) == 0 ) {
-		splinePoints = idMath::ClampInt( 3, 100, src->ParseInt() );
+		splinePoints = src->ParseInt();
+		splinePoints = idMath::ClampInt( 3, 100, splinePoints );
 		return true;
 	}
 	if ( idStr::Icmp( _name, "trails" ) == 0 ) {
-		trails = idMath::ClampInt( 1, 1000, src->ParseInt() );
+		trails = src->ParseInt();
+		trails = idMath::ClampInt( 1, 1000, trails );
 		return true;
 	}
 	return idWindow::ParseInternalVar( _name, src );

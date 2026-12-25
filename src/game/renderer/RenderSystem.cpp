@@ -746,11 +746,15 @@ void idRenderSystemLocal::EndFrame( int *frontEndMsec, int *backEndMsec ) {
 	cmd->commandId = RC_SWAP_BUFFERS;
 
 	// start the back end up again with the new command list
+	PROFILE_START( "IssueRenderCmds", PROFMASK_RENDERING );
 	R_IssueRenderCommands();
+	PROFILE_STOP( "IssueRenderCmds", PROFMASK_RENDERING );
 
 	// use the other buffers next frame, because another CPU
 	// may still be rendering into the current buffers
+	PROFILE_START( "ToggleSMPFrame", PROFMASK_RENDERING );
 	R_ToggleSmpFrame();
+	PROFILE_STOP( "ToggleSMPFrame", PROFMASK_RENDERING );
 
 	// we can now release the vertexes used this frame
 	vertexCache.EndFrame();

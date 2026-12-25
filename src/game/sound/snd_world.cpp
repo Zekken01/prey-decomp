@@ -1283,6 +1283,7 @@ void idSoundWorldLocal::ForegroundUpdate( int current44kHzTime ) {
 	}
 
 	Sys_EnterCriticalSection();
+	PROFILE_START( "Sound", PROFMASK_NORMAL );
 
 	// if we are recording an AVI demo, don't use hardware time
 	if ( fpa[0] ) {
@@ -1367,6 +1368,7 @@ void idSoundWorldLocal::ForegroundUpdate( int current44kHzTime ) {
 		}
 	}
 
+	PROFILE_STOP( "Sound", PROFMASK_NORMAL );
 	Sys_LeaveCriticalSection();
 
 	//

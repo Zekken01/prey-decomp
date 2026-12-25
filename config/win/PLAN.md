@@ -68,7 +68,7 @@ dropped, adds that it held five addresses.
 
 ## Engine
 
-State on 25 December 2026, addresses included: 84.4% of the server's code bytes and 81.5% of the client's.
+State on 25 December 2026, addresses included: 84.8% of the server's code bytes and 81.8% of the client's.
 
     python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib_eng sp1 "" engine
     python tools/win/ccengine.py server build/win/server
@@ -83,6 +83,8 @@ State on 25 December 2026, addresses included: 84.4% of the server's code bytes 
 - Ogg Vorbis and the JPEG library match with the engine's own settings.
 - PunkBuster's glue code is Even Balance's SDK with the changes the binaries show. The server has only the server half:
   every call into the client half is left out with `ID_DEDICATED`. All of it matches except `PBsdk_Out`.
+- Human Head's in-game profiler (`hhProfiler`, `g_profiler`) is in the Windows engine and was compiled out on the Mac.
+  Its markers are back in the code; the profiler itself is not written yet.
 - Not known yet: the engine's precompiled headers, which decide the order of instructions in many functions.
 
 ## References
