@@ -68,7 +68,7 @@ dropped, adds that it held five addresses.
 
 ## Engine
 
-State on 25 December 2026, addresses included: 97.9% of the server's code bytes and 98.8% of the client's.
+State on 25 December 2026, addresses included: 98.8% of the server's code bytes and 99.2% of the client's.
 Most of the rest is library code the comparison does not cover. Of the engine's own functions three are open:
 `idDeviceContext::DrawStretchPic`, `idRenderWorldLocal::ProcessDemoCommand` and `HH_DeformDeathEffect`. All sections but
 `.text`, `.rdata` and `.reloc` have the original's size, and every variable its address.
@@ -128,5 +128,11 @@ DirectX's `dinput.lib`, `dsound.lib` and `dxguid.lib`, Creative's `eaxguid.lib` 
 compiler. The parts the game uses are rebuilt from `mssdk/lib`, `openal/eaxguid.c` and `sys/win32/lglcd/lglcd.asm`.
 
 Both programs link without an unresolved name. All sections are within a few hundred bytes of the originals', and all 308
-resources (`sys/win32/rc`) are identical. What is left are the last functions and, with them, which of several identical
-functions the linker keeps.
+resources (`sys/win32/rc`) are identical. What is left are the last functions, a few
+tables of the server, and the client's list of kept copies.
+
+What the originals dropped cannot be known, so the linker's choice among identical functions cannot be reproduced by
+giving it the same input. `tools/win/fold.py` directs all references to the copy the original kept, as listed in
+`config/win/fold_server.txt`. The same list moves the few functions the source cannot place. The client has no list yet.
+
+The import tables tell in which order the originals' libraries were searched, and which functions dropped code called.

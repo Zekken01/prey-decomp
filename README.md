@@ -7,10 +7,10 @@ C++ source that compiles to the same machine code as the last Windows release of
 | Binary | Role | State |
 |---|---|---|
 | `gamex86.dll` | game library | **finished: rebuilds byte-identical**, SHA-256 `74d436d376ba1447…` |
-| `PREYDed.exe` | dedicated server | **97.9%** of the code bytes match |
-| `prey.exe` | client, with the level editor | **98.8%** of the code bytes match |
+| `PREYDed.exe` | dedicated server | **98.8%** of the code bytes match; of the engine's own functions, three are left |
+| `prey.exe` | client, with the level editor | **99.2%** of the code bytes match; the same three functions are left |
 
-A function counts as matching if its bytes are the same and everything it refers to is in the right place. The server and the client link, but not byte-identically yet.
+A function counts as matching if its bytes are the same and everything it refers to is in the right place. The server and the client link, but not byte-identically yet. The server's code section already has the original's size and layout.
 
 It starts from the finished Mac version 1.2 on the branch [`mac-1.2`](https://github.com/Zekken01/prey-decomp/tree/mac-1.2), the Prey SDK and Doom 3's GPL source.
 
@@ -37,7 +37,8 @@ The repository holds source code only: no game data and no original binaries.
 ## Good to know
 
 - The Windows files have no function names. Names come from the Mac version and from the Linux 1.4 game library.
-- One function, `DoubleByteShare` in `idLib/Lexer.cpp`, is a stand-in for one the original linker dropped. Its real name and contents are not known.
+- Some code is a stand-in for something the original linker dropped, with names and contents that are not known: the function `DoubleByteShare` in `idLib/Lexer.cpp`, and the files `sound/snd_ogg.cpp` and `preyengine/message.cpp`.
+- Which of several identical functions the original kept, and where a few functions stand, cannot be told from source. [`config/win/fold_server.txt`](config/win/fold_server.txt) lists it for the server, and the link follows the list.
 - The scripts in `tools/` and `toolchain/` outside `tools/win/` belong to the Mac version and do not work on this branch.
 
 ## Credits
