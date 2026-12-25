@@ -1596,10 +1596,11 @@ idRenderWorldLocal::ValidSoundArea
 ===================
 */
 bool idRenderWorldLocal::ValidSoundArea( const int area ) {
+	bool valid = false;
 	if ( validSoundAreas && area >= 0 && area < numPortalAreas ) {
-		return TestBit( validSoundAreas, area );
+		valid = ( validSoundAreas[area >> 3] & ( 1 << ( area & 7 ) ) ) != 0;
 	}
-	return false;
+	return valid;
 }
 
 void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis ) {

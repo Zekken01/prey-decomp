@@ -1283,7 +1283,8 @@ void idRenderSystemLocal::TakeScreenshot( int width, int height, const char *fil
 
 	int	pix = width * height;
 
-	buffer = (byte *)R_StaticAlloc(pix*3 + 18);
+	int size = pix*3 + 18;
+	buffer = (byte *)R_StaticAlloc( size );
 	memset (buffer, 0, 18);
 
 	if ( blends <= 1 ) {
@@ -1322,8 +1323,8 @@ void idRenderSystemLocal::TakeScreenshot( int width, int height, const char *fil
 
 	// swap rgb to bgr
 	c = 18 + width * height * 3;
-	for (i=18 ; i<c ; i+=3) {
-		temp = buffer[i];
+	for ( int i = 18 ; i < c ; i += 3 ) {
+		int temp = buffer[i];
 		buffer[i] = buffer[i+2];
 		buffer[i+2] = temp;
 	}
@@ -2438,8 +2439,8 @@ idRenderSystemLocal::LogViewRender
 void idRenderSystemLocal::LogViewRender( const struct renderView_s *view ) {
 	if ( session->writeDemo ) {
 		g_scratchRendering = ( view != NULL );
-		session->writeDemo->WriteInt( DS_RENDER );
-		session->writeDemo->WriteInt( DC_LOG_VIEW_RENDER );
+		int command[2] = { DS_RENDER, DC_LOG_VIEW_RENDER };
+		session->writeDemo->Write( command, sizeof( command ) );
 		session->writeDemo->WriteBool( g_scratchRendering );
 	}
 }

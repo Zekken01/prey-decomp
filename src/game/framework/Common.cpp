@@ -3041,7 +3041,7 @@ void idCommonLocal::SetMachineSpec( void ) {
 	// MACOS_X: the Mac build classifies the video card by renderSystem->VideoCardNumber()
 	// and sets the image, detail and shader cvars itself. Written from the Mac binary.
 	cpuid_t	cpu = Sys_GetProcessorId();
-	double ghz = Sys_ClockTicksPerSecond() * 0.000000001f;
+	double ghz = Sys_RealClockTicksPerSecond() * 0.000000001f;
 	int vidRam = Sys_GetVideoRam();
 	int sysRam = Sys_GetSystemRam();
 	bool oldCard = false;

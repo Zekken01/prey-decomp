@@ -46,29 +46,11 @@ Sys_GetClockTicks
 ================
 */
 double Sys_GetClockTicks( void ) {
-#if 0
-
+	// HUMANHEAD: the performance counter in place of rdtsc
 	LARGE_INTEGER li;
 
 	QueryPerformanceCounter( &li );
-	return = (double ) li.LowPart + (double) 0xFFFFFFFF * li.HighPart;
-
-#else
-
-	unsigned long lo, hi;
-
-	__asm {
-		push ebx
-		xor eax, eax
-		cpuid
-		rdtsc
-		mov lo, eax
-		mov hi, edx
-		pop ebx
-	}
-	return (double ) lo + (double) 0xFFFFFFFF * hi;
-
-#endif
+	return (double ) li.LowPart + (double) 0xFFFFFFFF * li.HighPart;
 }
 
 /*
@@ -78,15 +60,24 @@ Sys_ClockTicksPerSecond
 */
 double Sys_ClockTicksPerSecond( void ) {
 	static double ticks = 0;
-#if 0
 
 	if ( !ticks ) {
 		LARGE_INTEGER li;
 		QueryPerformanceFrequency( &li );
 		ticks = li.QuadPart;
 	}
+	return ticks;
+}
 
-#else
+/*
+================
+Sys_RealClockTicksPerSecond
+
+HUMANHEAD rww: the speed of the processor
+================
+*/
+double Sys_RealClockTicksPerSecond( void ) {
+	static double ticks = 0;
 
 	if ( !ticks ) {
 		HKEY hKey;
@@ -110,8 +101,6 @@ double Sys_ClockTicksPerSecond( void ) {
 			}
 		}
 	}
-
-#endif
 	return ticks;
 }
 

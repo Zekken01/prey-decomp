@@ -156,6 +156,9 @@ char *PBsdk_GlQuery( int queryType ) {
 			return ( char * )640;
 		case 103:
 			return ( char * )480;
+		case 104:
+		case 105:
+			return 0;
 	}
 	return 0;
 }

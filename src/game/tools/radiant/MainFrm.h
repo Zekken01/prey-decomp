@@ -136,6 +136,16 @@ public:
 	}
 	void OnPrecisionCursorCycle();
 	// HUMANHEAD
+	// names UNVERIFIED; the number of names in this header shows there are three more functions
+	float GetBaseSpeed() {
+		return m_fMoveSpeed;
+	}
+	void SetBaseSpeed( float speed ) {
+		m_fMoveSpeed = speed;
+	}
+	bool IsFastMove() {
+		return ( GetKeyState( VK_CAPITAL ) & 1 ) != 0;
+	}
 	float GetMoveSpeed();
 	void ShowGame( bool setViewPos );
 	// HUMANHEAD END

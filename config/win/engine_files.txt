@@ -26,7 +26,7 @@ framework/DemoFile.cpp                               both
 framework/EditField.cpp                              both
 framework/EventLoop.cpp                              both
 framework/File.cpp                                   both
-framework/FileSystem.cpp                             both
+framework/FileSystem.cpp                             both     names=33
 framework/KeyInput.cpp                               both
 framework/Session.cpp                                both
 framework/Session_menu.cpp                           both
@@ -342,7 +342,7 @@ tools/radiant/DlgCamera.cpp                          client
 tools/radiant/DlgEvent.cpp                           client
 tools/radiant/DRAG.CPP                               client
 tools/radiant/ECLASS.CPP                             client
-tools/radiant/EditorBrush.cpp                        client   names=20
+tools/radiant/EditorBrush.cpp                        client   names=9
 tools/radiant/EditorBrushPrimit.cpp                  client
 tools/radiant/EditorEntity.cpp                       client
 tools/radiant/EditorMap.cpp                          client
@@ -385,7 +385,7 @@ tools/radiant/WaitDlg.cpp                            client
 tools/radiant/WaveOpen.cpp                           client
 tools/radiant/WIN_DLG.CPP                            client
 tools/radiant/WIN_QE3.CPP                            client
-tools/radiant/XYWnd.cpp                              client   names=10
+tools/radiant/XYWnd.cpp                              client
 tools/radiant/Z.CPP                                  client
 tools/radiant/ZClip.cpp                              client
 tools/radiant/ZWnd.cpp                               client
