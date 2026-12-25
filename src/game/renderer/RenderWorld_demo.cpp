@@ -401,10 +401,10 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 			ent.hModel->InitEmpty( modelName );
 			ent.hModel->SetBounds( ent.bounds );
 			int numSurfaces;
-			session->readDemo->ReadInt( numSurfaces );
+			session->readDemo->Read( &numSurfaces, sizeof( numSurfaces ) );
 			for ( i = 0; i < numSurfaces; i++ ) {
 				modelSurface_t surf;
-				session->readDemo->ReadInt( surf.id );
+				session->readDemo->Read( &surf.id, sizeof( surf.id ) );
 				session->readDemo->Read( &present, sizeof( present ) );
 				if ( present ) {
 					const char *name = session->readDemo->ReadHashString();
@@ -415,22 +415,7 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 				session->readDemo->Read( &present, sizeof( present ) );
 				if ( present ) {
 					srfTriangles_t *tri = R_AllocStaticTriSurf();
-					session->readDemo->ReadVec3( tri->bounds[0] );
-					session->readDemo->ReadVec3( tri->bounds[1] );
-					session->readDemo->ReadInt( tri->ambientViewCount );
-					session->readDemo->ReadBool( tri->generateNormals );
-					session->readDemo->ReadBool( tri->tangentsCalculated );
-					session->readDemo->ReadBool( tri->facePlanesCalculated );
-					session->readDemo->ReadBool( tri->perfectHull );
-					session->readDemo->ReadBool( tri->deformedSurface );
-					session->readDemo->ReadInt( tri->numVerts );
-					session->readDemo->ReadInt( tri->numIndexes );
-					session->readDemo->ReadInt( tri->numMirroredVerts );
-					session->readDemo->ReadInt( tri->numDupVerts );
-					session->readDemo->ReadInt( tri->numSilEdges );
-					session->readDemo->ReadInt( tri->numShadowIndexesNoFrontCaps );
-					session->readDemo->ReadInt( tri->numShadowIndexesNoCaps );
-					session->readDemo->ReadInt( tri->shadowCapPlaneBits );
+					session->readDemo->Read( tri, sizeof( *tri ) );
 					tri->verts = NULL;
 					tri->dominantTris = NULL;
 					tri->indexes = NULL;
@@ -448,20 +433,8 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 					R_AllocStaticTriSurfVerts( tri, tri->numVerts );
 					R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
 					tri->numSilEdges = 0;
-					for ( int j = 0; j < tri->numVerts; j++ ) {
-						session->readDemo->ReadVec3( tri->verts[j].xyz );
-						session->readDemo->ReadVec2( tri->verts[j].st );
-						session->readDemo->ReadVec3( tri->verts[j].normal );
-						session->readDemo->ReadVec3( tri->verts[j].tangents[0] );
-						session->readDemo->ReadVec3( tri->verts[j].tangents[1] );
-						session->readDemo->ReadUnsignedChar( tri->verts[j].color[0] );
-						session->readDemo->ReadUnsignedChar( tri->verts[j].color[1] );
-						session->readDemo->ReadUnsignedChar( tri->verts[j].color[2] );
-						session->readDemo->ReadUnsignedChar( tri->verts[j].color[3] );
-					}
-					for ( int j = 0; j < tri->numIndexes; j++ ) {
-						session->readDemo->ReadInt( (int&)tri->indexes[j] );
-					}
+					session->readDemo->Read( tri->verts, tri->numVerts * sizeof( tri->verts[0] ) );
+					session->readDemo->Read( tri->indexes, tri->numIndexes * sizeof( tri->indexes[0] ) );
 					surf.geometry = tri;
 				} else {
 					surf.geometry = NULL;
@@ -496,29 +469,13 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	if ( ent.beamNodes ) {
 		PROFILE_SCOPE( "DemoBeams", PROFMASK_NORMAL );
 		ent.beamNodes = (hhBeamNodes_t *)Mem_Alloc( ent.declBeam->numBeams * sizeof( hhBeamNodes_t ) );
-		for ( i = 0; i < ent.declBeam->numBeams; i++ ) {
-			for ( int j = 0; j < MAX_BEAM_NODES; j++ ) {
-				session->readDemo->ReadVec3( ent.beamNodes[i].nodes[j] );
-			}
-		}
+		session->readDemo->Read( ent.beamNodes, ent.declBeam->numBeams * sizeof( hhBeamNodes_t ) );
 	}
 
 	if ( ent.remoteRenderView ) {
 		PROFILE_SCOPE( "DemoRemoteView", PROFMASK_NORMAL );
 		ent.remoteRenderView = new renderView_t;
-		session->readDemo->ReadInt( ent.remoteRenderView->viewID );
-		session->readDemo->ReadInt( ent.remoteRenderView->x );
-		session->readDemo->ReadInt( ent.remoteRenderView->y );
-		session->readDemo->ReadInt( ent.remoteRenderView->width );
-		session->readDemo->ReadInt( ent.remoteRenderView->height );
-		session->readDemo->ReadFloat( ent.remoteRenderView->fov_x );
-		session->readDemo->ReadFloat( ent.remoteRenderView->fov_y );
-		session->readDemo->ReadVec3( ent.remoteRenderView->vieworg );
-		session->readDemo->ReadMat3( ent.remoteRenderView->viewaxis );
-		session->readDemo->ReadInt( ent.remoteRenderView->time );
-		for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
-			session->readDemo->ReadFloat( ent.remoteRenderView->shaderParms[i] );
-		}
+		session->readDemo->Read( ent.remoteRenderView, sizeof( renderView_t ) );
 	}
 
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
@@ -851,7 +808,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		break;
 
 	case DC_RENDERVIEW: {
-		PROFILE_SCOPE( "DemoRenderView", PROFMASK_NORMAL );
+		PROFILE_START( "DemoRenderView", PROFMASK_NORMAL );
 		readDemo->ReadInt( renderView->viewID );
 		readDemo->ReadInt( renderView->x );
 		readDemo->ReadInt( renderView->y );
@@ -898,7 +855,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 			float fovY = renderView->fov_y;
 			float x = 9.0f / tan( fovY / 360.0f * idMath::PI );
 			float fovX = atan2( 16.0f, x ) * 360.0f / idMath::PI;
-			if ( renderView->fov_x > fovX ) {
+			if ( fovX < renderView->fov_x ) {
 				fovX = renderView->fov_x;
 				x = 16.0f / tan( fovX / 360.0f * idMath::PI );
 				fovY = atan2( 9.0f, x ) * 360.0f / idMath::PI;
@@ -907,6 +864,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 			renderView->fov_y = fovY;
 		}
 		// HUMANHEAD END
+		PROFILE_STOP( "DemoRenderView", PROFMASK_NORMAL );
 		return false;
 	}
 
@@ -952,32 +910,33 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		bool			hasMaterial;
 		const idMaterial *material;
 
-		readDemo->ReadInt( entityHandle );
-		readDemo->ReadInt( numPoints );
+		readDemo->Read( &entityHandle, sizeof( entityHandle ) );
+		readDemo->Read( &numPoints, sizeof( numPoints ) );
 		for ( int i = 0; i < numPoints; i++ ) {
 			readDemo->Read( point.ToFloatPtr(), sizeof( idVec5 ) );
 			winding.AddPoint( point );
 		}
-		readDemo->ReadVec3( projectionOrigin );
-		readDemo->ReadBool( parallel );
-		readDemo->ReadFloat( fadeDepth );
-		readDemo->ReadInt( startTime );
-		readDemo->ReadBool( hasMaterial );
-		material = NULL;
+		readDemo->Read( &projectionOrigin, sizeof( projectionOrigin ) );
+		readDemo->Read( &parallel, sizeof( parallel ) );
+		readDemo->Read( &fadeDepth, sizeof( fadeDepth ) );
+		readDemo->Read( &startTime, sizeof( startTime ) );
+		readDemo->Read( &hasMaterial, sizeof( hasMaterial ) );
 		if ( hasMaterial ) {
 			material = declManager->FindMaterial( readDemo->ReadHashString() );
+		} else {
+			material = NULL;
 		}
 		if ( entityHandle == -1 ) {
 			ProjectDecalOntoWorld( winding, projectionOrigin, parallel, fadeDepth, material, renderView->time + startTime );
 		} else {
 			ProjectDecal( entityHandle, winding, projectionOrigin, parallel, fadeDepth, material, renderView->time + startTime );
 		}
-		return false;
+		break;
 	}
 
 	case DC_LOG_VIEW_RENDER:
 		readDemo->ReadBool( g_scratchRendering );
-		return false;
+		break;
 
 	case DC_SMOKE_EVENT: {
 		PROFILE_SCOPE( "DemoEmitSmoke", PROFMASK_NORMAL );
@@ -1001,11 +960,10 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		readDemo->ReadFloat( axis[2].x );
 		readDemo->ReadFloat( axis[2].y );
 		readDemo->ReadFloat( axis[2].z );
-		if ( !smoke ) {
-			return false;
+		if ( smoke ) {
+			g_rdSmokeParticles.EmitSmoke( smoke, renderView->time - systemTimeOffset, diversity, origin, axis );
 		}
-		g_rdSmokeParticles.EmitSmoke( smoke, renderView->time - systemTimeOffset, diversity, origin, axis );
-		return false;
+		break;
 	}
 	// HUMANHEAD END
 
@@ -1040,10 +998,10 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		if ( r_showDemo.GetBool() ) {
 			common->Printf( "DC_UNCROP\n" );
 		}
-		if ( g_scratchRendering ) {	// HUMANHEAD: the session uncrops after the capture
-			g_rdRenderUncrop = true;
-		} else {
+		if ( !g_scratchRendering ) {
 			renderSystem->UnCrop();
+		} else {	// HUMANHEAD: the session uncrops after the capture
+			g_rdRenderUncrop = true;
 		}
 		break;
 
