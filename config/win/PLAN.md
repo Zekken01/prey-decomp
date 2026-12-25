@@ -68,7 +68,7 @@ dropped, adds that it held five addresses.
 
 ## Engine
 
-State on 25 December 2026, addresses included: 84.8% of the server's code bytes and 81.8% of the client's.
+State on 25 December 2026, addresses included: 94.5% of the server's code bytes and 86.9% of the client's.
 
     python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib_eng sp1 "" engine
     python tools/win/ccengine.py server build/win/server
@@ -83,8 +83,11 @@ State on 25 December 2026, addresses included: 84.8% of the server's code bytes 
 - Ogg Vorbis and the JPEG library match with the engine's own settings.
 - PunkBuster's glue code is Even Balance's SDK with the changes the binaries show. The server has only the server half:
   every call into the client half is left out with `ID_DEDICATED`. All of it matches except `PBsdk_Out`.
+- The Logitech keyboard display code (`Sys_LGLCD_*`) and the sound card driver check are only in the Windows version
+  (`sys/win32/win_main.cpp`). Logitech's own small library behind it is still open.
+- The server ends `StartSound` early, has no EAX in `MixLoop`, and no PunkBuster client in the menus (`ID_DEDICATED`).
 - Human Head's in-game profiler (`hhProfiler`, `g_profiler`) is in the Windows engine and was compiled out on the Mac.
-  Its markers are back in the code; the profiler itself is not written yet.
+  It is written in `preyengine/profiler.cpp`; a handful of its functions still differ by a few instructions.
 - Not known yet: the engine's precompiled headers, which decide the order of instructions in many functions.
 
 ## References
