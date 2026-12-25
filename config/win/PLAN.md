@@ -68,7 +68,10 @@ dropped, adds that it held five addresses.
 
 ## Engine
 
-State on 25 December 2026, addresses included: 97.7% of the server's code bytes and 98.7% of the client's.
+State on 25 December 2026, addresses included: 97.9% of the server's code bytes and 98.8% of the client's.
+Most of the rest is library code the comparison does not cover. Of the engine's own functions three are open:
+`idDeviceContext::DrawStretchPic`, `idRenderWorldLocal::ProcessDemoCommand` and `HH_DeformDeathEffect`. All sections but
+`.text`, `.rdata` and `.reloc` have the original's size, and every variable its address.
 
     python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib_eng sp1 "" engine
     python tools/win/ccengine.py server build/win/server
@@ -82,14 +85,13 @@ State on 25 December 2026, addresses included: 97.7% of the server's code bytes 
 - `tools/win/pair.py` pairs functions that do not match with the unclaimed code of the original.
 - Ogg Vorbis and the JPEG library match with the engine's own settings.
 - PunkBuster's glue code is Even Balance's SDK with the changes the binaries show. The server has only the server half:
-  every call into the client half is left out with `ID_DEDICATED`. All of it matches except `PBsdk_Out`.
+  every call into the client half is left out with `ID_DEDICATED`. All of it matches.
 - The Logitech keyboard display code (`Sys_LGLCD_*`) and the sound card driver check are only in the Windows version
   (`sys/win32/win_main.cpp`). Logitech's own small library behind it was made with an
   older compiler and is kept in assembly, `sys/win32/lglcd/lglcd.asm`.
 - The server ends `StartSound` early, has no EAX in `MixLoop`, and no PunkBuster client in the menus (`ID_DEDICATED`).
 - Human Head's in-game profiler (`hhProfiler`, `g_profiler`) is in the Windows engine and was compiled out on the Mac.
-  It is written in `preyengine/profiler.cpp`; a handful of its functions still differ by a few instructions.
-- Not known yet: the engine's precompiled headers, which decide the order of instructions in many functions.
+  It is written in `preyengine/profiler.cpp`.
 
 ## References
 
@@ -105,13 +107,18 @@ State on 25 December 2026, addresses included: 97.7% of the server's code bytes 
 - The client was linked with an MFC library Human Head had compiled themselves, from the first release of Visual C++
   2005. `tools/win/mfc.py` puts the same library together. The server has Service Pack 1's. Compiler and C library are
   Service Pack 1's in both.
-- The "Rich" header of the originals counts the objects by the tool that made them. Both still lack seven C++
-  objects, which have no code of their own.
+- The "Rich" header of the originals counts the objects by the tool that made them. The server still lacks two C++
+  objects and the client four, which have no code of their own.
 - The compiler knows what the functions of the same file do with their arguments, and orders loads and stores by it.
   `Tris_ToLWO` only matches in a file of its own, without the functions of the exporter in view.
 - Locals that are set or constructed but never used still shift the compiler's choice of operand order, in steps of 8.
   A few functions only match with the right number of them.
-- Functions stand in the source in the order the originals have them in.
+- The compiler writes functions in the order of the source, but puts off one that uses an inline function it has not
+  come to yet, until after that one. So the originals' order tells where a function stood, and whether it used an inline
+  function even if nothing of that is left in the code. Constructors the compiler makes itself stand where they are first
+  needed.
+- Variables without a value come first in an object, last one first, then those set to zero in the order of the source.
+- MFC is compiled with a precompiled header and without debug information. `nafxcw.lib` is named before `lgLcd.lib`.
 
 ### Linking the engine
 

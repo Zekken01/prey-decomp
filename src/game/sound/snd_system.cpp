@@ -118,8 +118,8 @@ Optional parameter to only list sounds containing that string
 ===============
 */
 void ListSounds_f( const idCmdArgs &args ) {
-	int totalMemory = 0;
 	const char	*snd = args.Argv( 1 );
+	int totalMemory;
 	int i;
 
 	if ( !soundSystemLocal.soundCache ) {
@@ -146,8 +146,7 @@ void ListSounds_f( const idCmdArgs &args ) {
 
 		const char *stereo = ( info.nChannels == 2 ? "ST" : "  " );
 		const char *format = ( info.wFormatTag == WAVE_FORMAT_TAG_OGG ) ? "OGG" : "WAV";
-		const char *defaulted;
-		defaulted = ( sample->defaultSound ? "(DEFAULTED)" : sample->purged ? "(PURGED)" : "" );
+		const char *defaulted = ( sample->defaultSound ? "(DEFAULTED)" : sample->purged ? "(PURGED)" : "" );
 
 		common->Printf( "%s %dkHz %6dms %5dkB %4s %s%s\n", stereo, sample->objectInfo.nSamplesPerSec / 1000,
 					soundSystemLocal.SamplesToMilliseconds( sample->LengthIn44kHzSamples() ),

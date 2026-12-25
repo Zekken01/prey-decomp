@@ -1052,6 +1052,23 @@ static void Session_EndOfDemo_f( const idCmdArgs &args ) {
 
 /*
 ================
+Session_DemoShot_f
+================
+*/
+static void Session_DemoShot_f( const idCmdArgs &args ) {
+	// HUMANHEAD: unused; the original compiles this function later than those without inline calls
+	idDrawVert unused;
+
+	if ( args.Argc() != 2 ) {
+		idStr filename = FindUnusedFileName( "demos/shot%03i.demo" );
+		sessLocal.DemoShot( filename );
+	} else {
+		sessLocal.DemoShot( va( "demos/shot_%s.demo", args.Argv(1) ) );
+	}
+}
+
+/*
+================
 idSessionLocal::StopPlayingRenderDemo
 
 Reports timeDemo numbers and finishes any avi recording
@@ -4200,19 +4217,6 @@ void ResetE3Demos_f( const idCmdArgs &args ) {
 	e3_rdFadeScreen = 0.0f;
 }
 
-/*
-================
-Session_DemoShot_f
-================
-*/
-static void Session_DemoShot_f( const idCmdArgs &args ) {
-	if ( args.Argc() != 2 ) {
-		idStr filename = FindUnusedFileName( "demos/shot%03i.demo" );
-		sessLocal.DemoShot( filename );
-	} else {
-		sessLocal.DemoShot( va( "demos/shot_%s.demo", args.Argv(1) ) );
-	}
-}
 
 /*
 ================

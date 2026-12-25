@@ -146,7 +146,7 @@ sound/snd_decoder.cpp                                both
 sound/snd_efxfile.cpp                                both
 sound/snd_emitter.cpp                                both
 sound/snd_shader.cpp                                 both
-sound/snd_system.cpp                                 both
+sound/snd_system.cpp                                 both     names=51
 sound/snd_wavefile.cpp                               both
 sound/snd_world.cpp                                  both
 sound/OggVorbis/vorbissrc/analysis.c                 both
@@ -186,6 +186,7 @@ sys/win32/win_snd.cpp                                both
 sys/win32/win_syscon.cpp                             both
 sys/win32/win_taskkeyhook.cpp                        client
 sys/win32/win_wndproc.cpp                            both
+sys/win32/rc/CreateResourceIDs.cpp                   both
 ui/BindWindow.cpp                                    both
 ui/ChoiceWindow.cpp                                  both
 ui/DeviceContext.cpp                                 both
@@ -415,7 +416,7 @@ renderer/tr_hhdeform.cpp                             both
 preyengine/lwo_export.cpp                            both
 preyengine/lwo_tris.cpp                              both
 preyengine/profiler.cpp                              both
-punkbuster/pbcl.cpp                                  client
+punkbuster/pbcl.cpp                                  both
 punkbuster/pbmd5.cpp                                 both
 punkbuster/pbsdk.cpp                                 both
 punkbuster/pbsv.cpp                                  both

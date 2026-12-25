@@ -1364,85 +1364,6 @@ void DictionaryForMapEnt( idMapEntity *mapEnt, idDict &dict ) {
 	dict.Copy( mapEnt->epairs );
 }
 
-/*
-===================
-idRenderWorldLocal::FindGamePortal
-===================
-*/
-qhandle_t idRenderWorldLocal::FindGamePortal( const char *name ) {
-	for ( int i = 0; i < numGamePortals; i++ ) {
-		if ( !gamePortals[i].name.Icmp( name ) ) {
-			return GamePortalIndexToHandle( i );
-		}
-	}
-	return 0;
-}
-
-/*
-===================
-ColorForIndex
-
-HUMANHEAD: debug colour for portal i, cycling through the seven non-black colours
-===================
-*/
-idVec4 ColorForIndex( int i ) {
-	idVec4 color;
-	int c = i % 7 + 1;
-	color.x = ( c & 1 ) ? 1.0f : 0.0f;
-	color.y = ( c & 2 ) ? 1.0f : 0.0f;
-	color.z = ( c & 4 ) ? 1.0f : 0.0f;
-	color.w = 1.0f;
-	return color;
-}
-
-void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
-	// HUMANHEAD: written from the Mac binary
-	for ( int i = 0; i < numGamePortals; i++ ) {
-		if ( mode >= 0 && mode != i + 1 ) {
-			continue;
-		}
-
-		idVec4 color;
-		color = ColorForIndex( i );
-
-		DebugWinding( color, gamePortals[i].winding, vec3_origin, mat3_identity, 0, false );
-		if ( !gamePortals[i].portal.blockingBits ) {
-			DebugArrow( color, gamePortals[i].srcPosition, gamePortals[i].dstPosition + idVec3( 0.0f, 0.0f, 10.0f ), 10, 0 );
-		}
-		DrawText( va( "%d -> %d", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1] ), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, 50.0f ), 1.0f, color, viewAxis, 1, 0, false );
-
-		idStr flags;
-		flags = "";
-		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_VIEW ) {
-			flags.Append( " PS_BLOCK_VIEW" );
-		}
-		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_LOCATION ) {
-			flags.Append( " PS_BLOCK_LOCATION" );
-		}
-		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_SOUND ) {
-			flags.Append( " PS_BLOCK_SOUND" );
-		}
-		DrawText( flags.c_str(), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, -50.0f ), 0.5f, color, viewAxis, 1, 0, false );
-	}
-}
-
-/*
-===================
-idRenderWorldLocal::LevelInitSoundAreas
-===================
-*/
-void idRenderWorldLocal::LevelInitSoundAreas() {
-	LevelShutdownSoundAreas();
-
-	int numAreas = NumAreas();
-	int numBytes = ( ( numAreas + 31 ) & ~31 ) >> 3;
-	validSoundAreas = new byte[numBytes];
-	memset( validSoundAreas, 0, numBytes );
-	soundAreaDistances = new float[numAreas];
-	soundAreaBounds = new idBounds[numAreas];
-}
-
-
 void idRenderWorldLocal::PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea ) {
 	// HUMANHEAD: written from the Mac binary
 	int numAreas = NumAreas();
@@ -1587,6 +1508,87 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 		}
 	}
 }
+
+/*
+===================
+idRenderWorldLocal::FindGamePortal
+===================
+*/
+qhandle_t idRenderWorldLocal::FindGamePortal( const char *name ) {
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( !gamePortals[i].name.Icmp( name ) ) {
+			return GamePortalIndexToHandle( i );
+		}
+	}
+	return 0;
+}
+
+/*
+===================
+ColorForIndex
+
+HUMANHEAD: debug colour for portal i, cycling through the seven non-black colours
+===================
+*/
+idVec4 ColorForIndex( int i ) {
+	idVec4 color;
+	int c = i % 7 + 1;
+	color.x = ( c & 1 ) ? 1.0f : 0.0f;
+	color.y = ( c & 2 ) ? 1.0f : 0.0f;
+	color.z = ( c & 4 ) ? 1.0f : 0.0f;
+	color.w = 1.0f;
+	return color;
+}
+
+void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
+	// HUMANHEAD: written from the Mac binary
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( mode >= 0 && mode != i + 1 ) {
+			continue;
+		}
+
+		idVec4 color;
+		color = ColorForIndex( i );
+
+		DebugWinding( color, gamePortals[i].winding, vec3_origin, mat3_identity, 0, false );
+		if ( !gamePortals[i].portal.blockingBits ) {
+			DebugArrow( color, gamePortals[i].srcPosition, gamePortals[i].dstPosition + idVec3( 0.0f, 0.0f, 10.0f ), 10, 0 );
+		}
+		DrawText( va( "%d -> %d", gamePortals[i].portal.areas[0], gamePortals[i].portal.areas[1] ), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, 50.0f ), 1.0f, color, viewAxis, 1, 0, false );
+
+		idStr flags;
+		flags = "";
+		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_VIEW ) {
+			flags.Append( " PS_BLOCK_VIEW" );
+		}
+		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_LOCATION ) {
+			flags.Append( " PS_BLOCK_LOCATION" );
+		}
+		if ( gamePortals[i].portal.blockingBits & PS_BLOCK_SOUND ) {
+			flags.Append( " PS_BLOCK_SOUND" );
+		}
+		DrawText( flags.c_str(), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, -50.0f ), 0.5f, color, viewAxis, 1, 0, false );
+	}
+}
+
+/*
+===================
+idRenderWorldLocal::LevelInitSoundAreas
+===================
+*/
+void idRenderWorldLocal::LevelInitSoundAreas() {
+	LevelShutdownSoundAreas();
+
+	int numAreas = NumAreas();
+	int numBytes = ( ( numAreas + 31 ) & ~31 ) >> 3;
+	validSoundAreas = new byte[numBytes];
+	memset( validSoundAreas, 0, numBytes );
+	soundAreaDistances = new float[numAreas];
+	soundAreaBounds = new idBounds[numAreas];
+}
+
+
+
 
 
 
