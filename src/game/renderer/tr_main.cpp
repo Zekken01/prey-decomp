@@ -74,24 +74,6 @@ void idScreenRect::AddPoint( float x, float y ) {
 }
 
 /*
-=================
-R_AddRenderGlowCmd
-
-HUMANHEAD: the main view queues the glow image pass
-=================
-*/
-void R_AddRenderGlowCmd( viewDef_t *parms ) {
-	if ( parms->isSubview || parms->isGlowView || r_skipGlowOverlay.GetBool() ) {
-		return;
-	}
-
-	glowViewCommand_t *cmd = (glowViewCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
-	cmd->commandId = RC_RENDER_GLOW_IMAGE;
-	cmd->width = 256;
-	cmd->height = 256;
-}
-
-/*
 ======================
 idScreenRect::Expand
 ======================
@@ -1047,6 +1029,24 @@ static void R_ConstrainViewFrustum( void ) {
 	if ( r_useFrustumFarDistance.GetFloat() > 0.0f ) {
 		tr.viewDef->viewFrustum.MoveFarDistance( r_useFrustumFarDistance.GetFloat() );
 	}
+}
+
+/*
+=================
+R_AddRenderGlowCmd
+
+HUMANHEAD: the main view queues the glow image pass
+=================
+*/
+void R_AddRenderGlowCmd( viewDef_t *parms ) {
+	if ( parms->isSubview || parms->isGlowView || r_skipGlowOverlay.GetBool() ) {
+		return;
+	}
+
+	glowViewCommand_t *cmd = (glowViewCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	cmd->commandId = RC_RENDER_GLOW_IMAGE;
+	cmd->width = 256;
+	cmd->height = 256;
 }
 
 /*

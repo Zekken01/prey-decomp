@@ -3585,24 +3585,6 @@ void Patch_FitTexturing() {
 	}
 }
 
-void Patch_SetTextureInfo( texdef_t *pt ) {
-	for ( brush_t*pb = selected_brushes.next ; pb != &selected_brushes ; pb = pb->next ) {
-		if ( pb->pPatch ) {
-			if ( pt->rotate )
-				Patch_RotateTexture(pb->pPatch, pt->rotate);
-
-			if ( pt->shift[0] || pt->shift[1] )
-				Patch_ShiftTexture(pb->pPatch, pt->shift[0], pt->shift[1], false);
-
-			if ( pt->scale[0] || pt->scale[1] )
-				Patch_ScaleTexture(pb->pPatch, pt->scale[0], pt->scale[1], false);
-
-			patchMesh_t	*p	= pb->pPatch;
-			p->value = pt->value;
-		}
-	}
-}
-
 bool WINAPI OnlyPatchesSelected() {
 	if ( g_ptrSelectedFaces.GetSize() > 0 || selected_brushes.next == &selected_brushes ) {
 		return false;
@@ -3625,6 +3607,24 @@ bool WINAPI AnyPatchesSelected() {
 		}
 	}
 	return false;
+}
+
+void Patch_SetTextureInfo( texdef_t *pt ) {
+	for ( brush_t*pb = selected_brushes.next ; pb != &selected_brushes ; pb = pb->next ) {
+		if ( pb->pPatch ) {
+			if ( pt->rotate )
+				Patch_RotateTexture(pb->pPatch, pt->rotate);
+
+			if ( pt->shift[0] || pt->shift[1] )
+				Patch_ShiftTexture(pb->pPatch, pt->shift[0], pt->shift[1], false);
+
+			if ( pt->scale[0] || pt->scale[1] )
+				Patch_ScaleTexture(pb->pPatch, pt->scale[0], pt->scale[1], false);
+
+			patchMesh_t	*p	= pb->pPatch;
+			p->value = pt->value;
+		}
+	}
 }
 
 patchMesh_t * SinglePatchSelected() {

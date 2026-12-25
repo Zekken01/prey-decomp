@@ -825,39 +825,6 @@ void idSessionLocal::FinishCmdLoad() {
 
 /*
 ===============
-idSessionLocal::SaveGUI
-HUMANHEAD: written from the Mac binary. Shows guis/save.gui for 'time' msec.
-===============
-*/
-void idSessionLocal::SaveGUI( int time ) {
-	if ( guiSave ) {
-		guiSave->SetStateInt( "messagetype", 1 );
-		guiSave->Redraw( com_frameTime );
-		saveGuiEndTime = time + com_frameTime;
-	}
-}
-
-
-/*
-===============
-idSessionLocal::LoadGUI
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idSessionLocal::LoadGUI( const char *saveKey, const char *keyMaterial, bool keyWide, int time ) {
-	if ( guiSave ) {
-		guiSave->SetStateInt( "messagetype", 2 );
-		guiSave->SetStateString( "saveKey", saveKey ? saveKey : "" );
-		guiSave->SetStateString( "keyMaterial", keyMaterial ? keyMaterial : "" );
-		guiSave->SetStateBool( "keywide", keyWide );
-		guiSave->Redraw( com_frameTime );
-		saveGuiEndTime = time + com_frameTime;
-	}
-}
-
-
-/*
-===============
 idSessionLocal::ClearSaveGui
 HUMANHEAD: written from the Mac binary
 ===============
@@ -886,6 +853,15 @@ static idStr FindUnusedFileName( const char *format ) {
 	}
 
 	return filename;
+}
+
+/*
+================
+Session_StopRecordingDemo_f
+================
+*/
+static void Session_StopRecordingDemo_f( const idCmdArgs &args ) {
+	sessLocal.StopRecordingRenderDemo();
 }
 
 /*
@@ -928,20 +904,6 @@ void idSessionLocal::StartRecordingRenderDemo( const char *demoName ) {
 
 /*
 ================
-Session_RecordDemo_f
-================
-*/
-static void Session_RecordDemo_f( const idCmdArgs &args ) {
-	if ( args.Argc() != 2 ) {
-		idStr filename = FindUnusedFileName( "demos/demo%03i.demo" );
-		sessLocal.StartRecordingRenderDemo( filename );
-	} else {
-		sessLocal.StartRecordingRenderDemo( va( "demos/%s.demo", args.Argv(1) ) );
-	}
-}
-
-/*
-================
 Session_CompressDemo_f
 ================
 */
@@ -953,15 +915,6 @@ static void Session_CompressDemo_f( const idCmdArgs &args ) {
 	} else {
 		common->Printf("use: CompressDemo <file> [scheme]\nscheme is the same as com_compressDemo, defaults to 2" );
 	}
-}
-
-/*
-================
-Session_StopRecordingDemo_f
-================
-*/
-static void Session_StopRecordingDemo_f( const idCmdArgs &args ) {
-	sessLocal.StopRecordingRenderDemo();
 }
 
 /*
@@ -998,23 +951,6 @@ static void Session_TimeDemoQuit_f( const idCmdArgs &args ) {
 		sessLocal.timeDemo = TD_YES_THEN_QUIT;
 	}
 }
-
-/*
-================
-idSessionLocal::StartPlayingRenderDemoWithSound
-HUMANHEAD: written from the Mac binary
-================
-*/
-void idSessionLocal::StartPlayingRenderDemoWithSound( idStr demoName ) {
-	soundSystem->SetMute( true );
-	StartPlayingRenderDemo( demoName );
-	soundSystem->SetPlayingSoundWorld( sw );
-	if ( sw->IsPaused() ) {
-		sw->UnPause();
-	}
-	soundSystem->SetMute( false );
-}
-
 
 /*
 ================
@@ -1246,6 +1182,22 @@ void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 
 /*
 ================
+idSessionLocal::StartPlayingRenderDemoWithSound
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idSessionLocal::StartPlayingRenderDemoWithSound( idStr demoName ) {
+	soundSystem->SetMute( true );
+	StartPlayingRenderDemo( demoName );
+	soundSystem->SetPlayingSoundWorld( sw );
+	if ( sw->IsPaused() ) {
+		sw->UnPause();
+	}
+	soundSystem->SetMute( false );
+}
+
+/*
+================
 idSessionLocal::TimeRenderDemo
 ================
 */
@@ -1323,21 +1275,6 @@ void idSessionLocal::EndAVICapture() {
 
 
 /*
-===============
-idSessionLocal::GetAutoSaveName
-===============
-*/
-idStr idSessionLocal::GetAutoSaveName( const char *mapName ) const {
-	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
-	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
-	if ( mapDef ) {
-		mapName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name", mapName ) );
-	}
-	// HUMANHEAD: localized format
-	return va( common->GetLanguageDict()->GetString( "#str_00838" ), mapName );
-}
-
-/*
 ================
 idSessionLocal::AVIRenderDemo
 ================
@@ -1394,6 +1331,21 @@ void idSessionLocal::AVIGame( const char *demoName ) {
 	}
 
 	BeginAVICapture( demoName ) ;
+}
+
+/*
+===============
+idSessionLocal::GetAutoSaveName
+===============
+*/
+idStr idSessionLocal::GetAutoSaveName( const char *mapName ) const {
+	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
+	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
+	if ( mapDef ) {
+		mapName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name", mapName ) );
+	}
+	// HUMANHEAD: localized format
+	return va( common->GetLanguageDict()->GetString( "#str_00838" ), mapName );
 }
 
 /*
@@ -2380,68 +2332,6 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 
 	return true;
 #endif
-}
-
-/*
-===============
-idSessionLocal::GetCurrentQuickSave
-HUMANHEAD: written from the Mac binary. Returns the quick save slot to write next:
-the first missing one, else the oldest.
-===============
-*/
-idStr idSessionLocal::GetCurrentQuickSave( void ) {
-	idStr name;
-	idStr path;
-	idStr oldest;
-	ID_TIME_T oldestTime = 0xffffffff;
-
-	for ( int i = 0; i < 5; i++ ) {
-		name = common->GetLanguageDict()->GetString( va( "#str_%d", 41045 + i ) );
-		path = name;
-		ScrubSaveGameFileName( path );
-		path.SetFileExtension( "save" );
-		path = "savegames/" + path;
-
-		ID_TIME_T timeStamp;
-		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) == -1 ) {
-			return name;
-		}
-		if ( timeStamp < oldestTime ) {
-			oldestTime = timeStamp;
-			oldest = name;
-		}
-	}
-	return oldest;
-}
-
-/*
-===============
-idSessionLocal::GetLastQuickSave
-HUMANHEAD: written from the Mac binary. Returns the newest quick save.
-===============
-*/
-idStr idSessionLocal::GetLastQuickSave( void ) {
-	idStr name;
-	idStr path;
-	idStr newest;
-	ID_TIME_T newestTime = 0;
-
-	for ( int i = 0; i < 5; i++ ) {
-		name = common->GetLanguageDict()->GetString( va( "#str_%d", 41045 + i ) );
-		path = name;
-		ScrubSaveGameFileName( path );
-		path.SetFileExtension( "save" );
-		path = "savegames/" + path;
-
-		ID_TIME_T timeStamp;
-		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) != -1 ) {
-			if ( timeStamp > newestTime ) {
-				newestTime = timeStamp;
-				newest = name;
-			}
-		}
-	}
-	return newest;
 }
 
 /*
@@ -3523,6 +3413,7 @@ void ToggleHelp_f( const idCmdArgs &args );
 void ResetE3Demos_f( const idCmdArgs &args );
 void DisplayE3Loading_f( const idCmdArgs &args );
 static void Session_DemoShot_f( const idCmdArgs &args );
+static void Session_RecordDemo_f( const idCmdArgs &args );
 
 /*
 ===============
@@ -4016,6 +3907,68 @@ void idSessionLocal::HandleHelpMenuCommands( const char *menuCommand ) {
 
 /*
 ===============
+idSessionLocal::GetCurrentQuickSave
+HUMANHEAD: written from the Mac binary. Returns the quick save slot to write next:
+the first missing one, else the oldest.
+===============
+*/
+idStr idSessionLocal::GetCurrentQuickSave( void ) {
+	idStr name;
+	idStr path;
+	idStr oldest;
+	ID_TIME_T oldestTime = 0xffffffff;
+
+	for ( int i = 0; i < 5; i++ ) {
+		name = common->GetLanguageDict()->GetString( va( "#str_%d", 41045 + i ) );
+		path = name;
+		ScrubSaveGameFileName( path );
+		path.SetFileExtension( "save" );
+		path = "savegames/" + path;
+
+		ID_TIME_T timeStamp;
+		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) == -1 ) {
+			return name;
+		}
+		if ( timeStamp < oldestTime ) {
+			oldestTime = timeStamp;
+			oldest = name;
+		}
+	}
+	return oldest;
+}
+
+/*
+===============
+idSessionLocal::GetLastQuickSave
+HUMANHEAD: written from the Mac binary. Returns the newest quick save.
+===============
+*/
+idStr idSessionLocal::GetLastQuickSave( void ) {
+	idStr name;
+	idStr path;
+	idStr newest;
+	ID_TIME_T newestTime = 0;
+
+	for ( int i = 0; i < 5; i++ ) {
+		name = common->GetLanguageDict()->GetString( va( "#str_%d", 41045 + i ) );
+		path = name;
+		ScrubSaveGameFileName( path );
+		path.SetFileExtension( "save" );
+		path = "savegames/" + path;
+
+		ID_TIME_T timeStamp;
+		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) != -1 ) {
+			if ( timeStamp > newestTime ) {
+				newestTime = timeStamp;
+				newest = name;
+			}
+		}
+	}
+	return newest;
+}
+
+/*
+===============
 idSessionLocal::GetLastSave
 HUMANHEAD: written from the Mac binary. Returns the newest save game.
 ===============
@@ -4256,12 +4209,57 @@ static void Session_DemoShot_f( const idCmdArgs &args ) {
 }
 
 /*
+================
+Session_RecordDemo_f
+================
+*/
+static void Session_RecordDemo_f( const idCmdArgs &args ) {
+	if ( args.Argc() != 2 ) {
+		idStr filename = FindUnusedFileName( "demos/demo%03i.demo" );
+		sessLocal.StartRecordingRenderDemo( filename );
+	} else {
+		sessLocal.StartRecordingRenderDemo( va( "demos/%s.demo", args.Argv(1) ) );
+	}
+}
+
+/*
 ===============
 idSessionLocal::GetSaveGameVersion
 ===============
 */
 int idSessionLocal::GetSaveGameVersion( void ) {
 	return savegameVersion;
+}
+
+/*
+===============
+idSessionLocal::SaveGUI
+HUMANHEAD: written from the Mac binary. Shows guis/save.gui for 'time' msec.
+===============
+*/
+void idSessionLocal::SaveGUI( int time ) {
+	if ( guiSave ) {
+		guiSave->SetStateInt( "messagetype", 1 );
+		guiSave->Redraw( com_frameTime );
+		saveGuiEndTime = time + com_frameTime;
+	}
+}
+
+/*
+===============
+idSessionLocal::LoadGUI
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::LoadGUI( const char *saveKey, const char *keyMaterial, bool keyWide, int time ) {
+	if ( guiSave ) {
+		guiSave->SetStateInt( "messagetype", 2 );
+		guiSave->SetStateString( "saveKey", saveKey ? saveKey : "" );
+		guiSave->SetStateString( "keyMaterial", keyMaterial ? keyMaterial : "" );
+		guiSave->SetStateBool( "keywide", keyWide );
+		guiSave->Redraw( com_frameTime );
+		saveGuiEndTime = time + com_frameTime;
+	}
 }
 
 /*

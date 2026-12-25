@@ -80,6 +80,47 @@ void		idRenderWorldLocal::StartWritingDemo( idDemoFile *demo ) {
 
 /*
 ================
+WriteVisibleDefs
+
+================
+*/
+void	idRenderWorldLocal::WriteVisibleDefs( const viewDef_t *viewDef ) {
+	// only the main renderWorld writes stuff to demos, not the wipes or
+	// menu renders
+	if ( this != session->rw ) {
+		return;
+	}
+
+	// make sure all necessary entities and lights are updated
+	for ( viewEntity_t *viewEnt = viewDef->viewEntitys ; viewEnt ; viewEnt = viewEnt->next ) {
+		idRenderEntityLocal *ent = viewEnt->entityDef;
+
+		if ( ent->archived && !ent->callbackChanged ) {	// HUMANHEAD: callbackChanged
+			// still up to date
+			continue;
+		}
+
+		// write it out
+		WriteRenderEntity( ent->index, &ent->parms );
+		ent->archived = true;
+		ent->callbackChanged = false;	// HUMANHEAD
+	}
+
+	for ( viewLight_t *viewLight = viewDef->viewLights ; viewLight ; viewLight = viewLight->next ) {
+		idRenderLightLocal *light = viewLight->lightDef;
+
+		if ( light->archived ) {
+			// still up to date
+			continue;
+		}
+		// write it out
+		WriteRenderLight( light->index, &light->parms );
+		light->archived = true;
+	}
+}
+
+/*
+================
 ReadRenderLight
 ================
 */
@@ -1097,48 +1138,6 @@ void	idRenderWorldLocal::WriteLoadMap() {
 
 /*
 ================
-WriteVisibleDefs
-
-================
-*/
-void	idRenderWorldLocal::WriteVisibleDefs( const viewDef_t *viewDef ) {
-	// only the main renderWorld writes stuff to demos, not the wipes or
-	// menu renders
-	if ( this != session->rw ) {
-		return;
-	}
-
-	// make sure all necessary entities and lights are updated
-	for ( viewEntity_t *viewEnt = viewDef->viewEntitys ; viewEnt ; viewEnt = viewEnt->next ) {
-		idRenderEntityLocal *ent = viewEnt->entityDef;
-
-		if ( ent->archived && !ent->callbackChanged ) {	// HUMANHEAD: callbackChanged
-			// still up to date
-			continue;
-		}
-
-		// write it out
-		WriteRenderEntity( ent->index, &ent->parms );
-		ent->archived = true;
-		ent->callbackChanged = false;	// HUMANHEAD
-	}
-
-	for ( viewLight_t *viewLight = viewDef->viewLights ; viewLight ; viewLight = viewLight->next ) {
-		idRenderLightLocal *light = viewLight->lightDef;
-
-		if ( light->archived ) {
-			// still up to date
-			continue;
-		}
-		// write it out
-		WriteRenderLight( light->index, &light->parms );
-		light->archived = true;
-	}
-}
-
-
-/*
-================
 WriteRenderView
 ================
 */
@@ -1226,52 +1225,6 @@ void	idRenderWorldLocal::WriteFreeLight( qhandle_t handle ) {
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "write DC_DELETE_LIGHTDEF: %i\n", handle );
 	}
-}
-
-void hhRenderDemoSmokeParticles::FreeSmokes( void ) {
-	if ( !tr.primaryView ) {
-		return;
-	}
-
-	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
-		demoSmokeStage_t *active = &activeStages[stageNum];
-		const idParticleStage *stage = active->stage;
-		demoSmoke_t *last = NULL;
-		demoSmoke_t *next;
-
-		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
-			next = smoke->next;
-
-			float frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
-			if ( frac >= 1.0f ) {
-				if ( last ) {
-					last->next = smoke->next;
-				} else {
-					active->smokes = smoke->next;
-				}
-				smoke->next = freeSmokes;
-				freeSmokes = smoke;
-				numActiveSmokes--;
-				continue;
-			}
-
-			last = smoke;
-		}
-
-		if ( !active->smokes ) {
-			activeStages.RemoveIndex( stageNum );
-			stageNum--;
-		}
-	}
-}
-
-/*
-================
-RenderDemoSmokeFreeSmokes
-================
-*/
-void RenderDemoSmokeFreeSmokes( void ) {
-	g_rdSmokeParticles.FreeSmokes();
 }
 
 /*
@@ -1482,3 +1435,49 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 		common->Printf( "write DC_UPDATE_ENTITYDEF: %i = %s\n", handle, ent->hModel ? ent->hModel->Name() : "NULL" );
 	}
 }
+void hhRenderDemoSmokeParticles::FreeSmokes( void ) {
+	if ( !tr.primaryView ) {
+		return;
+	}
+
+	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
+		demoSmokeStage_t *active = &activeStages[stageNum];
+		const idParticleStage *stage = active->stage;
+		demoSmoke_t *last = NULL;
+		demoSmoke_t *next;
+
+		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
+			next = smoke->next;
+
+			float frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
+			if ( frac >= 1.0f ) {
+				if ( last ) {
+					last->next = smoke->next;
+				} else {
+					active->smokes = smoke->next;
+				}
+				smoke->next = freeSmokes;
+				freeSmokes = smoke;
+				numActiveSmokes--;
+				continue;
+			}
+
+			last = smoke;
+		}
+
+		if ( !active->smokes ) {
+			activeStages.RemoveIndex( stageNum );
+			stageNum--;
+		}
+	}
+}
+
+/*
+================
+RenderDemoSmokeFreeSmokes
+================
+*/
+void RenderDemoSmokeFreeSmokes( void ) {
+	g_rdSmokeParticles.FreeSmokes();
+}
+

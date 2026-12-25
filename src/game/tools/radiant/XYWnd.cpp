@@ -1623,51 +1623,7 @@ void CXYWnd::OnPaint() {
 	}
 }
 
-/*
- =======================================================================================================================
-    HUMANHEAD: a light whose class has a model gets a second brush for the model
- =======================================================================================================================
- */
-void AddLightModel(entity_t *ent, eclass_t *ec, brush_t *brush) {
-	idStr	name;
-
-	if (ent && ec && (ec->nShowFlags & ECLASS_LIGHT) && brush) {
-		name = ec->defArgs.GetString("model");
-		if (name.Length()) {
-			brush->owner->eclass = ec;
-			brush->owner->lightOrigin = ent->origin;
-			brush->trackLightOrigin = true;
-
-			idRenderModel *model = renderModelManager->FindModel(name);
-			idBounds	bo;
-			idVec3		mins, maxs;
-			if (dynamic_cast<idRenderModelPrt*>(model)) {
-				bo.Zero();
-				bo.ExpandSelf(12.0f);
-			}
-			else {
-				bo = model->Bounds(NULL);
-			}
-			VectorCopy(bo[0], mins);
-			VectorCopy(bo[1], maxs);
-			for (int i = 0; i < 3; i++) {
-				if (mins[i] == maxs[i]) {
-					mins[i] -= 1;
-					maxs[i] += 1;
-				}
-			}
-			VectorAdd(mins, ent->origin, mins);
-			VectorAdd(maxs, ent->origin, maxs);
-
-			brush_t *b = Brush_Create(mins, maxs, &ec->texdef);
-			Entity_LinkBrush(ent, b);
-			b->owner->eclass = ec;
-			b->modelHandle = model;
-			Brush_AddToList(b, &active_brushes);
-			Select_Brush(b);
-		}
-	}
-}
+void AddLightModel(entity_t *ent, eclass_t *ec, brush_t *brush);
 
 /*
  =======================================================================================================================
@@ -1747,6 +1703,52 @@ void CreateEntityFromName(char *pName, brush_t *pBrush, bool forceFixed, idVec3 
 	Select_Brush(petNew->brushes.onext);
 	Brush_Build(petNew->brushes.onext);
 	AddLightModel(petNew, pecNew, petNew->brushes.onext);
+}
+
+/*
+ =======================================================================================================================
+    HUMANHEAD: a light whose class has a model gets a second brush for the model
+ =======================================================================================================================
+ */
+void AddLightModel(entity_t *ent, eclass_t *ec, brush_t *brush) {
+	idStr	name;
+
+	if (ent && ec && (ec->nShowFlags & ECLASS_LIGHT) && brush) {
+		name = ec->defArgs.GetString("model");
+		if (name.Length()) {
+			brush->owner->eclass = ec;
+			brush->owner->lightOrigin = ent->origin;
+			brush->trackLightOrigin = true;
+
+			idRenderModel *model = renderModelManager->FindModel(name);
+			idBounds	bo;
+			idVec3		mins, maxs;
+			if (dynamic_cast<idRenderModelPrt*>(model)) {
+				bo.Zero();
+				bo.ExpandSelf(12.0f);
+			}
+			else {
+				bo = model->Bounds(NULL);
+			}
+			VectorCopy(bo[0], mins);
+			VectorCopy(bo[1], maxs);
+			for (int i = 0; i < 3; i++) {
+				if (mins[i] == maxs[i]) {
+					mins[i] -= 1;
+					maxs[i] += 1;
+				}
+			}
+			VectorAdd(mins, ent->origin, mins);
+			VectorAdd(maxs, ent->origin, maxs);
+
+			brush_t *b = Brush_Create(mins, maxs, &ec->texdef);
+			Entity_LinkBrush(ent, b);
+			b->owner->eclass = ec;
+			b->modelHandle = model;
+			Brush_AddToList(b, &active_brushes);
+			Select_Brush(b);
+		}
+	}
 }
 
 /*

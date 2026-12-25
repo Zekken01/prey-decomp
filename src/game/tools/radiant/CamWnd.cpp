@@ -270,6 +270,17 @@ void CCamWnd::OnMouseMove(UINT nFlags, CPoint point) {
 	m_ptLastCursor = point;
 }
 
+// HUMANHEAD
+BOOL CCamWnd::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
+{
+	int delta = zDelta;
+	VectorMA(m_Camera.origin, delta / 120.0 * 96.0, m_Camera.vpn, m_Camera.origin);
+	Cam_BuildMatrix();
+	int nUpdate = (g_PrefsDlg.m_bCamXYUpdate) ? (W_CAMERA | W_XY) : (W_CAMERA);
+	Sys_UpdateWindows(nUpdate);
+	return TRUE;
+}
+
 /*
  =======================================================================================================================
  =======================================================================================================================
@@ -2745,16 +2756,6 @@ void CCamWnd::Cam_Render() {
 }
 
 
-// HUMANHEAD
-BOOL CCamWnd::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
-{
-	int delta = zDelta;
-	VectorMA(m_Camera.origin, delta / 120.0 * 96.0, m_Camera.vpn, m_Camera.origin);
-	Cam_BuildMatrix();
-	int nUpdate = (g_PrefsDlg.m_bCamXYUpdate) ? (W_CAMERA | W_XY) : (W_CAMERA);
-	Sys_UpdateWindows(nUpdate);
-	return TRUE;
-}
 // HUMANHEAD END
 
 void CCamWnd::OnTimer(UINT nIDEvent) 

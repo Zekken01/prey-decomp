@@ -1007,3 +1007,4 @@ BOOL CDialogSound::PreTranslateMessage(MSG* pMsg)
 	}
 	return CDialog::PreTranslateMessage(pMsg);
 }
+

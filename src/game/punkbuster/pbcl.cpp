@@ -48,6 +48,53 @@ char * __cdecl PbClGameCommand ( char *Cmd , char *Result )
 
 
 
+//
+// PbClGameMsg
+//
+char * __cdecl PbClGameMsg ( char *Msg , int Type )
+{
+	if ( pbsdk == NULL ) return NULL ;
+
+	if ( !( Type & PB_MSG_CONSOLE ) ) return NULL ;
+	pbsdk->pb_Outf ( 0xff00ffff , "%s: %s\n" , pbsdk->pbcl.m_msgPrefix , Msg ) ;
+	return NULL ;
+}
+
+
+
+//
+// PbClSendToServer
+//
+char * __cdecl PbClSendToServer ( int DataLen , char *Data )
+{
+	if ( pbsdk != NULL ) pbsdk->pb_SendClPacket ( DataLen , Data ) ;
+	return NULL ;
+}
+
+
+
+//
+// PbClSendToAddrPort
+//
+char * __cdecl PbClSendToAddrPort ( char *addr , unsigned short port , int DataLen , char *Data )
+{
+	if ( pbsdk != NULL ) pbsdk->pb_SendUdpPacket ( addr , port , DataLen , Data , false ) ;
+	return NULL ;
+}
+
+
+
+//
+// Function wrappers used to call C++ functions from C
+//   these are declared in pbcommon.h
+
+void __cdecl PbClientTrapConsole ( char *msg , int msglen )
+{
+	if ( pbsdk == NULL ) return ;
+	if ( pbsdk->pbcl.m_TrapConsole == NULL ) return ;
+	pbsdk->pbcl.m_TrapConsole ( &pbsdk->pbcl , msg , msglen ) ;
+}
+
 //extern int PbSearchBindings ( char *subtext , int iStart ) ;								//cl_keys.c
 //
 // PbClGameQuery
@@ -124,46 +171,6 @@ char * __cdecl PbClGameQuery ( int Qtype , char *Data )
 	return NULL ;
 }
 
-//
-// PbClGameMsg
-//
-char * __cdecl PbClGameMsg ( char *Msg , int Type )
-{
-	if ( pbsdk == NULL ) return NULL ;
-
-	if ( !( Type & PB_MSG_CONSOLE ) ) return NULL ;
-	pbsdk->pb_Outf ( 0xff00ffff , "%s: %s\n" , pbsdk->pbcl.m_msgPrefix , Msg ) ;
-	return NULL ;
-}
-
-
-
-//
-// PbClSendToServer
-//
-char * __cdecl PbClSendToServer ( int DataLen , char *Data )
-{
-	if ( pbsdk != NULL ) pbsdk->pb_SendClPacket ( DataLen , Data ) ;
-	return NULL ;
-}
-
-
-
-//
-// PbClSendToAddrPort
-//
-char * __cdecl PbClSendToAddrPort ( char *addr , unsigned short port , int DataLen , char *Data )
-{
-	if ( pbsdk != NULL ) pbsdk->pb_SendUdpPacket ( addr , port , DataLen , Data , false ) ;
-	return NULL ;
-}
-
-
-
-//
-// Function wrappers used to call C++ functions from C
-//   these are declared in pbcommon.h
-
 extern "C" {
 
 void __cdecl PbClAddEvent ( int event , int datalen , char *data )
@@ -177,40 +184,6 @@ int __cdecl PbTrapPreExecCmd ( char *cmdtext )//return 0 if game should continue
 	if ( pbsdk == NULL ) return 0 ;
 	if ( pbsdk->pbcl.m_TrapPreExecCmd == NULL ) return 0 ;
 	return pbsdk->pbcl.m_TrapPreExecCmd ( &pbsdk->pbcl , cmdtext ) ;
-}
-
-void __cdecl PbClientTrapConsole ( char *msg , int msglen )
-{
-	if ( pbsdk == NULL ) return ;
-	if ( pbsdk->pbcl.m_TrapConsole == NULL ) return ;
-	pbsdk->pbcl.m_TrapConsole ( &pbsdk->pbcl , msg , msglen ) ;
-}
-
-void __cdecl PbClientInitialize ( void *exeInst )
-{
-	if ( pbsdk == NULL ) return ;
-
-	pbsdk->exeInstance = exeInst ;
-	pbsdk->pbcl.pbsvptr = &pbsdk->pbsv ;
-	if ( pbsdk->pbsv.m_GameCommand == NULL ) PbServerInitialize() ;
-	pbsdk->pbcl.initialize() ;
-
-	pbsdk->pb_getBasePath ( pbsdk->pbcl.m_basepath , PB_Q_MAXRESULTLEN ) ;
-	pbsdk->pb_getHomePath ( pbsdk->pbcl.m_homepath , PB_Q_MAXRESULTLEN ) ;
-
-	PbClAddEvent ( PB_EV_CONFIG , 0 , "" ) ;
-	if ( pbsdk->pbcl.m_ClInstance == NULL ) pbsdk->pb_SetClPunkBuster ( "0" ) ;
-}
-
-void __cdecl PbClientProcessEvents ( void )
-{
-	static int inited = 0 ;
-	if ( pbsdk == NULL ) return ;
-	if ( !inited ) {
-		inited = 1 ;
-		PbClientInitialize ( NULL ) ;
-	}
-	pbsdk->pbcl.ProcessPbEvents() ;
 }
 
 void __cdecl PbClientForceProcess ( void )
@@ -279,6 +252,33 @@ void __cdecl DisablePbCl ( void )
 {
 	if ( pbsdk == NULL ) return ;
 	pbsdk->pbcl.AddPbEvent ( PB_EV_DISABLE , 0 , NULL ) ;
+}
+
+void __cdecl PbClientInitialize ( void *exeInst )
+{
+	if ( pbsdk == NULL ) return ;
+
+	pbsdk->exeInstance = exeInst ;
+	pbsdk->pbcl.pbsvptr = &pbsdk->pbsv ;
+	if ( pbsdk->pbsv.m_GameCommand == NULL ) PbServerInitialize() ;
+	pbsdk->pbcl.initialize() ;
+
+	pbsdk->pb_getBasePath ( pbsdk->pbcl.m_basepath , PB_Q_MAXRESULTLEN ) ;
+	pbsdk->pb_getHomePath ( pbsdk->pbcl.m_homepath , PB_Q_MAXRESULTLEN ) ;
+
+	PbClAddEvent ( PB_EV_CONFIG , 0 , "" ) ;
+	if ( pbsdk->pbcl.m_ClInstance == NULL ) pbsdk->pb_SetClPunkBuster ( "0" ) ;
+}
+
+void __cdecl PbClientProcessEvents ( void )
+{
+	static int inited = 0 ;
+	if ( pbsdk == NULL ) return ;
+	if ( !inited ) {
+		inited = 1 ;
+		PbClientInitialize ( NULL ) ;
+	}
+	pbsdk->pbcl.ProcessPbEvents() ;
 }
 
 } //extern "C"

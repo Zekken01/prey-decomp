@@ -286,7 +286,9 @@ idSessionLocal::SetPbMenuGuiVars
 ===============
 */
 void idSessionLocal::SetPbMenuGuiVars( void ) {
+#ifndef ID_DEDICATED
 	guiMainMenu->SetStateString( "gui_cl_punkbuster", isPbClEnabled() ? "1" : "0" );
+#endif
 	guiMainMenu->SetStateString( "gui_sv_punkbuster", isPbSvEnabled() ? "1" : "0" );
 }
 

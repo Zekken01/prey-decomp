@@ -1,0 +1,4 @@
+; the part of dsound.dll the game imports, by number
+LIBRARY "DSOUND.dll"
+EXPORTS
+	DirectSoundCreate	@1 NONAME

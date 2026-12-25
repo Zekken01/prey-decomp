@@ -1,38 +1,3 @@
-int hhTabControlWindow::GetButtonIndex( idWindow *button ) {
-	int index = -1;
-	for ( int i = 0; i < buttons.Num(); i++ ) {
-		if ( buttons[i] == button ) {
-			index = i;
-		}
-	}
-	return index;
-}
-
-idRectangle hhTabControlWindow::GetButtonRect( idWindow *button ) {
-	int index = GetButtonIndex( button );
-	idRectangle r;
-	if ( horizontal ) {
-		r.x = 1.0f;
-		r.y = index * tabWidth + tabMargins[0];
-		r.w = tabHeight;
-		r.h = tabWidth;
-	} else {
-		r.x = index * tabWidth + tabMargins[0];
-		r.y = 1.0f;
-		r.w = tabWidth;
-		r.h = tabHeight;
-	}
-	return r;
-}
-
-void hhTabControlWindow::DrawBackground( const idRectangle &drawRect ) {
-	idWindow::DrawBackground( drawRect );
-	CalculateTabWidth( drawRect );
-	ActivateTab( activeTab );
-}
-
-// HUMANHEAD: hhTabControlWindow, written from the Mac binary (file name UNVERIFIED).
-
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -173,3 +138,38 @@ bool hhTabControlWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	}
 	return idWindow::ParseInternalVar( _name, src );
 }
+
+int hhTabControlWindow::GetButtonIndex( idWindow *button ) {
+	int index = -1;
+	for ( int i = 0; i < buttons.Num(); i++ ) {
+		if ( buttons[i] == button ) {
+			index = i;
+		}
+	}
+	return index;
+}
+
+idRectangle hhTabControlWindow::GetButtonRect( idWindow *button ) {
+	int index = GetButtonIndex( button );
+	idRectangle r;
+	if ( horizontal ) {
+		r.x = 1.0f;
+		r.y = index * tabWidth + tabMargins[0];
+		r.w = tabHeight;
+		r.h = tabWidth;
+	} else {
+		r.x = index * tabWidth + tabMargins[0];
+		r.y = 1.0f;
+		r.w = tabWidth;
+		r.h = tabHeight;
+	}
+	return r;
+}
+
+void hhTabControlWindow::DrawBackground( const idRectangle &drawRect ) {
+	idWindow::DrawBackground( drawRect );
+	CalculateTabWidth( drawRect );
+	ActivateTab( activeTab );
+}
+
+// HUMANHEAD: hhTabControlWindow, written from the Mac binary (file name UNVERIFIED).

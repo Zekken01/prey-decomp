@@ -102,6 +102,89 @@ void idAASReach::AddReachabilityToArea( idReachability *reach, int areaNum ) {
 
 /*
 ================
+idAASReach::Reachability_EqualFloorHeight
+================
+*/
+void idAASReach::Reachability_EqualFloorHeight( int areaNum ) {
+	int i, k, l, m, n, faceNum, face1Num, face2Num, otherAreaNum, edge1Num, edge2Num;
+	aasArea_t *area, *otherArea;
+	aasFace_t *face, *face1, *face2;
+	idReachability_Walk *reach;
+
+	if ( !AreaHasFloor( areaNum ) ) {
+		return;
+	}
+
+	area = &file->areas[areaNum];
+
+	for ( i = 0; i < area->numFaces; i++ ) {
+		faceNum = file->faceIndex[area->firstFace + i];
+		face = &file->faces[abs(faceNum)];
+
+		otherAreaNum = face->areas[INTSIGNBITNOTSET(faceNum)];
+		if ( !AreaHasFloor( otherAreaNum ) ) {
+			continue;
+		}
+
+		otherArea = &file->areas[otherAreaNum];
+
+		for ( k = 0; k < area->numFaces; k++ ) {
+			face1Num = file->faceIndex[area->firstFace + k];
+			face1 = &file->faces[abs(face1Num)];
+
+			if ( !( face1->flags & FACE_FLOOR ) ) {
+				continue;
+			}
+			for ( l = 0; l < otherArea->numFaces; l++ ) {
+				face2Num = file->faceIndex[otherArea->firstFace + l];
+				face2 = &file->faces[abs(face2Num)];
+
+				if ( !( face2->flags & FACE_FLOOR ) ) {
+					continue;
+				}
+
+				for ( m = 0; m < face1->numEdges; m++ ) {
+					edge1Num = abs(file->edgeIndex[face1->firstEdge + m]);
+					for ( n = 0; n < face2->numEdges; n++ ) {
+						edge2Num = abs(file->edgeIndex[face2->firstEdge + n]);
+						if ( edge1Num == edge2Num ) {
+							break;
+						}
+					}
+					if ( n < face2->numEdges ) {
+						break;
+					}
+				}
+				if ( m < face1->numEdges ) {
+					break;
+				}
+			}
+			if ( l < otherArea->numFaces ) {
+				break;
+			}
+		}
+		if ( k < area->numFaces ) {
+			// create reachability
+			reach = new idReachability_Walk();
+			reach->travelType = TFL_WALK;
+			reach->toAreaNum = otherAreaNum;
+			reach->fromAreaNum = areaNum;
+			reach->edgeNum = abs( edge1Num );
+			reach->travelTime = 1;
+			reach->start = file->EdgeCenter( edge1Num );
+			if ( faceNum < 0 ) {
+				reach->end = reach->start + file->planeList[face->planeNum].Normal() * INSIDEUNITS_WALKEND;
+			}
+			else {
+				reach->end = reach->start - file->planeList[face->planeNum].Normal() * INSIDEUNITS_WALKEND;
+			}
+			AddReachabilityToArea( reach, areaNum );
+		}
+	}
+}
+
+/*
+================
 idAASReach::Reachability_Fly
 ================
 */
@@ -193,89 +276,6 @@ void idAASReach::Reachability_Swim( int areaNum ) {
 			reach->end = reach->start - file->planeList[face->planeNum].Normal() * INSIDEUNITS_SWIMEND;
 		}
 		AddReachabilityToArea( reach, areaNum );
-	}
-}
-
-/*
-================
-idAASReach::Reachability_EqualFloorHeight
-================
-*/
-void idAASReach::Reachability_EqualFloorHeight( int areaNum ) {
-	int i, k, l, m, n, faceNum, face1Num, face2Num, otherAreaNum, edge1Num, edge2Num;
-	aasArea_t *area, *otherArea;
-	aasFace_t *face, *face1, *face2;
-	idReachability_Walk *reach;
-
-	if ( !AreaHasFloor( areaNum ) ) {
-		return;
-	}
-
-	area = &file->areas[areaNum];
-
-	for ( i = 0; i < area->numFaces; i++ ) {
-		faceNum = file->faceIndex[area->firstFace + i];
-		face = &file->faces[abs(faceNum)];
-
-		otherAreaNum = face->areas[INTSIGNBITNOTSET(faceNum)];
-		if ( !AreaHasFloor( otherAreaNum ) ) {
-			continue;
-		}
-
-		otherArea = &file->areas[otherAreaNum];
-
-		for ( k = 0; k < area->numFaces; k++ ) {
-			face1Num = file->faceIndex[area->firstFace + k];
-			face1 = &file->faces[abs(face1Num)];
-
-			if ( !( face1->flags & FACE_FLOOR ) ) {
-				continue;
-			}
-			for ( l = 0; l < otherArea->numFaces; l++ ) {
-				face2Num = file->faceIndex[otherArea->firstFace + l];
-				face2 = &file->faces[abs(face2Num)];
-
-				if ( !( face2->flags & FACE_FLOOR ) ) {
-					continue;
-				}
-
-				for ( m = 0; m < face1->numEdges; m++ ) {
-					edge1Num = abs(file->edgeIndex[face1->firstEdge + m]);
-					for ( n = 0; n < face2->numEdges; n++ ) {
-						edge2Num = abs(file->edgeIndex[face2->firstEdge + n]);
-						if ( edge1Num == edge2Num ) {
-							break;
-						}
-					}
-					if ( n < face2->numEdges ) {
-						break;
-					}
-				}
-				if ( m < face1->numEdges ) {
-					break;
-				}
-			}
-			if ( l < otherArea->numFaces ) {
-				break;
-			}
-		}
-		if ( k < area->numFaces ) {
-			// create reachability
-			reach = new idReachability_Walk();
-			reach->travelType = TFL_WALK;
-			reach->toAreaNum = otherAreaNum;
-			reach->fromAreaNum = areaNum;
-			reach->edgeNum = abs( edge1Num );
-			reach->travelTime = 1;
-			reach->start = file->EdgeCenter( edge1Num );
-			if ( faceNum < 0 ) {
-				reach->end = reach->start + file->planeList[face->planeNum].Normal() * INSIDEUNITS_WALKEND;
-			}
-			else {
-				reach->end = reach->start - file->planeList[face->planeNum].Normal() * INSIDEUNITS_WALKEND;
-			}
-			AddReachabilityToArea( reach, areaNum );
-		}
 	}
 }
 

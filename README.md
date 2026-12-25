@@ -7,10 +7,10 @@ C++ source that compiles to the same machine code as the last Windows release of
 | Binary | Role | State |
 |---|---|---|
 | `gamex86.dll` | game library | **finished: rebuilds byte-identical**, SHA-256 `74d436d376ba1447…` |
-| `PREYDed.exe` | dedicated server | **94.5%** of the code bytes match |
-| `prey.exe` | client, with the level editor | **86.9%** of the code bytes match |
+| `PREYDed.exe` | dedicated server | **96.9%** of the code bytes match |
+| `prey.exe` | client, with the level editor | **95.4%** of the code bytes match |
 
-A function counts as matching if its bytes are the same and everything it refers to is in the right place. The server and the client are not linked yet.
+A function counts as matching if its bytes are the same and everything it refers to is in the right place. The server and the client link, but not byte-identically yet.
 
 It starts from the finished Mac version 1.2 on the branch [`mac-1.2`](https://github.com/Zekken01/prey-decomp/tree/mac-1.2), the Prey SDK and Doom 3's GPL source.
 

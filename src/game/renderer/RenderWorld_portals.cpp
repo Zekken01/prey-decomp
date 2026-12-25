@@ -796,6 +796,17 @@ void idRenderWorldLocal::AddAreaRefs( int areaNum, const portalStack_t *ps ) {
 
 /*
 ===================
+SetValidSoundArea
+
+HUMANHEAD: marks an area the listener's sound flood reached
+===================
+*/
+void idRenderWorldLocal::SetValidSoundArea( int area ) {
+	validSoundAreas[area >> 3] |= 1 << ( area & 7 );
+}
+
+/*
+===================
 BuildConnectedAreas_r
 ===================
 */
@@ -903,17 +914,6 @@ void idRenderWorldLocal::FindViewLightsAndEntities( void ) {
 		// may have the viewOrigin in a solid/invalid area
 		FlowViewThroughPortals( tr.viewDef->renderView.vieworg, 5, tr.viewDef->frustum );
 	}
-}
-
-/*
-===================
-SetValidSoundArea
-
-HUMANHEAD: marks an area the listener's sound flood reached
-===================
-*/
-void idRenderWorldLocal::SetValidSoundArea( int area ) {
-	validSoundAreas[area >> 3] |= 1 << ( area & 7 );
 }
 
 /*

@@ -2171,6 +2171,16 @@ void CMainFrame::OnViewCenter() {
  =======================================================================================================================
  =======================================================================================================================
  */
+void CMainFrame::OnViewSide() {
+	m_pXYWnd->SetViewType(XZ);
+	m_pXYWnd->PositionView();
+	Sys_UpdateWindows(W_XY);
+}
+
+/*
+ =======================================================================================================================
+ =======================================================================================================================
+ */
 void CMainFrame::OnViewConsole() {
 	g_Inspectors->SetMode(W_CONSOLE);
 }
@@ -2196,16 +2206,6 @@ void CMainFrame::OnViewMediaBrowser() {
 }
 
 
-
-/*
- =======================================================================================================================
- =======================================================================================================================
- */
-void CMainFrame::OnViewFront() {
-	m_pXYWnd->SetViewType(YZ);
-	m_pXYWnd->PositionView();
-	Sys_UpdateWindows(W_XY);
-}
 
 /*
  =======================================================================================================================
@@ -2655,8 +2655,8 @@ void CMainFrame::OnViewZzoomout() {
  =======================================================================================================================
  =======================================================================================================================
  */
-void CMainFrame::OnViewSide() {
-	m_pXYWnd->SetViewType(XZ);
+void CMainFrame::OnViewFront() {
+	m_pXYWnd->SetViewType(YZ);
 	m_pXYWnd->PositionView();
 	Sys_UpdateWindows(W_XY);
 }
@@ -6662,6 +6662,28 @@ void CMainFrame::OnSelectionMoveonly() {
 	m_wndToolBar.GetToolBarCtrl().CheckButton(ID_SELECTION_MOVEONLY, (g_moveOnly) ? TRUE : FALSE);
 }
 
+// HUMANHEAD: with setViewPos the player is moved to the editor's camera
+void CMainFrame::ShowGame( bool setViewPos )
+{
+	int show = ::IsWindowVisible(win32.hWnd) ? SW_HIDE : SW_NORMAL;
+	if (show == SW_NORMAL && g_Inspectors->IsShown(W_MEDIA)) {
+		if (g_Inspectors->IsDocked(W_TEXTURE)) {
+			g_Inspectors->SetMode(W_TEXTURE);
+		} else if (g_Inspectors->IsDocked(W_ENTITY)) {
+			g_Inspectors->SetMode(W_ENTITY);
+		} else {
+			g_Inspectors->SetMode(W_CONSOLE);
+		}
+	}
+	if (setViewPos && show == SW_NORMAL) {
+		char cmd[256];
+		idVec3 origin = m_pCamWnd->Camera().origin;
+		idStr::snPrintf( cmd, sizeof( cmd ), "setviewpos %f %f %f %f\n", origin.x, origin.y, origin.z, m_pCamWnd->Camera().angles.yaw );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+	}
+	::ShowWindow(win32.hWnd, show);
+}
+
 void CMainFrame::OnSelectBrushlight() 
 {
 	// TODO: Add your command handler code here
@@ -6739,6 +6761,16 @@ void CMainFrame::OnSelectionCombine()
 	Sys_UpdateWindows(W_XY | W_CAMERA);
 }
 
+void CMainFrame::OnShowDoom()
+{
+	ShowGame( false );
+}
+
+void CMainFrame::OnShowGameSetViewPos()
+{
+	ShowGame( true );
+}
+
 extern void Patch_Weld(patchMesh_t *p, patchMesh_t *p2);
 void CMainFrame::OnPatchCombine() {
 	patchMesh_t *p, *p2;
@@ -6756,37 +6788,6 @@ void CMainFrame::OnPatchCombine() {
 	}
 }
 
-// HUMANHEAD: with setViewPos the player is moved to the editor's camera
-void CMainFrame::ShowGame( bool setViewPos )
-{
-	int show = ::IsWindowVisible(win32.hWnd) ? SW_HIDE : SW_NORMAL;
-	if (show == SW_NORMAL && g_Inspectors->IsShown(W_MEDIA)) {
-		if (g_Inspectors->IsDocked(W_TEXTURE)) {
-			g_Inspectors->SetMode(W_TEXTURE);
-		} else if (g_Inspectors->IsDocked(W_ENTITY)) {
-			g_Inspectors->SetMode(W_ENTITY);
-		} else {
-			g_Inspectors->SetMode(W_CONSOLE);
-		}
-	}
-	if (setViewPos && show == SW_NORMAL) {
-		char cmd[256];
-		idVec3 origin = m_pCamWnd->Camera().origin;
-		idStr::snPrintf( cmd, sizeof( cmd ), "setviewpos %f %f %f %f\n", origin.x, origin.y, origin.z, m_pCamWnd->Camera().angles.yaw );
-		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
-	}
-	::ShowWindow(win32.hWnd, show);
-}
-
-void CMainFrame::OnShowDoom()
-{
-	ShowGame( false );
-}
-
-void CMainFrame::OnShowGameSetViewPos()
-{
-	ShowGame( true );
-}
 // HUMANHEAD END
 
 void CMainFrame::OnViewRendermode() 

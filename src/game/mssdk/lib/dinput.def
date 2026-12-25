@@ -1,0 +1,4 @@
+; the part of dinput.dll the game imports
+LIBRARY "DINPUT.dll"
+EXPORTS
+	DirectInputCreateA

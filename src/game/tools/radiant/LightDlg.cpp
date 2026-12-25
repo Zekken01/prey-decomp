@@ -842,6 +842,45 @@ void CLightDlg::OnApply() {
 	Sys_UpdateWindows( W_ALL );
 }
 
+//jhefty - only apply settings that are different
+void CLightDlg::OnApplyDifferences () {
+	idDict differences, modified, original;
+
+	UpdateLightInfoFromDialog();
+
+	lightInfo.ToDict( &modified );
+	lightInfoOriginal.ToDictWriteAllInfo( &original );
+
+	differences = modified;
+
+	// jhefty - compile a set of modified values to apply
+	for ( int i = 0; i < modified.GetNumKeyVals (); i ++ ) {
+		const idKeyValue* valModified = modified.GetKeyVal ( i );
+		const idKeyValue* valOriginal = original.FindKey ( valModified->GetKey() );
+
+		//if it hasn't changed, remove it from the list of values to apply
+		if ( !valOriginal || ( valModified->GetValue() == valOriginal->GetValue() ) ) {
+			differences.Delete ( valModified->GetKey() );
+		}
+	}
+
+	SaveLightInfo( &differences );
+
+	lightInfoOriginal.FromDict( &modified );
+
+	Sys_UpdateWindows( W_ALL );
+}
+
+void CLightDlg::UpdateColor( int r, int g, int b, float a ) {
+	color[0] = a * r;
+	color[1] = a * g;
+	color[2] = a * b;
+	ColorButtons();
+	UpdateLightInfoFromDialog();
+	SaveLightInfo( NULL );
+	Sys_UpdateWindows( W_ALL );
+}
+
 void UpdateLightDialog( float r, float g, float b, float a ) {
 	UpdateRadiantColor( 0.0f, 0.0f, 0.0f, 0.0f );
 	// HUMANHEAD: only the camera is redrawn while the color dialog is open
@@ -853,16 +892,6 @@ void UpdateLightDialog( float r, float g, float b, float a ) {
 	dlg->UpdateLightInfoFromDialog();
 	dlg->SaveLightInfo( NULL );
 	Sys_UpdateWindows( W_CAMERA );
-}
-
-void CLightDlg::UpdateColor( int r, int g, int b, float a ) {
-	color[0] = a * r;
-	color[1] = a * g;
-	color[2] = a * b;
-	ColorButtons();
-	UpdateLightInfoFromDialog();
-	SaveLightInfo( NULL );
-	Sys_UpdateWindows( W_ALL );
 }
 
 void CLightDlg::OnBtnColor() {
@@ -959,31 +988,3 @@ void CLightDlg::OnCheckParallel() {
 	SetSpecifics();
 }
 
-//jhefty - only apply settings that are different
-void CLightDlg::OnApplyDifferences () {
-	idDict differences, modified, original;
-
-	UpdateLightInfoFromDialog();
-
-	lightInfo.ToDict( &modified );
-	lightInfoOriginal.ToDictWriteAllInfo( &original );
-
-	differences = modified;
-
-	// jhefty - compile a set of modified values to apply
-	for ( int i = 0; i < modified.GetNumKeyVals (); i ++ ) {
-		const idKeyValue* valModified = modified.GetKeyVal ( i );
-		const idKeyValue* valOriginal = original.FindKey ( valModified->GetKey() );
-
-		//if it hasn't changed, remove it from the list of values to apply
-		if ( !valOriginal || ( valModified->GetValue() == valOriginal->GetValue() ) ) {
-			differences.Delete ( valModified->GetKey() );
-		}
-	}
-
-	SaveLightInfo( &differences );
-
-	lightInfoOriginal.FromDict( &modified );
-
-	Sys_UpdateWindows( W_ALL );
-}

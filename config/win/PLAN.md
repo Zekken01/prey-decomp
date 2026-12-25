@@ -68,7 +68,7 @@ dropped, adds that it held five addresses.
 
 ## Engine
 
-State on 25 December 2026, addresses included: 94.5% of the server's code bytes and 86.9% of the client's.
+State on 25 December 2026, addresses included: 96.9% of the server's code bytes and 95.4% of the client's.
 
     python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib_eng sp1 "" engine
     python tools/win/ccengine.py server build/win/server
@@ -84,7 +84,8 @@ State on 25 December 2026, addresses included: 94.5% of the server's code bytes 
 - PunkBuster's glue code is Even Balance's SDK with the changes the binaries show. The server has only the server half:
   every call into the client half is left out with `ID_DEDICATED`. All of it matches except `PBsdk_Out`.
 - The Logitech keyboard display code (`Sys_LGLCD_*`) and the sound card driver check are only in the Windows version
-  (`sys/win32/win_main.cpp`). Logitech's own small library behind it is still open.
+  (`sys/win32/win_main.cpp`). Logitech's own small library behind it was made with an
+  older compiler and is kept in assembly, `sys/win32/lglcd/lglcd.asm`.
 - The server ends `StartSound` early, has no EAX in `MixLoop`, and no PunkBuster client in the menus (`ID_DEDICATED`).
 - Human Head's in-game profiler (`hhProfiler`, `g_profiler`) is in the Windows engine and was compiled out on the Mac.
   It is written in `preyengine/profiler.cpp`; a handful of its functions still differ by a few instructions.
@@ -97,3 +98,15 @@ State on 25 December 2026, addresses included: 94.5% of the server's code bytes 
 - Mac 1.2 decompilation, branch `mac-1.2`: names and Human Head's engine code.
 - Linux 1.4 game library: names of about 11,000 functions. The Linux engine files are stripped and give no names.
 - Xbox 360 decompilation: Human Head's code already written for a Microsoft compiler.
+- Which registers and stack slots the compiler picks depends in places on how many names it has seen, modulo 64. The
+  engine is compiled with a precompiled header as in Doom 3's project, plus a number of empty declarations that makes up
+  for the names our headers have too many. See `HEADER_NAMES` in `tools/win/ccengine.py`.
+- `config/win/engine_files.txt` is in link order, derived from the originals. Both programs agree on one order.
+- Functions stand in the source in the order the originals have them in.
+
+### Linking the engine
+
+    python tools/win/linkeng.py server build/win/server build/win/idlib_eng build/win/linkeng/PREYDed.exe orig/PREYDed.exe
+
+DirectX's `dinput.lib`, `dsound.lib` and `dxguid.lib`, Creative's `eaxguid.lib` and Logitech's library are not part of the
+compiler. The parts the game uses are rebuilt from `mssdk/lib`, `openal/eaxguid.c` and `sys/win32/lglcd/lglcd.asm`.
