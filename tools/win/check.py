@@ -188,6 +188,10 @@ def run(img, units):
                 if a is not None:
                     r.append((key(t), a - (t[1] if not isinstance(t, str) and t[0].code else 0), name))
         return seen[k]
+    uses = collections.defaultdict(list)
+    for loc in img.fixups:
+        if img.text_at <= loc < img.text_at + len(img.text):
+            uses[struct.unpack("<I", img.read(loc, 4))[0]].append(loc)
     silent, groups = set(), collections.defaultdict(list)
     for u in units:
         if u.code:
@@ -235,6 +239,31 @@ def run(img, units):
                             good.append(c)
                     u.at = good[0] if len(good) == 1 else None
                     changed += u.at is not None
+            # a function that nothing points to can still be found by what it points to itself
+            for u in units:
+                if u.code and u.at is None and u.rel:
+                    best_at = None
+                    for off, typ, t, name in u.rel:
+                        if typ != DIR32 or t is None:
+                            continue
+                        a = best.get(key(t))
+                        if a is None or len(uses.get(a, ())) > 40:
+                            continue
+                        a += 0 if isinstance(t, str) or not t[0].code else t[1]
+                        for loc in uses.get(a + struct.unpack_from("<I", u.data, off)[0], ()):
+                            at = loc - off
+                            if at in taken or at % 16 or not fits(img, u, at, cache):
+                                continue
+                            u.at = at
+                            if all(best.get(k, x) == x for k, x, _ in refs(u)):
+                                best_at = at
+                                break
+                        if best_at:
+                            break
+                    u.at = best_at
+                    if best_at:
+                        taken.add(best_at)
+                        changed += 1
             # the linker keeps the functions of an object in order, each at the next multiple of 16
             for run_ in groups.values():
                 for step in (1, -1):

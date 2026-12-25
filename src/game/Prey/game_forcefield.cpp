@@ -210,9 +210,9 @@ void hhForceField::Ticker( void ) {
 
 	if( fieldState == StatePreTurningOn ) {
 		idEntity*		entityList[MAX_GENTITIES];
+		int				numEntities = 0;
 		idEntity*		entity = NULL;
 		idPhysics*		physics = NULL;
-		int				numEntities = 0;
 		int				numEntitiesImpulseAppliedTo = 0;
 		idVec3			force = DetermineForce() * GetAxis();
 

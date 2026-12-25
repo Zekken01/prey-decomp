@@ -2312,7 +2312,7 @@ const char* idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 idMultiplayerGame::Draw
 ================
 */
-int guiBeingDrawn;
+guiDraw_t guiBeingDrawn;
 
 bool idMultiplayerGame::Draw( int clientNum ) {
 	hhPlayer *player, *viewPlayer; //HUMANHEAD rww - changed to hhPlayer
