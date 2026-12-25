@@ -402,18 +402,6 @@ int idLexer::ReadEscapeCharacter( char *ch ) {
 
 /*
 ================
-IsDoubleByte
-
-Added in 1.4: is this the first byte of a double-byte character? The name is ours. That there was such a function
-shows only in the order the linker folds identical functions in: this file has one more function than the SDK's.
-================
-*/
-bool IsDoubleByte( const char c ) {
-	return (unsigned char)c >= 0x80;
-}
-
-/*
-================
 idLexer::ReadString
 
 Escape characters are interpretted.
@@ -493,7 +481,7 @@ int idLexer::ReadString( idToken *token, int quote ) {
 				idLexer::Error( "newline inside string" );
 				return 0;
 			}
-			if ( !IsDoubleByte( *idLexer::script_p ) ) {
+			if ( (unsigned char)*idLexer::script_p < 0x80 ) {
 				token->AppendDirty( *idLexer::script_p++ );
 			} else {
 				// first byte of a double-byte character: take both
@@ -529,7 +517,7 @@ int idLexer::ReadName( idToken *token ) {
 
 	token->type = TT_NAME;
 	do {
-		if ( !IsDoubleByte( *idLexer::script_p ) ) {
+		if ( (unsigned char)*idLexer::script_p < 0x80 ) {
 			token->AppendDirty( *idLexer::script_p++ );
 			c = *idLexer::script_p;
 		} else {
@@ -1767,6 +1755,35 @@ idLexer::idLexer( const char *ptr, int length, const char *name, int flags ) {
 	idLexer::next = NULL;
 	idLexer::hadError = false;
 	idLexer::LoadMemory( ptr, length, name );
+}
+
+/*
+================
+CheckDoubleByteText
+
+A stand-in, the original is not known. The Windows 1.4 game library was linked from a Lexer.cpp with one more function
+than the SDK has, between the constructors and the destructor. Nothing called it, so the linker dropped it and only its
+effect on the order of other functions is left: it took six sections, which fits a function with one local object that
+has a destructor and two string constants. Name and contents are ours.
+================
+*/
+bool CheckDoubleByteText( idLexer &lexer, const char *text ) {
+	idStr string = text;
+
+	for ( int i = 0; i < string.Length(); i++ ) {
+		if ( (unsigned char)string[i] < 0x80 ) {
+			continue;
+		}
+		if ( ++i >= string.Length() ) {
+			lexer.Warning( "incomplete double-byte character in '%s'", text );
+			return false;
+		}
+		if ( (unsigned char)string[i] < 0x40 ) {
+			lexer.Warning( "invalid double-byte character in '%s'", text );
+			return false;
+		}
+	}
+	return true;
 }
 
 /*
