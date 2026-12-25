@@ -21,6 +21,37 @@ def defines_for(which):
     return DEFINES + (["ID_DEDICATED"] if which == "server" else []) + ['BUILD_DATE="Nov 20 2007"', 'BUILD_TIME="%s"' % time]
 
 
+def base_flags(which):
+    return cc.FLAGS + ["/D" + d for d in defines_for(which)] + INCLUDES
+
+
+def uses_header(path):
+    s = open(path, encoding="latin1").read()
+    return "#pragma hdrstop" in s and "precompiled.h" in s[:s.index("#pragma hdrstop")]
+
+
+def precompile(which, out, cl, env, root):
+    """Make the precompiled header the way the original project did, and return the flags that use it.
+
+    It matters: which registers and stack slots the compiler picks depends on it now and then.
+    """
+    pch, src = os.path.join(out, "engine.pch"), os.path.join(root, "idlib", "_pch%d.cpp" % os.getpid())
+    newest = max(os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(root) for f in fs if f.lower().endswith((".h", ".inl")))
+    stamp = pch + ".flags"
+    key = " ".join(base_flags(which))
+    if not (os.path.exists(pch) and os.path.exists(stamp) and open(stamp).read() == key and os.path.getmtime(pch) > newest):
+        with open(src, "w") as f:
+            f.write('#include "precompiled.h"\n#pragma hdrstop\n')
+        r = subprocess.run([cl] + base_flags(which) + ["/Yc", "/Fp" + pch, "/Fo" + os.path.join(out, "engine_pch.obj"), src],
+                           cwd=root, env=env, capture_output=True, text=True, errors="replace")
+        os.remove(src)
+        if r.returncode:
+            sys.exit(r.stdout)
+        with open(stamp, "w") as f:
+            f.write(key)
+    return ["/Yu", "/Fp" + pch]
+
+
 def files(which):
     for l in open(os.path.join(cc.REPO, "config", "win", "engine_files.txt")):
         if l.strip() and l[0] != "#":
@@ -35,11 +66,13 @@ def main():
     cl, env = cc.environment("sp1")
     root = os.path.join(cc.REPO, "src", "game")
     os.makedirs(out, exist_ok=True)
-    defines = defines_for(which)
+    header = precompile(which, out, cl, env, root)
 
     def run(name):
         obj = os.path.join(out, name.replace("/", "__").rsplit(".", 1)[0] + ".obj")
-        flags = CURL if name.startswith("curl/") else cc.FLAGS + ["/D" + d for d in defines] + INCLUDES
+        flags = CURL if name.startswith("curl/") else base_flags(which)
+        if uses_header(os.path.join(root, name)):
+            flags = flags + header
         r = subprocess.run([cl] + flags + ["/Fo" + obj, name.replace("/", "\\")],
                            cwd=root, env=env, capture_output=True, text=True, errors="replace")
         return name, r.returncode, [l for l in (r.stdout + r.stderr).splitlines() if "error" in l][:2]
