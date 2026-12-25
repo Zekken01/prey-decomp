@@ -1,3 +1,36 @@
+int hhTabControlWindow::GetButtonIndex( idWindow *button ) {
+	int index = -1;
+	for ( int i = 0; i < buttons.Num(); i++ ) {
+		if ( buttons[i] == button ) {
+			index = i;
+		}
+	}
+	return index;
+}
+
+idRectangle hhTabControlWindow::GetButtonRect( idWindow *button ) {
+	int index = GetButtonIndex( button );
+	idRectangle r;
+	if ( horizontal ) {
+		r.x = 1.0f;
+		r.y = index * tabWidth + tabMargins[0];
+		r.w = tabHeight;
+		r.h = tabWidth;
+	} else {
+		r.x = index * tabWidth + tabMargins[0];
+		r.y = 1.0f;
+		r.w = tabWidth;
+		r.h = tabHeight;
+	}
+	return r;
+}
+
+void hhTabControlWindow::DrawBackground( const idRectangle &drawRect ) {
+	idWindow::DrawBackground( drawRect );
+	CalculateTabWidth( drawRect );
+	ActivateTab( activeTab );
+}
+
 // HUMANHEAD: hhTabControlWindow, written from the Mac binary (file name UNVERIFIED).
 
 #include "../idlib/precompiled.h"
@@ -53,16 +86,6 @@ void hhTabControlWindow::CalculateTabWidth( const idRectangle &drawRect ) {
 	}
 }
 
-int hhTabControlWindow::GetButtonIndex( idWindow *button ) {
-	int index = -1;
-	for ( int i = 0; i < buttons.Num(); i++ ) {
-		if ( buttons[i] == button ) {
-			index = i;
-		}
-	}
-	return index;
-}
-
 int hhTabControlWindow::GetTabIndex( idWindow *tab ) {
 	int index = -1;
 	for ( int i = 0; i < tabs.Num(); i++ ) {
@@ -72,24 +95,6 @@ int hhTabControlWindow::GetTabIndex( idWindow *tab ) {
 	}
 	return index;
 }
-
-idRectangle hhTabControlWindow::GetButtonRect( idWindow *button ) {
-	int index = GetButtonIndex( button );
-	idRectangle r;
-	if ( horizontal ) {
-		r.x = 1.0f;
-		r.y = index * tabWidth + tabMargins[0];
-		r.w = tabHeight;
-		r.h = tabWidth;
-	} else {
-		r.x = index * tabWidth + tabMargins[0];
-		r.y = 1.0f;
-		r.w = tabWidth;
-		r.h = tabHeight;
-	}
-	return r;
-}
-
 
 hhTabControlWindow::~hhTabControlWindow() {
 	tabs.Clear();
@@ -102,12 +107,6 @@ void hhTabControlWindow::PostParse( void ) {
 
 void hhTabControlWindow::HandleBuddyUpdate( idWindow *buddy ) {
 	ActivateTab( GetButtonIndex( buddy ) );
-}
-
-void hhTabControlWindow::DrawBackground( const idRectangle &drawRect ) {
-	idWindow::DrawBackground( drawRect );
-	CalculateTabWidth( drawRect );
-	ActivateTab( activeTab );
 }
 
 hhTabControlWindow::hhTabControlWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWindow( d, g ) {

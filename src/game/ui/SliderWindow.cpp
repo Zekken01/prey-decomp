@@ -406,27 +406,6 @@ void idSliderWindow::InitCvar( ) {
 idSliderWindow::UpdateCvar
 ============
 */
-/*
-============
-idSliderWindow::LoseCapture
-
-HUMANHEAD: letting go of the thumb runs the slider-change script.
-Written from the Mac binary.
-============
-*/
-void idSliderWindow::LoseCapture() {
-	idWindow::LoseCapture();
-	cmd = "";
-	RunScript( ON_SLIDERCHANGE );
-	gui->GetPendingCmd() += cmd;
-	cmd = "";
-}
-
-/*
-============
-idSliderWindow::UpdateCvar
-============
-*/
 void idSliderWindow::UpdateCvar( bool read, bool force ) {
 	if ( buddyWin || !cvar ) {
 		return;
@@ -455,6 +434,27 @@ void idSliderWindow::UpdateCvar( bool read, bool force ) {
 			}
 		}
 	}
+}
+
+/*
+============
+idSliderWindow::UpdateCvar
+============
+*/
+/*
+============
+idSliderWindow::LoseCapture
+
+HUMANHEAD: letting go of the thumb runs the slider-change script.
+Written from the Mac binary.
+============
+*/
+void idSliderWindow::LoseCapture() {
+	idWindow::LoseCapture();
+	cmd = "";
+	RunScript( ON_SLIDERCHANGE );
+	gui->GetPendingCmd() += cmd;
+	cmd = "";
 }
 
 /*

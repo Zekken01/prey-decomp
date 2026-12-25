@@ -53,15 +53,6 @@ float Hermite( float t, float p0, float p1, float m0, float m1 ) {
 	return ( 2.0f * t3 - 3.0f * t2 + 1.0f ) * p0 + ( -2.0f * t3 + 3.0f * t2 ) * p1 + ( t3 - 2.0f * t2 + t ) * m0 + ( t3 - t2 ) * m1;
 }
 
-/*
-===============
-ValidCharacter
-===============
-*/
-bool ValidCharacter( char c ) {
-	return ( c != '\\' && ( c == '\n' || c == '\t' || c >= 32 ) );
-}
-
 // character ranges that alien text shifts within
 int MangleGroups[5][2] = {
 	{ '0', '9' },
@@ -83,6 +74,27 @@ int MangleGroup( char c ) {
 		}
 	}
 	return -1;
+}
+
+/*
+===============
+ShiftCharacter
+===============
+*/
+char ShiftCharacter( char c, int delta ) {
+	int group = MangleGroup( c );
+	int low = MangleGroups[group][0];
+	int range = MangleGroups[group][1] - low + 1;
+	return low + ( abs( delta / range ) * range + range + ( delta + ( c - low ) ) ) % range;
+}
+
+/*
+===============
+ValidCharacter
+===============
+*/
+bool ValidCharacter( char c ) {
+	return ( c != '\\' && ( c == '\n' || c == '\t' || c >= 32 ) );
 }
 
 /*
@@ -125,18 +137,6 @@ bool ManglableCharacter( char c ) {
 
 /*
 ===============
-ShiftCharacter
-===============
-*/
-char ShiftCharacter( char c, int delta ) {
-	int group = MangleGroup( c );
-	int low = MangleGroups[group][0];
-	int range = MangleGroups[group][1] - low + 1;
-	return low + ( abs( delta / range ) * range + range + ( delta + ( c - low ) ) ) % range;
-}
-
-/*
-===============
 DeltaValue
 ===============
 */
@@ -149,6 +149,106 @@ const float translationN1 = 2.0f;
 const float translationN2 = 1.0f;
 const float translationS1 = 1.0f;
 const float translationS2 = -2.0f;
+
+/*
+===============
+idWindow::IsReallyVisible
+===============
+*/
+bool idWindow::IsReallyVisible( void ) {
+	bool parentVisible = !parent || parent->IsReallyVisible();
+	return visible && parentVisible;
+}
+
+/*
+===============
+MangleText
+===============
+*/
+void MangleText( idStr &text, float t ) {
+	int len = text.Length();
+	for ( int i = 0; i < len; i++ ) {
+		if ( !ValidCharacter( text[i] ) ) {
+			common->Error( "Bad character in translatable string: 0x%x\n", text[i] );
+			return;
+		}
+		if ( ManglableCharacter( text[i] ) ) {
+			text[i] = ShiftCharacter( text[i], DeltaValue( i, t ) );
+		}
+	}
+}
+
+/*
+===============
+idWindow::RecurseForWindowWithBinding
+===============
+*/
+idWindow *idWindow::RecurseForWindowWithBinding( const char *bind ) {
+	idWinVar *wv = GetWinVarByName( "bind" );
+	if ( wv ) {
+		if ( !idStr::Icmp( bind, wv->GetName() ) ) {
+			return this;
+		}
+	}
+	for ( int i = 0; i < children.Num(); i++ ) {
+		idWindow *win = children[i]->RecurseForWindowWithBinding( bind );
+		if ( win ) {
+			return win;
+		}
+	}
+	return NULL;
+}
+
+/*
+===============
+idWindow::ClearDuplicateTransitions
+===============
+*/
+void idWindow::ClearDuplicateTransitions( idWinVar *var ) {
+	int i;
+	int c = transitions.Num();
+	for ( i = 0; i < c; i++ ) {
+		if ( transitions[i].data == var ) {
+			transitions.RemoveIndex( i );
+			i--;
+			c--;
+		}
+	}
+	for ( i = 0; i < children.Num(); i++ ) {
+		children[i]->ClearDuplicateTransitions( var );
+	}
+}
+
+/*
+===============
+idWindow::SetFontForAllChildren
+===============
+*/
+void idWindow::SetFontForAllChildren( const char *fontName ) {
+	fontNum = dc->FindFont( fontName );
+	SetFont();
+	int c = drawWindows.Num();
+	for ( int i = 0; i < c; i++ ) {
+		if ( drawWindows[i].win ) {
+			drawWindows[i].win->SetFontForAllChildren( fontName );
+		} else {
+			drawWindows[i].simp->SetFontForAllChildren( fontName );
+		}
+	}
+}
+
+/*
+===============
+idWindow::TranslateText
+===============
+*/
+void idWindow::TranslateText( idStr &text ) {
+	if ( text.Length() <= 0 ) {
+		return;
+	}
+	float alpha = gui->State().GetFloat( "translationAlpha" );
+	MangleText( text, alpha );
+}
 
 /*
 ===============
@@ -256,106 +356,6 @@ void idSimpleWindow::DrawAlienTranslation( float alpha, bool translated ) {
 	dc->alienPasses = 0;
 	dc->SetFont( fontNum );
 	dc->alienOffset.Zero();
-}
-
-/*
-===============
-idWindow::IsReallyVisible
-===============
-*/
-bool idWindow::IsReallyVisible( void ) {
-	bool parentVisible = !parent || parent->IsReallyVisible();
-	return visible && parentVisible;
-}
-
-/*
-===============
-idWindow::SetFontForAllChildren
-===============
-*/
-void idWindow::SetFontForAllChildren( const char *fontName ) {
-	fontNum = dc->FindFont( fontName );
-	SetFont();
-	int c = drawWindows.Num();
-	for ( int i = 0; i < c; i++ ) {
-		if ( drawWindows[i].win ) {
-			drawWindows[i].win->SetFontForAllChildren( fontName );
-		} else {
-			drawWindows[i].simp->SetFontForAllChildren( fontName );
-		}
-	}
-}
-
-/*
-===============
-MangleText
-===============
-*/
-void MangleText( idStr &text, float t ) {
-	int len = text.Length();
-	for ( int i = 0; i < len; i++ ) {
-		if ( !ValidCharacter( text[i] ) ) {
-			common->Error( "Bad character in translatable string: 0x%x\n", text[i] );
-			return;
-		}
-		if ( ManglableCharacter( text[i] ) ) {
-			text[i] = ShiftCharacter( text[i], DeltaValue( i, t ) );
-		}
-	}
-}
-
-/*
-===============
-idWindow::ClearDuplicateTransitions
-===============
-*/
-void idWindow::ClearDuplicateTransitions( idWinVar *var ) {
-	int i;
-	int c = transitions.Num();
-	for ( i = 0; i < c; i++ ) {
-		if ( transitions[i].data == var ) {
-			transitions.RemoveIndex( i );
-			i--;
-			c--;
-		}
-	}
-	for ( i = 0; i < children.Num(); i++ ) {
-		children[i]->ClearDuplicateTransitions( var );
-	}
-}
-
-/*
-===============
-idWindow::RecurseForWindowWithBinding
-===============
-*/
-idWindow *idWindow::RecurseForWindowWithBinding( const char *bind ) {
-	idWinVar *wv = GetWinVarByName( "bind" );
-	if ( wv ) {
-		if ( !idStr::Icmp( bind, wv->GetName() ) ) {
-			return this;
-		}
-	}
-	for ( int i = 0; i < children.Num(); i++ ) {
-		idWindow *win = children[i]->RecurseForWindowWithBinding( bind );
-		if ( win ) {
-			return win;
-		}
-	}
-	return NULL;
-}
-
-/*
-===============
-idWindow::TranslateText
-===============
-*/
-void idWindow::TranslateText( idStr &text ) {
-	if ( text.Length() <= 0 ) {
-		return;
-	}
-	float alpha = gui->State().GetFloat( "translationAlpha" );
-	MangleText( text, alpha );
 }
 
 /*

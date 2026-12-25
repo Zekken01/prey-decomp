@@ -36,8 +36,8 @@ void hhSplineWindow::Draw( int time, float x, float y ) {
 	}
 
 	if ( active && duration != 0.0f ) {
-		float offset = trailOffset;
 		float frac = t / duration;
+		float offset = trailOffset;
 		frac = idMath::ClampFloat( 0.0f, 1.0f, frac );
 		int count = trails;
 		float scale = 1.0f - frac;
@@ -73,41 +73,12 @@ hhSplineWindow::hhSplineWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-hhSplineWindow::~hhSplineWindow() {
-}
-
 void hhSplineWindow::SetDefaults( void ) {
 	idWindow::SetDefaults();
 	SetFlag( WIN_NOCLIP );
 }
 
-idWinVar *hhSplineWindow::GetWinVarByName( const char *_name, bool fixup, drawWin_t** owner ) {
-	idWinVar *retVar = NULL;
-	if ( idStr::Icmp( _name, "onStart" ) == 0 ) {
-		retVar = &onStart;
-	}
-	if ( idStr::Icmp( _name, "onCallReset" ) == 0 ) {
-		retVar = &onCallReset;
-	}
-	if ( idStr::Icmp( _name, "onCallEnable" ) == 0 ) {
-		retVar = &onCallEnable;
-	}
-	if ( idStr::Icmp( _name, "onCallDisable" ) == 0 ) {
-		retVar = &onCallDisable;
-	}
-	if ( idStr::Icmp( _name, "splineIn" ) == 0 ) {
-		retVar = &splineIn;
-	}
-	if ( retVar ) {
-		return retVar;
-	}
-	return idWindow::GetWinVarByName( _name, fixup, owner );
-}
-
-void hhSplineWindow::ResetSpline( void ) {
-	active = false;
-	done = false;
-	startTime = 0.0f;
+hhSplineWindow::~hhSplineWindow() {
 }
 
 void hhSplineWindow::StopSpline( void ) {
@@ -154,6 +125,35 @@ void hhSplineWindow::ReadFromSaveGame( idFile *savefile ) {
 	savefile->Read( &splinePoints, sizeof( splinePoints ) );
 	savefile->Read( &active, sizeof( active ) );
 	savefile->Read( &done, sizeof( done ) );
+}
+
+idWinVar *hhSplineWindow::GetWinVarByName( const char *_name, bool fixup, drawWin_t** owner ) {
+	idWinVar *retVar = NULL;
+	if ( idStr::Icmp( _name, "onStart" ) == 0 ) {
+		retVar = &onStart;
+	}
+	if ( idStr::Icmp( _name, "onCallReset" ) == 0 ) {
+		retVar = &onCallReset;
+	}
+	if ( idStr::Icmp( _name, "onCallEnable" ) == 0 ) {
+		retVar = &onCallEnable;
+	}
+	if ( idStr::Icmp( _name, "onCallDisable" ) == 0 ) {
+		retVar = &onCallDisable;
+	}
+	if ( idStr::Icmp( _name, "splineIn" ) == 0 ) {
+		retVar = &splineIn;
+	}
+	if ( retVar ) {
+		return retVar;
+	}
+	return idWindow::GetWinVarByName( _name, fixup, owner );
+}
+
+void hhSplineWindow::ResetSpline( void ) {
+	active = false;
+	done = false;
+	startTime = 0.0f;
 }
 
 void hhSplineWindow::Redraw( float x, float y ) {

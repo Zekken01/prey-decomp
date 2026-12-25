@@ -2093,30 +2093,6 @@ void idRenderWorldLocal::DebugFrustum( const idVec4 &color, const idFrustum &fru
 	}
 }
 
-void idRenderWorldLocal::DemoSmokeEvent( const idDeclParticle *smoke, const int systemTimeOffset, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
-	// HUMANHEAD: written from the Mac binary
-	if ( !session->writeDemo ) {
-		return;
-	}
-	int cmd[2] = { DS_RENDER, DC_SMOKE_EVENT };
-	session->writeDemo->Write( cmd, sizeof( cmd ) );
-	session->writeDemo->WriteHashString( smoke->GetName() );
-	session->writeDemo->WriteInt( systemTimeOffset );
-	session->writeDemo->WriteFloat( diversity );
-	session->writeDemo->WriteFloat( origin[0] );
-	session->writeDemo->WriteFloat( origin[1] );
-	session->writeDemo->WriteFloat( origin[2] );
-	session->writeDemo->WriteFloat( axis[0][0] );
-	session->writeDemo->WriteFloat( axis[0][1] );
-	session->writeDemo->WriteFloat( axis[0][2] );
-	session->writeDemo->WriteFloat( axis[1][0] );
-	session->writeDemo->WriteFloat( axis[1][1] );
-	session->writeDemo->WriteFloat( axis[1][2] );
-	session->writeDemo->WriteFloat( axis[2][0] );
-	session->writeDemo->WriteFloat( axis[2][1] );
-	session->writeDemo->WriteFloat( axis[2][2] );
-}
-
 /*
 ============
 idRenderWorldLocal::DebugCone
@@ -2234,6 +2210,30 @@ void idRenderWorldLocal::DebugScreenRect( const idVec4 &color, const idScreenRec
 	for ( i = 0; i < 4; i++ ) {
 		DebugLine( color, p[i], p[(i+1)&3], false );
 	}
+}
+
+void idRenderWorldLocal::DemoSmokeEvent( const idDeclParticle *smoke, const int systemTimeOffset, const float diversity, const idVec3 &origin, const idMat3 &axis ) {
+	// HUMANHEAD: written from the Mac binary
+	if ( !session->writeDemo ) {
+		return;
+	}
+	int cmd[2] = { DS_RENDER, DC_SMOKE_EVENT };
+	session->writeDemo->Write( cmd, sizeof( cmd ) );
+	session->writeDemo->WriteHashString( smoke->GetName() );
+	session->writeDemo->WriteInt( systemTimeOffset );
+	session->writeDemo->WriteFloat( diversity );
+	session->writeDemo->WriteFloat( origin[0] );
+	session->writeDemo->WriteFloat( origin[1] );
+	session->writeDemo->WriteFloat( origin[2] );
+	session->writeDemo->WriteFloat( axis[0][0] );
+	session->writeDemo->WriteFloat( axis[0][1] );
+	session->writeDemo->WriteFloat( axis[0][2] );
+	session->writeDemo->WriteFloat( axis[1][0] );
+	session->writeDemo->WriteFloat( axis[1][1] );
+	session->writeDemo->WriteFloat( axis[1][2] );
+	session->writeDemo->WriteFloat( axis[2][0] );
+	session->writeDemo->WriteFloat( axis[2][1] );
+	session->writeDemo->WriteFloat( axis[2][2] );
 }
 
 /*

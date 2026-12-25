@@ -138,29 +138,6 @@ private:
 
 /*
 ============
-idCVarSystemLocal::MenuResetFlaggedVariables
-
-HUMANHEAD: resets flagged cvars for the menus without going through Set, and
-leaves read-only and init cvars alone. Written from the Mac binary.
-============
-*/
-void idCVarSystemLocal::MenuResetFlaggedVariables( int flags ) {
-	for( int i = 0; i < cvars.Num(); i++ ) {
-		idInternalCVar *cvar = cvars[i];
-		if ( cvar->flags & flags ) {
-			if ( cvar->flags & ( CVAR_ROM | CVAR_INIT ) ) {
-				continue;
-			}
-			cvar->valueString = cvar->resetString;
-			cvar->value = cvar->valueString.c_str();
-			cvar->UpdateValue();
-		}
-	}
-}
-
-
-/*
-============
 idInternalCVar::idInternalCVar
 ============
 */
@@ -856,6 +833,28 @@ void idCVarSystemLocal::ResetFlaggedVariables( int flags ) {
 	}
 }
 
+
+/*
+============
+idCVarSystemLocal::MenuResetFlaggedVariables
+
+HUMANHEAD: resets flagged cvars for the menus without going through Set, and
+leaves read-only and init cvars alone. Written from the Mac binary.
+============
+*/
+void idCVarSystemLocal::MenuResetFlaggedVariables( int flags ) {
+	for( int i = 0; i < cvars.Num(); i++ ) {
+		idInternalCVar *cvar = cvars[i];
+		if ( cvar->flags & flags ) {
+			if ( cvar->flags & ( CVAR_ROM | CVAR_INIT ) ) {
+				continue;
+			}
+			cvar->valueString = cvar->resetString;
+			cvar->value = cvar->valueString.c_str();
+			cvar->UpdateValue();
+		}
+	}
+}
 
 /*
 ============

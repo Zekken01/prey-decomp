@@ -647,33 +647,6 @@ void idRenderWorldLocal::AddAreaEntityRefs( int areaNum, const portalStack_t *ps
 
 
 /*
-===================
-ShouldGenerateGamePortal
-
-HUMANHEAD: a spawnable entity whose portal target exists in the map
-===================
-*/
-bool ShouldGenerateGamePortal( idDict &args, idMapFile *mapFile ) {
-	if ( args.GetBool( "noportal" ) ) {
-		return false;
-	}
-	const char *spawnclass = args.GetString( "spawnclass", NULL );
-	if ( !spawnclass ) {
-		return false;
-	}
-	const char *target = args.GetString( "cameratarget", NULL );
-	const char *buddy = args.GetString( "portal_buddy", NULL );
-	if ( args.GetBool( "portal" ) && buddy ) {
-		target = buddy;
-	}
-	target = args.GetString( "portalTarget", target );
-	if ( !target ) {
-		return false;
-	}
-	return mapFile->FindEntity( target ) != NULL;
-}
-
-/*
 ================
 CullLightByPortals
 
@@ -1113,21 +1086,6 @@ int		idRenderWorldLocal::GetPortalState( qhandle_t portal ) {
 
 /*
 ===================
-idRenderWorldLocal::FindGamePortal
-===================
-*/
-qhandle_t idRenderWorldLocal::FindGamePortal( const char *name ) {
-	for ( int i = 0; i < numGamePortals; i++ ) {
-		if ( !gamePortals[i].name.Icmp( name ) ) {
-			return GamePortalIndexToHandle( i );
-		}
-	}
-	return 0;
-}
-
-
-/*
-===================
 idRenderWorldLocal::GetGamePortalSrc
 ===================
 */
@@ -1305,6 +1263,33 @@ void idRenderWorldLocal::ShowPortals() {
 
 /*
 ===================
+ShouldGenerateGamePortal
+
+HUMANHEAD: a spawnable entity whose portal target exists in the map
+===================
+*/
+bool ShouldGenerateGamePortal( idDict &args, idMapFile *mapFile ) {
+	if ( args.GetBool( "noportal" ) ) {
+		return false;
+	}
+	const char *spawnclass = args.GetString( "spawnclass", NULL );
+	if ( !spawnclass ) {
+		return false;
+	}
+	const char *target = args.GetString( "cameratarget", NULL );
+	const char *buddy = args.GetString( "portal_buddy", NULL );
+	if ( args.GetBool( "portal" ) && buddy ) {
+		target = buddy;
+	}
+	target = args.GetString( "portalTarget", target );
+	if ( !target ) {
+		return false;
+	}
+	return mapFile->FindEntity( target ) != NULL;
+}
+
+/*
+===================
 TestBit
 ===================
 */
@@ -1319,22 +1304,6 @@ static ID_INLINE bool TestBit( const byte *bits, int index ) {
 
 ===============================================================================
 */
-
-/*
-===================
-idRenderWorldLocal::LevelInitSoundAreas
-===================
-*/
-void idRenderWorldLocal::LevelInitSoundAreas() {
-	LevelShutdownSoundAreas();
-
-	int numAreas = NumAreas();
-	int numBytes = ( ( numAreas + 31 ) & ~31 ) >> 3;
-	validSoundAreas = new byte[numBytes];
-	memset( validSoundAreas, 0, numBytes );
-	soundAreaDistances = new float[numAreas];
-	soundAreaBounds = new idBounds[numAreas];
-}
 
 /*
 ===================
@@ -1355,46 +1324,6 @@ struct portalInfo_t {
 	idMat3				dstAxis;
 	bool				offset;
 };
-
-/*
-===================
-ColorForIndex
-
-HUMANHEAD: debug colour for portal i, cycling through the seven non-black colours
-===================
-*/
-idVec4 ColorForIndex( int i ) {
-	idVec4 color;
-	int c = i % 7 + 1;
-	color.x = ( c & 1 ) ? 1.0f : 0.0f;
-	color.y = ( c & 2 ) ? 1.0f : 0.0f;
-	color.z = ( c & 4 ) ? 1.0f : 0.0f;
-	color.w = 1.0f;
-	return color;
-}
-
-/*
-===================
-DictionaryForMapEnt
-
-HUMANHEAD: a map entity's spawn args over its entityDef's defaults
-===================
-*/
-void DictionaryForMapEnt( idMapEntity *mapEnt, idDict &dict ) {
-	dict.Clear();
-	if ( !mapEnt ) {
-		return;
-	}
-	const char *classname = mapEnt->epairs.GetString( "classname", NULL );
-	if ( !classname ) {
-		return;
-	}
-	const idDeclEntityDef *def = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_ENTITYDEF, classname, false ) );
-	if ( def ) {
-		dict.SetDefaults( &def->dict );
-	}
-	dict.Copy( mapEnt->epairs );
-}
 
 /*
 ===================
@@ -1422,6 +1351,60 @@ idMat3 GetAxisFromDict( idDict &args ) {
 	return axis;
 }
 
+
+/*
+===================
+DictionaryForMapEnt
+
+HUMANHEAD: a map entity's spawn args over its entityDef's defaults
+===================
+*/
+void DictionaryForMapEnt( idMapEntity *mapEnt, idDict &dict ) {
+	dict.Clear();
+	if ( !mapEnt ) {
+		return;
+	}
+	const char *classname = mapEnt->epairs.GetString( "classname", NULL );
+	if ( !classname ) {
+		return;
+	}
+	const idDeclEntityDef *def = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_ENTITYDEF, classname, false ) );
+	if ( def ) {
+		dict.SetDefaults( &def->dict );
+	}
+	dict.Copy( mapEnt->epairs );
+}
+
+/*
+===================
+idRenderWorldLocal::FindGamePortal
+===================
+*/
+qhandle_t idRenderWorldLocal::FindGamePortal( const char *name ) {
+	for ( int i = 0; i < numGamePortals; i++ ) {
+		if ( !gamePortals[i].name.Icmp( name ) ) {
+			return GamePortalIndexToHandle( i );
+		}
+	}
+	return 0;
+}
+
+/*
+===================
+ColorForIndex
+
+HUMANHEAD: debug colour for portal i, cycling through the seven non-black colours
+===================
+*/
+idVec4 ColorForIndex( int i ) {
+	idVec4 color;
+	int c = i % 7 + 1;
+	color.x = ( c & 1 ) ? 1.0f : 0.0f;
+	color.y = ( c & 2 ) ? 1.0f : 0.0f;
+	color.z = ( c & 4 ) ? 1.0f : 0.0f;
+	color.w = 1.0f;
+	return color;
+}
 
 void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
 	// HUMANHEAD: written from the Mac binary
@@ -1452,6 +1435,22 @@ void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3 &viewAxis ) {
 		}
 		DrawText( flags.c_str(), gamePortals[i].srcPosition + idVec3( 0.0f, 0.0f, -50.0f ), 0.5f, color, viewAxis, 1, 0, false );
 	}
+}
+
+/*
+===================
+idRenderWorldLocal::LevelInitSoundAreas
+===================
+*/
+void idRenderWorldLocal::LevelInitSoundAreas() {
+	LevelShutdownSoundAreas();
+
+	int numAreas = NumAreas();
+	int numBytes = ( ( numAreas + 31 ) & ~31 ) >> 3;
+	validSoundAreas = new byte[numBytes];
+	memset( validSoundAreas, 0, numBytes );
+	soundAreaDistances = new float[numAreas];
+	soundAreaBounds = new idBounds[numAreas];
 }
 
 /*

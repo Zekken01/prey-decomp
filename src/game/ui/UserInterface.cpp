@@ -53,6 +53,26 @@ void idUserInterfaceManagerLocal::Init() {
 	dc.Init();
 }
 
+/*
+===============
+idUserInterfaceManagerLocal::GetMouseState
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idUserInterfaceManagerLocal::GetMouseState( int *x, int *y, int *button, bool *down ) {
+	usercmdGen->MouseState( x, y, button, down );
+}
+
+/*
+===================
+idUserInterfaceManagerLocal::SetDebuggerInteractive
+===================
+*/
+void idUserInterfaceManagerLocal::SetDebuggerInteractive( bool interactive ) {
+	debuggerInteractive = interactive;
+}
+
 void idUserInterfaceManagerLocal::Touch( const char *name ) {
 	idUserInterface *gui = Alloc();
 	gui->InitFromFile( name );
@@ -129,69 +149,6 @@ void idUserInterfaceManagerLocal::Reload( bool all ) {
 	}
 }
 
-void idUserInterfaceManagerLocal::ListGuis() const {
-	int c = guis.Num();
-	common->Printf( "\n   size   refs   name\n" );
-	size_t total = 0;
-	int copies = 0;
-	int unique = 0;
-	for ( int i = 0; i < c; i++ ) {
-		idUserInterfaceLocal *gui = guis[i];
-		size_t sz = gui->Size();
-		bool isUnique = guis[i]->interactive;
-		if ( isUnique ) {
-			unique++;
-		} else {
-			copies++;
-		}
-		common->Printf( "%6.1fk %4i (%s) %s ( %i transitions )\n", sz / 1024.0f, guis[i]->GetRefs(), isUnique ? "unique" : "copy", guis[i]->GetSourceFile(), guis[i]->desktop->NumTransitions() );
-		total += sz;
-	}
-	common->Printf( "===========\n  %i total Guis ( %i copies, %i unique ), %.2f total Mbytes", c, copies, unique, total / ( 1024.0f * 1024.0f ) );
-}
-
-
-void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
-	// HUMANHEAD: no state dict; logs each gui and reads the active flag
-	idStr work;
-	f->Log( "*******************************************************************\n" );
-
-	if ( desktop == NULL ) {
-		sprintf( work, "%s (created)\n", source.c_str() );
-		f->Log( work );
-		desktop = new idWindow(this);
-	   	desktop->SetFlag( WIN_DESKTOP );
-	   	desktop->SetDC( &uiManagerLocal.dc );
-		desktop->ReadFromDemoFile(f);
-	} else {
-		sprintf( work, "%s (re-used)\n", source.c_str() );
-		f->Log( work );
-		desktop->ReadFromDemoFile(f, false);
-	}
-
-	f->SetLog( true, "cursorx" );
-	f->ReadFloat( cursorX );
-	f->SetLog( true, "cursory" );
-	f->ReadFloat( cursorY );
-	f->SetLog( true, "active" );
-	f->Read( &active, sizeof( active ) );
-	time = 0;
-
-	bool add = true;
-	int c = uiManagerLocal.demoGuis.Num();
-	for ( int i = 0; i < c; i++ ) {
-		if ( uiManagerLocal.demoGuis[i] == this ) {
-			add = false;
-			break;
-		}
-	}
-
-	if (add) {
-		uiManagerLocal.demoGuis.Append(this);
-	}
-	f->SetLog( false, "" );
-}
-
 bool idUserInterfaceManagerLocal::CheckGui( const char *qpath ) const {
 	idFile *file = fileSystem->OpenFileRead( qpath );
 	if ( file ) {
@@ -245,48 +202,12 @@ idUserInterface *idUserInterfaceManagerLocal::FindGui( const char *qpath, bool a
 }
 
 /*
-===============
-idUserInterfaceManagerLocal::GetMouseState
-
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idUserInterfaceManagerLocal::GetMouseState( int *x, int *y, int *button, bool *down ) {
-	usercmdGen->MouseState( x, y, button, down );
-}
-
-/*
-===================
-idUserInterfaceManagerLocal::SetDebuggerInteractive
-===================
-*/
-void idUserInterfaceManagerLocal::SetDebuggerInteractive( bool interactive ) {
-	debuggerInteractive = interactive;
-}
-
-/*
 ===================
 idUserInterfaceManagerLocal::DebuggerInteractive
 ===================
 */
 bool idUserInterfaceManagerLocal::DebuggerInteractive() {
 	return debuggerInteractive;
-}
-
-/*
-===============
-idUserInterfaceManagerLocal::StartWritingDemo
-
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idUserInterfaceManagerLocal::StartWritingDemo( idDemoFile *demo ) {
-	int c = guis.Num();
-	for ( int i = 0; i < c; i++ ) {
-		if ( guis[i] ) {
-			guis[i]->desktop->StartWritingDemo( demo );
-		}
-	}
 }
 
 /*
@@ -305,6 +226,27 @@ void idUserInterfaceManagerLocal::Shutdown() {
 	guis.DeleteContents( true );
 	demoGuis.DeleteContents( true );
 	dc.Shutdown();
+}
+
+void idUserInterfaceManagerLocal::ListGuis() const {
+	int c = guis.Num();
+	common->Printf( "\n   size   refs   name\n" );
+	size_t total = 0;
+	int copies = 0;
+	int unique = 0;
+	for ( int i = 0; i < c; i++ ) {
+		idUserInterfaceLocal *gui = guis[i];
+		size_t sz = gui->Size();
+		bool isUnique = guis[i]->interactive;
+		if ( isUnique ) {
+			unique++;
+		} else {
+			copies++;
+		}
+		common->Printf( "%6.1fk %4i (%s) %s ( %i transitions )\n", sz / 1024.0f, guis[i]->GetRefs(), isUnique ? "unique" : "copy", guis[i]->GetSourceFile(), guis[i]->desktop->NumTransitions() );
+		total += sz;
+	}
+	common->Printf( "===========\n  %i total Guis ( %i copies, %i unique ), %.2f total Mbytes", c, copies, unique, total / ( 1024.0f * 1024.0f ) );
 }
 
 // HUMANHEAD: idUserInterfaceLocal::Translate lives in Translation.cpp
@@ -454,6 +396,47 @@ bool idUserInterfaceLocal::InitFromFile( const char *qpath, bool rebuild, bool c
 	return true; 
 }
 
+void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
+	// HUMANHEAD: no state dict; logs each gui and reads the active flag
+	idStr work;
+	f->Log( "*******************************************************************\n" );
+
+	if ( desktop == NULL ) {
+		sprintf( work, "%s (created)\n", source.c_str() );
+		f->Log( work );
+		desktop = new idWindow(this);
+	   	desktop->SetFlag( WIN_DESKTOP );
+	   	desktop->SetDC( &uiManagerLocal.dc );
+		desktop->ReadFromDemoFile(f);
+	} else {
+		sprintf( work, "%s (re-used)\n", source.c_str() );
+		f->Log( work );
+		desktop->ReadFromDemoFile(f, false);
+	}
+
+	f->SetLog( true, "cursorx" );
+	f->ReadFloat( cursorX );
+	f->SetLog( true, "cursory" );
+	f->ReadFloat( cursorY );
+	f->SetLog( true, "active" );
+	f->Read( &active, sizeof( active ) );
+	time = 0;
+
+	bool add = true;
+	int c = uiManagerLocal.demoGuis.Num();
+	for ( int i = 0; i < c; i++ ) {
+		if ( uiManagerLocal.demoGuis[i] == this ) {
+			add = false;
+			break;
+		}
+	}
+
+	if (add) {
+		uiManagerLocal.demoGuis.Append(this);
+	}
+	f->SetLog( false, "" );
+}
+
 const char *idUserInterfaceLocal::HandleEvent( const sysEvent_t *event, int _time, bool *updateVisuals ) {
 	PROFILE_SCOPE( "GUIs", PROFMASK_NORMAL );
 
@@ -488,6 +471,21 @@ void idUserInterfaceLocal::HandleNamedEvent ( const char* eventName ) {
 	PROFILE_SCOPE( "GUIs", PROFMASK_NORMAL );
 
 	desktop->RunNamedEvent( eventName );
+}
+
+void idUserInterfaceLocal::Redraw( int _time ) {
+	PROFILE_SCOPE( "GUIs", PROFMASK_NORMAL|PROFMASK_RENDERING );
+
+	if ( r_skipGuiShaders.GetInteger() > 5 ) {
+		return;
+	}
+	if ( !loading && desktop ) {
+		time = _time;
+		translation = atof( State().GetString( "translationAlpha", "0" ) );	// HUMANHEAD
+		uiManagerLocal.dc.PushClipRect( uiManagerLocal.screenRect );
+		desktop->Redraw( 0, 0 );
+		uiManagerLocal.dc.PopClipRect();
+	}
 }
 
 void idUserInterfaceLocal::DrawCursor() {
@@ -555,21 +553,6 @@ void idUserInterfaceLocal::StateChanged( int _time, bool redraw ) {
 	}
 }
 
-
-void idUserInterfaceLocal::Redraw( int _time ) {
-	PROFILE_SCOPE( "GUIs", PROFMASK_NORMAL|PROFMASK_RENDERING );
-
-	if ( r_skipGuiShaders.GetInteger() > 5 ) {
-		return;
-	}
-	if ( !loading && desktop ) {
-		time = _time;
-		translation = atof( State().GetString( "translationAlpha", "0" ) );	// HUMANHEAD
-		uiManagerLocal.dc.PushClipRect( uiManagerLocal.screenRect );
-		desktop->Redraw( 0, 0 );
-		uiManagerLocal.dc.PopClipRect();
-	}
-}
 
 const char *idUserInterfaceLocal::Activate(bool activate, int _time) {
 	time = _time;
@@ -706,6 +689,44 @@ size_t idUserInterfaceLocal::Size() {
 
 /*
 ==============
+idUserInterfaceLocal::RecurseClearBindWindows
+
+HUMANHEAD: unlinks every key window from its bind and title windows.
+==============
+*/
+void idUserInterfaceLocal::RecurseClearBindWindows( idWindow *window ) {
+	hhKeyWindow *keyWindow = dynamic_cast<hhKeyWindow *>( window );
+	if ( keyWindow ) {
+		keyWindow->SetBindWindow( NULL );
+		keyWindow->SetTitleWindow( NULL );
+	}
+
+	for ( int i = 0; i < window->GetChildCount(); i++ ) {
+		idWindow *child = window->GetChild( i );
+		if ( child ) {
+			RecurseClearBindWindows( child );
+		}
+	}
+}
+
+void idUserInterfaceLocal::RecurseSetKeyBindingNames( idWindow *window ) {
+	int i;
+	idWinVar *v = window->GetWinVarByName( "bind" );
+	if ( v ) {
+		SetStateString( v->GetName(), idKeyInput::KeysFromBinding( v->GetName() ) );
+	}
+	i = 0;
+	while ( i < window->GetChildCount() ) {
+		idWindow *next = window->GetChild( i );
+		if ( next ) {
+			RecurseSetKeyBindingNames( next );
+		}
+		i++;
+	}
+}
+
+/*
+==============
 idUserInterfaceLocal::RecurseSetKeyColors
 
 HUMANHEAD: colours each key of the help screen's keyboard by the group of
@@ -759,44 +780,6 @@ void idUserInterfaceLocal::RecurseSetKeyColors( idWindow *window ) {
 
 /*
 ==============
-idUserInterfaceLocal::RecurseClearBindWindows
-
-HUMANHEAD: unlinks every key window from its bind and title windows.
-==============
-*/
-void idUserInterfaceLocal::RecurseClearBindWindows( idWindow *window ) {
-	hhKeyWindow *keyWindow = dynamic_cast<hhKeyWindow *>( window );
-	if ( keyWindow ) {
-		keyWindow->SetBindWindow( NULL );
-		keyWindow->SetTitleWindow( NULL );
-	}
-
-	for ( int i = 0; i < window->GetChildCount(); i++ ) {
-		idWindow *child = window->GetChild( i );
-		if ( child ) {
-			RecurseClearBindWindows( child );
-		}
-	}
-}
-
-void idUserInterfaceLocal::RecurseSetKeyBindingNames( idWindow *window ) {
-	int i;
-	idWinVar *v = window->GetWinVarByName( "bind" );
-	if ( v ) {
-		SetStateString( v->GetName(), idKeyInput::KeysFromBinding( v->GetName() ) );
-	}
-	i = 0;
-	while ( i < window->GetChildCount() ) {
-		idWindow *next = window->GetChild( i );
-		if ( next ) {
-			RecurseSetKeyBindingNames( next );
-		}
-		i++;
-	}
-}
-
-/*
-==============
 idUserInterfaceLocal::SetKeyBindingNames
 ==============
 */
@@ -819,5 +802,21 @@ idUserInterfaceLocal::SetCursor
 void idUserInterfaceLocal::SetCursor( float x, float y ) {
 	cursorX = x;
 	cursorY = y;
+}
+
+/*
+===============
+idUserInterfaceManagerLocal::StartWritingDemo
+
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idUserInterfaceManagerLocal::StartWritingDemo( idDemoFile *demo ) {
+	int c = guis.Num();
+	for ( int i = 0; i < c; i++ ) {
+		if ( guis[i] ) {
+			guis[i]->desktop->StartWritingDemo( demo );
+		}
+	}
 }
 

@@ -559,6 +559,36 @@ long idFileSystemLocal::HashFileName( const char *fname ) const {
 }
 
 /*
+============
+idFileSystemLocal::CreateOSPath
+
+Creates any directories needed to store the given filename
+============
+*/
+void idFileSystemLocal::CreateOSPath( const char *OSPath ) {
+	char	*ofs;
+	
+	// make absolutely sure that it can't back up the path
+	// FIXME: what about c: ?
+	if ( strstr( OSPath, ".." ) || strstr( OSPath, "::" ) ) {
+#ifdef _DEBUG		
+		common->DPrintf( "refusing to create relative path \"%s\"\n", OSPath );
+#endif
+		return;
+	}
+
+	idStr path( OSPath );
+	for( ofs = &path[ 1 ]; *ofs ; ofs++ ) {
+		if ( *ofs == PATHSEPERATOR_CHAR ) {	
+			// create the directory
+			*ofs = 0;
+			Sys_Mkdir( path );
+			*ofs = PATHSEPERATOR_CHAR;
+		}
+	}
+}
+
+/*
 ===========
 idFileSystemLocal::FilenameCompare
 
@@ -1842,36 +1872,6 @@ bool idDEntry::Matches(const char *directory, const char *extension) const {
 	return false;
 }
 
-
-/*
-============
-idFileSystemLocal::CreateOSPath
-
-Creates any directories needed to store the given filename
-============
-*/
-void idFileSystemLocal::CreateOSPath( const char *OSPath ) {
-	char	*ofs;
-	
-	// make absolutely sure that it can't back up the path
-	// FIXME: what about c: ?
-	if ( strstr( OSPath, ".." ) || strstr( OSPath, "::" ) ) {
-#ifdef _DEBUG		
-		common->DPrintf( "refusing to create relative path \"%s\"\n", OSPath );
-#endif
-		return;
-	}
-
-	idStr path( OSPath );
-	for( ofs = &path[ 1 ]; *ofs ; ofs++ ) {
-		if ( *ofs == PATHSEPERATOR_CHAR ) {	
-			// create the directory
-			*ofs = 0;
-			Sys_Mkdir( path );
-			*ofs = PATHSEPERATOR_CHAR;
-		}
-	}
-}
 
 /*
 ===============
@@ -3637,54 +3637,6 @@ idFile *idFileSystemLocal::OpenExplicitFileAppend( const char *OSPath, bool sync
 
 /*
 ===========
-idFileSystemLocal::FindMapScreenshot
-
-HUMANHEAD: loading-screen image for a map. Images found only in an addon pak
-are copied out to fs_savepath. Written from the Mac binary.
-===========
-*/
-void idFileSystemLocal::FindMapScreenshot( const char *path, char *buf, int len, bool thumb ) {
-	idStr mapname = path;
-	mapname.StripPath();
-	mapname.StripFileExtension();
-
-	if ( thumb ) {
-		idStr::snPrintf( buf, len, "guis/assets/loading/thumbs/%s.tga", mapname.c_str() );
-		if ( ReadFile( buf, NULL, NULL ) == -1 ) {
-			idFile *file = OpenFileReadFlags( buf, FSFLAG_SEARCH_ADDONS );
-			if ( file ) {
-				int dlen = file->Length();
-				byte *data = new byte[ dlen ];
-				file->Read( data, dlen );
-				CloseFile( file );
-				idStr::snPrintf( buf, len, "guis/assets/loading/thumbs/addon/%s.tga", mapname.c_str() );
-				WriteFile( buf, data, dlen, "fs_savepath" );
-				delete[] data;
-			} else {
-				idStr::Copynz( buf, "guis/assets/loading/thumbs/nothing", len );
-			}
-		}
-	} else {
-		idStr::snPrintf( buf, len, "guis/assets/loading/%s.tga", mapname.c_str() );
-		if ( ReadFile( buf, NULL, NULL ) == -1 ) {
-			idFile *file = OpenFileReadFlags( buf, FSFLAG_SEARCH_ADDONS );
-			if ( file ) {
-				int dlen = file->Length();
-				byte *data = new byte[ dlen ];
-				file->Read( data, dlen );
-				CloseFile( file );
-				idStr::snPrintf( buf, len, "guis/assets/loading/addon/%s.tga", mapname.c_str() );
-				WriteFile( buf, data, dlen, "fs_savepath" );
-				delete[] data;
-			} else {
-				idStr::Copynz( buf, "guis/assets/loading/loading.tga", len );
-			}
-		}
-	}
-}
-
-/*
-===========
 idFileSystemLocal::OpenFileAppend
 ===========
 */
@@ -4363,5 +4315,53 @@ const idDict * idFileSystemLocal::GetMapDecl( int idecl ) {
 		}
 	}
 	return NULL;
+}
+
+/*
+===========
+idFileSystemLocal::FindMapScreenshot
+
+HUMANHEAD: loading-screen image for a map. Images found only in an addon pak
+are copied out to fs_savepath. Written from the Mac binary.
+===========
+*/
+void idFileSystemLocal::FindMapScreenshot( const char *path, char *buf, int len, bool thumb ) {
+	idStr mapname = path;
+	mapname.StripPath();
+	mapname.StripFileExtension();
+
+	if ( thumb ) {
+		idStr::snPrintf( buf, len, "guis/assets/loading/thumbs/%s.tga", mapname.c_str() );
+		if ( ReadFile( buf, NULL, NULL ) == -1 ) {
+			idFile *file = OpenFileReadFlags( buf, FSFLAG_SEARCH_ADDONS );
+			if ( file ) {
+				int dlen = file->Length();
+				byte *data = new byte[ dlen ];
+				file->Read( data, dlen );
+				CloseFile( file );
+				idStr::snPrintf( buf, len, "guis/assets/loading/thumbs/addon/%s.tga", mapname.c_str() );
+				WriteFile( buf, data, dlen, "fs_savepath" );
+				delete[] data;
+			} else {
+				idStr::Copynz( buf, "guis/assets/loading/thumbs/nothing", len );
+			}
+		}
+	} else {
+		idStr::snPrintf( buf, len, "guis/assets/loading/%s.tga", mapname.c_str() );
+		if ( ReadFile( buf, NULL, NULL ) == -1 ) {
+			idFile *file = OpenFileReadFlags( buf, FSFLAG_SEARCH_ADDONS );
+			if ( file ) {
+				int dlen = file->Length();
+				byte *data = new byte[ dlen ];
+				file->Read( data, dlen );
+				CloseFile( file );
+				idStr::snPrintf( buf, len, "guis/assets/loading/addon/%s.tga", mapname.c_str() );
+				WriteFile( buf, data, dlen, "fs_savepath" );
+				delete[] data;
+			} else {
+				idStr::Copynz( buf, "guis/assets/loading/loading.tga", len );
+			}
+		}
+	}
 }
 

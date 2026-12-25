@@ -248,25 +248,19 @@ hhProfilerLocal::hhProfilerLocal( void ) {
 
 /*
 ================
-hhProfilerLocal::~hhProfilerLocal
+hhProfilerLocal::IsInteractive
 ================
 */
-hhProfilerLocal::~hhProfilerLocal( void ) {
+bool hhProfilerLocal::IsInteractive() {
+	return interactive;
 }
 
 /*
 ================
-hhProfilerLocal::ClearTimings
+hhProfilerLocal::~hhProfilerLocal
 ================
 */
-void hhProfilerLocal::ClearTimings( void ) {
-	for ( int i = 0; i < PROFILER_MAX_TIMINGS; i++ ) {
-		for ( int j = 0; j < PROFILER_NUM_FRAMES; j++ ) {
-			timings[i].timers[j].Clear();
-		}
-		timings[i].average = 0.0;
-		timings[i].peak = 0.0;
-	}
+hhProfilerLocal::~hhProfilerLocal( void ) {
 }
 
 /*
@@ -294,6 +288,52 @@ void hhProfilerLocal::Init( void ) {
 
 /*
 ================
+hhProfilerLocal::FrameBoundary
+================
+*/
+void hhProfilerLocal::FrameBoundary() {
+	int i;
+
+	if ( !initialized ) {
+		Init();
+	}
+
+	if ( !tree.IsValid( shownNode ) && tree.Num() > 0 ) {
+		shownNode = 0;
+	}
+
+	// the async thread keeps its own time
+	if ( enabled && categories && capturing && mode == PROFMODE_NORMAL ) {
+		StartProfileCategory( "Async", PROFMASK_NORMAL );
+		int timing = running.Top();
+		StopProfileCategory( PROFMASK_NORMAL );
+		timings[timing].timers[frame].SetCT( common->GetAsyncTime() );
+	}
+
+	FrameCommand();
+
+	if ( enabled ) {
+		if ( categories ) {
+			UpdateCategories();
+		} else {
+			UpdateHierarchy();
+		}
+	}
+
+	if ( capturing ) {
+		frame = ( frame + 1 ) % PROFILER_NUM_FRAMES;
+		currentNode = -1;
+		tree.ClearNodes();
+		running.Clear();
+		frameTimings.Clear();
+		for ( i = 0; i < PROFILER_MAX_TIMINGS; i++ ) {
+			timings[i].timers[frame].Clear();
+		}
+	}
+}
+
+/*
+================
 hhProfilerLocal::GetTiming
 ================
 */
@@ -303,16 +343,22 @@ int hhProfilerLocal::GetTiming( const char *timingName ) {
 
 /*
 ================
-hhProfilerLocal::GetColor
+hhProfilerLocal::DrawGraph
 ================
 */
-dword hhProfilerLocal::GetColor( int index ) {
-	int bits = index % PROFILER_NUM_COLORS + 1;
-	dword color = 255;
-	color = ( color << 8 ) + ( ( bits & 4 ) ? 255 : 0 );
-	color = ( color << 8 ) + ( ( bits & 2 ) ? 255 : 0 );
-	color = ( color << 8 ) + ( ( bits & 1 ) ? 255 : 0 );
-	return color;
+void hhProfilerLocal::DrawGraph() {
+	if ( !initialized ) {
+		Init();
+	}
+	if ( enabled && shown.Num() > 0 ) {
+		if ( gui ) {
+			FrameEvents();
+			gui->Redraw( com_frameTime );
+		}
+		if ( IsInteractive() ) {
+			gui->DrawCursor();
+		}
+	}
 }
 
 /*
@@ -332,6 +378,21 @@ idVec4 hhProfilerLocal::GetColorVector( int index ) {
 
 /*
 ================
+hhProfilerLocal::ClearTimings
+================
+*/
+void hhProfilerLocal::ClearTimings( void ) {
+	for ( int i = 0; i < PROFILER_MAX_TIMINGS; i++ ) {
+		for ( int j = 0; j < PROFILER_NUM_FRAMES; j++ ) {
+			timings[i].timers[j].Clear();
+		}
+		timings[i].average = 0.0;
+		timings[i].peak = 0.0;
+	}
+}
+
+/*
+================
 hhProfilerLocal::SubmitFrameCommand
 ================
 */
@@ -341,11 +402,68 @@ void hhProfilerLocal::SubmitFrameCommand( EProfCommand command ) {
 
 /*
 ================
-hhProfilerLocal::IsInteractive
+hhProfilerLocal::GetColor
 ================
 */
-bool hhProfilerLocal::IsInteractive() {
-	return interactive;
+dword hhProfilerLocal::GetColor( int index ) {
+	int bits = index % PROFILER_NUM_COLORS + 1;
+	dword color = 255;
+	color = ( color << 8 ) + ( ( bits & 4 ) ? 255 : 0 );
+	color = ( color << 8 ) + ( ( bits & 2 ) ? 255 : 0 );
+	color = ( color << 8 ) + ( ( bits & 1 ) ? 255 : 0 );
+	return color;
+}
+
+/*
+================
+hhProfilerLocal::FrameEvents
+
+the mouse goes to the gui while the profiler is interactive
+================
+*/
+void hhProfilerLocal::FrameEvents( void ) {
+	static int lastX, lastY, lastButton;
+	static bool lastDown;
+	const char *cmd;
+	sysEvent_t ev;
+	int x, y, button;
+	bool down;
+
+	memset( &ev, 0, sizeof( ev ) );
+
+	if ( interactive ) {
+		usercmdGen->MouseState( &x, &y, &button, &down );
+
+		if ( x != lastX || y != lastY ) {
+			ev.evType = SE_MOUSE;
+			ev.evValue = x - lastX;
+			ev.evValue2 = y - lastY;
+			cmd = gui->HandleEvent( &ev, com_frameTime );
+			if ( cmd && cmd[0] ) {
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+			}
+			lastX = x;
+			lastY = y;
+		}
+
+		if ( button != lastButton || down != lastDown ) {
+			ev.evType = SE_KEY;
+			ev.evValue = button;
+			ev.evValue2 = down;
+			cmd = gui->HandleEvent( &ev, com_frameTime );
+			if ( cmd && cmd[0] ) {
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+			}
+			lastButton = button;
+			lastDown = down;
+		}
+	}
+
+	ev.evType = SE_NONE;
+	cmd = gui->HandleEvent( &ev, com_frameTime );
+	if ( cmd && cmd[0] ) {
+		common->Printf( "frame event returned: '%s'\n", cmd );
+	}
 }
 
 /*
@@ -600,58 +718,6 @@ void hhProfilerLocal::FrameCommand( void ) {
 
 /*
 ================
-hhProfilerLocal::FrameEvents
-
-the mouse goes to the gui while the profiler is interactive
-================
-*/
-void hhProfilerLocal::FrameEvents( void ) {
-	static int lastX, lastY, lastButton;
-	static bool lastDown;
-	const char *cmd;
-	sysEvent_t ev;
-	int x, y, button;
-	bool down;
-
-	memset( &ev, 0, sizeof( ev ) );
-
-	if ( interactive ) {
-		usercmdGen->MouseState( &x, &y, &button, &down );
-
-		if ( x != lastX || y != lastY ) {
-			ev.evType = SE_MOUSE;
-			ev.evValue = x - lastX;
-			ev.evValue2 = y - lastY;
-			cmd = gui->HandleEvent( &ev, com_frameTime );
-			if ( cmd && cmd[0] ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
-			}
-			lastX = x;
-			lastY = y;
-		}
-
-		if ( button != lastButton || down != lastDown ) {
-			ev.evType = SE_KEY;
-			ev.evValue = button;
-			ev.evValue2 = down;
-			cmd = gui->HandleEvent( &ev, com_frameTime );
-			if ( cmd && cmd[0] ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
-			}
-			lastButton = button;
-			lastDown = down;
-		}
-	}
-
-	ev.evType = SE_NONE;
-	cmd = gui->HandleEvent( &ev, com_frameTime );
-	if ( cmd && cmd[0] ) {
-		common->Printf( "frame event returned: '%s'\n", cmd );
-	}
-}
-
-/*
-================
 hhProfilerLocal::UpdateCategories
 ================
 */
@@ -778,72 +844,6 @@ void hhProfilerLocal::UpdateHierarchy( void ) {
 		gui->SetStateFloat( va( "Rkey%d", i ), color.x );
 		gui->SetStateFloat( va( "Gkey%d", i ), color.y );
 		gui->SetStateFloat( va( "Bkey%d", i ), color.z );
-	}
-}
-
-/*
-================
-hhProfilerLocal::FrameBoundary
-================
-*/
-void hhProfilerLocal::FrameBoundary() {
-	int i;
-
-	if ( !initialized ) {
-		Init();
-	}
-
-	if ( !tree.IsValid( shownNode ) && tree.Num() > 0 ) {
-		shownNode = 0;
-	}
-
-	// the async thread keeps its own time
-	if ( enabled && categories && capturing && mode == PROFMODE_NORMAL ) {
-		StartProfileCategory( "Async", PROFMASK_NORMAL );
-		int timing = running.Top();
-		StopProfileCategory( PROFMASK_NORMAL );
-		timings[timing].timers[frame].SetCT( common->GetAsyncTime() );
-	}
-
-	FrameCommand();
-
-	if ( enabled ) {
-		if ( categories ) {
-			UpdateCategories();
-		} else {
-			UpdateHierarchy();
-		}
-	}
-
-	if ( capturing ) {
-		frame = ( frame + 1 ) % PROFILER_NUM_FRAMES;
-		currentNode = -1;
-		tree.ClearNodes();
-		running.Clear();
-		frameTimings.Clear();
-		for ( i = 0; i < PROFILER_MAX_TIMINGS; i++ ) {
-			timings[i].timers[frame].Clear();
-		}
-	}
-}
-
-/*
-================
-hhProfilerLocal::DrawGraph
-================
-*/
-void hhProfilerLocal::DrawGraph() {
-	if ( !initialized ) {
-		Init();
-	}
-	if ( enabled && shown.Num() > 0 ) {
-		if ( gui ) {
-			FrameEvents();
-			gui->Redraw( com_frameTime );
-		}
-		if ( IsInteractive() ) {
-			gui->DrawCursor();
-		}
 	}
 }
 

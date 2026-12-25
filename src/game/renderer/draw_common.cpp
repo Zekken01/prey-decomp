@@ -701,74 +701,6 @@ void RB_STD_FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 
 /*
-==================
-RB_STD_LightScale
-
-Perform extra blending passes to multiply the entire buffer by
-a floating point value
-==================
-*/
-void RB_STD_LightScale( void ) {
-	float	v, f;
-
-	if ( backEnd.overBright == 1.0f ) {
-		return;
-	}
-
-	if ( r_skipLightScale.GetBool() ) {
-		return;
-	}
-
-	RB_LogComment( "---------- RB_STD_LightScale ----------\n" );
-
-	// the scissor may be smaller than the viewport for subviews
-	if ( r_useScissor.GetBool() ) {
-		qglScissor( backEnd.viewDef->viewport.x1 + backEnd.viewDef->scissor.x1, 
-			backEnd.viewDef->viewport.y1 + backEnd.viewDef->scissor.y1, 
-			backEnd.viewDef->scissor.x2 - backEnd.viewDef->scissor.x1 + 1,
-			backEnd.viewDef->scissor.y2 - backEnd.viewDef->scissor.y1 + 1 );
-		backEnd.currentScissor = backEnd.viewDef->scissor;
-	}
-
-	// full screen blends
-	qglLoadIdentity();
-	qglMatrixMode( GL_PROJECTION );
-	qglPushMatrix();
-	qglLoadIdentity(); 
-    qglOrtho( 0, 1, 0, 1, -1, 1 );
-
-	GL_State( GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_SRC_COLOR );
-	GL_Cull( CT_TWO_SIDED );	// so mirror views also get it
-	globalImages->BindNull();
-	qglDisable( GL_DEPTH_TEST );
-	qglDisable( GL_STENCIL_TEST );
-
-	v = 1;
-	while ( idMath::Fabs( v - backEnd.overBright ) > 0.01 ) {	// a little extra slop
-		f = backEnd.overBright / v;
-		f /= 2;
-		if ( f > 1 ) {
-			f = 1;
-		}
-		qglColor3f( f, f, f );
-		v = v * f * 2;
-
-		qglBegin( GL_QUADS );
-		qglVertex2f( 0,0 );	
-		qglVertex2f( 0,1 );
-		qglVertex2f( 1,1 );	
-		qglVertex2f( 1,0 );	
-		qglEnd();
-	}
-
-
-	qglPopMatrix();
-	qglEnable( GL_DEPTH_TEST );
-	qglMatrixMode( GL_MODELVIEW );
-	GL_Cull( CT_FRONT_SIDED );
-}
-
-/*
 =============================================================================================
 
 SHADER PASSES
@@ -1896,6 +1828,74 @@ void RB_STD_FogAllLights( void ) {
 
 /*
 ==================
+RB_STD_LightScale
+
+Perform extra blending passes to multiply the entire buffer by
+a floating point value
+==================
+*/
+void RB_STD_LightScale( void ) {
+	float	v, f;
+
+	if ( backEnd.overBright == 1.0f ) {
+		return;
+	}
+
+	if ( r_skipLightScale.GetBool() ) {
+		return;
+	}
+
+	RB_LogComment( "---------- RB_STD_LightScale ----------\n" );
+
+	// the scissor may be smaller than the viewport for subviews
+	if ( r_useScissor.GetBool() ) {
+		qglScissor( backEnd.viewDef->viewport.x1 + backEnd.viewDef->scissor.x1, 
+			backEnd.viewDef->viewport.y1 + backEnd.viewDef->scissor.y1, 
+			backEnd.viewDef->scissor.x2 - backEnd.viewDef->scissor.x1 + 1,
+			backEnd.viewDef->scissor.y2 - backEnd.viewDef->scissor.y1 + 1 );
+		backEnd.currentScissor = backEnd.viewDef->scissor;
+	}
+
+	// full screen blends
+	qglLoadIdentity();
+	qglMatrixMode( GL_PROJECTION );
+	qglPushMatrix();
+	qglLoadIdentity(); 
+    qglOrtho( 0, 1, 0, 1, -1, 1 );
+
+	GL_State( GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_SRC_COLOR );
+	GL_Cull( CT_TWO_SIDED );	// so mirror views also get it
+	globalImages->BindNull();
+	qglDisable( GL_DEPTH_TEST );
+	qglDisable( GL_STENCIL_TEST );
+
+	v = 1;
+	while ( idMath::Fabs( v - backEnd.overBright ) > 0.01 ) {	// a little extra slop
+		f = backEnd.overBright / v;
+		f /= 2;
+		if ( f > 1 ) {
+			f = 1;
+		}
+		qglColor3f( f, f, f );
+		v = v * f * 2;
+
+		qglBegin( GL_QUADS );
+		qglVertex2f( 0,0 );	
+		qglVertex2f( 0,1 );
+		qglVertex2f( 1,1 );	
+		qglVertex2f( 1,0 );	
+		qglEnd();
+	}
+
+
+	qglPopMatrix();
+	qglEnable( GL_DEPTH_TEST );
+	qglMatrixMode( GL_MODELVIEW );
+	GL_Cull( CT_FRONT_SIDED );
+}
+
+/*
+==================
 RB_RenderGlowImage
 
 HUMANHEAD: blurs the glow view into glowCompositeImage: the copied view
@@ -2094,6 +2094,36 @@ void	RB_STD_DrawView( void ) {
 }
 
 /*
+=============
+RB_STD_DrawGlowView
+
+HUMANHEAD: the glow view draws depth and the non-light shader passes
+only. Written from the Mac binary.
+=============
+*/
+void	RB_STD_DrawGlowView( void ) {
+	drawSurf_t	 **drawSurfs;
+	int			numDrawSurfs;
+
+	RB_LogComment( "---------- RB_STD_DrawGlowView ----------\n" );
+
+	backEnd.depthFunc = GLS_DEPTHFUNC_EQUAL;
+
+	drawSurfs = (drawSurf_t **)&backEnd.viewDef->drawSurfs[0];
+	numDrawSurfs = backEnd.viewDef->numDrawSurfs;
+
+	// clear the z buffer, set the projection matrix, etc
+	RB_BeginDrawingView();
+
+	RB_STD_FillDepthBuffer( drawSurfs, numDrawSurfs );
+
+	// disable stencil shadow test
+	qglStencilFunc( GL_ALWAYS, 128, 255 );
+
+	RB_STD_DrawShaderPasses( drawSurfs, numDrawSurfs );
+}
+
+/*
 ==================
 RB_DrawGlowOverlay
 
@@ -2147,32 +2177,3 @@ void RB_DrawGlowOverlay( void ) {
 	qglMatrixMode( GL_MODELVIEW );
 }
 
-/*
-=============
-RB_STD_DrawGlowView
-
-HUMANHEAD: the glow view draws depth and the non-light shader passes
-only. Written from the Mac binary.
-=============
-*/
-void	RB_STD_DrawGlowView( void ) {
-	drawSurf_t	 **drawSurfs;
-	int			numDrawSurfs;
-
-	RB_LogComment( "---------- RB_STD_DrawGlowView ----------\n" );
-
-	backEnd.depthFunc = GLS_DEPTHFUNC_EQUAL;
-
-	drawSurfs = (drawSurf_t **)&backEnd.viewDef->drawSurfs[0];
-	numDrawSurfs = backEnd.viewDef->numDrawSurfs;
-
-	// clear the z buffer, set the projection matrix, etc
-	RB_BeginDrawingView();
-
-	RB_STD_FillDepthBuffer( drawSurfs, numDrawSurfs );
-
-	// disable stencil shadow test
-	qglStencilFunc( GL_ALWAYS, 128, 255 );
-
-	RB_STD_DrawShaderPasses( drawSurfs, numDrawSurfs );
-}

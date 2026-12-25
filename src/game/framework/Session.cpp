@@ -84,19 +84,6 @@ void RandomizeStack( void ) {
 
 /*
 ===============
-idSessionLocal::AddDeathwalkServerInfo
-
-HUMANHEAD
-===============
-*/
-void idSessionLocal::AddDeathwalkServerInfo( void ) {
-	sessLocal.mapSpawnData.serverInfo.Set( "deathwalkmap", deathwalkMap ? deathwalkMap : "" );
-	sessLocal.mapSpawnData.serverInfo.Set( "shouldappendlevel", va( "%i", deathwalkMapExists ) );
-}
-
-
-/*
-===============
 idSessionLocal::GetDeathwalkMapName
 
 HUMANHEAD
@@ -130,6 +117,120 @@ void Session_RescanSI_f( const idCmdArgs &args ) {
 	if ( game && idAsyncNetwork::server.IsActive() ) {
 		game->SetServerInfo( sessLocal.mapSpawnData.serverInfo );
 	}
+}
+
+/*
+===============
+idSessionLocal::SetDeathwalkMapForMap
+
+HUMANHEAD: reads the deathwalk map name from the map's mapDef
+===============
+*/
+void idSessionLocal::SetDeathwalkMapForMap( void ) {
+	const char *mapName = mapSpawnData.serverInfo.GetString( "si_map" );
+	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, mapName, false ) );
+	if ( !mapDef ) {
+		mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, "defaultMap", false ) );
+	}
+	if ( mapDef ) {
+		deathwalkMap = mapDef->dict.GetString( "deathwalkmap" );
+	}
+	common->Printf( "Map: %s uses deathwalk map: %s\n", mapName, deathwalkMap );
+	if ( !idStr::Icmp( deathwalkMap, "none" ) ) {
+		deathwalkMap = NULL;
+	}
+	deathwalkMapExists = ( deathwalkMap != NULL );
+}
+
+/*
+===============
+idSessionLocal::EnsureDeathwalkMapExists
+
+HUMANHEAD: the deathwalk map is appended only if its .map and .proc exist
+===============
+*/
+void idSessionLocal::EnsureDeathwalkMapExists( void ) {
+	if ( !ShouldAppendLevel() ) {
+		return;
+	}
+	idStr fileName = GetDeathwalkMapName();
+	fileName.SetFileExtension( "map" );
+	idFile *file = fileSystem->OpenFileRead( fileName );
+	deathwalkMapExists = ( file != NULL );
+	fileSystem->CloseFile( file );
+	if ( !deathwalkMapExists ) {
+		common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
+	}
+	if ( deathwalkMapExists ) {
+		fileName.SetFileExtension( "proc" );
+		file = fileSystem->OpenFileRead( fileName );
+		deathwalkMapExists = ( file != NULL );
+		fileSystem->CloseFile( file );
+		if ( !deathwalkMapExists ) {
+			common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
+		}
+	}
+}
+
+/*
+===============
+idSessionLocal::AddDeathwalkServerInfo
+
+HUMANHEAD
+===============
+*/
+void idSessionLocal::AddDeathwalkServerInfo( void ) {
+	sessLocal.mapSpawnData.serverInfo.Set( "deathwalkmap", deathwalkMap ? deathwalkMap : "" );
+	sessLocal.mapSpawnData.serverInfo.Set( "shouldappendlevel", va( "%i", deathwalkMapExists ) );
+}
+
+/*
+===============
+idSessionLocal::ShouldAppendLevel
+
+HUMANHEAD
+===============
+*/
+bool idSessionLocal::ShouldAppendLevel( void ) {
+	if ( !g_deathwalk.GetBool() ) {
+		return false;
+	}
+	if ( !deathwalkMap ) {
+		return false;
+	}
+	return deathwalkMapExists;
+}
+
+/*
+===============
+idSessionLocal::PlayLoadingMusic
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::PlayLoadingMusic( void ) {
+	if ( !g_levelLoadMusic.GetBool() ) {
+		return;
+	}
+	const char *mapName = mapSpawnData.serverInfo.GetString( "si_map" );
+	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, mapName, false ) );
+	if ( !mapDef ) {
+		mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, "defaultMap", false ) );
+	}
+	idStr music = mapDef->dict.GetString( "snd_loadmusic" );
+	if ( soundSystem && music.Length() ) {
+		loadingMusicPlaying = true;
+		SetPlayingSoundWorld( false );
+		soundSystem->SetMute( false );
+		if ( menuSoundWorld ) {
+			if ( menuSoundWorld->IsPaused() ) {
+				menuSoundWorld->UnPause();
+			}
+			int readCount = fileSystem->GetReadCount();
+			menuSoundWorld->PlayShaderDirectly( music, -1 );
+			fileSystem->SetReadCount( readCount );
+		}
+	}
+	common->Printf( "Map: %s plays music: %s\n", mapName, music.c_str() );
 }
 
 static idStr mapCmdPreviousArg;	// HUMANHEAD: last map given to map/devmap
@@ -601,36 +702,6 @@ bool	idSessionLocal::IsMultiplayer() {
 
 
 /*
-===============
-idSessionLocal::EnsureDeathwalkMapExists
-
-HUMANHEAD: the deathwalk map is appended only if its .map and .proc exist
-===============
-*/
-void idSessionLocal::EnsureDeathwalkMapExists( void ) {
-	if ( !ShouldAppendLevel() ) {
-		return;
-	}
-	idStr fileName = GetDeathwalkMapName();
-	fileName.SetFileExtension( "map" );
-	idFile *file = fileSystem->OpenFileRead( fileName );
-	deathwalkMapExists = ( file != NULL );
-	fileSystem->CloseFile( file );
-	if ( !deathwalkMapExists ) {
-		common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
-	}
-	if ( deathwalkMapExists ) {
-		fileName.SetFileExtension( "proc" );
-		file = fileSystem->OpenFileRead( fileName );
-		deathwalkMapExists = ( file != NULL );
-		fileSystem->CloseFile( file );
-		if ( !deathwalkMapExists ) {
-			common->Warning( "Not appending deathwalk map.  %s does not exist", fileName.c_str() );
-		}
-	}
-}
-
-/*
 ================
 idSessionLocal::StartWipe
 
@@ -798,96 +869,6 @@ void idSessionLocal::ClearSaveGui( void ) {
 
 
 /*
-===============
-idSessionLocal::ProcessEvent
-===============
-*/
-bool idSessionLocal::ProcessEvent( const sysEvent_t *event ) {
-	// hitting escape anywhere brings up the menu
-	if ( !guiActive && event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
-		console->Close();
-		if ( game ) {
-			idUserInterface	*gui = NULL;
-			escReply_t		op;
-			op = game->HandleESC( &gui );
-			if ( op == ESC_IGNORE ) {
-				return true;
-			} else if ( op == ESC_GUI ) {
-				SetGUI( gui, NULL );
-				return true;
-			}
-		}
-		StartMenu();
-		return true;
-	}
-
-	// let the pull-down console take it if desired
-	if ( console->ProcessEvent( event, false ) ) {
-		return true;
-	}
-
-	// if we are testing a GUI, send all events to it
-	if ( guiTest ) {
-		// hitting escape exits the testgui
-		if ( event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
-			guiTest = NULL;
-			return true;
-		}
-		
-		static const char *cmd;
-		cmd = guiTest->HandleEvent( event, com_frameTime );
-		if ( cmd && cmd[0] ) {
-			common->Printf( "testGui event returned: '%s'\n", cmd );
-		}
-		return true;
-	}
-
-	// menus / etc
-	if ( guiActive ) {
-		MenuEvent( event );
-		return true;
-	}
-
-	// if we aren't in a game, force the console to take it
-	if ( !mapSpawned ) {
-		console->ProcessEvent( event, true );
-		return true;
-	}
-
-	// in game, exec bindings for all key downs
-	if ( event->evType == SE_KEY && event->evValue2 == 1 ) {
-		idKeyInput::ExecKeyBinding( event->evValue );
-		return true;
-	}
-
-	return false;
-}
-
-
-/*
-===============
-idSessionLocal::DrawWipeModel
-
-Draw the fade material over everything that has been drawn
-===============
-*/
-void	idSessionLocal::DrawWipeModel() {
-	int		latchedTic = com_ticNumber;
-
-	if (  wipeStartTic >= wipeStopTic ) {
-		return;
-	}
-
-	if ( !wipeHold && latchedTic >= wipeStopTic ) {
-		return;
-	}
-
-	float fade = ( float )( latchedTic - wipeStartTic ) / ( wipeStopTic - wipeStartTic );
-	renderSystem->SetColor4( 1, 1, 1, fade );
-	renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, wipeMaterial );
-}
-
-/*
 ================
 FindUnusedFileName
 ================
@@ -909,16 +890,40 @@ static idStr FindUnusedFileName( const char *format ) {
 
 /*
 ================
-Session_DemoShot_f
+idSessionLocal::StartRecordingRenderDemo
 ================
 */
-static void Session_DemoShot_f( const idCmdArgs &args ) {
-	if ( args.Argc() != 2 ) {
-		idStr filename = FindUnusedFileName( "demos/shot%03i.demo" );
-		sessLocal.DemoShot( filename );
-	} else {
-		sessLocal.DemoShot( va( "demos/shot_%s.demo", args.Argv(1) ) );
+void idSessionLocal::StartRecordingRenderDemo( const char *demoName ) {
+	if ( writeDemo ) {
+		// allow it to act like a toggle
+		StopRecordingRenderDemo();
+		return;
 	}
+
+	if ( !demoName[0] ) {
+		common->Printf( "idSessionLocal::StartRecordingRenderDemo: no name specified\n" );
+		return;
+	}
+
+	console->Close();
+
+	writeDemo = new idDemoFile;
+	if ( !writeDemo->OpenForWriting( demoName ) ) {
+		common->Printf( "error opening %s\n", demoName );
+		delete writeDemo;
+		writeDemo = NULL;
+		return;
+	}
+
+	common->Printf( "recording to %s\n", writeDemo->GetName() );
+
+	writeDemo->WriteInt( DS_VERSION );
+	writeDemo->WriteInt( RENDERDEMO_VERSION );
+
+	// if we are in a map already, dump the current state
+	sw->StartWritingDemo( writeDemo );
+	rw->StartWritingDemo( writeDemo );
+	uiManager->StartWritingDemo( writeDemo );	// HUMANHEAD
 }
 
 /*
@@ -1022,43 +1027,6 @@ static void Session_AVIDemo_f( const idCmdArgs &args ) {
 
 /*
 ================
-ResetE3Demos_f
-HUMANHEAD: written from the Mac binary
-================
-*/
-void ResetE3Demos_f( const idCmdArgs &args ) {
-	e3_demoIndex.SetInteger( 0 );
-	e3_rdFadeScreen = 0.0f;
-}
-
-/*
-================
-DisplayE3Loading_f
-HUMANHEAD: written from the Mac binary
-================
-*/
-void DisplayE3Loading_f( const idCmdArgs &args ) {
-	console->Close();
-	sessLocal.guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
-	sessLocal.guiLoading->SetStateString( "demo", "Loading Demo" );
-	sessLocal.SetGUI( sessLocal.guiLoading, NULL );
-	sessLocal.insideExecuteMapChange = true;
-	sessLocal.UpdateScreen();
-	sessLocal.insideExecuteMapChange = false;
-}
-
-/*
-================
-ToggleHelp_f
-HUMANHEAD: written from the Mac binary
-================
-*/
-void ToggleHelp_f( const idCmdArgs &args ) {
-	sessLocal.ToggleHelp();
-}
-
-/*
-================
 Session_AVIGame_f
 ================
 */
@@ -1139,44 +1107,6 @@ static void Session_EndOfDemo_f( const idCmdArgs &args ) {
 	}
 }
 #endif
-
-/*
-================
-idSessionLocal::StartRecordingRenderDemo
-================
-*/
-void idSessionLocal::StartRecordingRenderDemo( const char *demoName ) {
-	if ( writeDemo ) {
-		// allow it to act like a toggle
-		StopRecordingRenderDemo();
-		return;
-	}
-
-	if ( !demoName[0] ) {
-		common->Printf( "idSessionLocal::StartRecordingRenderDemo: no name specified\n" );
-		return;
-	}
-
-	console->Close();
-
-	writeDemo = new idDemoFile;
-	if ( !writeDemo->OpenForWriting( demoName ) ) {
-		common->Printf( "error opening %s\n", demoName );
-		delete writeDemo;
-		writeDemo = NULL;
-		return;
-	}
-
-	common->Printf( "recording to %s\n", writeDemo->GetName() );
-
-	writeDemo->WriteInt( DS_VERSION );
-	writeDemo->WriteInt( RENDERDEMO_VERSION );
-
-	// if we are in a map already, dump the current state
-	sw->StartWritingDemo( writeDemo );
-	rw->StartWritingDemo( writeDemo );
-	uiManager->StartWritingDemo( writeDemo );	// HUMANHEAD
-}
 
 /*
 ================
@@ -1391,6 +1321,21 @@ void idSessionLocal::EndAVICapture() {
 	aviCaptureMode = false;
 }
 
+
+/*
+===============
+idSessionLocal::GetAutoSaveName
+===============
+*/
+idStr idSessionLocal::GetAutoSaveName( const char *mapName ) const {
+	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
+	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
+	if ( mapDef ) {
+		mapName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name", mapName ) );
+	}
+	// HUMANHEAD: localized format
+	return va( common->GetLanguageDict()->GetString( "#str_00838" ), mapName );
+}
 
 /*
 ================
@@ -1804,38 +1749,6 @@ int idSessionLocal::GetBytesNeededForMapLoad( const char *mapName ) {
 	}
 }
 
-
-/*
-===============
-idSessionLocal::EmitGameAuth
-we toggled some key state to CDKEY_CHECKING. send a standalone auth packet to validate
-===============
-*/
-void idSessionLocal::EmitGameAuth( void ) {
-	// make sure the auth reply is empty, we use it to indicate an auth reply
-	authMsg.Empty();
-	if ( idAsyncNetwork::client.SendAuthCheck( cdkey_state == CDKEY_CHECKING ? cdkey : NULL,
-#ifdef HUMANHEAD_XP
-		xpkey_state == CDKEY_CHECKING ? xpkey : NULL
-#else
-		NULL	// HUMANHEAD: no expansion key in Prey
-#endif
-		) ) {		
-		authEmitTimeout = Sys_Milliseconds() + CDKEY_AUTH_TIMEOUT;
-		common->DPrintf( "authing with the master..\n" );
-	} else {
-		// net is not available
-		common->DPrintf( "sendAuthCheck failed\n" );
-		if ( cdkey_state == CDKEY_CHECKING ) {
-			cdkey_state = CDKEY_OK;
-		}
-#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
-		if ( xpkey_state == CDKEY_CHECKING ) {
-			xpkey_state = CDKEY_OK;
-		}
-#endif
-	}	
-}
 
 /*
 ===============
@@ -2533,39 +2446,6 @@ idStr idSessionLocal::GetLastQuickSave( void ) {
 
 /*
 ===============
-idSessionLocal::GetLastSave
-HUMANHEAD: written from the Mac binary. Returns the newest save game.
-===============
-*/
-idStr idSessionLocal::GetLastSave( void ) {
-	idStr name;
-	idStr path;
-	idStr newest;
-
-	ID_TIME_T newestTime = 0;
-	idFileList *files = fileSystem->ListFiles( "savegames", ".save", false, false, NULL );
-	if ( !files || !files->GetNumFiles() ) {
-		return "";
-	}
-	for ( int i = 0; i < files->GetNumFiles(); i++ ) {
-		name = files->GetFile( i );
-		path = "savegames/" + name;
-
-		ID_TIME_T timeStamp;
-		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) == -1 ) {
-			common->Warning( "GetLastSave was a given a savefile that doesn't exist:  %s\n", path.c_str() );
-			continue;
-		}
-		if ( timeStamp > newestTime ) {
-			newestTime = timeStamp;
-			newest = name;
-		}
-	}
-	return newest;
-}
-
-/*
-===============
 idSessionLocal::LoadGame
 ===============
 */
@@ -2676,6 +2556,95 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 
 	return true;
 #endif
+}
+
+/*
+===============
+idSessionLocal::ProcessEvent
+===============
+*/
+bool idSessionLocal::ProcessEvent( const sysEvent_t *event ) {
+	// hitting escape anywhere brings up the menu
+	if ( !guiActive && event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
+		console->Close();
+		if ( game ) {
+			idUserInterface	*gui = NULL;
+			escReply_t		op;
+			op = game->HandleESC( &gui );
+			if ( op == ESC_IGNORE ) {
+				return true;
+			} else if ( op == ESC_GUI ) {
+				SetGUI( gui, NULL );
+				return true;
+			}
+		}
+		StartMenu();
+		return true;
+	}
+
+	// let the pull-down console take it if desired
+	if ( console->ProcessEvent( event, false ) ) {
+		return true;
+	}
+
+	// if we are testing a GUI, send all events to it
+	if ( guiTest ) {
+		// hitting escape exits the testgui
+		if ( event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
+			guiTest = NULL;
+			return true;
+		}
+		
+		static const char *cmd;
+		cmd = guiTest->HandleEvent( event, com_frameTime );
+		if ( cmd && cmd[0] ) {
+			common->Printf( "testGui event returned: '%s'\n", cmd );
+		}
+		return true;
+	}
+
+	// menus / etc
+	if ( guiActive ) {
+		MenuEvent( event );
+		return true;
+	}
+
+	// if we aren't in a game, force the console to take it
+	if ( !mapSpawned ) {
+		console->ProcessEvent( event, true );
+		return true;
+	}
+
+	// in game, exec bindings for all key downs
+	if ( event->evType == SE_KEY && event->evValue2 == 1 ) {
+		idKeyInput::ExecKeyBinding( event->evValue );
+		return true;
+	}
+
+	return false;
+}
+
+/*
+===============
+idSessionLocal::DrawWipeModel
+
+Draw the fade material over everything that has been drawn
+===============
+*/
+void	idSessionLocal::DrawWipeModel() {
+	int		latchedTic = com_ticNumber;
+
+	if (  wipeStartTic >= wipeStopTic ) {
+		return;
+	}
+
+	if ( !wipeHold && latchedTic >= wipeStopTic ) {
+		return;
+	}
+
+	float fade = ( float )( latchedTic - wipeStartTic ) / ( wipeStopTic - wipeStartTic );
+	renderSystem->SetColor4( 1, 1, 1, fade );
+	renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, wipeMaterial );
 }
 
 /*
@@ -3550,6 +3519,11 @@ void idSessionLocal::RunGameTic() {
 	}
 }
 
+void ToggleHelp_f( const idCmdArgs &args );
+void ResetE3Demos_f( const idCmdArgs &args );
+void DisplayE3Loading_f( const idCmdArgs &args );
+static void Session_DemoShot_f( const idCmdArgs &args );
+
 /*
 ===============
 idSessionLocal::Init
@@ -3719,77 +3693,6 @@ void idSessionLocal::SetPlayingSoundWorld( bool pause ) {
 
 /*
 ===============
-idSessionLocal::SetDeathwalkMapForMap
-
-HUMANHEAD: reads the deathwalk map name from the map's mapDef
-===============
-*/
-void idSessionLocal::SetDeathwalkMapForMap( void ) {
-	const char *mapName = mapSpawnData.serverInfo.GetString( "si_map" );
-	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, mapName, false ) );
-	if ( !mapDef ) {
-		mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, "defaultMap", false ) );
-	}
-	if ( mapDef ) {
-		deathwalkMap = mapDef->dict.GetString( "deathwalkmap" );
-	}
-	common->Printf( "Map: %s uses deathwalk map: %s\n", mapName, deathwalkMap );
-	if ( !idStr::Icmp( deathwalkMap, "none" ) ) {
-		deathwalkMap = NULL;
-	}
-	deathwalkMapExists = ( deathwalkMap != NULL );
-}
-
-/*
-===============
-idSessionLocal::PlayLoadingMusic
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idSessionLocal::PlayLoadingMusic( void ) {
-	if ( !g_levelLoadMusic.GetBool() ) {
-		return;
-	}
-	const char *mapName = mapSpawnData.serverInfo.GetString( "si_map" );
-	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, mapName, false ) );
-	if ( !mapDef ) {
-		mapDef = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_MAPDEF, "defaultMap", false ) );
-	}
-	idStr music = mapDef->dict.GetString( "snd_loadmusic" );
-	if ( soundSystem && music.Length() ) {
-		loadingMusicPlaying = true;
-		SetPlayingSoundWorld( false );
-		soundSystem->SetMute( false );
-		if ( menuSoundWorld ) {
-			if ( menuSoundWorld->IsPaused() ) {
-				menuSoundWorld->UnPause();
-			}
-			int readCount = fileSystem->GetReadCount();
-			menuSoundWorld->PlayShaderDirectly( music, -1 );
-			fileSystem->SetReadCount( readCount );
-		}
-	}
-	common->Printf( "Map: %s plays music: %s\n", mapName, music.c_str() );
-}
-
-
-/*
-===============
-idSessionLocal::GetAutoSaveName
-===============
-*/
-idStr idSessionLocal::GetAutoSaveName( const char *mapName ) const {
-	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
-	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
-	if ( mapDef ) {
-		mapName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name", mapName ) );
-	}
-	// HUMANHEAD: localized format
-	return va( common->GetLanguageDict()->GetString( "#str_00838" ), mapName );
-}
-
-/*
-===============
 idSessionLocal::TimeHitch
 
 this is used by the sound system when an OnDemand sound is loaded, so the game action
@@ -3878,6 +3781,38 @@ void idSessionLocal::WriteCDKey( void ) {
 
 /*
 ===============
+idSessionLocal::EmitGameAuth
+we toggled some key state to CDKEY_CHECKING. send a standalone auth packet to validate
+===============
+*/
+void idSessionLocal::EmitGameAuth( void ) {
+	// make sure the auth reply is empty, we use it to indicate an auth reply
+	authMsg.Empty();
+	if ( idAsyncNetwork::client.SendAuthCheck( cdkey_state == CDKEY_CHECKING ? cdkey : NULL,
+#ifdef HUMANHEAD_XP
+		xpkey_state == CDKEY_CHECKING ? xpkey : NULL
+#else
+		NULL	// HUMANHEAD: no expansion key in Prey
+#endif
+		) ) {		
+		authEmitTimeout = Sys_Milliseconds() + CDKEY_AUTH_TIMEOUT;
+		common->DPrintf( "authing with the master..\n" );
+	} else {
+		// net is not available
+		common->DPrintf( "sendAuthCheck failed\n" );
+		if ( cdkey_state == CDKEY_CHECKING ) {
+			cdkey_state = CDKEY_OK;
+		}
+#ifdef HUMANHEAD_XP	// HUMANHEAD: no expansion key in Prey
+		if ( xpkey_state == CDKEY_CHECKING ) {
+			xpkey_state = CDKEY_OK;
+		}
+#endif
+	}	
+}
+
+/*
+===============
 idSessionLocal::ToggleHelp
 HUMANHEAD: written from the Mac binary
 ===============
@@ -3891,91 +3826,6 @@ void idSessionLocal::ToggleHelp( void ) {
 		}
 	}
 }
-
-/*
-===============
-idSessionLocal::SetHelp
-HUMANHEAD: written from the Mac binary
-===============
-*/
-void idSessionLocal::SetHelp( bool help ) {
-	if ( help ) {
-		SetGUI( guiHelp, NULL );
-		guiHelp->SetKeyBindingNames();
-
-		idStr lang = cvarSystem->GetCVarString( "sys_lang" );
-		const char *languages[] = { "english", "spanish", "italian", "german", "french", "russian", "polish", "korean", "japanese", "chinese", NULL };
-		int language = -1;
-		for ( int i = 0; languages[i]; i++ ) {
-			if ( !idStr::Icmp( lang, languages[i] ) ) {
-				language = i;
-			}
-		}
-		guiHelp->SetStateInt( "language", language );
-
-		if ( sw && !sw->IsPaused() ) {
-			sw->Pause();
-		}
-	} else {
-		SetGUI( NULL, NULL );
-		if ( sw && sw->IsPaused() ) {
-			sw->UnPause();
-		}
-	}
-}
-
-/*
-===============
-idSessionLocal::HandleHelpMenuCommands
-HUMANHEAD: written from the Mac binary; same command forms as HandleMainMenuCommands
-===============
-*/
-void idSessionLocal::HandleHelpMenuCommands( const char *menuCommand ) {
-	idCmdArgs args;
-
-	args.TokenizeString( menuCommand, false );
-
-	for( int icmd = 0; icmd < args.Argc(); ) {
-		const char *cmd = args.Argv( icmd++ );
-
-		if ( !idStr::Icmp( cmd, "bind" ) ) {
-			if ( args.Argc() - icmd >= 2 ) {
-				int key = atoi( args.Argv( icmd++ ) );
-				idStr bind = args.Argv( icmd++ );
-				if ( idKeyInput::NumBinds( bind ) >= 2 && !idKeyInput::KeyIsBoundTo( key, bind ) ) {
-					idKeyInput::UnbindBinding( bind );
-				}
-				idKeyInput::SetBinding( key, bind );
-				guiHelp->SetKeyBindingNames();
-			}
-		} else if ( !idStr::Icmp( cmd, "clearBind" ) ) {
-			if ( args.Argc() - icmd >= 1 ) {
-				idKeyInput::UnbindBinding( args.Argv( icmd++ ) );
-				guiHelp->SetKeyBindingNames();
-			}
-		} else if ( !idStr::Icmp( cmd, "play" ) ) {
-			if ( args.Argc() - icmd >= 1 ) {
-				idStr snd = args.Argv( icmd++ );
-				int channel = 1;
-				if ( snd.Length() == 1 ) {
-					channel = atoi( snd );
-					snd = args.Argv( icmd++ );
-				}
-				menuSoundWorld->PlayShaderDirectly( snd, channel );
-			}
-			continue;
-		} else if ( !idStr::Icmp( cmd, "close" ) ) {
-			if ( guiActive ) {
-				sysEvent_t  ev;
-				ev.evType = SE_NONE;
-				guiActive->HandleEvent( &ev, com_frameTime );
-				guiActive->Activate( false, com_frameTime );
-				SetHelp( false );
-			}
-		}
-	}
-}
-
 
 /*
 ===============
@@ -4114,6 +3964,107 @@ bool idSessionLocal::CheckKey( const char *key, bool netConnect, bool offline_va
 
 /*
 ===============
+idSessionLocal::HandleHelpMenuCommands
+HUMANHEAD: written from the Mac binary; same command forms as HandleMainMenuCommands
+===============
+*/
+void idSessionLocal::HandleHelpMenuCommands( const char *menuCommand ) {
+	idCmdArgs args;
+
+	args.TokenizeString( menuCommand, false );
+
+	for( int icmd = 0; icmd < args.Argc(); ) {
+		const char *cmd = args.Argv( icmd++ );
+
+		if ( !idStr::Icmp( cmd, "bind" ) ) {
+			if ( args.Argc() - icmd >= 2 ) {
+				int key = atoi( args.Argv( icmd++ ) );
+				idStr bind = args.Argv( icmd++ );
+				if ( idKeyInput::NumBinds( bind ) >= 2 && !idKeyInput::KeyIsBoundTo( key, bind ) ) {
+					idKeyInput::UnbindBinding( bind );
+				}
+				idKeyInput::SetBinding( key, bind );
+				guiHelp->SetKeyBindingNames();
+			}
+		} else if ( !idStr::Icmp( cmd, "clearBind" ) ) {
+			if ( args.Argc() - icmd >= 1 ) {
+				idKeyInput::UnbindBinding( args.Argv( icmd++ ) );
+				guiHelp->SetKeyBindingNames();
+			}
+		} else if ( !idStr::Icmp( cmd, "play" ) ) {
+			if ( args.Argc() - icmd >= 1 ) {
+				idStr snd = args.Argv( icmd++ );
+				int channel = 1;
+				if ( snd.Length() == 1 ) {
+					channel = atoi( snd );
+					snd = args.Argv( icmd++ );
+				}
+				menuSoundWorld->PlayShaderDirectly( snd, channel );
+			}
+			continue;
+		} else if ( !idStr::Icmp( cmd, "close" ) ) {
+			if ( guiActive ) {
+				sysEvent_t  ev;
+				ev.evType = SE_NONE;
+				guiActive->HandleEvent( &ev, com_frameTime );
+				guiActive->Activate( false, com_frameTime );
+				SetHelp( false );
+			}
+		}
+	}
+}
+
+/*
+===============
+idSessionLocal::GetLastSave
+HUMANHEAD: written from the Mac binary. Returns the newest save game.
+===============
+*/
+idStr idSessionLocal::GetLastSave( void ) {
+	idStr name;
+	idStr path;
+	idStr newest;
+
+	ID_TIME_T newestTime = 0;
+	idFileList *files = fileSystem->ListFiles( "savegames", ".save", false, false, NULL );
+	if ( !files || !files->GetNumFiles() ) {
+		return "";
+	}
+	for ( int i = 0; i < files->GetNumFiles(); i++ ) {
+		name = files->GetFile( i );
+		path = "savegames/" + name;
+
+		ID_TIME_T timeStamp;
+		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) == -1 ) {
+			common->Warning( "GetLastSave was a given a savefile that doesn't exist:  %s\n", path.c_str() );
+			continue;
+		}
+		if ( timeStamp > newestTime ) {
+			newestTime = timeStamp;
+			newest = name;
+		}
+	}
+	return newest;
+}
+
+/*
+================
+DisplayE3Loading_f
+HUMANHEAD: written from the Mac binary
+================
+*/
+void DisplayE3Loading_f( const idCmdArgs &args ) {
+	console->Close();
+	sessLocal.guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
+	sessLocal.guiLoading->SetStateString( "demo", "Loading Demo" );
+	sessLocal.SetGUI( sessLocal.guiLoading, NULL );
+	sessLocal.insideExecuteMapChange = true;
+	sessLocal.UpdateScreen();
+	sessLocal.insideExecuteMapChange = false;
+}
+
+/*
+===============
 idSessionLocal::CDKeysAreValid
 checking that the key is present and uses only valid characters
 if d3xp is installed, check for a valid xpkey as well
@@ -4239,6 +4190,73 @@ const char *idSessionLocal::GetCurrentMapName() {
 
 /*
 ===============
+idSessionLocal::SetHelp
+HUMANHEAD: written from the Mac binary
+===============
+*/
+void idSessionLocal::SetHelp( bool help ) {
+	if ( help ) {
+		SetGUI( guiHelp, NULL );
+		guiHelp->SetKeyBindingNames();
+
+		idStr lang = cvarSystem->GetCVarString( "sys_lang" );
+		const char *languages[] = { "english", "spanish", "italian", "german", "french", "russian", "polish", "korean", "japanese", "chinese", NULL };
+		int language = -1;
+		for ( int i = 0; languages[i]; i++ ) {
+			if ( !idStr::Icmp( lang, languages[i] ) ) {
+				language = i;
+			}
+		}
+		guiHelp->SetStateInt( "language", language );
+
+		if ( sw && !sw->IsPaused() ) {
+			sw->Pause();
+		}
+	} else {
+		SetGUI( NULL, NULL );
+		if ( sw && sw->IsPaused() ) {
+			sw->UnPause();
+		}
+	}
+}
+
+/*
+================
+ToggleHelp_f
+HUMANHEAD: written from the Mac binary
+================
+*/
+void ToggleHelp_f( const idCmdArgs &args ) {
+	sessLocal.ToggleHelp();
+}
+
+/*
+================
+ResetE3Demos_f
+HUMANHEAD: written from the Mac binary
+================
+*/
+void ResetE3Demos_f( const idCmdArgs &args ) {
+	e3_demoIndex.SetInteger( 0 );
+	e3_rdFadeScreen = 0.0f;
+}
+
+/*
+================
+Session_DemoShot_f
+================
+*/
+static void Session_DemoShot_f( const idCmdArgs &args ) {
+	if ( args.Argc() != 2 ) {
+		idStr filename = FindUnusedFileName( "demos/shot%03i.demo" );
+		sessLocal.DemoShot( filename );
+	} else {
+		sessLocal.DemoShot( va( "demos/shot_%s.demo", args.Argv(1) ) );
+	}
+}
+
+/*
+===============
 idSessionLocal::GetSaveGameVersion
 ===============
 */
@@ -4323,19 +4341,3 @@ static void Session_PromptKey_f( const idCmdArgs &args ) {
 }
 
 
-/*
-===============
-idSessionLocal::ShouldAppendLevel
-
-HUMANHEAD
-===============
-*/
-bool idSessionLocal::ShouldAppendLevel( void ) {
-	if ( !g_deathwalk.GetBool() ) {
-		return false;
-	}
-	if ( !deathwalkMap ) {
-		return false;
-	}
-	return deathwalkMapExists;
-}

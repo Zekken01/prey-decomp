@@ -1148,8 +1148,8 @@ void Map_ImportBuffer(char *buf, bool renameEntities) {
 	brush_t		*b = NULL;
 	CPtrArray	ptrs;
 	idList<idStr *> newNames;		// HUMANHEAD: of all entities that were added
-	int			numRenamed = 0;
 	int			numAdjusted = 0;
+	int			numRenamed = 0;
 
 	Select_Deselect();
 

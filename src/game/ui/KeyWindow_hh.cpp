@@ -56,6 +56,9 @@ void hhKeyWindow::SetBindWindow( idWindow *win ) {
 	bindWindow = win;
 }
 
+hhKeyWindow::~hhKeyWindow() {
+}
+
 void hhKeyWindow::Draw( int time, float x, float y ) {
 	idWindow::Draw( time, x, y );
 }
@@ -93,9 +96,6 @@ hhKeyWindow::hhKeyWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWind
 hhKeyWindow::hhKeyWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	gui = g;
 	CommonInit();
-}
-
-hhKeyWindow::~hhKeyWindow() {
 }
 
 void hhKeyWindow::SetMatColor( idVec4 color ) {

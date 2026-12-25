@@ -228,26 +228,6 @@ void idCmdSystemLocal::ToolList_f( const idCmdArgs &args ) {
 
 /*
 ===============
-idCmdSystemLocal::Vstr_f
-
-Inserts the current value of a cvar as command text
-===============
-*/
-void idCmdSystemLocal::Vstr_f( const idCmdArgs &args ) {
-	const char *v;
-
-	if ( args.Argc () != 2 ) {
-		common->Printf( "vstr <variablename> : execute a variable command\n" );
-		return;
-	}
-
-	v = cvarSystem->GetCVarString( args.Argv( 1 ) );
-
-	cmdSystemLocal.BufferCommandText( CMD_EXEC_APPEND, va( "%s\n", v ) );
-}
-
-/*
-===============
 idCmdSystemLocal::Exec_f
 ===============
 */
@@ -314,6 +294,26 @@ void idCmdSystemLocal::ExecNow_f( const idCmdArgs &args ) {
 	fileSystem->FreeFile( f );
 }
 
+
+/*
+===============
+idCmdSystemLocal::Vstr_f
+
+Inserts the current value of a cvar as command text
+===============
+*/
+void idCmdSystemLocal::Vstr_f( const idCmdArgs &args ) {
+	const char *v;
+
+	if ( args.Argc () != 2 ) {
+		common->Printf( "vstr <variablename> : execute a variable command\n" );
+		return;
+	}
+
+	v = cvarSystem->GetCVarString( args.Argv( 1 ) );
+
+	cmdSystemLocal.BufferCommandText( CMD_EXEC_APPEND, va( "%s\n", v ) );
+}
 
 /*
 ===============

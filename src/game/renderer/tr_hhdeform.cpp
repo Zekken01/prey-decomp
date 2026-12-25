@@ -35,61 +35,6 @@ int HH_EntityWantsDynamicModel( const renderEntity_t *ent ) {	// HUMANHEAD: int,
 
 /*
 =================
-HH_DeformFatten
-
-Pushes every vertex out along its normal.
-=================
-*/
-void HH_DeformFatten( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
-	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	scale *= amount;
-	amount = scale;
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idDrawVert &vert = tri->verts[i];
-		vert.xyz += vert.normal * amount;
-	}
-}
-
-/*
-=================
-HH_DeformTurbulent
-
-Swirls the texture coordinates.
-=================
-*/
-void HH_DeformTurbulent( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
-
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		float phase = tri->verts[i].xyz.x * 0.003f + tri->verts[i].xyz.y * 0.007f + tri->verts[i].xyz.z * 0.011f;
-		phase = phase * 10.0f + time;
-		phase += time;
-		tri->verts[i].st[0] += idMath::Sin( phase ) * amplitude;
-		tri->verts[i].st[1] += idMath::Sin( phase + 0.5f ) * amplitude;
-	}
-}
-
-/*
-=================
-HH_DeformVertexColor
-
-Sets every vertex to an opaque grey level.
-=================
-*/
-void HH_DeformVertexColor( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float f = idMath::ClampFloat( 0.0f, 1.0f, ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] );
-	f *= 255.0f;
-	byte c = (byte)f;
-	dword color = ( 255 << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		*(dword *)tri->verts[i].color = color;
-	}
-}
-
-/*
-=================
 HH_DeformDeathEffect
 
 Melts the model down into the floor over a time span.
@@ -167,103 +112,18 @@ void HH_DeformScale( const viewDef_t *view, const renderEntity_t *ent, srfTriang
 
 /*
 =================
-HH_DeformPortal
+HH_DeformVertexColor
 
-Pulls the far side of the model in as the viewer approaches.
+Sets every vertex to an opaque grey level.
 =================
 */
-void HH_DeformPortal( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	idBounds bounds;
-	bounds.Clear();
-	if ( !view ) {
-		return;
-	}
-
+void HH_DeformVertexColor( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float f = idMath::ClampFloat( 0.0f, 1.0f, ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] );
+	f *= 255.0f;
+	byte c = (byte)f;
+	dword color = ( 255 << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		bounds.AddPoint( tri->verts[i].xyz );
-	}
-
-	idVec3 worldCenter = bounds.GetCenter() * ent->axis + ent->origin;
-
-	if ( r_debugDeformations.GetInteger() && view->renderWorld ) {
-		view->renderWorld->DebugArrow( colorRed, worldCenter - idVec3( 0.0f, 0.0f, 10.0f ), worldCenter, 5, 0 );
-		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
-	}
-
-	idVec3 local = ( view->renderView.vieworg - ent->origin ) * ent->axis.Transpose() - bounds.GetCenter();
-
-	float scale = 1.0f;
-	for ( int j = 0; j < 3; j++ ) {
-		float f = 1.0f - ( fabsf( local[j] ) - ( bounds[1][j] - bounds[0][j] ) * 0.5f ) * 0.0625f;
-		scale = Min( idMath::ClampFloat( 0.1f, 1.0f, f ), scale );
-	}
-
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		if ( fabsf( tri->verts[i].xyz.x - bounds[1].x ) > ( bounds[1].x - bounds[0].x ) * 0.5f ) {
-			tri->verts[i].xyz.x = bounds[1].x + ( tri->verts[i].xyz.x - bounds[1].x ) * scale;
-		}
-	}
-}
-
-/*
-=================
-HH_DeformVibrate
-
-Applies a random near-identity matrix.
-=================
-*/
-void HH_DeformVibrate( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
-	idMat3 mat = mat3_identity;
-	for ( int i = 0; i < 3; i++ ) {
-		for ( int j = 0; j < 3; j++ ) {
-			mat[i][j] += randomMac.CRandomFloat() * amount;
-		}
-	}
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		tri->verts[i].xyz *= mat;
-	}
-}
-
-/*
-=================
-HH_DeformPinchPoint
-
-Squeezes the model toward a point on its x axis.
-=================
-*/
-void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float pinchX = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	idBounds bounds = ent->bounds;
-	float width = ( bounds[1].x - bounds[0].x ) * 0.2f;
-	idVec3 center = bounds.GetCenter();
-	idVec3 pinch( pinchX, center.y, center.z );
-	idVec3 offset( vec3_origin.x - pinch.x, vec3_origin.y - pinch.y, vec3_origin.z - pinch.z );
-	idVec3 start;
-	idVec3 end;
-	end = ( center + idVec3( bounds[1].x, 0.0f, 0.0f ) ) * ent->axis;
-	start = ( center + idVec3( bounds[0].x, 0.0f, 0.0f ) ) * ent->axis;
-
-	if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
-		idBounds worldBounds = bounds * ent->axis;
-		view->renderWorld->DebugBounds( colorBlue, worldBounds, ent->origin, 0 );
-		view->renderWorld->DebugArrow( colorYellow, ent->origin + start, ent->origin + end, 5, 0 );
-		view->renderWorld->DebugAxis( pinch, mat3_identity );
-	}
-
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 p;
-		idDrawVert &dv65 = tri->verts[i];
-		p = dv65.xyz;
-		p += offset;
-		float dist = idMath::Fabs( p.x );
-		if ( width > dist ) {
-			float scale = dist / width;
-			p.y *= scale;
-			p.z *= scale;
-		}
-		p -= offset;
-		dv65.xyz = p;
+		*(dword *)tri->verts[i].color = color;
 	}
 }
 
@@ -396,34 +256,6 @@ void HH_DeformRippleCenter( const viewDef_t *view, const renderEntity_t *ent, sr
 
 /*
 =================
-HH_DeformAlphaGlow
-
-Pulses the model outward and sets a vertex glow that fades toward the edge
-of the bounds.
-=================
-*/
-void HH_DeformAlphaGlow( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float glow = ent->shaderParms[8];
-	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
-	idVec3 center = ent->bounds.GetCenter();
-	float invRadius = 1.0f / ( ent->bounds[1] - center ).LengthFast();
-	float pulse = ( idMath::Sin( time ) * 0.5f + 0.5f ) * amplitude;
-
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		float f = 1.0f - ( tri->verts[i].xyz - center ).LengthFast() * invRadius;
-		float val = ( idMath::Sin( i + time * 8.0f ) * 0.5f + 0.5f );
-		val = val * glow * f;
-		val = f * 255.0f * val;
-		byte c = idMath::ClampFloat( 0.0f, 255.0f, val );
-		*(dword *)tri->verts[i].color = ( c << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
-		const idVec3 &normal = tri->verts[i].normal;
-		tri->verts[i].xyz += normal * pulse;
-	}
-}
-
-/*
-=================
 HH_DeformPlantSway
 
 Bends the model along x or y, more the further a vertex is from the origin.
@@ -481,6 +313,48 @@ void HH_DeformWindBlast( const viewDef_t *view, const renderEntity_t *ent, srfTr
 
 /*
 =================
+HH_DeformFlatten
+
+Scales the model's height, keeping each vertex at its original distance
+from the origin.
+=================
+*/
+void HH_DeformFlatten( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 v;
+		v = tri->verts[i].xyz;
+		float len = v.LengthFast();
+		v.z = amount * v.z;
+		v.NormalizeFast();
+		v *= len;
+		tri->verts[i].xyz = v;
+	}
+}
+
+/*
+=================
+HH_DeformVibrate
+
+Applies a random near-identity matrix.
+=================
+*/
+void HH_DeformVibrate( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	idMat3 mat = mat3_identity;
+	for ( int i = 0; i < 3; i++ ) {
+		for ( int j = 0; j < 3; j++ ) {
+			mat[i][j] += randomMac.CRandomFloat() * amount;
+		}
+	}
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		tri->verts[i].xyz *= mat;
+	}
+}
+
+/*
+=================
 HH_DeformSquish
 
 Flattens everything above a height, optionally with random jitter.
@@ -511,48 +385,21 @@ void HH_DeformSquish( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 
 /*
 =================
-HH_DeformMelt
+HH_DeformTurbulent
+
+Swirls the texture coordinates.
 =================
 */
-void HH_DeformMelt( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
-	float wave = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float minZ = ent->bounds[0].z;
-	float time = 5.0f * tr.frameShaderTime;
-	float size = ent->bounds[1].z - minZ;
-	float height = minZ + amount * size;
+void HH_DeformTurbulent( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 pos;
-		pos = tri->verts[i].xyz;
-		float newZ = (float)( ( sin( ( time + pos.x ) * 0.2f ) + cos( ( time + pos.y ) * 0.2f ) ) * wave ) * ( 1.0f - amount ) + height;
-		newZ *= amount;
-		newZ = newZ < 0.0f ? 0.0f : newZ;
-		if ( pos.z > newZ ) {
-			tri->verts[i].xyz.z = newZ;
-		}
-	}
-}
-
-/*
-=================
-HH_DeformFlatten
-
-Scales the model's height, keeping each vertex at its original distance
-from the origin.
-=================
-*/
-void HH_DeformFlatten( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
-
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v;
-		v = tri->verts[i].xyz;
-		float len = v.LengthFast();
-		v.z = amount * v.z;
-		v.NormalizeFast();
-		v *= len;
-		tri->verts[i].xyz = v;
+		float phase = tri->verts[i].xyz.x * 0.003f + tri->verts[i].xyz.y * 0.007f + tri->verts[i].xyz.z * 0.011f;
+		phase = phase * 10.0f + time;
+		phase += time;
+		tri->verts[i].st[0] += idMath::Sin( phase ) * amplitude;
+		tri->verts[i].st[1] += idMath::Sin( phase + 0.5f ) * amplitude;
 	}
 }
 
@@ -582,6 +429,77 @@ void HH_DeformRays( const viewDef_t *view, const renderEntity_t *ent, srfTriangl
 
 /*
 =================
+HH_DeformAlphaGlow
+
+Pulses the model outward and sets a vertex glow that fades toward the edge
+of the bounds.
+=================
+*/
+void HH_DeformAlphaGlow( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float glow = ent->shaderParms[8];
+	float amplitude = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
+	idVec3 center = ent->bounds.GetCenter();
+	float invRadius = 1.0f / ( ent->bounds[1] - center ).LengthFast();
+	float pulse = ( idMath::Sin( time ) * 0.5f + 0.5f ) * amplitude;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		float f = 1.0f - ( tri->verts[i].xyz - center ).LengthFast() * invRadius;
+		float val = ( idMath::Sin( i + time * 8.0f ) * 0.5f + 0.5f );
+		val = val * glow * f;
+		val = f * 255.0f * val;
+		byte c = idMath::ClampFloat( 0.0f, 255.0f, val );
+		*(dword *)tri->verts[i].color = ( c << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
+		const idVec3 &normal = tri->verts[i].normal;
+		tri->verts[i].xyz += normal * pulse;
+	}
+}
+
+/*
+=================
+HH_DeformFatten
+
+Pushes every vertex out along its normal.
+=================
+*/
+void HH_DeformFatten( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	scale *= amount;
+	amount = scale;
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idDrawVert &vert = tri->verts[i];
+		vert.xyz += vert.normal * amount;
+	}
+}
+
+/*
+=================
+HH_DeformMelt
+=================
+*/
+void HH_DeformMelt( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float wave = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float minZ = ent->bounds[0].z;
+	float time = 5.0f * tr.frameShaderTime;
+	float size = ent->bounds[1].z - minZ;
+	float height = minZ + amount * size;
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 pos;
+		pos = tri->verts[i].xyz;
+		float newZ = (float)( ( sin( ( time + pos.x ) * 0.2f ) + cos( ( time + pos.y ) * 0.2f ) ) * wave ) * ( 1.0f - amount ) + height;
+		newZ *= amount;
+		newZ = newZ < 0.0f ? 0.0f : newZ;
+		if ( pos.z > newZ ) {
+			tri->verts[i].xyz.z = newZ;
+		}
+	}
+}
+
+/*
+=================
 HH_DeformPod
 
 Radial pulsing around the model's vertical axis.
@@ -605,6 +523,88 @@ void HH_DeformPod( const viewDef_t *view, const renderEntity_t *ent, srfTriangle
 		v *= r;
 		v.z = height;
 		tri->verts[i].xyz = v;
+	}
+}
+
+/*
+=================
+HH_DeformPinchPoint
+
+Squeezes the model toward a point on its x axis.
+=================
+*/
+void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float pinchX = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	idBounds bounds = ent->bounds;
+	float width = ( bounds[1].x - bounds[0].x ) * 0.2f;
+	idVec3 center = bounds.GetCenter();
+	idVec3 pinch( pinchX, center.y, center.z );
+	idVec3 offset( vec3_origin.x - pinch.x, vec3_origin.y - pinch.y, vec3_origin.z - pinch.z );
+	idVec3 start;
+	idVec3 end;
+	end = ( center + idVec3( bounds[1].x, 0.0f, 0.0f ) ) * ent->axis;
+	start = ( center + idVec3( bounds[0].x, 0.0f, 0.0f ) ) * ent->axis;
+
+	if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
+		idBounds worldBounds = bounds * ent->axis;
+		view->renderWorld->DebugBounds( colorBlue, worldBounds, ent->origin, 0 );
+		view->renderWorld->DebugArrow( colorYellow, ent->origin + start, ent->origin + end, 5, 0 );
+		view->renderWorld->DebugAxis( pinch, mat3_identity );
+	}
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 p;
+		idDrawVert &dv65 = tri->verts[i];
+		p = dv65.xyz;
+		p += offset;
+		float dist = idMath::Fabs( p.x );
+		if ( width > dist ) {
+			float scale = dist / width;
+			p.y *= scale;
+			p.z *= scale;
+		}
+		p -= offset;
+		dv65.xyz = p;
+	}
+}
+
+/*
+=================
+HH_DeformPortal
+
+Pulls the far side of the model in as the viewer approaches.
+=================
+*/
+void HH_DeformPortal( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	idBounds bounds;
+	bounds.Clear();
+	if ( !view ) {
+		return;
+	}
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		bounds.AddPoint( tri->verts[i].xyz );
+	}
+
+	idVec3 worldCenter = bounds.GetCenter() * ent->axis + ent->origin;
+
+	if ( r_debugDeformations.GetInteger() && view->renderWorld ) {
+		view->renderWorld->DebugArrow( colorRed, worldCenter - idVec3( 0.0f, 0.0f, 10.0f ), worldCenter, 5, 0 );
+		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
+	}
+
+	idVec3 local = ( view->renderView.vieworg - ent->origin ) * ent->axis.Transpose() - bounds.GetCenter();
+
+	float scale = 1.0f;
+	for ( int j = 0; j < 3; j++ ) {
+		float f = 1.0f - ( fabsf( local[j] ) - ( bounds[1][j] - bounds[0][j] ) * 0.5f ) * 0.0625f;
+		scale = Min( idMath::ClampFloat( 0.1f, 1.0f, f ), scale );
+	}
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		if ( fabsf( tri->verts[i].xyz.x - bounds[1].x ) > ( bounds[1].x - bounds[0].x ) * 0.5f ) {
+			tri->verts[i].xyz.x = bounds[1].x + ( tri->verts[i].xyz.x - bounds[1].x ) * scale;
+		}
 	}
 }
 

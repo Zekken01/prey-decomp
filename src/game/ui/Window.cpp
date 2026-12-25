@@ -1842,6 +1842,33 @@ int idWindow::GetWinVarOffset( idWinVar *wv, drawWin_t* owner) {
 
 /*
 ================
+idWindow::GetDefinedVarOwner
+
+HUMANHEAD: the window whose definevars hold var
+================
+*/
+idWindow *idWindow::GetDefinedVarOwner( idWinVar *var ) {
+	int i;
+	int c = definedVars.Num();
+	for ( i = 0; i < c; i++ ) {
+		if ( var == definedVars[i] ) {
+			return this;
+		}
+	}
+	idWindow *owner = NULL;
+	for ( i = 0; i < drawWindows.Num(); i++ ) {
+		if ( drawWindows[i].win ) {
+			owner = drawWindows[i].win->GetDefinedVarOwner( var );
+		}
+		if ( owner ) {
+			break;
+		}
+	}
+	return owner;
+}
+
+/*
+================
 idWindow::GetWinVarByName
 ================
 */
@@ -2878,30 +2905,6 @@ bool idWindow::RunScript(int n) {
 
 /*
 ================
-idWindow::StartWritingDemo
-
-HUMANHEAD: written from the Mac binary
-================
-*/
-void idWindow::StartWritingDemo( idDemoFile *demo ) {
-	if ( demoState ) {
-		delete demoState;
-		demoState = NULL;
-	}
-	int i;
-	int c = drawWindows.Num();
-	for ( i = 0; i < c; i++ ) {
-		if ( drawWindows[i].win ) {
-			drawWindows[i].win->StartWritingDemo( demo );
-		} else {
-			drawWindows[i].simp->StartWritingDemo( demo );
-		}
-	}
-}
-
-
-/*
-================
 idWindow::ExpressionConstant
 ================
 */
@@ -3212,6 +3215,29 @@ int idWindow::ParseExpression(idParser *src, idWinVar *var, int component) {
 
 /*
 ================
+idWindow::StartWritingDemo
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idWindow::StartWritingDemo( idDemoFile *demo ) {
+	if ( demoState ) {
+		delete demoState;
+		demoState = NULL;
+	}
+	int i;
+	int c = drawWindows.Num();
+	for ( i = 0; i < c; i++ ) {
+		if ( drawWindows[i].win ) {
+			drawWindows[i].win->StartWritingDemo( demo );
+		} else {
+			drawWindows[i].simp->StartWritingDemo( demo );
+		}
+	}
+}
+
+/*
+================
 idWindow::ParseBracedExpression
 ================
 */
@@ -3356,6 +3382,170 @@ void idWindow::EvaluateRegisters(float *registers) {
 		}
 	}
 
+}
+
+/*
+===============
+idWindow::WriteSaveGameTransition
+===============
+*/
+void idWindow::WriteSaveGameTransition( idTransitionData &trans, idFile *savefile ) {
+	drawWin_t dw, *fdw;
+	idStr winName("");
+	dw.simp = NULL;
+	dw.win = NULL;
+	int offset = gui->GetDesktop()->GetWinVarOffset( trans.data, &dw );
+	if ( dw.win || dw.simp ) {
+		winName = ( dw.win ) ? dw.win->GetName() : dw.simp->name.c_str();
+	}
+	fdw = gui->GetDesktop()->FindChildByName( winName );
+	if ( offset != -1 && fdw && ( fdw->win || fdw->simp ) ) {
+		savefile->Write( &offset, sizeof( offset ) );
+		WriteSaveGameString( winName, savefile );
+		savefile->Write( &trans.interp, sizeof( trans.interp ) );
+	} else {
+		// HUMANHEAD: a defined var has no offset; save it by owner window and var name
+		idWindow *owner = ( trans.data ) ? gui->GetDesktop()->GetDefinedVarOwner( trans.data ) : NULL;
+		if ( owner ) {
+			savefile->WriteInt( 0 );
+			WriteSaveGameString( owner->name, savefile );
+			WriteSaveGameString( trans.data->GetName(), savefile );
+			savefile->Write( &trans.interp, sizeof( trans.interp ) );
+		} else {
+			offset = -1;
+			savefile->Write( &offset, sizeof( offset ) );
+		}
+		// HUMANHEAD END
+	}
+}
+
+/*
+===============
+idWindow::WriteToSaveGame
+===============
+*/
+void idWindow::WriteToSaveGame( idFile *savefile ) {
+	int i;
+
+	WriteSaveGameString( cmd, savefile );
+
+	savefile->Write( &actualX, sizeof( actualX ) );
+	savefile->Write( &actualY, sizeof( actualY ) );
+	savefile->Write( &childID, sizeof( childID ) );
+	savefile->Write( &flags, sizeof( flags ) );
+	savefile->Write( &lastTimeRun, sizeof( lastTimeRun ) );
+	savefile->Write( &drawRect, sizeof( drawRect ) );
+	savefile->Write( &clientRect, sizeof( clientRect ) );
+	savefile->Write( &origin, sizeof( origin ) );
+	savefile->Write( &fontNum, sizeof( fontNum ) );
+	savefile->Write( &timeLine, sizeof( timeLine ) );
+	savefile->Write( &xOffset, sizeof( xOffset ) );
+	savefile->Write( &yOffset, sizeof( yOffset ) );
+	savefile->Write( &cursor, sizeof( cursor ) );
+	savefile->Write( &forceAspectWidth, sizeof( forceAspectWidth ) );
+	savefile->Write( &forceAspectHeight, sizeof( forceAspectHeight ) );
+	savefile->Write( &matScalex, sizeof( matScalex ) );
+	savefile->Write( &matScaley, sizeof( matScaley ) );
+	savefile->Write( &borderSize, sizeof( borderSize ) );
+	savefile->Write( &textAlign, sizeof( textAlign ) );
+	savefile->Write( &textAlignx, sizeof( textAlignx ) );
+	savefile->Write( &textAligny, sizeof( textAligny ) );
+	savefile->Write( &textShadow, sizeof( textShadow ) );
+
+	WriteSaveGameString( name, savefile );
+	WriteSaveGameString( comment, savefile );
+
+	// WinVars
+	noTime.WriteToSaveGame( savefile );
+	visible.WriteToSaveGame( savefile );
+	rect.WriteToSaveGame( savefile );
+	backColor.WriteToSaveGame( savefile );
+	matColor.WriteToSaveGame( savefile );
+	foreColor.WriteToSaveGame( savefile );
+	hoverColor.WriteToSaveGame( savefile );
+	borderColor.WriteToSaveGame( savefile );
+	textScale.WriteToSaveGame( savefile );
+	noEvents.WriteToSaveGame( savefile );
+	rotate.WriteToSaveGame( savefile );
+	text.WriteToSaveGame( savefile );
+	backGroundName.WriteToSaveGame( savefile );
+	hideCursor.WriteToSaveGame(savefile);
+	// HUMANHEAD
+	noninteractive.WriteToSaveGame( savefile );
+	shear.WriteToSaveGame( savefile );
+	// HUMANHEAD END
+
+	// Defined Vars
+	for ( i = 0; i < definedVars.Num(); i++ ) {
+		definedVars[i]->WriteToSaveGame( savefile );
+	}
+
+	savefile->Write( &textRect, sizeof( textRect ) );
+
+	// Window pointers saved as the child ID of the window
+	int winID;
+
+	winID = focusedChild ? focusedChild->childID : -1 ;
+	savefile->Write( &winID, sizeof( winID ) );
+
+	winID = captureChild ? captureChild->childID : -1 ;
+	savefile->Write( &winID, sizeof( winID ) );
+
+	winID = overChild ? overChild->childID : -1 ;
+	savefile->Write( &winID, sizeof( winID ) );
+
+
+	// Scripts
+	for ( i = 0; i < SCRIPT_COUNT; i++ ) {
+		if ( scripts[i] ) {
+			scripts[i]->WriteToSaveGame( savefile );
+		}
+	}
+
+	// TimeLine Events
+	for ( i = 0; i < timeLineEvents.Num(); i++ ) {
+		if ( timeLineEvents[i] ) {
+			savefile->Write( &timeLineEvents[i]->pending, sizeof( timeLineEvents[i]->pending ) );
+			savefile->Write( &timeLineEvents[i]->time, sizeof( timeLineEvents[i]->time ) );
+			if ( timeLineEvents[i]->event ) {
+				timeLineEvents[i]->event->WriteToSaveGame( savefile );
+			}
+		}
+	}
+
+	// Transitions
+	int num = transitions.Num();
+
+	savefile->Write( &num, sizeof( num ) );
+	for ( i = 0; i < transitions.Num(); i++ ) {
+		WriteSaveGameTransition( transitions[ i ], savefile );
+	}
+
+
+	// Named Events
+	for ( i = 0; i < namedEvents.Num(); i++ ) {
+		if ( namedEvents[i] ) {
+			WriteSaveGameString( namedEvents[i]->mName, savefile );
+			if ( namedEvents[i]->mEvent ) {
+				namedEvents[i]->mEvent->WriteToSaveGame( savefile );
+			}
+		}
+	}
+
+	// regList
+	regList.WriteToSaveGame( savefile );
+
+
+	// Save children
+	for ( i = 0; i < drawWindows.Num(); i++ ) {
+		drawWin_t	window = drawWindows[i];
+
+		if ( window.simp ) {
+			window.simp->WriteToSaveGame( savefile );
+		} else if ( window.win ) {
+			window.win->WriteToSaveGame( savefile );
+		}
+	}
 }
 
 /*
@@ -3733,68 +3923,6 @@ void idWindow::WriteSaveGameString( const char *string, idFile *savefile ) {
 
 /*
 ===============
-idWindow::WriteSaveGameTransition
-===============
-*/
-void idWindow::WriteSaveGameTransition( idTransitionData &trans, idFile *savefile ) {
-	drawWin_t dw, *fdw;
-	idStr winName("");
-	dw.simp = NULL;
-	dw.win = NULL;
-	int offset = gui->GetDesktop()->GetWinVarOffset( trans.data, &dw );
-	if ( dw.win || dw.simp ) {
-		winName = ( dw.win ) ? dw.win->GetName() : dw.simp->name.c_str();
-	}
-	fdw = gui->GetDesktop()->FindChildByName( winName );
-	if ( offset != -1 && fdw && ( fdw->win || fdw->simp ) ) {
-		savefile->Write( &offset, sizeof( offset ) );
-		WriteSaveGameString( winName, savefile );
-		savefile->Write( &trans.interp, sizeof( trans.interp ) );
-	} else {
-		// HUMANHEAD: a defined var has no offset; save it by owner window and var name
-		idWindow *owner = ( trans.data ) ? gui->GetDesktop()->GetDefinedVarOwner( trans.data ) : NULL;
-		if ( owner ) {
-			savefile->WriteInt( 0 );
-			WriteSaveGameString( owner->name, savefile );
-			WriteSaveGameString( trans.data->GetName(), savefile );
-			savefile->Write( &trans.interp, sizeof( trans.interp ) );
-		} else {
-			offset = -1;
-			savefile->Write( &offset, sizeof( offset ) );
-		}
-		// HUMANHEAD END
-	}
-}
-
-/*
-================
-idWindow::GetDefinedVarOwner
-
-HUMANHEAD: the window whose definevars hold var
-================
-*/
-idWindow *idWindow::GetDefinedVarOwner( idWinVar *var ) {
-	int i;
-	int c = definedVars.Num();
-	for ( i = 0; i < c; i++ ) {
-		if ( var == definedVars[i] ) {
-			return this;
-		}
-	}
-	idWindow *owner = NULL;
-	for ( i = 0; i < drawWindows.Num(); i++ ) {
-		if ( drawWindows[i].win ) {
-			owner = drawWindows[i].win->GetDefinedVarOwner( var );
-		}
-		if ( owner ) {
-			break;
-		}
-	}
-	return owner;
-}
-
-/*
-===============
 idWindow::ReadSaveGameTransition
 ===============
 */
@@ -3828,135 +3956,6 @@ void idWindow::ReadSaveGameTransition( idTransitionData &trans, idFile *savefile
 			idWinStr *strVar = new idWinStr();
 			strVar->Set( winName );
 			trans.data = dynamic_cast< idWinVar* >( strVar );
-		}
-	}
-}
-
-/*
-===============
-idWindow::WriteToSaveGame
-===============
-*/
-void idWindow::WriteToSaveGame( idFile *savefile ) {
-	int i;
-
-	WriteSaveGameString( cmd, savefile );
-
-	savefile->Write( &actualX, sizeof( actualX ) );
-	savefile->Write( &actualY, sizeof( actualY ) );
-	savefile->Write( &childID, sizeof( childID ) );
-	savefile->Write( &flags, sizeof( flags ) );
-	savefile->Write( &lastTimeRun, sizeof( lastTimeRun ) );
-	savefile->Write( &drawRect, sizeof( drawRect ) );
-	savefile->Write( &clientRect, sizeof( clientRect ) );
-	savefile->Write( &origin, sizeof( origin ) );
-	savefile->Write( &fontNum, sizeof( fontNum ) );
-	savefile->Write( &timeLine, sizeof( timeLine ) );
-	savefile->Write( &xOffset, sizeof( xOffset ) );
-	savefile->Write( &yOffset, sizeof( yOffset ) );
-	savefile->Write( &cursor, sizeof( cursor ) );
-	savefile->Write( &forceAspectWidth, sizeof( forceAspectWidth ) );
-	savefile->Write( &forceAspectHeight, sizeof( forceAspectHeight ) );
-	savefile->Write( &matScalex, sizeof( matScalex ) );
-	savefile->Write( &matScaley, sizeof( matScaley ) );
-	savefile->Write( &borderSize, sizeof( borderSize ) );
-	savefile->Write( &textAlign, sizeof( textAlign ) );
-	savefile->Write( &textAlignx, sizeof( textAlignx ) );
-	savefile->Write( &textAligny, sizeof( textAligny ) );
-	savefile->Write( &textShadow, sizeof( textShadow ) );
-
-	WriteSaveGameString( name, savefile );
-	WriteSaveGameString( comment, savefile );
-
-	// WinVars
-	noTime.WriteToSaveGame( savefile );
-	visible.WriteToSaveGame( savefile );
-	rect.WriteToSaveGame( savefile );
-	backColor.WriteToSaveGame( savefile );
-	matColor.WriteToSaveGame( savefile );
-	foreColor.WriteToSaveGame( savefile );
-	hoverColor.WriteToSaveGame( savefile );
-	borderColor.WriteToSaveGame( savefile );
-	textScale.WriteToSaveGame( savefile );
-	noEvents.WriteToSaveGame( savefile );
-	rotate.WriteToSaveGame( savefile );
-	text.WriteToSaveGame( savefile );
-	backGroundName.WriteToSaveGame( savefile );
-	hideCursor.WriteToSaveGame(savefile);
-	// HUMANHEAD
-	noninteractive.WriteToSaveGame( savefile );
-	shear.WriteToSaveGame( savefile );
-	// HUMANHEAD END
-
-	// Defined Vars
-	for ( i = 0; i < definedVars.Num(); i++ ) {
-		definedVars[i]->WriteToSaveGame( savefile );
-	}
-
-	savefile->Write( &textRect, sizeof( textRect ) );
-
-	// Window pointers saved as the child ID of the window
-	int winID;
-
-	winID = focusedChild ? focusedChild->childID : -1 ;
-	savefile->Write( &winID, sizeof( winID ) );
-
-	winID = captureChild ? captureChild->childID : -1 ;
-	savefile->Write( &winID, sizeof( winID ) );
-
-	winID = overChild ? overChild->childID : -1 ;
-	savefile->Write( &winID, sizeof( winID ) );
-
-
-	// Scripts
-	for ( i = 0; i < SCRIPT_COUNT; i++ ) {
-		if ( scripts[i] ) {
-			scripts[i]->WriteToSaveGame( savefile );
-		}
-	}
-
-	// TimeLine Events
-	for ( i = 0; i < timeLineEvents.Num(); i++ ) {
-		if ( timeLineEvents[i] ) {
-			savefile->Write( &timeLineEvents[i]->pending, sizeof( timeLineEvents[i]->pending ) );
-			savefile->Write( &timeLineEvents[i]->time, sizeof( timeLineEvents[i]->time ) );
-			if ( timeLineEvents[i]->event ) {
-				timeLineEvents[i]->event->WriteToSaveGame( savefile );
-			}
-		}
-	}
-
-	// Transitions
-	int num = transitions.Num();
-
-	savefile->Write( &num, sizeof( num ) );
-	for ( i = 0; i < transitions.Num(); i++ ) {
-		WriteSaveGameTransition( transitions[ i ], savefile );
-	}
-
-
-	// Named Events
-	for ( i = 0; i < namedEvents.Num(); i++ ) {
-		if ( namedEvents[i] ) {
-			WriteSaveGameString( namedEvents[i]->mName, savefile );
-			if ( namedEvents[i]->mEvent ) {
-				namedEvents[i]->mEvent->WriteToSaveGame( savefile );
-			}
-		}
-	}
-
-	// regList
-	regList.WriteToSaveGame( savefile );
-
-
-	// Save children
-	for ( i = 0; i < drawWindows.Num(); i++ ) {
-		drawWin_t	window = drawWindows[i];
-
-		if ( window.simp ) {
-			window.simp->WriteToSaveGame( savefile );
-		} else if ( window.win ) {
-			window.win->WriteToSaveGame( savefile );
 		}
 	}
 }
@@ -4205,6 +4204,43 @@ void idWindow::FixupTransitions() {
 
 
 /*
+================
+idWindow::IsSimple
+================
+*/
+bool idWindow::IsSimple() {
+
+	// dont do simple windows when in gui editor
+	if ( com_editors & EDITOR_GUI ) {
+		return false;
+	}
+
+	if (ops.Num()) {
+		return false;
+	}
+	if (flags & (WIN_HCENTER | WIN_VCENTER)) {
+		return false;
+	}
+	if (children.Num() || drawWindows.Num()) {
+		return false;
+	}
+	for (int i = 0; i < SCRIPT_COUNT; i++) {
+		if (scripts[i]) {
+			return false;
+		}
+	}
+	if (timeLineEvents.Num()) {
+		return false;
+	}
+
+	if ( namedEvents.Num() ) {
+		return false;
+	}
+
+	return true;
+}
+
+/*
 ===============
 idWindow::AddChild
 ===============
@@ -4277,47 +4313,6 @@ bool idWindow::ContainsStateVars() {
 	return false;
 }
 
-
-/*
-================
-idWindow::Allocated
-================
-*/
-size_t idWindow::Allocated() {
-	int i, c;
-	int sz = name.Allocated();
-	sz += text.Size();
-	sz += backGroundName.Size();
-
-	c = definedVars.Num();
-	for (i = 0; i < c; i++) {
-		sz += definedVars[i]->Size();
-	}
-
-	for (i = 0; i < SCRIPT_COUNT; i++) {
-		if (scripts[i]) {
-			sz += scripts[i]->Size();
-		}
-	}
-	c = timeLineEvents.Num();
-	for (i = 0; i < c; i++) {
-		sz += timeLineEvents[i]->Size();
-	}
-
-	c = namedEvents.Num();
-	for (i = 0; i < c; i++) {
-		sz += namedEvents[i]->Size();
-	}
-
-	c = drawWindows.Num();
-	for (i = 0; i < c; i++) {
-		if (drawWindows[i].simp) {
-			sz += drawWindows[i].simp->Size();
-		}
-	}
-
-	return sz;
-}
 
 /*
 ================
@@ -4404,44 +4399,6 @@ idWindow* idWindow::FindChildByPoint ( float x, float y, idWindow* below )
 {
 	return FindChildByPoint ( x, y, &below );
 }
-
-/*
-================
-idWindow::IsSimple
-================
-*/
-bool idWindow::IsSimple() {
-
-	// dont do simple windows when in gui editor
-	if ( com_editors & EDITOR_GUI ) {
-		return false;
-	}
-
-	if (ops.Num()) {
-		return false;
-	}
-	if (flags & (WIN_HCENTER | WIN_VCENTER)) {
-		return false;
-	}
-	if (children.Num() || drawWindows.Num()) {
-		return false;
-	}
-	for (int i = 0; i < SCRIPT_COUNT; i++) {
-		if (scripts[i]) {
-			return false;
-		}
-	}
-	if (timeLineEvents.Num()) {
-		return false;
-	}
-
-	if ( namedEvents.Num() ) {
-		return false;
-	}
-
-	return true;
-}
-
 
 /*
 ================
@@ -4575,6 +4532,47 @@ void idWindow::ClientToScreen ( idRectangle* r ) {
 	
 	r->x += x;
 	r->y += y;	
+}
+
+/*
+================
+idWindow::Allocated
+================
+*/
+size_t idWindow::Allocated() {
+	int i, c;
+	int sz = name.Allocated();
+	sz += text.Size();
+	sz += backGroundName.Size();
+
+	c = definedVars.Num();
+	for (i = 0; i < c; i++) {
+		sz += definedVars[i]->Size();
+	}
+
+	for (i = 0; i < SCRIPT_COUNT; i++) {
+		if (scripts[i]) {
+			sz += scripts[i]->Size();
+		}
+	}
+	c = timeLineEvents.Num();
+	for (i = 0; i < c; i++) {
+		sz += timeLineEvents[i]->Size();
+	}
+
+	c = namedEvents.Num();
+	for (i = 0; i < c; i++) {
+		sz += namedEvents[i]->Size();
+	}
+
+	c = drawWindows.Num();
+	for (i = 0; i < c; i++) {
+		if (drawWindows[i].simp) {
+			sz += drawWindows[i].simp->Size();
+		}
+	}
+
+	return sz;
 }
 
 /*

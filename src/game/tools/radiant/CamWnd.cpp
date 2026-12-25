@@ -570,6 +570,7 @@ void CCamWnd::Cam_NavLook() {
 
 // turns the camera around the locked target
 void CCamWnd::Cam_NavOrbit() {
+	idAngles	angles;
 	int x, y;
 	Sys_GetCursorPos(&x, &y);
 	if (x != m_ptCursor.x || y != m_ptCursor.y) {
@@ -577,7 +578,6 @@ void CCamWnd::Cam_NavOrbit() {
 		y -= m_ptCursor.y;
 
 		idVec3		dir;
-		idAngles	angles;
 		dir = m_Camera.origin - m_vLockTarget;
 		angles = dir.ToAngles();
 		angles.yaw += (g_nInvertLockYaw ? (double)x : -(double)x) / 5.0;
@@ -1800,7 +1800,7 @@ void Tris_ToOBJ(const char *outFile, idTriList *tris, idMatList *mats, bool cent
 			idBounds bounds;
 			bounds.Clear();
 			for (i = 0; i < tris->Num(); i++) {
-				for (j = 0; j < (*tris)[i]->numVerts; j++) {
+				for (int j = 0; j < (*tris)[i]->numVerts; j++) {
 					bounds.AddPoint( (*tris)[i]->verts[j].xyz );
 				}
 			}
@@ -1809,13 +1809,13 @@ void Tris_ToOBJ(const char *outFile, idTriList *tris, idMatList *mats, bool cent
 		// HUMANHEAD END
 		for (i = 0; i < tris->Num(); i++) {
 			srfTriangles_t *tri = (*tris)[i];
-			for (j = 0; j < tri->numVerts; j++) {
+			for (int j = 0; j < tri->numVerts; j++) {
 				f->Printf( "v %f %f %f\n", tri->verts[j].xyz.x - origin.x, tri->verts[j].xyz.z - origin.z, -( tri->verts[j].xyz.y - origin.y ) );
 			}
-			for (j = 0; j < tri->numVerts; j++) {
+			for (int j = 0; j < tri->numVerts; j++) {
 				f->Printf( "vt %f %f\n", tri->verts[j].st.x, 1.0f - tri->verts[j].st.y );
 			}
-			for (j = 0; j < tri->numVerts; j++) {
+			for (int j = 0; j < tri->numVerts; j++) {
 				f->Printf( "vn %f %f %f\n", tri->verts[j].normal.x, tri->verts[j].normal.y, tri->verts[j].normal.z );
 			}
 

@@ -28,6 +28,84 @@
 // Functions and wrappers 
 //   these are declared in pbcommon.h
 
+extern void __cdecl PbClientTrapConsole ( char *msg , int msglen ) ;//in pbcl.cpp
+void __cdecl PbCaptureConsoleOutput ( char *msg , int msglen )
+{
+	if ( pbsdk == NULL ) return ;
+
+#ifndef ID_DEDICATED	//the server has no PunkBuster client
+	PbClientTrapConsole ( msg , msglen ) ;
+#endif
+
+	if ( pbsdk->pbsv.m_TrapConsole != NULL ) pbsdk->pbsv.m_TrapConsole ( &pbsdk->pbsv , msg , msglen ) ;
+
+	if ( pbsdk->ConsoleCaptureBuf == NULL ) return ;
+	int sl = strlen ( pbsdk->ConsoleCaptureBuf ) ;
+	if ( sl + (int) strlen ( msg ) >= pbsdk->ConsoleCaptureBufLen ) return ;
+	strcpy ( pbsdk->ConsoleCaptureBuf + sl , msg ) ;
+}
+
+//
+// PbSvGameQuery
+//
+// assumes Data buffer is appropriately size/allocated for Qtype call
+char * __cdecl PbSvGameQuery ( int Qtype , char *Data )
+{
+	if ( pbsdk == NULL ) return NULL ;
+	Data[PB_Q_MAXRESULTLEN] = 0 ;
+
+	int i ;
+	switch ( Qtype ) {
+	case PB_Q_MAXCLIENTS: itoa ( pbsdk->pb_GetMaxClients() , Data , 10 ) ; break ;
+	case PB_Q_CLIENT:
+		i = atoi ( Data ) ;
+		if ( !pbsdk->pb_GetClientInfo ( i , (stPb_Sv_Client *) Data ) ) return PbsQueryFail ;
+		break ;
+	case PB_Q_CVAR: strncpy ( Data , pbsdk->pb_GetCvarValue ( Data , 1 ) , PB_Q_MAXRESULTLEN ) ; break ;
+	case PB_Q_STATS:
+		i = atoi ( Data ) ;
+		if ( !pbsdk->pb_GetClientStats ( i , Data ) ) return PbsQueryFail ;
+		break ;
+	}
+	return NULL ;
+}
+
+
+
+//
+// PbSvGameMsg
+//
+char * __cdecl PbSvGameMsg ( char *Msg , int Type )
+{
+	if ( pbsdk == NULL ) return NULL ;
+
+	if ( !( Type & PB_MSG_CONSOLE ) ) return NULL ;
+	pbsdk->pb_Outf ( 0xffffff00 , "%s: %s\n" , pbsdk->pbsv.m_msgPrefix , Msg ) ;
+	return NULL ;
+}
+
+
+
+//
+// PbSvSendToClient
+//
+char * __cdecl PbSvSendToClient ( int DataLen , char *Data , int clientIndex )
+{
+	if ( pbsdk != NULL ) pbsdk->pb_SendSvPacket ( DataLen , Data , clientIndex ) ;
+	return NULL ;
+}
+
+
+
+//
+// PbSvSendToAddrPort
+//
+char * __cdecl PbSvSendToAddrPort ( char *addr , unsigned short port , int DataLen , char *Data )
+{
+	if ( pbsdk != NULL ) pbsdk->pb_SendUdpPacket ( addr , port , DataLen , Data , true ) ;
+	return NULL ;
+}
+
 extern "C" { 
 
 void __cdecl PbSvAddEvent ( int event , int clientIndex , int datalen , char *data )
@@ -122,23 +200,6 @@ void __cdecl DisablePbSv ( void )
 
 } //extern "C"
 
-extern void __cdecl PbClientTrapConsole ( char *msg , int msglen ) ;//in pbcl.cpp
-void __cdecl PbCaptureConsoleOutput ( char *msg , int msglen )
-{
-	if ( pbsdk == NULL ) return ;
-
-#ifndef ID_DEDICATED	//the server has no PunkBuster client
-	PbClientTrapConsole ( msg , msglen ) ;
-#endif
-
-	if ( pbsdk->pbsv.m_TrapConsole != NULL ) pbsdk->pbsv.m_TrapConsole ( &pbsdk->pbsv , msg , msglen ) ;
-
-	if ( pbsdk->ConsoleCaptureBuf == NULL ) return ;
-	int sl = strlen ( pbsdk->ConsoleCaptureBuf ) ;
-	if ( sl + (int) strlen ( msg ) >= pbsdk->ConsoleCaptureBufLen ) return ;
-	strcpy ( pbsdk->ConsoleCaptureBuf + sl , msg ) ;
-}
-
 //
 // PbSvGameCommand
 //
@@ -186,66 +247,6 @@ char * __cdecl PbSvGameCommand ( char *Cmd , char *Result )
 
 
 
-//
-// PbSvGameQuery
-//
-// assumes Data buffer is appropriately size/allocated for Qtype call
-char * __cdecl PbSvGameQuery ( int Qtype , char *Data )
-{
-	if ( pbsdk == NULL ) return NULL ;
-	Data[PB_Q_MAXRESULTLEN] = 0 ;
-
-	int i ;
-	switch ( Qtype ) {
-	case PB_Q_MAXCLIENTS: itoa ( pbsdk->pb_GetMaxClients() , Data , 10 ) ; break ;
-	case PB_Q_CLIENT:
-		i = atoi ( Data ) ;
-		if ( !pbsdk->pb_GetClientInfo ( i , (stPb_Sv_Client *) Data ) ) return PbsQueryFail ;
-		break ;
-	case PB_Q_CVAR: strncpy ( Data , pbsdk->pb_GetCvarValue ( Data , 1 ) , PB_Q_MAXRESULTLEN ) ; break ;
-	case PB_Q_STATS:
-		i = atoi ( Data ) ;
-		if ( !pbsdk->pb_GetClientStats ( i , Data ) ) return PbsQueryFail ;
-		break ;
-	}
-	return NULL ;
-}
-
-
-
-//
-// PbSvGameMsg
-//
-char * __cdecl PbSvGameMsg ( char *Msg , int Type )
-{
-	if ( pbsdk == NULL ) return NULL ;
-
-	if ( !( Type & PB_MSG_CONSOLE ) ) return NULL ;
-	pbsdk->pb_Outf ( 0xffffff00 , "%s: %s\n" , pbsdk->pbsv.m_msgPrefix , Msg ) ;
-	return NULL ;
-}
-
-
-
-//
-// PbSvSendToClient
-//
-char * __cdecl PbSvSendToClient ( int DataLen , char *Data , int clientIndex )
-{
-	if ( pbsdk != NULL ) pbsdk->pb_SendSvPacket ( DataLen , Data , clientIndex ) ;
-	return NULL ;
-}
-
-
-
-//
-// PbSvSendToAddrPort
-//
-char * __cdecl PbSvSendToAddrPort ( char *addr , unsigned short port , int DataLen , char *Data )
-{
-	if ( pbsdk != NULL ) pbsdk->pb_SendUdpPacket ( addr , port , DataLen , Data , true ) ;
-	return NULL ;
-}
 
 
 

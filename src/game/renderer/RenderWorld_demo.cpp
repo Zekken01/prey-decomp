@@ -78,6 +78,63 @@ void		idRenderWorldLocal::StartWritingDemo( idDemoFile *demo ) {
 	}
 }
 
+/*
+================
+ReadRenderLight
+================
+*/
+void	idRenderWorldLocal::ReadRenderLight( ) {
+	PROFILE_SCOPE( "DemoLightDef", PROFMASK_NORMAL );
+
+	renderLight_t	light;
+	int				index;
+
+	session->readDemo->ReadInt( index );
+	if ( index < 0 ) {
+		common->Error( "ReadRenderLight: index < 0 " );
+	}
+
+	session->readDemo->ReadMat3( light.axis );
+	session->readDemo->ReadVec3( light.origin );
+	session->readDemo->ReadInt( light.suppressLightInViewID );
+	session->readDemo->ReadInt( light.allowLightInViewID );
+	session->readDemo->ReadBool( light.noShadows );
+	session->readDemo->ReadBool( light.noSpecular );
+	session->readDemo->ReadBool( light.lowSkippable );	// HUMANHEAD
+	session->readDemo->ReadBool( light.pointLight );
+	session->readDemo->ReadBool( light.parallel );
+	session->readDemo->ReadVec3( light.lightRadius );
+	session->readDemo->ReadVec3( light.lightCenter );
+	session->readDemo->ReadVec3( light.target );
+	session->readDemo->ReadVec3( light.right );
+	session->readDemo->ReadVec3( light.up );
+	session->readDemo->ReadVec3( light.start );
+	session->readDemo->ReadVec3( light.end );
+	session->readDemo->ReadInt( (int&)light.prelightModel );
+	session->readDemo->ReadInt( light.lightId );
+	session->readDemo->ReadInt( (int&)light.shader );
+	for ( int i = 0; i < MAX_ENTITY_SHADER_PARMS; i++)
+		session->readDemo->ReadFloat( light.shaderParms[i] );
+	session->readDemo->ReadInt( (int&)light.referenceSound );
+	if ( light.prelightModel ) {
+		light.prelightModel = renderModelManager->FindModel( session->readDemo->ReadHashString() );
+	}
+	if ( light.shader ) {
+		light.shader = declManager->FindMaterial( session->readDemo->ReadHashString() );
+	}
+	if ( light.referenceSound ) {
+		int	index;
+		session->readDemo->ReadInt( index );
+		light.referenceSound = session->sw->EmitterForIndex( index );
+	}
+
+	UpdateLightDef( index, &light );
+
+	if ( r_showDemo.GetBool() ) {
+		common->Printf( "DC_UPDATE_LIGHTDEF: %i\n", index );
+	}
+}
+
 void idRenderWorldLocal::StopWritingDemo() {
 //	writeDemo = NULL;
 }
@@ -140,43 +197,6 @@ private:
 	static bool				ModelCallback( renderEntity_s *renderEntity, const renderView_t *renderView );
 };
 
-void hhRenderDemoSmokeParticles::FreeSmokes( void ) {
-	if ( !tr.primaryView ) {
-		return;
-	}
-
-	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
-		demoSmokeStage_t *active = &activeStages[stageNum];
-		const idParticleStage *stage = active->stage;
-		demoSmoke_t *last = NULL;
-		demoSmoke_t *next;
-
-		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
-			next = smoke->next;
-
-			float frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
-			if ( frac >= 1.0f ) {
-				if ( last ) {
-					last->next = smoke->next;
-				} else {
-					active->smokes = smoke->next;
-				}
-				smoke->next = freeSmokes;
-				freeSmokes = smoke;
-				numActiveSmokes--;
-				continue;
-			}
-
-			last = smoke;
-		}
-
-		if ( !active->smokes ) {
-			activeStages.RemoveIndex( stageNum );
-			stageNum--;
-		}
-	}
-}
-
 /*
 ================
 hhRenderDemoSmokeParticles::Shutdown
@@ -210,123 +230,6 @@ void hhRenderDemoSmokeParticles::ForceModelCallback( void ) {
 }
 
 static hhRenderDemoSmokeParticles g_rdSmokeParticles;
-
-/*
-================
-hhRenderDemoSmokeParticles::UpdateRenderEntity
-================
-*/
-bool hhRenderDemoSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const renderView_t *renderView ) {
-	if ( !renderView ) {
-		return false;
-	}
-
-	// only regenerate once per view time
-	if ( renderView->time == currentParticleTime && !renderView->forceUpdate ) {
-		return false;
-	}
-	currentParticleTime = renderView->time;
-
-	renderEntity->hModel->InitEmpty( smokeParticle_SnapshotName );
-
-	particleGen_t g;
-	g.renderEnt = renderEntity;
-	g.renderView = renderView;
-
-	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
-		demoSmoke_t *next;
-		demoSmokeStage_t *active = &activeStages[stageNum];
-		const idParticleStage *stage = active->stage;
-
-		if ( !stage->material ) {
-			continue;
-		}
-
-		int count = 0;
-		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = smoke->next ) {
-			count++;
-		}
-
-		int quads = count * stage->NumQuadsPerParticle();
-		srfTriangles_t *tri = renderEntity->hModel->AllocSurfaceTriangles( quads * 4, quads * 6 );
-		tri->numIndexes = quads * 6;
-		tri->bounds[0][0] = tri->bounds[0][1] = tri->bounds[0][2] = -199999;
-		tri->bounds[1][0] = tri->bounds[1][1] = tri->bounds[1][2] = 199999;
-		tri->numVerts = 0;
-
-		demoSmoke_t *last = NULL;
-		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
-			next = smoke->next;
-
-			g.frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
-			if ( g.frac >= 1.0f ) {
-				// expired: unlink it and return it to the pool
-				if ( last ) {
-					last->next = smoke->next;
-				} else {
-					active->smokes = smoke->next;
-				}
-				smoke->next = freeSmokes;
-				freeSmokes = smoke;
-				numActiveSmokes--;
-				continue;
-			}
-
-			g.index = smoke->index;
-			g.random = smoke->random;
-			g.origin = smoke->origin;
-			g.axis = smoke->axis;
-			g.originalRandom = g.random;
-			g.age = g.frac * stage->particleLife;
-
-			tri->numVerts += stage->CreateParticle( &g, tri->verts + tri->numVerts );
-
-			last = smoke;
-		}
-
-		if ( tri->numVerts > quads * 4 ) {
-			common->Error( "idSmokeParticles::UpdateRenderEntity: miscounted verts" );
-		}
-
-		if ( tri->numVerts == 0 ) {
-			renderEntity->hModel->FreeSurfaceTriangles( tri );
-			if ( !active->smokes ) {
-				activeStages.RemoveIndex( stageNum );
-				stageNum--;
-			}
-			continue;
-		}
-
-		int numIndexes = 0;
-		for ( int i = 0 ; i < tri->numVerts ; i += 4 ) {
-			tri->indexes[numIndexes+0] = i;
-			tri->indexes[numIndexes+1] = i+2;
-			tri->indexes[numIndexes+2] = i+3;
-			tri->indexes[numIndexes+3] = i;
-			tri->indexes[numIndexes+4] = i+3;
-			tri->indexes[numIndexes+5] = i+1;
-			numIndexes += 6;
-		}
-		tri->numIndexes = numIndexes;
-
-		modelSurface_t surf;
-		surf.geometry = tri;
-		surf.shader = stage->material;
-		surf.id = 0;
-		renderEntity->hModel->AddSurface( surf );
-	}
-	return true;
-}
-
-/*
-================
-hhRenderDemoSmokeParticles::ModelCallback
-================
-*/
-bool hhRenderDemoSmokeParticles::ModelCallback( renderEntity_s *renderEntity, const renderView_t *renderView ) {
-	return g_rdSmokeParticles.UpdateRenderEntity( renderEntity, renderView );
-}
-
 
 /*
 ================
@@ -546,24 +449,6 @@ idCVar r_demoAspectHack( "r_demoAspectHack", "0", CVAR_RENDERER | CVAR_INTEGER, 
 
 /*
 ================
-RenderDemoSmokeCallback
-================
-*/
-void RenderDemoSmokeCallback( void ) {
-	g_rdSmokeParticles.ForceModelCallback();
-}
-
-/*
-================
-RenderDemoSmokeFreeSmokes
-================
-*/
-void RenderDemoSmokeFreeSmokes( void ) {
-	g_rdSmokeParticles.FreeSmokes();
-}
-
-/*
-================
 hhRenderDemoSmokeParticles::EmitSmoke
 
 Spawns the particles a recorded smoke emission has due by now. Returns
@@ -680,6 +565,122 @@ bool hhRenderDemoSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const i
 
 /*
 ================
+hhRenderDemoSmokeParticles::UpdateRenderEntity
+================
+*/
+bool hhRenderDemoSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	if ( !renderView ) {
+		return false;
+	}
+
+	// only regenerate once per view time
+	if ( renderView->time == currentParticleTime && !renderView->forceUpdate ) {
+		return false;
+	}
+	currentParticleTime = renderView->time;
+
+	renderEntity->hModel->InitEmpty( smokeParticle_SnapshotName );
+
+	particleGen_t g;
+	g.renderEnt = renderEntity;
+	g.renderView = renderView;
+
+	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
+		demoSmoke_t *next;
+		demoSmokeStage_t *active = &activeStages[stageNum];
+		const idParticleStage *stage = active->stage;
+
+		if ( !stage->material ) {
+			continue;
+		}
+
+		int count = 0;
+		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = smoke->next ) {
+			count++;
+		}
+
+		int quads = count * stage->NumQuadsPerParticle();
+		srfTriangles_t *tri = renderEntity->hModel->AllocSurfaceTriangles( quads * 4, quads * 6 );
+		tri->numIndexes = quads * 6;
+		tri->bounds[0][0] = tri->bounds[0][1] = tri->bounds[0][2] = -199999;
+		tri->bounds[1][0] = tri->bounds[1][1] = tri->bounds[1][2] = 199999;
+		tri->numVerts = 0;
+
+		demoSmoke_t *last = NULL;
+		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
+			next = smoke->next;
+
+			g.frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
+			if ( g.frac >= 1.0f ) {
+				// expired: unlink it and return it to the pool
+				if ( last ) {
+					last->next = smoke->next;
+				} else {
+					active->smokes = smoke->next;
+				}
+				smoke->next = freeSmokes;
+				freeSmokes = smoke;
+				numActiveSmokes--;
+				continue;
+			}
+
+			g.index = smoke->index;
+			g.random = smoke->random;
+			g.origin = smoke->origin;
+			g.axis = smoke->axis;
+			g.originalRandom = g.random;
+			g.age = g.frac * stage->particleLife;
+
+			tri->numVerts += stage->CreateParticle( &g, tri->verts + tri->numVerts );
+
+			last = smoke;
+		}
+
+		if ( tri->numVerts > quads * 4 ) {
+			common->Error( "idSmokeParticles::UpdateRenderEntity: miscounted verts" );
+		}
+
+		if ( tri->numVerts == 0 ) {
+			renderEntity->hModel->FreeSurfaceTriangles( tri );
+			if ( !active->smokes ) {
+				activeStages.RemoveIndex( stageNum );
+				stageNum--;
+			}
+			continue;
+		}
+
+		int numIndexes = 0;
+		for ( int i = 0 ; i < tri->numVerts ; i += 4 ) {
+			tri->indexes[numIndexes+0] = i;
+			tri->indexes[numIndexes+1] = i+2;
+			tri->indexes[numIndexes+2] = i+3;
+			tri->indexes[numIndexes+3] = i;
+			tri->indexes[numIndexes+4] = i+3;
+			tri->indexes[numIndexes+5] = i+1;
+			numIndexes += 6;
+		}
+		tri->numIndexes = numIndexes;
+
+		modelSurface_t surf;
+		surf.geometry = tri;
+		surf.shader = stage->material;
+		surf.id = 0;
+		renderEntity->hModel->AddSurface( surf );
+	}
+	return true;
+}
+
+/*
+================
+hhRenderDemoSmokeParticles::ModelCallback
+================
+*/
+bool hhRenderDemoSmokeParticles::ModelCallback( renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	return g_rdSmokeParticles.UpdateRenderEntity( renderEntity, renderView );
+}
+
+/*
+================
 hhRenderDemoSmokeParticles::Init
 ================
 */
@@ -733,6 +734,15 @@ RenderDemoSmokeShutdown
 */
 void RenderDemoSmokeShutdown( void ) {
 	g_rdSmokeParticles.Shutdown();
+}
+
+/*
+================
+RenderDemoSmokeCallback
+================
+*/
+void RenderDemoSmokeCallback( void ) {
+	g_rdSmokeParticles.ForceModelCallback();
 }
 
 /*
@@ -1218,6 +1228,52 @@ void	idRenderWorldLocal::WriteFreeLight( qhandle_t handle ) {
 	}
 }
 
+void hhRenderDemoSmokeParticles::FreeSmokes( void ) {
+	if ( !tr.primaryView ) {
+		return;
+	}
+
+	for ( int stageNum = 0 ; stageNum < activeStages.Num() ; stageNum++ ) {
+		demoSmokeStage_t *active = &activeStages[stageNum];
+		const idParticleStage *stage = active->stage;
+		demoSmoke_t *last = NULL;
+		demoSmoke_t *next;
+
+		for ( demoSmoke_t *smoke = active->smokes ; smoke ; smoke = next ) {
+			next = smoke->next;
+
+			float frac = (float)( tr.primaryView->renderView.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
+			if ( frac >= 1.0f ) {
+				if ( last ) {
+					last->next = smoke->next;
+				} else {
+					active->smokes = smoke->next;
+				}
+				smoke->next = freeSmokes;
+				freeSmokes = smoke;
+				numActiveSmokes--;
+				continue;
+			}
+
+			last = smoke;
+		}
+
+		if ( !active->smokes ) {
+			activeStages.RemoveIndex( stageNum );
+			stageNum--;
+		}
+	}
+}
+
+/*
+================
+RenderDemoSmokeFreeSmokes
+================
+*/
+void RenderDemoSmokeFreeSmokes( void ) {
+	g_rdSmokeParticles.FreeSmokes();
+}
+
 /*
 ================
 WriteRenderLight
@@ -1271,63 +1327,6 @@ void	idRenderWorldLocal::WriteRenderLight( qhandle_t handle, const renderLight_t
 
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "write DC_UPDATE_LIGHTDEF: %i\n", handle );
-	}
-}
-
-/*
-================
-ReadRenderLight
-================
-*/
-void	idRenderWorldLocal::ReadRenderLight( ) {
-	PROFILE_SCOPE( "DemoLightDef", PROFMASK_NORMAL );
-
-	renderLight_t	light;
-	int				index;
-
-	session->readDemo->ReadInt( index );
-	if ( index < 0 ) {
-		common->Error( "ReadRenderLight: index < 0 " );
-	}
-
-	session->readDemo->ReadMat3( light.axis );
-	session->readDemo->ReadVec3( light.origin );
-	session->readDemo->ReadInt( light.suppressLightInViewID );
-	session->readDemo->ReadInt( light.allowLightInViewID );
-	session->readDemo->ReadBool( light.noShadows );
-	session->readDemo->ReadBool( light.noSpecular );
-	session->readDemo->ReadBool( light.lowSkippable );	// HUMANHEAD
-	session->readDemo->ReadBool( light.pointLight );
-	session->readDemo->ReadBool( light.parallel );
-	session->readDemo->ReadVec3( light.lightRadius );
-	session->readDemo->ReadVec3( light.lightCenter );
-	session->readDemo->ReadVec3( light.target );
-	session->readDemo->ReadVec3( light.right );
-	session->readDemo->ReadVec3( light.up );
-	session->readDemo->ReadVec3( light.start );
-	session->readDemo->ReadVec3( light.end );
-	session->readDemo->ReadInt( (int&)light.prelightModel );
-	session->readDemo->ReadInt( light.lightId );
-	session->readDemo->ReadInt( (int&)light.shader );
-	for ( int i = 0; i < MAX_ENTITY_SHADER_PARMS; i++)
-		session->readDemo->ReadFloat( light.shaderParms[i] );
-	session->readDemo->ReadInt( (int&)light.referenceSound );
-	if ( light.prelightModel ) {
-		light.prelightModel = renderModelManager->FindModel( session->readDemo->ReadHashString() );
-	}
-	if ( light.shader ) {
-		light.shader = declManager->FindMaterial( session->readDemo->ReadHashString() );
-	}
-	if ( light.referenceSound ) {
-		int	index;
-		session->readDemo->ReadInt( index );
-		light.referenceSound = session->sw->EmitterForIndex( index );
-	}
-
-	UpdateLightDef( index, &light );
-
-	if ( r_showDemo.GetBool() ) {
-		common->Printf( "DC_UPDATE_LIGHTDEF: %i\n", index );
 	}
 }
 

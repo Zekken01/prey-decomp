@@ -196,65 +196,6 @@ static DWORD WINAPI Sys_LGLCD_SoftButtonsChanged( int device, DWORD buttons, con
 
 /*
 ================
-Sys_LGLCD_Init
-================
-*/
-bool Sys_LGLCD_Init( void ) {
-	if ( lcdValid ) {
-		return true;
-	}
-	if ( lgLcdInit() != ERROR_SUCCESS ) {
-		return false;
-	}
-
-	memset( &lcdConnectContext, 0, sizeof( lcdConnectContext ) );
-	lcdConnectContext.appFriendlyName = "PREY";
-	lcdConnectContext.isAutostartable = FALSE;
-	lcdConnectContext.isPersistent = FALSE;
-	if ( lgLcdConnect( &lcdConnectContext ) != ERROR_SUCCESS ) {
-		lgLcdDeInit();
-		return false;
-	}
-
-	memset( &lcdDeviceDesc, 0, sizeof( lcdDeviceDesc ) );
-	int index = 0;
-	while ( lcdDeviceDesc.Width != LGLCD_BMP_WIDTH || lcdDeviceDesc.Height != LGLCD_BMP_HEIGHT ) {
-		if ( lgLcdEnumerate( lcdConnectContext.connection, index, &lcdDeviceDesc ) != ERROR_SUCCESS ) {
-			lgLcdDeInit();
-			return false;
-		}
-		index++;
-	}
-	index--;
-
-	lcdOpenContext.device = 0;
-	lcdOpenContext.onSoftbuttonsChanged.softbuttonsChangedCallback = Sys_LGLCD_SoftButtonsChanged;
-	lcdOpenContext.onSoftbuttonsChanged.softbuttonsChangedContext = NULL;
-	lcdOpenContext.index = index;
-	lcdOpenContext.connection = lcdConnectContext.connection;
-	if ( lgLcdOpen( &lcdOpenContext ) != ERROR_SUCCESS ) {
-		lgLcdDeInit();
-		return false;
-	}
-
-	if ( !Sys_LGLCD_LoadImages() ) {
-		lgLcdDeInit();
-		return false;
-	}
-
-	lcdValid = true;
-
-	lcdBitmap.hdr.Format = LGLCD_BMP_FORMAT_160x43x1;
-	for ( int i = 0; i < LGLCD_BMP_WIDTH * LGLCD_BMP_HEIGHT; i++ ) {
-		lcdBitmap.pixels[i] = lcdLogo[i] ? 0 : 255;
-	}
-	lgLcdUpdateBitmap( lcdOpenContext.device, &lcdBitmap.hdr, LGLCD_PRIORITY_ALERT );
-
-	return lcdValid;
-}
-
-/*
-================
 Sys_LGLCD_Shutdown
 ================
 */
@@ -2086,6 +2027,65 @@ void idSysLocal::StartProcess( const char *exePath, bool doexit ) {
 	if ( doexit ) {
 		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
 	}
+}
+
+/*
+================
+Sys_LGLCD_Init
+================
+*/
+bool Sys_LGLCD_Init( void ) {
+	if ( lcdValid ) {
+		return true;
+	}
+	if ( lgLcdInit() != ERROR_SUCCESS ) {
+		return false;
+	}
+
+	memset( &lcdConnectContext, 0, sizeof( lcdConnectContext ) );
+	lcdConnectContext.appFriendlyName = "PREY";
+	lcdConnectContext.isAutostartable = FALSE;
+	lcdConnectContext.isPersistent = FALSE;
+	if ( lgLcdConnect( &lcdConnectContext ) != ERROR_SUCCESS ) {
+		lgLcdDeInit();
+		return false;
+	}
+
+	memset( &lcdDeviceDesc, 0, sizeof( lcdDeviceDesc ) );
+	int index = 0;
+	while ( lcdDeviceDesc.Width != LGLCD_BMP_WIDTH || lcdDeviceDesc.Height != LGLCD_BMP_HEIGHT ) {
+		if ( lgLcdEnumerate( lcdConnectContext.connection, index, &lcdDeviceDesc ) != ERROR_SUCCESS ) {
+			lgLcdDeInit();
+			return false;
+		}
+		index++;
+	}
+	index--;
+
+	lcdOpenContext.device = 0;
+	lcdOpenContext.onSoftbuttonsChanged.softbuttonsChangedCallback = Sys_LGLCD_SoftButtonsChanged;
+	lcdOpenContext.onSoftbuttonsChanged.softbuttonsChangedContext = NULL;
+	lcdOpenContext.index = index;
+	lcdOpenContext.connection = lcdConnectContext.connection;
+	if ( lgLcdOpen( &lcdOpenContext ) != ERROR_SUCCESS ) {
+		lgLcdDeInit();
+		return false;
+	}
+
+	if ( !Sys_LGLCD_LoadImages() ) {
+		lgLcdDeInit();
+		return false;
+	}
+
+	lcdValid = true;
+
+	lcdBitmap.hdr.Format = LGLCD_BMP_FORMAT_160x43x1;
+	for ( int i = 0; i < LGLCD_BMP_WIDTH * LGLCD_BMP_HEIGHT; i++ ) {
+		lcdBitmap.pixels[i] = lcdLogo[i] ? 0 : 255;
+	}
+	lgLcdUpdateBitmap( lcdOpenContext.device, &lcdBitmap.hdr, LGLCD_PRIORITY_ALERT );
+
+	return lcdValid;
 }
 
 /*

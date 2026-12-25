@@ -95,30 +95,6 @@ void PBsdk_SendUdpPacket( char *addr, unsigned short port, int datalen, char *da
 	}
 }
 
-void PBsdk_SendSvPacket( int datalen, char *data, int index ) {
-	serverClient_t *client = idAsyncNetwork::server.GetClientInfo( index );
-	netadr_t adr = client->channel.GetRemoteAddress();
-
-	if ( idAsyncNetwork::server.GetLocalClientNum() == index ) {
-#ifndef ID_DEDICATED
-		PbClAddEvent( PB_EV_PACKET, datalen, data );
-#endif
-		return;
-	}
-	if ( adr.type == NA_BAD ) {
-		return;
-	}
-	if ( datalen + 4 > 1100 ) {
-		return;
-	}
-	memmove( data + 4, data, datalen );
-	data[0] = ( char )0xff;
-	data[1] = ( char )0xff;
-	data[2] = ( char )0xff;
-	data[3] = ( char )0xff;
-	idAsyncNetwork::server.PbSendPacket( adr, data, datalen + 4 );
-}
-
 void PBsdk_ExecCmd( const char *cmd ) {
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, cmd );
 	cmdSystem->ExecuteCommandBuffer();
@@ -222,6 +198,7 @@ char *	PBsdk_GetKeyValue( char *s, char *k );
 char *	PBsdk_GetServerInfo( void );
 char *	PBsdk_GetCvarValue( char *var_name, int type );
 void	PBsdk_SendClPacket( int datalen, char *data );
+void	PBsdk_SendSvPacket( int datalen, char *data, int index );
 int		PBsdk_GetClientInfo( int index, stPb_Sv_Client *ci );
 
 void PBsdk_SetPointers( void ) {
@@ -282,33 +259,39 @@ void PBsdk_SendClPacket( int datalen, char *data ) {
 	idAsyncNetwork::client.PbSendPacket( adr, data, len );
 }
 
-int PBsdk_GetClientInfo( int index, stPb_Sv_Client *ci ) {
-	memset( ci, 0, sizeof( *ci ) );
-	if ( !idAsyncNetwork::server.IsActive() || ( unsigned )index > MAX_ASYNC_CLIENTS ) {
-		return 0;
-	}
+void PBsdk_SendSvPacket( int datalen, char *data, int index ) {
 	serverClient_t *client = idAsyncNetwork::server.GetClientInfo( index );
-	if ( client->clientState <= SCS_CONNECTED ) {
-		return 0;
-	}
 	netadr_t adr = client->channel.GetRemoteAddress();
-	idStr::snPrintf( ci->guid, sizeof( ci->guid ), "%s", client->guid );
-	const idKeyValue *kv = sessLocal.mapSpawnData.userInfo[ index ].FindKey( "ui_name" );
-	idStr::snPrintf( ci->name, sizeof( ci->name ), "%s", kv ? kv->GetValue().c_str() : "Player" );
-	if ( idAsyncNetwork::server.GetLocalClientNum() == index || adr.type == NA_LOOPBACK ) {
-		idStr::snPrintf( ci->ip, sizeof( ci->ip ), "localhost" );
-		return 1;
+
+	if ( idAsyncNetwork::server.GetLocalClientNum() == index ) {
+#ifndef ID_DEDICATED
+		PbClAddEvent( PB_EV_PACKET, datalen, data );
+#endif
+		return;
 	}
-	if ( adr.type == NA_IP ) {
-		idStr::snPrintf( ci->ip, sizeof( ci->ip ), "%s", Sys_NetAdrToString( adr ) );
-		return 1;
+	if ( adr.type == NA_BAD ) {
+		return;
 	}
-	ci->ip[0] = 0;
-	return 0;
+	if ( datalen + 4 > 1100 ) {
+		return;
+	}
+	memmove( data + 4, data, datalen );
+	data[0] = ( char )0xff;
+	data[1] = ( char )0xff;
+	data[2] = ( char )0xff;
+	data[3] = ( char )0xff;
+	idAsyncNetwork::server.PbSendPacket( adr, data, datalen + 4 );
 }
 
 int PBsdk_CvarWalk( char **name, char **string, int *flags, char **resetString ) {
 	return 0;
+}
+
+char *PBsdk_GetKeyValue( char *s, char *k ) {
+	return "";
+}
+
+void PBsdk_CvarSet( const char *var_name, const char *value ) {
 }
 
 char *PBsdk_GetCvarValue( char *var_name, int type ) {
@@ -345,13 +328,6 @@ char *PBsdk_GetCvarValue( char *var_name, int type ) {
 	return result;
 }
 
-char *PBsdk_GetKeyValue( char *s, char *k ) {
-	return "";
-}
-
-void PBsdk_CvarSet( const char *var_name, const char *value ) {
-}
-
 void * PBsdk_DllHandle( const char *modname ) {
 	return 0;
 }
@@ -381,6 +357,31 @@ void PbShutdown( void ) {
 		return;
 	}
 	pbsdk->shutdown();
+}
+
+int PBsdk_GetClientInfo( int index, stPb_Sv_Client *ci ) {
+	memset( ci, 0, sizeof( *ci ) );
+	if ( !idAsyncNetwork::server.IsActive() || ( unsigned )index > MAX_ASYNC_CLIENTS ) {
+		return 0;
+	}
+	serverClient_t *client = idAsyncNetwork::server.GetClientInfo( index );
+	if ( client->clientState <= SCS_CONNECTED ) {
+		return 0;
+	}
+	netadr_t adr = client->channel.GetRemoteAddress();
+	idStr::snPrintf( ci->guid, sizeof( ci->guid ), "%s", client->guid );
+	const idKeyValue *kv = sessLocal.mapSpawnData.userInfo[ index ].FindKey( "ui_name" );
+	idStr::snPrintf( ci->name, sizeof( ci->name ), "%s", kv ? kv->GetValue().c_str() : "Player" );
+	if ( idAsyncNetwork::server.GetLocalClientNum() == index || adr.type == NA_LOOPBACK ) {
+		idStr::snPrintf( ci->ip, sizeof( ci->ip ), "localhost" );
+		return 1;
+	}
+	if ( adr.type == NA_IP ) {
+		idStr::snPrintf( ci->ip, sizeof( ci->ip ), "%s", Sys_NetAdrToString( adr ) );
+		return 1;
+	}
+	ci->ip[0] = 0;
+	return 0;
 }
 
 }	// extern "C"

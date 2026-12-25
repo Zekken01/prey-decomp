@@ -222,17 +222,6 @@ idSoundEmitter *idSoundWorldLocal::AllocSoundEmitter() {
 
 /*
 ===================
-idSoundWorldLocal::ClearAreaLocations
-
-HUMANHEAD: written from the Mac binary
-===================
-*/
-void idSoundWorldLocal::ClearAreaLocations() {
-	areaLocations.Clear();
-}
-
-/*
-===================
 idSoundWorldLocal::StartWritingDemo
 
   this is called from the main thread
@@ -1725,19 +1714,6 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 
 
 /*
-===================
-idSoundWorldLocal::RegisterLocation
-
-HUMANHEAD: written from the Mac binary
-===================
-*/
-void idSoundWorldLocal::RegisterLocation( int area, const char *locationName ) {
-	areaLocations.SetGranularity( 32 );
-	areaLocations.AssureSize( area + 1 );
-	areaLocations[area] = locationName;
-}
-
-/*
  ===================
  idSoundWorldLocal::ReadFromSaveGameSoundChannel
  ===================
@@ -1986,6 +1962,19 @@ void idSoundWorldLocal::PlayShaderDirectly( const char *shaderName, int channel 
 
 	// in case we are at the console without a game doing updates, force an update
 	ForegroundUpdate( soundSystemLocal.GetCurrent44kHzTime() );
+}
+
+/*
+===================
+idSoundWorldLocal::RegisterLocation
+
+HUMANHEAD: written from the Mac binary
+===================
+*/
+void idSoundWorldLocal::RegisterLocation( int area, const char *locationName ) {
+	areaLocations.SetGranularity( 32 );
+	areaLocations.AssureSize( area + 1 );
+	areaLocations[area] = locationName;
 }
 
 /*
@@ -2509,6 +2498,17 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 }
 
 
+
+/*
+===================
+idSoundWorldLocal::ClearAreaLocations
+
+HUMANHEAD: written from the Mac binary
+===================
+*/
+void idSoundWorldLocal::ClearAreaLocations() {
+	areaLocations.Clear();
+}
 
 /*
 ===============

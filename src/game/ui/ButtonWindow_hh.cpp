@@ -30,12 +30,12 @@ hhButtonWindow::hhButtonWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-hhButtonWindow::~hhButtonWindow() {
-}
-
 void hhButtonWindow::SetDefaults( void ) {
 	idWindow::SetDefaults();
 	edgeWidth = 12;
+}
+
+hhButtonWindow::~hhButtonWindow() {
 }
 
 idWinVar *hhButtonWindow::GetWinVarByName( const char *_name, bool fixup, drawWin_t** owner ) {
@@ -125,6 +125,15 @@ void hhButtonWindow::Draw( int time, float x, float y ) {
 	foreColor = oldColor;
 }
 
+void hhButtonWindow::DrawBorderAndCaption( const idRectangle &drawRect ) {
+	idVec4 color = borderColor;
+	if ( hover && !noEvents && Contains( gui->CursorX(), gui->CursorY() ) ) {
+		color = hoverBorderColor;
+	}
+	if ( flags & WIN_BORDER && borderSize && color.w ) {
+		dc->DrawRect( drawRect.x, drawRect.y, drawRect.w, drawRect.h, borderSize, color );
+	}
+}
 void hhButtonWindow::DrawBackground( const idRectangle &drawRect ) {
 	float middleWidth = drawRect.w - edgeWidth * 2.0f;
 	const idMaterial *left = leftMat;
@@ -175,12 +184,3 @@ void hhButtonWindow::DrawBackground( const idRectangle &drawRect ) {
 	}
 }
 
-void hhButtonWindow::DrawBorderAndCaption( const idRectangle &drawRect ) {
-	idVec4 color = borderColor;
-	if ( hover && !noEvents && Contains( gui->CursorX(), gui->CursorY() ) ) {
-		color = hoverBorderColor;
-	}
-	if ( flags & WIN_BORDER && borderSize && color.w ) {
-		dc->DrawRect( drawRect.x, drawRect.y, drawRect.w, drawRect.h, borderSize, color );
-	}
-}

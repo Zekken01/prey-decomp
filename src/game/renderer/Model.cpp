@@ -265,6 +265,17 @@ void idRenderModelStatic::MakeDefaultModel() {
 
 /*
 ================
+idRenderModelStatic::PurgePrecompressed
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+void idRenderModelStatic::PurgePrecompressed() {
+	DeletePPM( name );
+}
+
+/*
+================
 idRenderModelStatic::PartialInitFromFile
 ================
 */
@@ -2370,13 +2381,3 @@ bool idRenderModelStatic::FindSurfaceWithId( int id, int &surfaceNum ) {
 	return false;
 }
 
-/*
-================
-idRenderModelStatic::PurgePrecompressed
-
-HUMANHEAD: written from the Mac binary
-================
-*/
-void idRenderModelStatic::PurgePrecompressed() {
-	DeletePPM( name );
-}

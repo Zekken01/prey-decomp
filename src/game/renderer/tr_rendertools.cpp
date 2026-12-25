@@ -732,6 +732,87 @@ void RB_ShowSilhouette( void ) {
 
 
 /*
+=================
+RB_ShowShadowCount
+
+This is a debugging tool that will draw only the shadow volumes
+and count up the total fill usage
+=================
+*/
+static void RB_ShowShadowCount( void ) {
+	int		i;
+	const drawSurf_t	*surf;
+	const viewLight_t	*vLight;
+
+	if ( !r_showShadowCount.GetBool() ) {
+		return;
+	}
+
+	GL_State( GLS_DEFAULT );
+
+	qglClearStencil( 0 );
+	qglClear( GL_STENCIL_BUFFER_BIT );
+
+	qglEnable( GL_STENCIL_TEST );
+
+	qglStencilOp( GL_KEEP, GL_INCR, GL_INCR );
+
+	qglStencilFunc( GL_ALWAYS, 1, 255 );
+
+	globalImages->defaultImage->Bind();
+
+	// draw both sides
+	GL_Cull( CT_TWO_SIDED );
+
+	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
+		for ( i = 0 ; i < 2 ; i++ ) {
+			for ( surf = i ? vLight->localShadows : vLight->globalShadows 
+				; surf ; surf = (drawSurf_t *)surf->nextOnLight ) {
+				RB_SimpleSurfaceSetup( surf );
+				const srfTriangles_t	*tri = surf->geo;
+				if ( !tri->shadowCache ) {
+					continue;
+				}
+
+				if ( r_showShadowCount.GetInteger() == 3 ) {
+					// only show turboshadows
+					if ( tri->numShadowIndexesNoCaps != tri->numIndexes ) {
+						continue;
+					}
+				}
+				if ( r_showShadowCount.GetInteger() == 4 ) {
+					// only show static shadows
+					if ( tri->numShadowIndexesNoCaps == tri->numIndexes ) {
+						continue;
+					}
+				}
+
+				shadowCache_t *cache = (shadowCache_t *)vertexCache.Position( tri->shadowCache );
+				qglVertexPointer( 4, GL_FLOAT, sizeof( *cache ), &cache->xyz );
+				RB_DrawElementsWithCounters( tri );
+			}
+		}
+	}
+
+	// display the results
+	R_ColorByStencilBuffer( 80 );	// HUMANHEAD
+
+	if ( r_showShadowCount.GetInteger() == 2 ) {
+		common->Printf( "all shadows " );
+	} else if ( r_showShadowCount.GetInteger() == 3 ) {
+		common->Printf( "turboShadows " );
+	} else if ( r_showShadowCount.GetInteger() == 4 ) {
+		common->Printf( "static shadows " );
+	}
+
+	if ( r_showShadowCount.GetInteger() >= 2 ) {
+		RB_CountStencilBuffer();
+	}
+
+	GL_Cull( CT_FRONT_SIDED );
+}
+
+/*
 ===============
 RB_T_RenderTriangleSurfaceAsLines
 
@@ -1115,92 +1196,6 @@ static void RB_ShowTangentSpace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 					0.5 + 0.5 * v->normal[2], 0.5 );
 			}
 			qglVertex3fv( v->xyz.ToFloatPtr() );
-		}
-		qglEnd();
-	}
-
-	GL_State( GLS_DEFAULT );
-}
-
-/*
-=====================
-RB_ShowTextureSize
-
-HUMANHEAD: colors each surface by the largest image among its stages.
-Written from the Mac binary.
-=====================
-*/
-static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int			i, j;
-	drawSurf_t	*drawSurf;
-	const srfTriangles_t	*tri;
-	float		b, g, r;
-
-	if ( !r_showTextureSize.GetInteger() ) {
-		return;
-	}
-
-	float alpha = r_showTextureSize.GetInteger() * 0.5;
-	if ( alpha > 1.0f ) {
-		alpha = 1.0f;
-	}
-
-	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
-	qglDisable( GL_STENCIL_TEST );
-
-	GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
-
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
-		drawSurf = drawSurfs[i];
-
-		RB_SimpleSurfaceSetup( drawSurf );
-
-		tri = drawSurf->geo;
-		if ( !tri->verts ) {
-			continue;
-		}
-
-		r = g = b = 0;
-
-		const idMaterial *material = drawSurf->material;
-		int width, height;
-		width = height = 0;
-		int numStages = material->GetNumStages();
-		for ( j = 0 ; j < numStages ; j++ ) {
-			const shaderStage_t *stage = material->GetStage( j );
-			if ( stage && stage->texture.image ) {
-				if ( stage->texture.image->uploadWidth > width ) {
-					width = stage->texture.image->uploadWidth;
-				}
-				if ( stage->texture.image->uploadHeight > height ) {
-					height = stage->texture.image->uploadHeight;
-				}
-			}
-		}
-
-		int size = width * height;
-		if ( size <= 128 * 64 ) {
-			r = 1; g = 1; b = 1;
-		} else if ( size == 128 * 128 ) {
-			r = 0; g = 0; b = 1;
-		} else if ( size == 256 * 128 ) {
-			r = 0; g = 1; b = 1;
-		} else if ( size == 256 * 256 ) {
-			r = 0; g = 1; b = 0;
-		} else if ( size == 512 * 256 ) {
-			r = 1; g = 1; b = 0;
-		} else if ( size == 512 * 512 ) {
-			r = 1; g = 0.5f; b = 0;
-		} else if ( size > 512 * 512 ) {
-			r = 1; g = 0; b = 0;
-		}
-
-		qglBegin( GL_TRIANGLES );
-		for ( j = 0 ; j < tri->numIndexes ; j++ ) {
-			const float *xyz = tri->verts[ tri->indexes[j] ].xyz.ToFloatPtr();
-			qglColor4f( r, g, b, alpha );
-			qglVertex3fv( xyz );
 		}
 		qglEnd();
 	}
@@ -2385,6 +2380,92 @@ static void RB_TestGammaBias( void ) {
 }
 
 /*
+=====================
+RB_ShowTextureSize
+
+HUMANHEAD: colors each surface by the largest image among its stages.
+Written from the Mac binary.
+=====================
+*/
+static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
+	int			i, j;
+	drawSurf_t	*drawSurf;
+	const srfTriangles_t	*tri;
+	float		b, g, r;
+
+	if ( !r_showTextureSize.GetInteger() ) {
+		return;
+	}
+
+	float alpha = r_showTextureSize.GetInteger() * 0.5;
+	if ( alpha > 1.0f ) {
+		alpha = 1.0f;
+	}
+
+	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
+	globalImages->BindNull();
+	qglDisable( GL_STENCIL_TEST );
+
+	GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
+
+	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+		drawSurf = drawSurfs[i];
+
+		RB_SimpleSurfaceSetup( drawSurf );
+
+		tri = drawSurf->geo;
+		if ( !tri->verts ) {
+			continue;
+		}
+
+		r = g = b = 0;
+
+		const idMaterial *material = drawSurf->material;
+		int width, height;
+		width = height = 0;
+		int numStages = material->GetNumStages();
+		for ( j = 0 ; j < numStages ; j++ ) {
+			const shaderStage_t *stage = material->GetStage( j );
+			if ( stage && stage->texture.image ) {
+				if ( stage->texture.image->uploadWidth > width ) {
+					width = stage->texture.image->uploadWidth;
+				}
+				if ( stage->texture.image->uploadHeight > height ) {
+					height = stage->texture.image->uploadHeight;
+				}
+			}
+		}
+
+		int size = width * height;
+		if ( size <= 128 * 64 ) {
+			r = 1; g = 1; b = 1;
+		} else if ( size == 128 * 128 ) {
+			r = 0; g = 0; b = 1;
+		} else if ( size == 256 * 128 ) {
+			r = 0; g = 1; b = 1;
+		} else if ( size == 256 * 256 ) {
+			r = 0; g = 1; b = 0;
+		} else if ( size == 512 * 256 ) {
+			r = 1; g = 1; b = 0;
+		} else if ( size == 512 * 512 ) {
+			r = 1; g = 0.5f; b = 0;
+		} else if ( size > 512 * 512 ) {
+			r = 1; g = 0; b = 0;
+		}
+
+		qglBegin( GL_TRIANGLES );
+		for ( j = 0 ; j < tri->numIndexes ; j++ ) {
+			const float *xyz = tri->verts[ tri->indexes[j] ].xyz.ToFloatPtr();
+			qglColor4f( r, g, b, alpha );
+			qglVertex3fv( xyz );
+		}
+		qglEnd();
+	}
+
+	GL_State( GLS_DEFAULT );
+}
+
+/*
 ================
 RB_TestImage
 
@@ -2512,87 +2593,6 @@ void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	RB_ShowDebugText();
 	RB_ShowDebugPolygons();
 	RB_ShowTrace( drawSurfs, numDrawSurfs );
-}
-
-/*
-=================
-RB_ShowShadowCount
-
-This is a debugging tool that will draw only the shadow volumes
-and count up the total fill usage
-=================
-*/
-static void RB_ShowShadowCount( void ) {
-	int		i;
-	const drawSurf_t	*surf;
-	const viewLight_t	*vLight;
-
-	if ( !r_showShadowCount.GetBool() ) {
-		return;
-	}
-
-	GL_State( GLS_DEFAULT );
-
-	qglClearStencil( 0 );
-	qglClear( GL_STENCIL_BUFFER_BIT );
-
-	qglEnable( GL_STENCIL_TEST );
-
-	qglStencilOp( GL_KEEP, GL_INCR, GL_INCR );
-
-	qglStencilFunc( GL_ALWAYS, 1, 255 );
-
-	globalImages->defaultImage->Bind();
-
-	// draw both sides
-	GL_Cull( CT_TWO_SIDED );
-
-	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
-		for ( i = 0 ; i < 2 ; i++ ) {
-			for ( surf = i ? vLight->localShadows : vLight->globalShadows 
-				; surf ; surf = (drawSurf_t *)surf->nextOnLight ) {
-				RB_SimpleSurfaceSetup( surf );
-				const srfTriangles_t	*tri = surf->geo;
-				if ( !tri->shadowCache ) {
-					continue;
-				}
-
-				if ( r_showShadowCount.GetInteger() == 3 ) {
-					// only show turboshadows
-					if ( tri->numShadowIndexesNoCaps != tri->numIndexes ) {
-						continue;
-					}
-				}
-				if ( r_showShadowCount.GetInteger() == 4 ) {
-					// only show static shadows
-					if ( tri->numShadowIndexesNoCaps == tri->numIndexes ) {
-						continue;
-					}
-				}
-
-				shadowCache_t *cache = (shadowCache_t *)vertexCache.Position( tri->shadowCache );
-				qglVertexPointer( 4, GL_FLOAT, sizeof( *cache ), &cache->xyz );
-				RB_DrawElementsWithCounters( tri );
-			}
-		}
-	}
-
-	// display the results
-	R_ColorByStencilBuffer( 80 );	// HUMANHEAD
-
-	if ( r_showShadowCount.GetInteger() == 2 ) {
-		common->Printf( "all shadows " );
-	} else if ( r_showShadowCount.GetInteger() == 3 ) {
-		common->Printf( "turboShadows " );
-	} else if ( r_showShadowCount.GetInteger() == 4 ) {
-		common->Printf( "static shadows " );
-	}
-
-	if ( r_showShadowCount.GetInteger() >= 2 ) {
-		RB_CountStencilBuffer();
-	}
-
-	GL_Cull( CT_FRONT_SIDED );
 }
 
 /*

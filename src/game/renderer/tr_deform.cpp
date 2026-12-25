@@ -867,6 +867,59 @@ static void AddTriangleToIsland_r( const srfTriangles_t *tri, int triangleNum, b
 
 /*
 =====================
+R_BeamDeform
+
+HUMANHEAD: turns the beam model to face the view, around the axis running
+from the vertex a third of the way in to the one a third from the end.
+=====================
+*/
+static void R_BeamDeform( drawSurf_t *surf ) {
+	int		i;
+	const srfTriangles_t	*tri;
+	srfTriangles_t	*newTri;
+	idMat3	axis;
+	idVec3	localView;
+
+	tri = surf->geo;
+	if ( tri->numVerts < 6 ) {
+		return;
+	}
+
+	R_GlobalPointToLocal( surf->space->modelMatrix, tr.viewDef->renderView.vieworg, localView );
+
+	// this srfTriangles_t and all its indexes and caches are in frame
+	// memory, and will be automatically disposed of
+	newTri = (srfTriangles_t *)R_FrameAlloc( sizeof( *newTri ) );
+	memset( newTri, 0, sizeof( *newTri ) );
+	newTri->numVerts = tri->numVerts;
+	newTri->numIndexes = tri->numIndexes;
+	newTri->indexes = (glIndex_t *)R_FrameAlloc( newTri->numIndexes * sizeof( newTri->indexes[0] ) );
+
+	idDrawVert *ac = (idDrawVert *)_alloca( newTri->numVerts * sizeof( idDrawVert ) );
+
+	int third = tri->numVerts / 3;
+	int last = tri->numVerts - third - 1;
+	axis[0] = tri->verts[ last ].xyz - tri->verts[ third ].xyz;
+	axis[0].Normalize();
+	axis[1] = localView.Cross( axis[0] );
+	axis[1].Normalize();
+	axis[2] = axis[0].Cross( axis[1] );
+	axis[2].Normalize();
+
+	for ( i = 0 ; i < tri->numVerts ; i++ ) {
+		ac[i].xyz = tri->verts[i].xyz * axis;
+		ac[i].st = tri->verts[i].st;
+	}
+
+	for ( i = 0 ; i < tri->numIndexes ; i++ ) {
+		newTri->indexes[i] = tri->indexes[i];
+	}
+
+	R_FinishDeform( surf, newTri, ac );
+}
+
+/*
+=====================
 R_JitterDeform
 
 HUMANHEAD: moves and stretches the model by flag bits packed into the
@@ -934,170 +987,6 @@ static void R_JitterDeform( drawSurf_t *surf ) {
 			ac[i] = *(idDrawVert *)&tri->verts[i];
 			ac[i].xyz += offset;
 		}
-	}
-
-	R_FinishDeform( surf, newTri, ac );
-}
-
-/*
-=====================
-R_CoronaDeform
-
-HUMANHEAD: autosprite variant for light coronas. Hidden when the world blocks
-the line from the view to the model's center, and each sprite is pulled
-toward the viewer so it draws in front of nearby geometry.
-=====================
-*/
-static void R_CoronaDeform( drawSurf_t *surf ) {
-	int		i;
-	const idDrawVert	*v;
-	idVec3	mid, delta;
-	float	radius;
-	idVec3	left, up;
-	idVec3	leftDir, upDir;
-	idVec3	localViewer;
-	const srfTriangles_t	*tri;
-	srfTriangles_t	*newTri;
-
-	tri = surf->geo;
-
-	if ( tri->numVerts & 3 ) {
-		common->Warning( "R_CoronaDeform: corona had odd vertex count" );
-		return;
-	}
-	if ( tri->numIndexes != ( tri->numVerts >> 2 ) * 6 ) {
-		common->Warning( "R_CoronaDeform: corona had odd index count" );
-		return;
-	}
-
-	R_GlobalVectorToLocal( surf->space->modelMatrix, tr.viewDef->renderView.viewaxis[1], leftDir );
-	R_GlobalVectorToLocal( surf->space->modelMatrix, tr.viewDef->renderView.viewaxis[2], upDir );
-	R_GlobalPointToLocal( surf->space->modelMatrix, tr.viewDef->renderView.vieworg, localViewer );
-
-	if ( tr.viewDef->isMirror ) {
-		leftDir = vec3_origin - leftDir;
-	}
-
-	// hide the corona when the world blocks the view of its center
-	idVec3 center( 0.0f, 0.0f, 0.0f );
-	idVec3 worldCenter;
-	modelTrace_t trace;
-
-	for ( i = 0 ; i < tri->numVerts ; i++ ) {
-		center += tri->verts[i].xyz;
-	}
-	center /= tri->numVerts;
-	R_LocalPointToGlobal( surf->space->modelMatrix, center, worldCenter );
-	session->rw->Trace( trace, tr.viewDef->renderView.vieworg, worldCenter, 1.0f, true, false );
-	if ( trace.fraction < 1.0f ) {
-		return;
-	}
-
-	// this srfTriangles_t and all its indexes and caches are in frame
-	// memory, and will be automatically disposed of
-	newTri = (srfTriangles_t *)R_FrameAlloc( sizeof( *newTri ) );
-	memset( newTri, 0, sizeof( *newTri ) );
-	newTri->numVerts = tri->numVerts;
-	newTri->numIndexes = tri->numIndexes;
-	newTri->indexes = (glIndex_t *)R_FrameAlloc( newTri->numIndexes * sizeof( newTri->indexes[0] ) );
-
-	idDrawVert	*ac = (idDrawVert *)_alloca( newTri->numVerts * sizeof( idDrawVert ) );
-
-	for ( i = 0 ; i < tri->numVerts ; i+=4 ) {
-		// find the midpoint
-		v = &tri->verts[i];
-
-		mid[0] = 0.25 * (v->xyz[0] + (v+1)->xyz[0] + (v+2)->xyz[0] + (v+3)->xyz[0]);
-		mid[1] = 0.25 * (v->xyz[1] + (v+1)->xyz[1] + (v+2)->xyz[1] + (v+3)->xyz[1]);
-		mid[2] = 0.25 * (v->xyz[2] + (v+1)->xyz[2] + (v+2)->xyz[2] + (v+3)->xyz[2]);
-
-		// pull the sprite toward the viewer
-		delta = mid - localViewer;
-		delta.Normalize();
-		mid = localViewer + delta * 10.0f;
-
-		radius = surf->shaderRegisters[ surf->material->GetDeformRegister(0) ] * 2.0f;
-
-		left = leftDir * radius;
-		up = upDir * radius;
-
-		ac[i+0].xyz = mid + left + up;
-		ac[i+0].st[0] = 0;
-		ac[i+0].st[1] = 0;
-		ac[i+1].xyz = mid - left + up;
-		ac[i+1].st[0] = 1;
-		ac[i+1].st[1] = 0;
-		ac[i+2].xyz = mid - left - up;
-		ac[i+2].st[0] = 1;
-		ac[i+2].st[1] = 1;
-		ac[i+3].xyz = mid + left - up;
-		ac[i+3].st[0] = 0;
-		ac[i+3].st[1] = 1;
-
-		newTri->indexes[6*(i>>2)+0] = i;
-		newTri->indexes[6*(i>>2)+1] = i+1;
-		newTri->indexes[6*(i>>2)+2] = i+2;
-
-		newTri->indexes[6*(i>>2)+3] = i;
-		newTri->indexes[6*(i>>2)+4] = i+2;
-		newTri->indexes[6*(i>>2)+5] = i+3;
-	}
-
-	for ( i = 0 ; i < tri->numVerts ; i++ ) {
-		ac[i].color[0] = ac[i].color[1] = ac[i].color[2] = ac[i].color[3] = 255;
-	}
-
-	R_FinishDeform( surf, newTri, ac );
-}
-
-/*
-=====================
-R_BeamDeform
-
-HUMANHEAD: turns the beam model to face the view, around the axis running
-from the vertex a third of the way in to the one a third from the end.
-=====================
-*/
-static void R_BeamDeform( drawSurf_t *surf ) {
-	int		i;
-	const srfTriangles_t	*tri;
-	srfTriangles_t	*newTri;
-	idMat3	axis;
-	idVec3	localView;
-
-	tri = surf->geo;
-	if ( tri->numVerts < 6 ) {
-		return;
-	}
-
-	R_GlobalPointToLocal( surf->space->modelMatrix, tr.viewDef->renderView.vieworg, localView );
-
-	// this srfTriangles_t and all its indexes and caches are in frame
-	// memory, and will be automatically disposed of
-	newTri = (srfTriangles_t *)R_FrameAlloc( sizeof( *newTri ) );
-	memset( newTri, 0, sizeof( *newTri ) );
-	newTri->numVerts = tri->numVerts;
-	newTri->numIndexes = tri->numIndexes;
-	newTri->indexes = (glIndex_t *)R_FrameAlloc( newTri->numIndexes * sizeof( newTri->indexes[0] ) );
-
-	idDrawVert *ac = (idDrawVert *)_alloca( newTri->numVerts * sizeof( idDrawVert ) );
-
-	int third = tri->numVerts / 3;
-	int last = tri->numVerts - third - 1;
-	axis[0] = tri->verts[ last ].xyz - tri->verts[ third ].xyz;
-	axis[0].Normalize();
-	axis[1] = localView.Cross( axis[0] );
-	axis[1].Normalize();
-	axis[2] = axis[0].Cross( axis[1] );
-	axis[2].Normalize();
-
-	for ( i = 0 ; i < tri->numVerts ; i++ ) {
-		ac[i].xyz = tri->verts[i].xyz * axis;
-		ac[i].st = tri->verts[i].st;
-	}
-
-	for ( i = 0 ; i < tri->numIndexes ; i++ ) {
-		newTri->indexes[i] = tri->indexes[i];
 	}
 
 	R_FinishDeform( surf, newTri, ac );
@@ -1461,6 +1350,117 @@ static void R_ParticleDeform( drawSurf_t *surf, bool useArea ) {
 			}
 		}
 	}
+}
+
+/*
+=====================
+R_CoronaDeform
+
+HUMANHEAD: autosprite variant for light coronas. Hidden when the world blocks
+the line from the view to the model's center, and each sprite is pulled
+toward the viewer so it draws in front of nearby geometry.
+=====================
+*/
+static void R_CoronaDeform( drawSurf_t *surf ) {
+	int		i;
+	const idDrawVert	*v;
+	idVec3	mid, delta;
+	float	radius;
+	idVec3	left, up;
+	idVec3	leftDir, upDir;
+	idVec3	localViewer;
+	const srfTriangles_t	*tri;
+	srfTriangles_t	*newTri;
+
+	tri = surf->geo;
+
+	if ( tri->numVerts & 3 ) {
+		common->Warning( "R_CoronaDeform: corona had odd vertex count" );
+		return;
+	}
+	if ( tri->numIndexes != ( tri->numVerts >> 2 ) * 6 ) {
+		common->Warning( "R_CoronaDeform: corona had odd index count" );
+		return;
+	}
+
+	R_GlobalVectorToLocal( surf->space->modelMatrix, tr.viewDef->renderView.viewaxis[1], leftDir );
+	R_GlobalVectorToLocal( surf->space->modelMatrix, tr.viewDef->renderView.viewaxis[2], upDir );
+	R_GlobalPointToLocal( surf->space->modelMatrix, tr.viewDef->renderView.vieworg, localViewer );
+
+	if ( tr.viewDef->isMirror ) {
+		leftDir = vec3_origin - leftDir;
+	}
+
+	// hide the corona when the world blocks the view of its center
+	idVec3 center( 0.0f, 0.0f, 0.0f );
+	idVec3 worldCenter;
+	modelTrace_t trace;
+
+	for ( i = 0 ; i < tri->numVerts ; i++ ) {
+		center += tri->verts[i].xyz;
+	}
+	center /= tri->numVerts;
+	R_LocalPointToGlobal( surf->space->modelMatrix, center, worldCenter );
+	session->rw->Trace( trace, tr.viewDef->renderView.vieworg, worldCenter, 1.0f, true, false );
+	if ( trace.fraction < 1.0f ) {
+		return;
+	}
+
+	// this srfTriangles_t and all its indexes and caches are in frame
+	// memory, and will be automatically disposed of
+	newTri = (srfTriangles_t *)R_FrameAlloc( sizeof( *newTri ) );
+	memset( newTri, 0, sizeof( *newTri ) );
+	newTri->numVerts = tri->numVerts;
+	newTri->numIndexes = tri->numIndexes;
+	newTri->indexes = (glIndex_t *)R_FrameAlloc( newTri->numIndexes * sizeof( newTri->indexes[0] ) );
+
+	idDrawVert	*ac = (idDrawVert *)_alloca( newTri->numVerts * sizeof( idDrawVert ) );
+
+	for ( i = 0 ; i < tri->numVerts ; i+=4 ) {
+		// find the midpoint
+		v = &tri->verts[i];
+
+		mid[0] = 0.25 * (v->xyz[0] + (v+1)->xyz[0] + (v+2)->xyz[0] + (v+3)->xyz[0]);
+		mid[1] = 0.25 * (v->xyz[1] + (v+1)->xyz[1] + (v+2)->xyz[1] + (v+3)->xyz[1]);
+		mid[2] = 0.25 * (v->xyz[2] + (v+1)->xyz[2] + (v+2)->xyz[2] + (v+3)->xyz[2]);
+
+		// pull the sprite toward the viewer
+		delta = mid - localViewer;
+		delta.Normalize();
+		mid = localViewer + delta * 10.0f;
+
+		radius = surf->shaderRegisters[ surf->material->GetDeformRegister(0) ] * 2.0f;
+
+		left = leftDir * radius;
+		up = upDir * radius;
+
+		ac[i+0].xyz = mid + left + up;
+		ac[i+0].st[0] = 0;
+		ac[i+0].st[1] = 0;
+		ac[i+1].xyz = mid - left + up;
+		ac[i+1].st[0] = 1;
+		ac[i+1].st[1] = 0;
+		ac[i+2].xyz = mid - left - up;
+		ac[i+2].st[0] = 1;
+		ac[i+2].st[1] = 1;
+		ac[i+3].xyz = mid + left - up;
+		ac[i+3].st[0] = 0;
+		ac[i+3].st[1] = 1;
+
+		newTri->indexes[6*(i>>2)+0] = i;
+		newTri->indexes[6*(i>>2)+1] = i+1;
+		newTri->indexes[6*(i>>2)+2] = i+2;
+
+		newTri->indexes[6*(i>>2)+3] = i;
+		newTri->indexes[6*(i>>2)+4] = i+2;
+		newTri->indexes[6*(i>>2)+5] = i+3;
+	}
+
+	for ( i = 0 ; i < tri->numVerts ; i++ ) {
+		ac[i].color[0] = ac[i].color[1] = ac[i].color[2] = ac[i].color[3] = 255;
+	}
+
+	R_FinishDeform( surf, newTri, ac );
 }
 
 //========================================================================================

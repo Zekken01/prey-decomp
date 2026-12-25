@@ -112,9 +112,9 @@ void ListSounds_f( const idCmdArgs &args ) {
 	}
 
 	int	totalSounds = 0;
+	int totalMemory = 0;
 	int totalSamples = 0;
 	int totalOpenALMemory = 0;	// HUMANHEAD
-	int totalMemory = 0;
 	int totalPCMMemory = 0;
 	int totalOggMemory = 0;		// HUMANHEAD
 	for( i = 0; i < soundSystemLocal.soundCache->GetNumObjects(); i++ ) {

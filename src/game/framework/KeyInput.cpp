@@ -643,29 +643,6 @@ const char *idKeyInput::KeysFromBinding( const char *bind ) {
 	return keyName;
 }
 
-/*
-============
-idKeyInput::SingleKeyFromBinding
-
-HUMANHEAD: name of the first key bound to a command. Written from the Mac binary.
-============
-*/
-const char *idKeyInput::SingleKeyFromBinding( const char *bind, bool localized ) {
-	int i;
-	static char keyName[MAX_STRING_CHARS];
-
-	keyName[0] = '\0';
-	if ( bind && *bind ) {
-		for ( i = 0; i < MAX_KEYS; i++ ) {
-			if ( keys[i].binding.Icmp( bind ) == 0 ) {
-				idStr::Append( keyName, sizeof( keyName ), KeyNumToString( i, localized ) );
-				break;
-			}
-		}
-	}
-	return keyName;
-}
-
 #ifndef HUMANHEAD	// HUMANHEAD: not in the Mac binary
 /*
 ============
@@ -778,6 +755,29 @@ bool idKeyInput::ExecKeyBinding( int keynum ) {
 		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "\n" );
 	}
 	return true;
+}
+
+/*
+============
+idKeyInput::SingleKeyFromBinding
+
+HUMANHEAD: name of the first key bound to a command. Written from the Mac binary.
+============
+*/
+const char *idKeyInput::SingleKeyFromBinding( const char *bind, bool localized ) {
+	int i;
+	static char keyName[MAX_STRING_CHARS];
+
+	keyName[0] = '\0';
+	if ( bind && *bind ) {
+		for ( i = 0; i < MAX_KEYS; i++ ) {
+			if ( keys[i].binding.Icmp( bind ) == 0 ) {
+				idStr::Append( keyName, sizeof( keyName ), KeyNumToString( i, localized ) );
+				break;
+			}
+		}
+	}
+	return keyName;
 }
 
 /*
