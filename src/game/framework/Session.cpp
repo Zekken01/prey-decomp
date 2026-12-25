@@ -2128,7 +2128,7 @@ void LoadGame_f( const idCmdArgs &args ) {
 	if ( console->Active() ) {
 		console->Close();
 	} else if ( sessLocal.mapSpawned ) {
-		if ( sessLocal.quickLoadKeyTime < com_frameTime ) {
+		if ( com_frameTime > sessLocal.quickLoadKeyTime ) {
 			// first press: show the key prompt; a second press within the window loads
 			char keyMaterial[256];
 			char key[256];
@@ -2482,8 +2482,8 @@ idStr idSessionLocal::GetCurrentQuickSave( void ) {
 	idStr oldest;
 	ID_TIME_T oldestTime = 0xffffffff;
 
-	for ( int i = 41045; i < 41050; i++ ) {
-		name = common->GetLanguageDict()->GetString( va( "#str_%d", i ) );
+	for ( int i = 0; i < 5; i++ ) {
+		name = common->GetLanguageDict()->GetString( va( "#str_%d", 41045 + i ) );
 		path = name;
 		ScrubSaveGameFileName( path );
 		path.SetFileExtension( "save" );
@@ -2493,10 +2493,9 @@ idStr idSessionLocal::GetCurrentQuickSave( void ) {
 		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) == -1 ) {
 			return name;
 		}
-		ID_TIME_T t = timeStamp;
-		if ( t < oldestTime ) {
+		if ( timeStamp < oldestTime ) {
+			oldestTime = timeStamp;
 			oldest = name;
-			oldestTime = t;
 		}
 	}
 	return oldest;
@@ -2514,8 +2513,8 @@ idStr idSessionLocal::GetLastQuickSave( void ) {
 	idStr newest;
 	ID_TIME_T newestTime = 0;
 
-	for ( int i = 41045; i < 41050; i++ ) {
-		name = common->GetLanguageDict()->GetString( va( "#str_%d", i ) );
+	for ( int i = 0; i < 5; i++ ) {
+		name = common->GetLanguageDict()->GetString( va( "#str_%d", 41045 + i ) );
 		path = name;
 		ScrubSaveGameFileName( path );
 		path.SetFileExtension( "save" );
@@ -2523,10 +2522,9 @@ idStr idSessionLocal::GetLastQuickSave( void ) {
 
 		ID_TIME_T timeStamp;
 		if ( fileSystem->ReadFile( path, NULL, &timeStamp ) != -1 ) {
-			ID_TIME_T t = timeStamp;
-			if ( t > newestTime ) {
+			if ( timeStamp > newestTime ) {
+				newestTime = timeStamp;
 				newest = name;
-				newestTime = t;
 			}
 		}
 	}
@@ -2758,12 +2756,14 @@ void idSessionLocal::FadeDemoIn( void ) {
 			cvarSystem->SetCVarFloat( "s_volume_dB", e3_rdFadeSoundLast );
 			e3_rdFadeSoundLast = -999.0f;
 		}
-		float frac = ( eventLoop->Milliseconds() - preTime ) * 0.0625f;
 		float rate = cvarSystem->GetCVarFloat( "e3_demofadeinrate" );
-		rate = Max( 0.0001f, rate );
+		if ( rate < 0.0001f ) {
+			rate = 0.0001f;
+		}
 		if ( !preTime ) {
 			preTime = eventLoop->Milliseconds();
 		}
+		float frac = ( eventLoop->Milliseconds() - preTime ) * 0.0625f;
 		if ( frac > 10.0f ) {
 			frac = 10.0f;
 		}

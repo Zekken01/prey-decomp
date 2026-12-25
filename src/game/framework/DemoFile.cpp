@@ -117,7 +117,7 @@ bool idDemoFile::OpenForReading( const char *fileName ) {
 	}
 // HUMANHEAD
 	framesRead = 0;
-	f->ReadInt( numFrames );
+	f->Read( &numFrames, sizeof( numFrames ) );
 // HUMANHEAD END
 
 	compressor = AllocCompressor( compression );

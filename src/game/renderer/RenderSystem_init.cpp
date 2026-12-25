@@ -683,6 +683,14 @@ void R_InitOpenGL( void ) {
 
 	// input and sound systems need to be tied to the new window
 	Sys_InitInput();
+#if defined( _WIN32 ) && !defined( ID_DEDICATED )
+	// CREATIVE: make sure a device name is set before the sound hardware starts
+	if ( idStr::Length( cvarSystem->GetCVarString( "s_deviceName" ) ) == 0 ) {
+		cvarSystem->SetCVarString( "s_deviceName", soundSystem->GetDefaultDeviceName() );
+	} else {
+		soundSystem->GetDefaultDeviceName();
+	}
+#endif
 	soundSystem->InitHW();
 
 	// get our config strings

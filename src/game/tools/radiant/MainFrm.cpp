@@ -1361,9 +1361,9 @@ void CMainFrame::LoadCommandMap() {
 	if (sscanf(pBuff, " %d , %d , %d", &r, &g, &b) != 3) {
 		sscanf(pBuff, " %d %d %d", &r, &g, &b);
 	}
-	g_ReticleColor[0] = ( r & 255 ) / 255.0;
-	g_ReticleColor[1] = ( g & 255 ) / 255.0;
-	g_ReticleColor[2] = ( b & 255 ) / 255.0;
+	g_ReticleColor[0] = ( r & 255 ) / 255.0f;
+	g_ReticleColor[1] = ( g & 255 ) / 255.0f;
+	g_ReticleColor[2] = ( b & 255 ) / 255.0f;
 	// HUMANHEAD END
 }
 
