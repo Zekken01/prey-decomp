@@ -41,9 +41,13 @@ Pushes every vertex out along its normal.
 =================
 */
 void HH_DeformFatten( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float scale = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	scale *= amount;
+	amount = scale;
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		tri->verts[i].xyz += tri->verts[i].normal * amount;
+		idDrawVert &vert = tri->verts[i];
+		vert.xyz += vert.normal * amount;
 	}
 }
 
@@ -348,9 +352,7 @@ void HH_DeformRipple( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 		v.z = 0.0f;
 		float len = v.NormalizeFast();
 		float phase = idMath::TWO_PI * height / radius;
-		float r = idMath::Sin( phase + time ) * amplitude + len;
-		v.x *= r;
-		v.y *= r;
+		v *= idMath::Sin( phase + time ) * amplitude + len;
 		v.z = height;
 		tri->verts[i].xyz = v;
 	}
@@ -409,7 +411,8 @@ void HH_DeformAlphaGlow( const viewDef_t *view, const renderEntity_t *ent, srfTr
 		val = f * 255.0f * val;
 		byte c = idMath::ClampFloat( 0.0f, 255.0f, val );
 		*(dword *)tri->verts[i].color = ( c << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
-		tri->verts[i].xyz += tri->verts[i].normal * pulse;
+		const idVec3 &normal = tri->verts[i].normal;
+		tri->verts[i].xyz += normal * pulse;
 	}
 }
 
