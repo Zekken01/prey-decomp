@@ -1,3 +1,26 @@
+# Prey 1.4 for Windows, decompilation
+
+**Just started: no function has been matched yet.** The goal is C++ source that compiles to the same code as the last Windows release of **Prey** (Human Head Studios, 2006), version 1.4 of 20 November 2007. It starts from the finished decompilation of the Mac version 1.2, which is on the branch [`mac-1.2`](https://github.com/Zekken01/prey-decomp/tree/mac-1.2).
+
+| Original | What | Functions, about |
+|---|---|---|
+| `prey.exe` | client | 11,300 |
+| `PREYDed.exe` | dedicated server | 6,500 |
+| `gamex86.dll` | game library; two builds, September 2006 and September 2007 | 11,900 |
+
+What is known so far:
+
+- All of them were linked with Visual C++ 2005 (linker 8.0, tools build 50727). The tool records in the files show no link-time code generation.
+- About 90% of the server's functions are the same as in the client, addresses aside, and about 83% of the two game libraries' functions are the same (`tools/win/overlap.py`).
+- The Windows files have no function names. Names come from the Mac binaries, and from the Linux 1.4 game library, which exports about 14,500 of them.
+- Steam's `prey.exe` is encrypted. The work needs a copy with that wrapper removed; `config/win/originals.txt` lists the expected files.
+
+The originals are not in this repository. You need your own copy of the game.
+
+Everything below describes the Mac version.
+
+---
+
 # Prey (2006) Decompilation
 
 A byte-matching decompilation of **Prey** (Human Head Studios, 2006). The target is the Mac OS X Intel build of version 1.2, compiled by Aspyr on 2006-12-07.
