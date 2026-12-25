@@ -72,10 +72,10 @@ void hhRenderModelBeam::UpdateSurface( const struct renderEntity_s *ent, const i
 	idVec3 offset1, offset2;
 	if ( declBeam->bFlat[index] ) {
 		offset1 = idVec3( 0.0f, declBeam->thickness[index] * 0.5f, 0.0f );
-		offset2 = idVec3( 0.0f, declBeam->thickness[index] * -0.5f, 0.0f );
+		offset2 = idVec3( 0.0f, -declBeam->thickness[index] * 0.5f, 0.0f );
 	} else {
-		offset1 = idVec3( 0.0f, declBeam->thickness[index] * 0.5f, declBeam->thickness[index] * -0.5f );
-		offset2 = idVec3( 0.0f, declBeam->thickness[index] * -0.5f, declBeam->thickness[index] * -0.5f );
+		offset1 = idVec3( 0.0f, declBeam->thickness[index] * 0.5f, -declBeam->thickness[index] * 0.5f );
+		offset2 = idVec3( 0.0f, -declBeam->thickness[index] * 0.5f, -declBeam->thickness[index] * 0.5f );
 	}
 
 	idVec3 pos;
@@ -109,6 +109,7 @@ void hhRenderModelBeam::UpdateSurface( const struct renderEntity_s *ent, const i
 		R_DeriveTangents( tri );
 	}
 }
+
 
 /*
 ===============
@@ -260,26 +261,23 @@ void hhRenderModelBeam::LoadModel() {
 		indexes.SetNum( 0 );
 		indexes.SetNum( 6 );
 
-		idDrawVert *qv = quadVerts[i].Ptr();
-		qv[0].xyz.Set( 0.0f, 1.0f, 1.0f );
-		qv[1].xyz.Set( 0.0f, 1.0f, -1.0f );
-		qv[2].xyz.Set( 0.0f, -1.0f, -1.0f );
-		qv[3].xyz.Set( 0.0f, -1.0f, 1.0f );
-		qv[0].st[0] = 0.0f;
-		qv[0].st[1] = 0.0f;
-		qv[1].st[0] = 0.0f;
-		qv[1].st[1] = 1.0f;
-		qv[2].st[0] = 1.0f;
-		qv[2].st[1] = 1.0f;
-		qv[3].st[0] = 1.0f;
-		qv[3].st[1] = 0.0f;
+		v = quadVerts[i].Ptr();
+		v[0].xyz.Set( 0.0f, 1.0f, 1.0f );
+		v[1].xyz.Set( 0.0f, 1.0f, -1.0f );
+		v[2].xyz.Set( 0.0f, -1.0f, -1.0f );
+		v[3].xyz.Set( 0.0f, -1.0f, 1.0f );
+		v[0].st.Set( 0.0f, 0.0f );
+		v[1].st.Set( 0.0f, 1.0f );
+		v[2].st.Set( 1.0f, 1.0f );
+		v[3].st.Set( 1.0f, 0.0f );
 
-		indexes[0] = 0;
-		indexes[1] = 3;
-		indexes[2] = 1;
-		indexes[3] = 3;
-		indexes[4] = 2;
-		indexes[5] = 1;
+		idx = indexes.Ptr();
+		idx[0] = 0;
+		idx[1] = 3;
+		idx[2] = 1;
+		idx[3] = 3;
+		idx[4] = 2;
+		idx[5] = 1;
 
 		quadDeformInfo[i] = R_BuildDeformInfo( quadVerts[i].Num(), quadVerts[i].Ptr(), indexes.Num(), indexes.Ptr(), true );
 	}
@@ -290,6 +288,8 @@ void hhRenderModelBeam::LoadModel() {
 
 	purged = false;
 }
+
+
 
 /*
 ===============
@@ -399,33 +399,37 @@ hhRenderModelBeam::Bounds
 ===============
 */
 idBounds hhRenderModelBeam::Bounds( const struct renderEntity_s *ent ) const {
+	float maxThickness = 0.0f;
 	idBounds b;
 
 	b.Clear();
-	if ( ent && ent->beamNodes && declBeam ) {
-		float maxThickness = 0.0f;
-		for ( int i = 0; i < declBeam->numBeams; i++ ) {
-			hhBeamNodes_t *beam = &ent->beamNodes[i];
-			if ( !beam ) {
-				continue;
-			}
-			for ( int j = declBeam->numNodes - 1; j >= 0; j-- ) {
-				b.AddPoint( beam->nodes[j] );
-			}
-			maxThickness = Max( declBeam->thickness[i], maxThickness );
-		}
-		float half = maxThickness * 0.5f;
-		if ( b[1][1] - b[0][1] < maxThickness ) {
-			b[0][1] = -half;
-			b[1][1] = half;
-		}
-		if ( b[1][2] - b[0][2] < maxThickness ) {
-			b[0][2] = -half;
-			b[1][2] = half;
-		}
-	} else {
+	if ( !ent || !ent->beamNodes || !declBeam ) {
 		b.AddPoint( idVec3( -16.0f, -16.0f, -16.0f ) );
 		b.AddPoint( idVec3( 16.0f, 16.0f, 16.0f ) );
+		return b;
+	}
+	for ( int i = 0; i < declBeam->numBeams; i++ ) {
+		hhBeamNodes_t *beam = &ent->beamNodes[i];
+		if ( !beam ) {
+			continue;
+		}
+		for ( int j = declBeam->numNodes - 1; j >= 0; j-- ) {
+			b.AddPoint( beam->nodes[j] );
+		}
+		if ( declBeam->thickness[i] > maxThickness ) {
+			maxThickness = declBeam->thickness[i];
+		}
+	}
+	float half = maxThickness * 0.5f;
+	if ( b[1][1] - b[0][1] < maxThickness ) {
+		b[0][1] = -half;
+		b[1][1] = half;
+	}
+	if ( b[1][2] - b[0][2] < maxThickness ) {
+		b[0][2] = -half;
+		b[1][2] = half;
 	}
 	return b;
 }
+
+

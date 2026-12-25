@@ -2139,11 +2139,11 @@ Written from the Mac binary.
 */
 static void R_ForceBuildImage_f( const idCmdArgs &args ) {
 	const idMaterial *material = declManager->FindMaterial( args.Argv( 1 ) );
-	if ( material ) {
-		material->ReloadImages( true );
-	} else {
+	if ( !material ) {
 		common->Warning( "No material named %s found.\n", args.Argv( 1 ) );
+		return;
 	}
+	material->ReloadImages( true );
 }
 
 /*

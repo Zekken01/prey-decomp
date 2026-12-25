@@ -271,9 +271,8 @@ void idMD5Mesh::ParseMesh( idLexer &parser, int numJoints, const idJointMat *joi
 
 	count = numWeights;
 	for ( i = 0; i < deformInfo->numMirroredVerts; i++ ) {
-		int vert = deformInfo->mirroredVerts[i];
-		numVertWeights = numWeightsForVertex[vert];
-		num = firstWeightForVertex[vert];
+		numVertWeights = numWeightsForVertex[deformInfo->mirroredVerts[i]];
+		num = firstWeightForVertex[deformInfo->mirroredVerts[i]];
 		for( j = 0; j < numVertWeights; j++, num++, count++ ) {
 			scaledBaseVectors[count].ToVec3() = tempWeights[num].offset * tempWeights[num].jointWeight;
 			scaledBaseVectors[count].w = tempWeights[num].jointWeight;

@@ -1569,6 +1569,7 @@ void idAsyncClient::ConnectionlessMessage( const netadr_t from, const idBitMsg &
 
 	msg.ReadString( string, sizeof( string ) );
 
+#ifndef ID_DEDICATED
 	// HUMANHEAD: PunkBuster packets start with 0xffffffff and read as an
 	// empty string; hand the raw packet to PunkBuster
 	if ( idStr::Icmp( string, "" ) == 0 ) {
@@ -1578,15 +1579,14 @@ void idAsyncClient::ConnectionlessMessage( const netadr_t from, const idBitMsg &
 		memcpy( string, msg.GetData(), msg.GetSize() );
 		if ( idStr::Icmpn( string, "\xff\xff\xff\xffpb_", 7 ) == 0 ) {
 			char type = string[7];
-#ifndef ID_DEDICATED
 			if ( type != 'S' && type != '2' && type != 'G' && type != 'I' && type != 'Y' && type != 'B' && type != 'L' ) {
 				PbClAddEvent( PB_EV_PACKET, msg.GetSize() - 4, string + 4 );
 			}
-#endif
 		}
 		return;
 	}
 	// HUMANHEAD END
+#endif
 
 	// info response from a server, are accepted from any source
 	if ( idStr::Icmp( string, "infoResponse" ) == 0 ) {

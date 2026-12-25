@@ -2199,7 +2199,7 @@ bool idAsyncServer::ConnectionlessMessage( const netadr_t from, const idBitMsg &
 		memcpy( string, msg.GetData(), msg.GetSize() );
 		if ( idStr::Icmpn( string, "\xff\xff\xff\xffpb_", 7 ) == 0 ) {
 			int i;
-			for ( i = 0; i != MAX_ASYNC_CLIENTS; i++ ) {
+			for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 				serverClient_t &client = clients[i];
 				if ( client.clientState >= SCS_CONNECTED ) {
 					netadr_t adr = client.channel.GetRemoteAddress();

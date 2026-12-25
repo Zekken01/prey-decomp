@@ -310,7 +310,7 @@ void idServerScan::RunFrame( ) {
 // HUMANHEAD: deferred list GUI refresh
 	if ( unknownGUIDirty && listGUI ) {
 		int now = Sys_Milliseconds();
-		if ( now > unknownGUITime ) {
+		if ( unknownGUITime < now ) {
 			unknownGUITime = now + ( Num() / 1000 ) * 500;
 			unknownGUIDirty = false;
 			listGUI->SetStateChanges( true );
@@ -477,10 +477,8 @@ void idServerScan::GUIAdd( int id, const networkServer_t server ) {
 // HUMANHEAD: Prey icons, password lock column, deferred list refresh
 	idStr name;
 	bool mod = ( server.serverInfo.GetString( "fs_game" )[ 0 ] != '\0' );
-	char pb;
-	int usePass;
-	usePass = server.serverInfo.GetInt( "si_usePass" );
-	pb = server.serverInfo.GetString( "sv_punkbuster" )[ 0 ];
+	bool usePass = ( server.serverInfo.GetInt( "si_usePass" ) != 0 );
+	bool pb = ( server.serverInfo.GetString( "sv_punkbuster" )[ 0 ] == '1' );
 
 	bool xp = false;
 	if ( !idStr::Icmp( server.serverInfo.GetString( "fs_game" ), "pxp" ) || !idStr::Icmp( server.serverInfo.GetString( "fs_game_base" ), "pxp" ) ) {
@@ -494,7 +492,7 @@ void idServerScan::GUIAdd( int id, const networkServer_t server ) {
 		name += "mtr_preyIcon";
 	}
 	name += "\t";
-	if ( pb == '1' ) {
+	if ( pb ) {
 		name += "mtr_PB";
 	}
 	name += "\t";
@@ -615,6 +613,7 @@ bool idServerScan::IsFiltered( const networkServer_t server ) {
 		return true;
 	}
 
+#ifndef ID_DEDICATED
 	// HUMANHEAD: gui_filter_pb 1 hides servers running PunkBuster, 2 hides the others
 	bool pbServer = ( server.serverInfo.GetString( "sv_punkbuster" )[ 0 ] == '1' );
 	if ( pbServer && gui_filter_pb.GetInteger() == 1 ) {
@@ -624,6 +623,7 @@ bool idServerScan::IsFiltered( const networkServer_t server ) {
 		return true;
 	}
 	// HUMANHEAD END
+#endif
 
 	// filter based on the game doom or XP
 	if(gui_filter_game.GetInteger() == 1) { //Only Doom

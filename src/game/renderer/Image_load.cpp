@@ -426,6 +426,8 @@ helper function that takes the current width/height and might make them smaller
 ================
 */
 void idImage::GetDownsize( int &scaled_width, int &scaled_height ) const {
+	int size = 0;
+
 	// HUMANHEAD: very long or tall images are not downsized
 	float aspect = (float)scaled_width / scaled_height;
 	if ( aspect < 1.0f ) {
@@ -436,8 +438,6 @@ void idImage::GetDownsize( int &scaled_width, int &scaled_height ) const {
 	if ( globalImages->image_useOffLineCompression.GetInteger() ) {
 		return;
 	}
-
-	int size = 0;
 
 	// perform optional picmip operation to save texture memory
 	if ( depth == TD_SPECULAR && globalImages->image_downSizeSpecular.GetInteger() ) {

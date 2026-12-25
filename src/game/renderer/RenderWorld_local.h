@@ -168,6 +168,7 @@ public:
 	virtual float			DistanceToSoundArea( const int area ) { return soundAreaDistances[area]; }
 	virtual float			MaxSoundAreaExtents( const int area ) { return soundAreaBounds[area].GetMaxExtent(); }
 	virtual void			DrawValidSoundAreas( const idVec3 &source, const idMat3 &viewAxis );
+	void					SetValidSoundArea( int area );
 	void					SoundPortalFlow_r( int depth, const soundPortalTrace_t *prevStack, int areaNum, float dist, int occlusions, const idVec3 &origin );	// HUMANHEAD
 	virtual void			DemoSmokeEvent( const idDeclParticle *smoke, const int systemTimeOffset, const float diversity, const idVec3 &origin, const idMat3 &axis );
 

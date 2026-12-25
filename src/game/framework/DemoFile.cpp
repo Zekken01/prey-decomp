@@ -172,7 +172,7 @@ bool idDemoFile::OpenForWriting( const char *fileName ) {
 	f->WriteInt( com_compressDemos.GetInteger() );
 // HUMANHEAD: placeholder at offset 15, rewritten by Close
 	numFrames = 0;
-	f->WriteInt( 0 );
+	f->Write( &numFrames, sizeof( numFrames ) );
 // HUMANHEAD END
 	f->Flush();
 

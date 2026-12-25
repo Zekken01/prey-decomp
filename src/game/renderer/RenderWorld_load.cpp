@@ -381,15 +381,13 @@ void idRenderWorldLocal::ParseNodes( idLexer *src ) {
 	}
 	areaNodes = (areaNode_t *)R_ClearedStaticAlloc( numAreaNodes * sizeof( areaNodes[0] ) );
 
-	int start = 0;
 	if ( append ) {
 		areaNodes[0].plane = idPlane( 0.0f, 0.0f, 1.0f, -100000.0f );
 		areaNodes[0].children[0] = -numPortalAreas;
 		areaNodes[0].children[1] = 1;
-		start = 1;
 	}
 
-	for ( i = start ; i < numAreaNodes ; i++ ) {
+	for ( i = append ? 1 : 0 ; i < numAreaNodes ; i++ ) {
 		areaNode_t	*node;
 
 		node = &areaNodes[i];

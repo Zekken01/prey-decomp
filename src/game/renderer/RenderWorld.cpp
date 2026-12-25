@@ -1158,7 +1158,7 @@ guiPoint_t	idRenderWorldLocal::GuiTrace( qhandle_t entityHandle, const idVec3 st
 			continue;
 		}
 		// HUMANHEAD: only the guis the caller can interact with
-		if ( !( ( interactiveMask >> ( shader->GetEntityGui() - 1 ) ) & 1 ) ) {
+		if ( !( interactiveMask & ( 1 << ( shader->GetEntityGui() - 1 ) ) ) ) {
 			continue;
 		}
 
@@ -1812,7 +1812,7 @@ void idRenderWorldLocal::PushVolumeIntoTree_r( idRenderEntityLocal *def, idRende
 		d = points[i] * node->plane.Normal() + node->plane[3];
 		if ( d >= 0.0f ) {
 		    front = true;
-		} else if ( d <= 0.0f ) {
+		} else {
 		    back = true;
 		}
 		if ( back && front ) {
@@ -2095,8 +2095,8 @@ void idRenderWorldLocal::DemoSmokeEvent( const idDeclParticle *smoke, const int 
 	if ( !session->writeDemo ) {
 		return;
 	}
-	session->writeDemo->WriteInt( DS_RENDER );
-	session->writeDemo->WriteInt( DC_SMOKE_EVENT );
+	int cmd[2] = { DS_RENDER, DC_SMOKE_EVENT };
+	session->writeDemo->Write( cmd, sizeof( cmd ) );
 	session->writeDemo->WriteHashString( smoke->GetName() );
 	session->writeDemo->WriteInt( systemTimeOffset );
 	session->writeDemo->WriteFloat( diversity );

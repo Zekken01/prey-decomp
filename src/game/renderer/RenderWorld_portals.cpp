@@ -933,6 +933,17 @@ void idRenderWorldLocal::FindViewLightsAndEntities( void ) {
 }
 
 /*
+===================
+SetValidSoundArea
+
+HUMANHEAD: marks an area the listener's sound flood reached
+===================
+*/
+void idRenderWorldLocal::SetValidSoundArea( int area ) {
+	validSoundAreas[area >> 3] |= 1 << ( area & 7 );
+}
+
+/*
 ==============
 NumPortals
 ==============
@@ -1300,7 +1311,7 @@ TestBit
 ===================
 */
 static ID_INLINE bool TestBit( const byte *bits, int index ) {
-	return ( ( bits[index >> 3] >> ( index & 7 ) ) & 1 ) != 0;
+	return ( bits[index >> 3] & ( 1 << ( index & 7 ) ) ) != 0;
 }
 
 /*
@@ -1607,7 +1618,8 @@ void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3
 	if ( validSoundAreas ) {
 		for ( int i = 0; i < numAreas; i++ ) {
 			if ( TestBit( validSoundAreas, i ) ) {
-				idVec3 center = vec3_origin;
+				idVec3 center;
+				center = vec3_origin;
 				int numPortals = NumPortalsInArea( i );
 				for ( int j = 0; j < numPortals; j++ ) {
 					exitPortal_t portal = GetPortal( i, j );
@@ -1623,7 +1635,7 @@ void idRenderWorldLocal::DrawValidSoundAreas( const idVec3 &source, const idMat3
 	}
 }
 
-const float MAX_SOUND_PORTAL_TRACE_DISTANCE = 23622.0f;	// HUMANHEAD: a named constant in the binary
+const float MAX_SOUND_PORTAL_TRACE_DISTANCE = 600.0f * 39.37f;	// HUMANHEAD: 600 meters
 
 /*
 ===================
@@ -1635,7 +1647,7 @@ bounds of its portals. Closed portals add distance and count as occlusions.
 ===================
 */
 void idRenderWorldLocal::SoundPortalFlow_r( int depth, const soundPortalTrace_t *prevStack, int areaNum, float dist, int occlusions, const idVec3 &origin ) {
-	if ( dist >= MAX_SOUND_PORTAL_TRACE_DISTANCE || depth == 10 || occlusions > 1 ) {
+	if ( MAX_SOUND_PORTAL_TRACE_DISTANCE <= dist || depth == 10 || occlusions > 1 ) {
 		return;
 	}
 
@@ -1644,7 +1656,7 @@ void idRenderWorldLocal::SoundPortalFlow_r( int depth, const soundPortalTrace_t 
 		return;
 	}
 
-	validSoundAreas[areaNum >> 3] |= 1 << ( areaNum & 7 );
+	SetValidSoundArea( areaNum );
 
 	float meters = dist * DOOM_TO_METERS;
 	float &areaDist = soundAreaDistances[areaNum];
@@ -1668,14 +1680,11 @@ void idRenderWorldLocal::SoundPortalFlow_r( int depth, const soundPortalTrace_t 
 			continue;
 		}
 
-		int occlusion;
-		float portalDist;
+		int occlusion = 0;
+		float portalDist = 0.0f;
 		if ( re.blockingBits & ( PS_BLOCK_VIEW | PS_BLOCK_AIR ) ) {
 			occlusion = 1;
 			portalDist = 150.0f;
-		} else {
-			occlusion = 0;
-			portalDist = 0.0f;
 		}
 
 		int otherArea = re.areas[0];

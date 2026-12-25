@@ -309,15 +309,14 @@ void idRenderModelStatic::InitFromFile( const char *fileName ) {
 				}
 			}
 		}
-		if ( !ok ) {
-			// fall back to the source model
-			PurgeModel();
-		} else {
+		if ( ok ) {
 			reloadable = true;
 			purged = false;
 			FinishSurfaces();
 			return;
 		}
+		// fall back to the source model
+		PurgeModel();
 	}
 	// HUMANHEAD END
 
