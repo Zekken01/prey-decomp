@@ -128,14 +128,14 @@ void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srf
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		p = tri->verts[i].xyz * ent->axis;
-		float z = ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0f;
-		z = z * ( 1.0f - amount ) + level;
-		z *= amount;
-		z = Max( 0.0f, z );
-		z += minZ;
-		if ( z < p.z ) {
+		float wave = ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0f;
+		wave = wave * ( 1.0f - amount ) + level;
+		float z = wave * amount;
+		z = Max( z, 0.0f );
+		float newZ = z + minZ;
+		if ( p.z > newZ ) {
 			idVec3 start = ent->origin + p;
-			p.z = z;
+			p.z = newZ;
 			if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
 				view->renderWorld->DebugArrow( colorWhite, start, ent->origin + p, 1, 0 );
 			}
