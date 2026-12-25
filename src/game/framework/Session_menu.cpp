@@ -674,8 +674,8 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 		if ( !idStr::Icmp( cmd, "startGame" ) ) {
 			// HUMANHEAD: the menu picks which roadhouse branch the new game starts on;
 			// the casino needs the roadhouse finished first
-			int wicked = guiMainMenu->State().GetInt( "wicked" );
-			int casino = guiMainMenu->State().GetInt( "casino" );
+			bool wicked = guiMainMenu->State().GetBool( "wicked" );
+			bool casino = guiMainMenu->State().GetBool( "casino" );
 			if ( wicked ) {
 				cvarSystem->SetCVarInteger( "g_wicked", 1 );
 				cvarSystem->SetCVarInteger( "g_casino", 0 );
@@ -1276,7 +1276,9 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 
 		if ( !idStr::Icmp( cmd, "CheckUpdate" ) ) {
 			idAsyncNetwork::client.SendVersionCheck();
+#ifndef ID_DEDICATED
 			SetPbMenuGuiVars();
+#endif
 			continue;
 		}
 
@@ -1286,11 +1288,13 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 		}
 
 		if ( !idStr::Icmp( cmd, "checkKeys" ) ) {
+#if ID_ENFORCE_KEY
 			// not a strict check so you silently auth in the background without bugging the user
 			if ( !session->CDKeysAreValid( false ) ) {
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "promptKey force" );
 				cmdSystem->ExecuteCommandBuffer();
 			}
+#endif
 			continue;
 		}
 
@@ -1301,15 +1305,19 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				vcmd = args.Argv( icmd++ );
 			}
 			// HUMANHEAD: the menu's punkbuster checkboxes switch the client and server on or off
+#ifndef ID_DEDICATED
 			if ( !vcmd.Icmp( "client" ) ) {
-				if ( !idStr::Icmp( guiMainMenu->GetStateString( "gui_cl_punkbuster" ), "1" ) ) {
+				bool enable = !idStr::Icmp( guiMainMenu->GetStateString( "gui_cl_punkbuster" ), "1" );
+				if ( enable ) {
 					EnablePbCl();
 				} else {
 					DisablePbCl();
 				}
 			}
+#endif
 			if ( !vcmd.Icmp( "server" ) ) {
-				if ( !idStr::Icmp( guiMainMenu->GetStateString( "gui_sv_punkbuster" ), "1" ) ) {
+				bool enable = !idStr::Icmp( guiMainMenu->GetStateString( "gui_sv_punkbuster" ), "1" );
+				if ( enable ) {
 					EnablePbSv();
 				} else {
 					DisablePbSv();
@@ -1317,7 +1325,9 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			}
 			// filtering PB based on enabled/disabled
 			idAsyncNetwork::client.serverList.ApplyFilter( );
+#ifndef ID_DEDICATED
 			SetPbMenuGuiVars();
+#endif
 			continue;
 		}
 	}
