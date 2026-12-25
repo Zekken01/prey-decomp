@@ -381,36 +381,37 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 		else if ( !token.Icmpn( "subtitle", 8 ) ) {
 			int subNum;
 			float subTime;
-			bool combat;
+			bool combat = false;
 			const char *num = token.c_str();
 			if ( !idStr::Icmpn( num, "subtitlecombat", 14 ) ) {
-				num += 14;
 				combat = true;
+				num += 14;
 			} else {
 				num += 8;
-				combat = false;
 			}
-			if ( *num ) {
-				subNum = atoi( num );
-			} else {
+			if ( !*num ) {
 				subNum = 1;
+			} else {
+				subNum = atoi( num );
 			}
 			if ( !src.ReadToken( &token ) ) {
 				src.Warning( "Expected time after subtext" );
 				return false;
 			}
-			int subChannel = 0;
+			int subChannel;
 			if ( token[0] == 'c' ) {
-				int channel = atoi( token.c_str() + 1 );
-				subChannel = channel - 1;
+				subChannel = atoi( token.c_str() + 1 );
+				subChannel--;
 				if ( subChannel < 0 || subChannel >= MAX_SUBTITLE_CHANNELS ) {
-					src.Warning( "Value '%i' is out of range for MAX_SUBTITLE_CHANNELS.", channel );
+					src.Warning( "Value '%i' is out of range for MAX_SUBTITLE_CHANNELS.", subChannel + 1 );
 					return false;
 				}
 				if ( !src.ReadToken( &token ) ) {
 					src.Warning( "Expected time after subtitle channel" );
 					return false;
 				}
+			} else {
+				subChannel = 0;
 			}
 			subTime = atof( token );
 			if ( !src.ReadToken( &token ) ) {

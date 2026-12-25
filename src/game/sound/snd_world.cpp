@@ -1105,11 +1105,7 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 				float	d = edgeNormal * fromVert;
 				if ( d > 0 ) {
 					// move it in
-					float div = 0.0f;	// HUMANHEAD: guard a zero length edge
-					if ( edgeNormal.LengthSqr() != 0.0f ) {
-						div = edgeNormal.Normalize();
-					}
-					d /= div;
+					d /= edgeNormal.Normalize();
 
 					source -= d * edgeNormal;
 				}
@@ -1174,6 +1170,7 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 		ResolveOrigin( stackDepth+1, &newStack, otherArea, dist+tlenLength+occlusionDistance, occlusions, source, def );
 	}
 }
+
 
 
 /*
@@ -2264,6 +2261,8 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 			}
 			alSourcef( chan->openalSource, AL_GAIN, ( chan->lastVolume ) < ( 1.0f ) ? ( chan->lastVolume ) : ( 1.0f ) );
 			alSourcei( chan->openalSource, AL_LOOPING, ( looping && chan->soundShader->entries[0]->hardwareBuffer ) ? AL_TRUE : AL_FALSE );
+			alSourcef( chan->openalSource, AL_REFERENCE_DISTANCE, mind );	// HUMANHEAD
+			alSourcef( chan->openalSource, AL_MAX_DISTANCE, maxd );
 			alSourcef( chan->openalSource, AL_PITCH, ( slowmoActive && !chan->disallowSlow ) ? ( slowmoSpeed ) : ( 1.0f ) );
 
 			if ( ( !looping && chan->leadinSample->hardwareBuffer ) || ( looping && chan->soundShader->entries[0]->hardwareBuffer ) ) {
@@ -2293,7 +2292,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 				} else {
 					finishedbuffers = 0;
 					alGetSourcei( chan->openalSource, AL_BUFFERS_PROCESSED, &finishedbuffers );
-					finishedbuffers = ( finishedbuffers > 3 ) ? 3 : finishedbuffers;	// HUMANHEAD
+					finishedbuffers = ( finishedbuffers < 3 ) ? finishedbuffers : 3;	// HUMANHEAD
 					alSourceUnqueueBuffers( chan->openalSource, finishedbuffers, &buffers[0] );
 					if ( finishedbuffers == 3 ) {
 						chan->triggered = true;
@@ -2301,7 +2300,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 				}
 
 				// HUMANHEAD: slow motion streams fewer samples per buffer
-				int streamSamples = ( slowmoActive && !chan->disallowSlow ) ? (int)( MIXBUFFER_SAMPLES * slowmoSpeed ) : MIXBUFFER_SAMPLES;
+				int streamSamples = ( slowmoActive && !chan->disallowSlow ) ? ( MIXBUFFER_SAMPLES * slowmoSpeed ) : (float)MIXBUFFER_SAMPLES;
 				for ( j = 0; j < finishedbuffers; j++ ) {
 					if ( chan->GatherChannelSamples( chan->openalStreamingOffset * sample->objectInfo.nChannels, streamSamples * sample->objectInfo.nChannels, alignedInputSamples ) ) {
 						for ( int i = 0; i < ( streamSamples * sample->objectInfo.nChannels ); i++ ) {
