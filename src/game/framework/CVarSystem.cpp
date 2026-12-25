@@ -71,7 +71,7 @@ class idCVarSystemLocal : public idCVarSystem {
 public:
 							idCVarSystemLocal( void );
 
-	virtual					~idCVarSystemLocal( void ) {}
+	virtual					~idCVarSystemLocal( void );
 
 	virtual void			Init( void );
 	virtual void			Shutdown( void );
@@ -486,6 +486,9 @@ void idInternalCVar::InternalSetFloat( const float newValue ) {
 ===============================================================================
 */
 
+
+idCVarSystemLocal::~idCVarSystemLocal( void ) {
+}
 
 idCVarSystemLocal			localCVarSystem;
 idCVarSystem *				cvarSystem = &localCVarSystem;

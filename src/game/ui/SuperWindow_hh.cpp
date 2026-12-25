@@ -19,8 +19,6 @@ void hhSuperWindow::CommonInit() {
 	margins = vec4_origin;
 }
 
-hhSuperWindow::~hhSuperWindow() {
-}
 
 void hhSuperWindow::Draw( int time, float x, float y ) {
 	idWindow::Draw( time, x, y );
@@ -30,6 +28,9 @@ hhSuperWindow::hhSuperWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : id
 	dc = d;
 	gui = g;
 	CommonInit();
+}
+
+hhSuperWindow::~hhSuperWindow() {
 }
 
 hhSuperWindow::hhSuperWindow( idUserInterfaceLocal *g ) : idWindow( g ) {

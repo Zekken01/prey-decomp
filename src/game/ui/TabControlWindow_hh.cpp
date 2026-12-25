@@ -61,6 +61,12 @@ int hhTabControlWindow::GetTabIndex( idWindow *tab ) {
 	return index;
 }
 
+hhTabControlWindow::hhTabControlWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWindow( d, g ) {
+	dc = d;
+	gui = g;
+	CommonInit();
+}
+
 hhTabControlWindow::~hhTabControlWindow() {
 	tabs.Clear();
 	buttons.Clear();
@@ -74,11 +80,6 @@ void hhTabControlWindow::HandleBuddyUpdate( idWindow *buddy ) {
 	ActivateTab( GetButtonIndex( buddy ) );
 }
 
-hhTabControlWindow::hhTabControlWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
 
 hhTabControlWindow::hhTabControlWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	gui = g;

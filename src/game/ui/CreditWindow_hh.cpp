@@ -12,8 +12,19 @@ void hhCreditWindow::CommonInit() {
 	enabled = false;
 }
 
+hhCreditWindow::hhCreditWindow( idUserInterfaceLocal *g ) : hhSplineWindow( g ) {
+	gui = g;
+	CommonInit();
+}
+
 void hhCreditWindow::SetDefaults( void ) {
 	hhSplineWindow::SetDefaults();
+}
+
+hhCreditWindow::hhCreditWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : hhSplineWindow( d, g ) {
+	dc = d;
+	gui = g;
+	CommonInit();
 }
 
 hhCreditWindow::~hhCreditWindow() {
@@ -53,13 +64,4 @@ void hhCreditWindow::Redraw( float x, float y ) {
 	}
 }
 
-hhCreditWindow::hhCreditWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : hhSplineWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
 
-hhCreditWindow::hhCreditWindow( idUserInterfaceLocal *g ) : hhSplineWindow( g ) {
-	gui = g;
-	CommonInit();
-}

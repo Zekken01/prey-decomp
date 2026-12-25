@@ -17,8 +17,6 @@
 ===============================================================================
 */
 
-static idCVar prof_range( "prof_range", "100", CVAR_FLOAT, "range of profiler graph", 1, 10000 );
-static idCVar g_profiler( "g_profiler", "0", CVAR_INTEGER, "in-game profiler, 2=interactive, 1=display only", 0, 2 );
 
 const int	PROFILER_NUM_FRAMES			= 128;		// history, and the graph's width
 const int	PROFILER_GRAPH_HEIGHT		= 256;
@@ -179,7 +177,7 @@ public:
 	virtual void			DrawGraph();
 	virtual void			FrameBoundary();
 	virtual void			SubmitFrameCommand( EProfCommand command );
-	virtual bool			IsInteractive();
+	virtual bool			IsInteractive() { return interactive; }
 	virtual cinData_t		ImageForTime( const int milliseconds );
 
 	virtual void			StartProfile( const char *timingName, bool AllowDuplicates );
@@ -234,6 +232,156 @@ private:
 hhProfilerLocal				profilerLocal;
 hhProfiler *				profiler = &profilerLocal;
 
+static idCVar prof_range( "prof_range", "100", CVAR_FLOAT, "range of profiler graph", 1, 10000 );
+static idCVar g_profiler( "g_profiler", "0", CVAR_INTEGER, "in-game profiler, 2=interactive, 1=display only", 0, 2 );
+
+/*
+================
+hhProfilerLocal::FrameEvents
+
+the mouse goes to the gui while the profiler is interactive
+================
+*/
+void hhProfilerLocal::FrameEvents( void ) {
+	idVec3 unused;
+	static int lastX, lastY, lastButton;
+	static bool lastDown;
+	const char *cmd;
+	sysEvent_t ev;
+	int x, y, button;
+	bool down;
+
+	memset( &ev, 0, sizeof( ev ) );
+
+	if ( interactive ) {
+		usercmdGen->MouseState( &x, &y, &button, &down );
+
+		if ( x != lastX || y != lastY ) {
+			ev.evType = SE_MOUSE;
+			ev.evValue = x - lastX;
+			ev.evValue2 = y - lastY;
+			cmd = gui->HandleEvent( &ev, com_frameTime );
+			if ( cmd && cmd[0] ) {
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+			}
+			lastX = x;
+			lastY = y;
+		}
+
+		if ( button != lastButton || down != lastDown ) {
+			ev.evType = SE_KEY;
+			ev.evValue = button;
+			ev.evValue2 = down;
+			cmd = gui->HandleEvent( &ev, com_frameTime );
+			if ( cmd && cmd[0] ) {
+				cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+			}
+			lastButton = button;
+			lastDown = down;
+		}
+	}
+
+	ev.evType = SE_NONE;
+	cmd = gui->HandleEvent( &ev, com_frameTime );
+	if ( cmd && cmd[0] ) {
+		common->Printf( "frame event returned: '%s'\n", cmd );
+	}
+}
+
+ID_INLINE void hhProfilerLocal::StartInteractive( void ) {
+	if ( !interactive ) {
+		const char *cmd = gui->Activate( true, com_frameTime );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+	}
+	interactive = true;
+}
+
+/*
+================
+hhProfilerLocal::StopInteractive
+================
+*/
+ID_INLINE void hhProfilerLocal::StopInteractive( void ) {
+	if ( interactive ) {
+		const char *cmd = gui->Activate( false, com_frameTime );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
+	}
+	interactive = false;
+}
+
+/*
+================
+hhProfilerLocal::FrameCommand
+================
+*/
+void hhProfilerLocal::FrameCommand( void ) {
+	switch ( frameCommand ) {
+	case PROFCOMMAND_TRAVERSEOUT:
+		TraverseOut();
+		break;
+	case PROFCOMMAND_STARTCAPTURE:
+		capturing = true;
+		break;
+	case PROFCOMMAND_STOPCAPTURE:
+		capturing = false;
+		break;
+	case PROFCOMMAND_TOGGLECAPTURE:
+		capturing ^= 1;
+		break;
+	case PROFCOMMAND_TOGGLEMODE:
+		ClearTimings();
+		capturing = true;
+		mode = ( mode + 1 ) % PROFMODE_NUM_MODES;
+		modeMask = 1 << mode;
+		break;
+	case PROFCOMMAND_TOGGLEMS:
+		milliseconds ^= 1;
+		break;
+	case PROFCOMMAND_TOGGLESMOOTHING:
+		smoothing ^= 1;
+		break;
+	case PROFCOMMAND_RELEASE:
+		g_profiler.SetInteger( 1 );
+		break;
+	case PROFCOMMAND_IN0:	TraverseIn( 0 );	break;
+	case PROFCOMMAND_IN1:	TraverseIn( 1 );	break;
+	case PROFCOMMAND_IN2:	TraverseIn( 2 );	break;
+	case PROFCOMMAND_IN3:	TraverseIn( 3 );	break;
+	case PROFCOMMAND_IN4:	TraverseIn( 4 );	break;
+	case PROFCOMMAND_IN5:	TraverseIn( 5 );	break;
+	case PROFCOMMAND_IN6:	TraverseIn( 6 );	break;
+	case PROFCOMMAND_IN7:	TraverseIn( 7 );	break;
+	case PROFCOMMAND_IN8:	TraverseIn( 8 );	break;
+	case PROFCOMMAND_IN9:	TraverseIn( 9 );	break;
+	case PROFCOMMAND_IN10:	TraverseIn( 10 );	break;
+	case PROFCOMMAND_IN11:	TraverseIn( 11 );	break;
+	case PROFCOMMAND_IN12:	TraverseIn( 12 );	break;
+	case PROFCOMMAND_IN13:	TraverseIn( 13 );	break;
+	case PROFCOMMAND_IN14:	TraverseIn( 14 );	break;
+	}
+
+	if ( g_profiler.IsModified() ) {
+		g_profiler.ClearModified();
+		switch ( g_profiler.GetInteger() ) {
+		case 0:
+			enabled = false;
+			StopInteractive();
+			break;
+		case 1:
+			enabled = true;
+			StopInteractive();
+			break;
+		default:
+			enabled = true;
+			StartInteractive();
+			break;
+		}
+	}
+
+	frameCommand = PROFCOMMAND_NONE;
+}
+
+
 /*
 ================
 hhProfilerLocal::hhProfilerLocal
@@ -244,15 +392,6 @@ hhProfilerLocal::hhProfilerLocal( void ) {
 	image = NULL;
 	mode = PROFMODE_NORMAL;
 	modeMask = PROFMASK_NORMAL;
-}
-
-/*
-================
-hhProfilerLocal::IsInteractive
-================
-*/
-bool hhProfilerLocal::IsInteractive() {
-	return interactive;
 }
 
 /*
@@ -416,58 +555,6 @@ dword hhProfilerLocal::GetColor( int index ) {
 
 /*
 ================
-hhProfilerLocal::FrameEvents
-
-the mouse goes to the gui while the profiler is interactive
-================
-*/
-void hhProfilerLocal::FrameEvents( void ) {
-	static int lastX, lastY, lastButton;
-	static bool lastDown;
-	const char *cmd;
-	sysEvent_t ev;
-	int x, y, button;
-	bool down;
-
-	memset( &ev, 0, sizeof( ev ) );
-
-	if ( interactive ) {
-		usercmdGen->MouseState( &x, &y, &button, &down );
-
-		if ( x != lastX || y != lastY ) {
-			ev.evType = SE_MOUSE;
-			ev.evValue = x - lastX;
-			ev.evValue2 = y - lastY;
-			cmd = gui->HandleEvent( &ev, com_frameTime );
-			if ( cmd && cmd[0] ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
-			}
-			lastX = x;
-			lastY = y;
-		}
-
-		if ( button != lastButton || down != lastDown ) {
-			ev.evType = SE_KEY;
-			ev.evValue = button;
-			ev.evValue2 = down;
-			cmd = gui->HandleEvent( &ev, com_frameTime );
-			if ( cmd && cmd[0] ) {
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
-			}
-			lastButton = button;
-			lastDown = down;
-		}
-	}
-
-	ev.evType = SE_NONE;
-	cmd = gui->HandleEvent( &ev, com_frameTime );
-	if ( cmd && cmd[0] ) {
-		common->Printf( "frame event returned: '%s'\n", cmd );
-	}
-}
-
-/*
-================
 hhProfilerLocal::StartProfile
 ================
 */
@@ -621,99 +708,6 @@ void hhProfilerLocal::TraverseIn( int index ) {
 			shownNode = node;
 		}
 	}
-}
-
-ID_INLINE void hhProfilerLocal::StartInteractive( void ) {
-	if ( !interactive ) {
-		const char *cmd = gui->Activate( true, com_frameTime );
-		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
-	}
-	interactive = true;
-}
-
-/*
-================
-hhProfilerLocal::StopInteractive
-================
-*/
-ID_INLINE void hhProfilerLocal::StopInteractive( void ) {
-	if ( interactive ) {
-		const char *cmd = gui->Activate( false, com_frameTime );
-		cmdSystem->BufferCommandText( CMD_EXEC_NOW, cmd );
-	}
-	interactive = false;
-}
-
-/*
-================
-hhProfilerLocal::FrameCommand
-================
-*/
-void hhProfilerLocal::FrameCommand( void ) {
-	switch ( frameCommand ) {
-	case PROFCOMMAND_TRAVERSEOUT:
-		TraverseOut();
-		break;
-	case PROFCOMMAND_STARTCAPTURE:
-		capturing = true;
-		break;
-	case PROFCOMMAND_STOPCAPTURE:
-		capturing = false;
-		break;
-	case PROFCOMMAND_TOGGLECAPTURE:
-		capturing ^= 1;
-		break;
-	case PROFCOMMAND_TOGGLEMODE:
-		ClearTimings();
-		capturing = true;
-		mode = ( mode + 1 ) % PROFMODE_NUM_MODES;
-		modeMask = 1 << mode;
-		break;
-	case PROFCOMMAND_TOGGLEMS:
-		milliseconds ^= 1;
-		break;
-	case PROFCOMMAND_TOGGLESMOOTHING:
-		smoothing ^= 1;
-		break;
-	case PROFCOMMAND_RELEASE:
-		g_profiler.SetInteger( 1 );
-		break;
-	case PROFCOMMAND_IN0:	TraverseIn( 0 );	break;
-	case PROFCOMMAND_IN1:	TraverseIn( 1 );	break;
-	case PROFCOMMAND_IN2:	TraverseIn( 2 );	break;
-	case PROFCOMMAND_IN3:	TraverseIn( 3 );	break;
-	case PROFCOMMAND_IN4:	TraverseIn( 4 );	break;
-	case PROFCOMMAND_IN5:	TraverseIn( 5 );	break;
-	case PROFCOMMAND_IN6:	TraverseIn( 6 );	break;
-	case PROFCOMMAND_IN7:	TraverseIn( 7 );	break;
-	case PROFCOMMAND_IN8:	TraverseIn( 8 );	break;
-	case PROFCOMMAND_IN9:	TraverseIn( 9 );	break;
-	case PROFCOMMAND_IN10:	TraverseIn( 10 );	break;
-	case PROFCOMMAND_IN11:	TraverseIn( 11 );	break;
-	case PROFCOMMAND_IN12:	TraverseIn( 12 );	break;
-	case PROFCOMMAND_IN13:	TraverseIn( 13 );	break;
-	case PROFCOMMAND_IN14:	TraverseIn( 14 );	break;
-	}
-
-	if ( g_profiler.IsModified() ) {
-		g_profiler.ClearModified();
-		switch ( g_profiler.GetInteger() ) {
-		case 0:
-			enabled = false;
-			StopInteractive();
-			break;
-		case 1:
-			enabled = true;
-			StopInteractive();
-			break;
-		default:
-			enabled = true;
-			StartInteractive();
-			break;
-		}
-	}
-
-	frameCommand = PROFCOMMAND_NONE;
 }
 
 /*

@@ -240,13 +240,6 @@ inline void stPbSdk::shutdown ( void ) {
 	pbsdk = NULL ;
 }
 
-inline void stPbCl::shutdown ( void ) {
-	UnloadClientDll() ;
-	UnloadAgentDll() ;
-	init() ;
-	pbsdk = NULL ;
-}
-
 inline void stPbSv::shutdown ( void ) {
 	UnloadServerDll() ;
 	UnloadClientDll() ;

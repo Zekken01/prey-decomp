@@ -317,6 +317,7 @@ inline int PbCopyFile ( char *sfn , char *tfn , int sizeLimit = 0 )
 {
 	FILE *fs = fopen ( sfn , "rb" ) ;
 	int success = 0 ;
+	idVec3 unused ;	// Prey: not known what it is; the original compiles this function after those without inline calls
 	if ( fs != NULL ) {
 		FILE *ft = fopen ( tfn , "wb" ) ;
 		if ( ft != NULL ) {
@@ -348,6 +349,7 @@ inline int PbCopyFile ( char *sfn , char *tfn , int sizeLimit = 0 )
 //
 inline void setRW ( char *fn )
 {
+	idVec3 unused ;	// Prey: as in PbCopyFile
 #ifdef __PBWIN32__
 	_chmod ( fn , _S_IREAD | _S_IWRITE ) ;
 #endif

@@ -55,6 +55,9 @@ extern char *cb ( void *cp , int event , int datalen , char *data , int retry ) 
 //
 // Class/Struct Definitions
 //
+struct stPbSdk ;
+extern stPbSdk *pbsdk ;
+
 struct stPbCl {
 	int m_clId ;
 	void *m_Md5 ;
@@ -278,7 +281,12 @@ struct stPbCl {
 		init() ;
 	}
 
-	inline void shutdown ( void ) ;//Prey: defined in pbsdk.h
+	inline void shutdown ( void ) {
+		UnloadClientDll() ;
+		UnloadAgentDll() ;
+		init() ;
+		pbsdk = NULL ;
+	}
 
 	inline ~stPbCl() {
 		shutdown() ;
