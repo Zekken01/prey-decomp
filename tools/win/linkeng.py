@@ -226,13 +226,19 @@ def main():
         nameless.append(os.path.join(work, "unknown%d.obj" % i))
         with open(nameless[-1], "wb") as f:
             f.write(struct.pack("<HHIIIHH", 0x14C, 0, 0, 20, 0, 0, 0) + struct.pack("<I", 4))
+    # the client's header counts two C++ files more, which left no code, no data and no imports: their names are not known
+    for i in range(2 if which == "client" else 0):
+        source = os.path.join(work, "unknown%d.cpp" % (i + 2))
+        open(source, "w").close()
+        objects.append(source[:-4] + ".obj")
+        subprocess.run([cl, "/nologo", "/c", "/O2", "/MT", "/Fo" + objects[-1], source], env=env, check=True, capture_output=True)
     base = out[:-4]
     extra = os.environ.get("LINK_EXTRA", "").split()
     res = os.path.join(work, "doom.res")
     subprocess.run([os.path.join(binaries, "rc.exe"), "/l", "0x409", "/d", "NDEBUG", "/fo", res, "doom.rc"], env=env,
                    cwd=os.path.join(root, "sys", "win32", "rc"), check=True, capture_output=True)
     arguments = (FLAGS + ["/OUT:" + out, "/PDB:" + base + ".pdb", "/PDBALTPATH:" + PDB_PATH[which], "/MAP:" + base + ".map",
-                          "/MANIFEST", "/MANIFESTFILE:" + out + ".intermediate.manifest"] + extra
+                          "/MANIFEST", "/MANIFESTFILE:" + out + ".intermediate.manifest"] + (["/LARGEADDRESSAWARE"] if which == "client" else []) + extra
                  + LIBS[which] + [ids, "iphlpapi.lib", "version.lib", "eaxguid.lib"] + IDE_LIBS + [curl] + LAST_LIBS[which] + objects + [res] + nameless)
     choices = os.path.join(cc.REPO, "config", "win", "fold_%s.txt" % which)
     if os.path.exists(choices) and "NOFOLD" not in os.environ:
