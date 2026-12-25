@@ -2213,7 +2213,12 @@ void idFileSystemLocal::AddGameDirectory( const char *path, const char *dir ) {
 	pakfiles.Sort();
 
 	for ( i = 0; i < pakfiles.Num(); i++ ) {
+#ifdef ID_DEDICATED
+		const char *name = pakfiles[i];		// only the server's code has the name in a variable
+		pakfile = BuildOSPath( path, dir, name );
+#else
 		pakfile = BuildOSPath( path, dir, pakfiles[i] );
+#endif
 		pak = LoadZipFile( pakfile );
 		if ( !pak ) {
 			continue;

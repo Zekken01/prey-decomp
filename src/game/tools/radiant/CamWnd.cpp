@@ -583,6 +583,7 @@ void CCamWnd::Cam_NavLook() {
 void CCamWnd::Cam_NavOrbit() {
 	idAngles	angles;
 	int x, y;
+	idMat3		mat, axis;		// never used
 	Sys_GetCursorPos(&x, &y);
 	if (x != m_ptCursor.x || y != m_ptCursor.y) {
 		x -= m_ptCursor.x;

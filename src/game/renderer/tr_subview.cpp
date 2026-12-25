@@ -470,6 +470,7 @@ Written from the Mac binary.
 static viewDef_t *R_SkyboxPortalViewBySurface( drawSurf_t *drawSurf, renderEntity_t *ent ) {
 	viewDef_t		*parms;
 	orientation_t	surface, camera;
+	idPlane			originalPlane, plane;
 
 	if ( !ent || !ent->remoteRenderView ) {
 		return NULL;

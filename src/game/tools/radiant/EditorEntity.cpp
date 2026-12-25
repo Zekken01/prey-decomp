@@ -562,6 +562,7 @@ entity_t *Entity_PostParse(entity_t *ent, brush_t *pList) {
 	eclass_t	*e;
 	brush_t		*b;
 	idVec3		mins, maxs, zero;
+	idVec3		org, size, angles;		// never used
 	idBounds bo;
 
 	zero.Zero();
@@ -706,7 +707,7 @@ entity_t *Entity_PostParse(entity_t *ent, brush_t *pList) {
 		if (!hasModel || (ent->eclass->nShowFlags & ECLASS_LIGHT && hasModel)) {
 			// create a custom brush
 			if (ent->trackLightOrigin) {
-				mins = ent->lightOrigin + e->mins;
+				mins = e->mins + ent->lightOrigin;
 				maxs = e->maxs + ent->lightOrigin;
 			} else {
 				mins = e->mins + ent->origin;
