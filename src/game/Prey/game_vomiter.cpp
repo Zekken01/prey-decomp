@@ -302,9 +302,7 @@ void hhVomiter::Event_DamagePulse() {
 void hhVomiter::Event_MovablePulse() {
 	// Spawn movables
 	idDict args;
-	idEntity *ent;
-	idVec3 vel, dir;
-	
+
 	const char *movableName = spawnArgs.RandomPrefix("def_movable", gameLocal.random);
 	if (movableName && *movableName) {
 		args.Clear();
@@ -317,17 +315,7 @@ void hhVomiter::Event_MovablePulse() {
 			args.SetFloat("removeTime", removeTime);
 		}
 
-		for (int ix=0; ix<numMovables; ix++) {
-			dir = GetAxis()[2];
-			dir.x += gameLocal.random.CRandomFloat();
-			dir.y += gameLocal.random.CRandomFloat();
-			dir.z += gameLocal.random.RandomFloat()*3.0f;
-			dir.NormalizeFast();
-			vel = dir * (minMovableVel + gameLocal.random.RandomFloat()*(maxMovableVel-minMovableVel));
-			ent = gameLocal.SpawnObject( movableName, &args );
-			ent->GetPhysics()->SetLinearVelocity( vel );
-			ent->fl.takedamage = false;		// don't let the radius damage affect them
-		}
+		// 1.4 no longer spawns the movables; the SDK has a loop over numMovables here
 	}
 	PostEventSec( &EV_MovablePulse, secBetweenMovables );	// Self repeating event
 }

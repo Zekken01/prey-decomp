@@ -716,6 +716,8 @@ void hhPlayerView::SetLetterBox(bool on) {
 //------------------------------------------------------
 // RenderPlayerView
 //------------------------------------------------------
+extern int guiBeingDrawn;	// defined in MultiplayerGame.cpp
+
 void hhPlayerView::RenderPlayerView( idUserInterface *hud ) {
 	const renderView_t *view = player->GetRenderView();
 
@@ -738,7 +740,9 @@ void hhPlayerView::RenderPlayerView( idUserInterface *hud ) {
 	// HUMANHEAD: Draw the HUD after all over overlay effects.
 	if (hud) {
 		hud->SetStateBool("letterbox", bLetterBox);
+		guiBeingDrawn = 2;
 		player->DrawHUD( hud );
+		guiBeingDrawn = 0;
 	}
 
 	if ( net_clientLagOMeter.GetBool() && lagoMaterial && gameLocal.isClient ) {

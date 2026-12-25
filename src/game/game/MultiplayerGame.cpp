@@ -2312,6 +2312,10 @@ const char* idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 idMultiplayerGame::Draw
 ================
 */
+// Added in 1.4: 1 while the multiplayer menu is drawn, 2 while the HUD is. Nothing in the game library reads it.
+// The name is ours.
+int guiBeingDrawn;
+
 bool idMultiplayerGame::Draw( int clientNum ) {
 	hhPlayer *player, *viewPlayer; //HUMANHEAD rww - changed to hhPlayer
 
@@ -2384,7 +2388,9 @@ bool idMultiplayerGame::Draw( int clientNum ) {
 		DrawChat();
 		if ( currentMenu == 1 ) {
 			UpdateMainGui();
+			guiBeingDrawn = 1;
 			mainGui->Redraw( gameLocal.time );
+			guiBeingDrawn = 0;
 		} else {
 			msgmodeGui->Redraw( gameLocal.time );
 		}

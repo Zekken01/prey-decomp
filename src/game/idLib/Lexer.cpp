@@ -481,7 +481,13 @@ int idLexer::ReadString( idToken *token, int quote ) {
 				idLexer::Error( "newline inside string" );
 				return 0;
 			}
-			token->AppendDirty( *idLexer::script_p++ );
+			if ( (unsigned char)*idLexer::script_p < 0x80 ) {
+				token->AppendDirty( *idLexer::script_p++ );
+			} else {
+				// first byte of a double-byte character: take both
+				token->AppendDirty( *idLexer::script_p++ );
+				token->AppendDirty( *idLexer::script_p++ );
+			}
 		}
 	}
 	token->data[token->len] = '\0';
@@ -507,16 +513,24 @@ idLexer::ReadName
 ================
 */
 int idLexer::ReadName( idToken *token ) {
-	char c;
+	unsigned char c;
 
 	token->type = TT_NAME;
 	do {
-		token->AppendDirty( *idLexer::script_p++ );
-		c = *idLexer::script_p;
+		if ( (unsigned char)*idLexer::script_p < 0x80 ) {
+			token->AppendDirty( *idLexer::script_p++ );
+			c = *idLexer::script_p;
+		} else {
+			// first byte of a double-byte character: take both
+			token->AppendDirty( *idLexer::script_p++ );
+			token->AppendDirty( *idLexer::script_p++ );
+			c = *idLexer::script_p;
+		}
 	} while ((c >= 'a' && c <= 'z') ||
 				(c >= 'A' && c <= 'Z') ||
 				(c >= '0' && c <= '9') ||
 				c == '_' ||
+				c >= 0x80 ||
 				// if treating all tokens as strings, don't parse '-' as a seperate token
 				((idLexer::flags & LEXFL_ONLYSTRINGS) && (c == '-')) ||
 				// if special path name characters are allowed
@@ -852,7 +866,7 @@ int idLexer::ReadToken( idToken *token ) {
 		// if names are allowed to start with a number
 		if ( idLexer::flags & LEXFL_ALLOWNUMBERNAMES ) {
 			c = *idLexer::script_p;
-			if ( (c >= 'a' && c <= 'z') ||	(c >= 'A' && c <= 'Z') || c == '_' ) {
+			if ( (c >= 'a' && c <= 'z') ||	(c >= 'A' && c <= 'Z') || c == '_' || c >= 0x80 ) {
 				if ( !idLexer::ReadName( token ) ) {
 					return 0;
 				}
@@ -866,7 +880,7 @@ int idLexer::ReadToken( idToken *token ) {
 		}
 	}
 	// if there is a name
-	else if ( (c >= 'a' && c <= 'z') ||	(c >= 'A' && c <= 'Z') || c == '_' ) {
+	else if ( (c >= 'a' && c <= 'z') ||	(c >= 'A' && c <= 'Z') || c == '_' || c >= 0x80 ) {
 		if ( !idLexer::ReadName( token ) ) {
 			return 0;
 		}
