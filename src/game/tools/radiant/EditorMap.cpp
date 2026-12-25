@@ -697,11 +697,12 @@ bool Map_SaveFile(const char *filename, bool use_region, bool autosave) {
 		backup.StripFileExtension();
 		backup.SetFileExtension( ".bak" );
 		if ( _unlink(backup) != 0 && errno != 2 ) { // errno 2 means the file doesn't exist, which we don't care about
-			g_pParentWnd->MessageBox( va("Unable to delete %s: %s", backup.c_str(), strerror(errno) ), "File Error" );
+			g_pParentWnd->MessageBox( va("Unable to delete the old .bak file: %d", errno ), "File Error" );
 		}
 
-		if ( rename(filename, backup) != 0 ) {
-			g_pParentWnd->MessageBox( va("Unable to rename %s to %s: %s", filename, backup.c_str(), strerror(errno) ), "File Error" );
+		// HUMANHEAD: nor does a file that may not be renamed
+		if ( rename(filename, backup) != 0 && errno != 2 && errno != 13 ) {
+			g_pParentWnd->MessageBox( va("Unable to rename .map to the .bak: %d", errno ), "File Error" );
 		}
 	}
 
@@ -1146,6 +1147,9 @@ void Map_ImportBuffer(char *buf, bool renameEntities) {
 	entity_t	*ent;
 	brush_t		*b = NULL;
 	CPtrArray	ptrs;
+	idList<idStr *> newNames;		// HUMANHEAD: of all entities that were added
+	int			numRenamed = 0;
+	int			numAdjusted = 0;
 
 	Select_Deselect();
 
@@ -1165,6 +1169,10 @@ void Map_ImportBuffer(char *buf, bool renameEntities) {
 		g_qeglobals.bOldBrushes = false;
 		g_qeglobals.bPrimitBrushes = false;
 		g_qeglobals.mapVersion = 1.0;
+
+		if (!g_bCloning) {
+			common->Printf("--- Map_ImportBuffer ---\n");
+		}
 
 		if (GetToken(true)) {
 			if (stricmp(token, "Version") == 0) {
@@ -1212,6 +1220,7 @@ void Map_ImportBuffer(char *buf, bool renameEntities) {
 				CString str = ValueForKey(ent, "target");
 				CString strKey;
 				CString strTarget("");
+				/*
 				if (str.GetLength() > 0) {
 					if (FindEntity("target", str.GetBuffer(0))) {
 						if (!mapStr.Lookup(str, strKey)) {
@@ -1225,6 +1234,7 @@ void Map_ImportBuffer(char *buf, bool renameEntities) {
 						SetKeyValue(ent, "target", strTarget.GetBuffer(0));
 					}
 				}
+				*/
 
 				/*
 				 * str = ValueForKey(ent, "name"); if (str.GetLength() > 0) { if
@@ -1237,8 +1247,13 @@ void Map_ImportBuffer(char *buf, bool renameEntities) {
 				CString cstrNameNew = ValueForKey(ent, "name");
 				if (cstrNameOld != cstrNameNew)
 				{
+					if (!g_bCloning) {
+						common->Printf("Entity \"%s\" renamed to \"%s\"\n", (const char *)cstrNameOld, (const char *)cstrNameNew);
+					}
+					numRenamed++;
 					RemappedNames.Set(cstrNameOld, cstrNameNew);
 				}
+				newNames.Append(new idStr(cstrNameNew));
 				//
 				// if (strTarget.GetLength() > 0) SetKeyValue(ent, "target",
 				// strTarget.GetBuffer(0));
@@ -1256,41 +1271,42 @@ void Map_ImportBuffer(char *buf, bool renameEntities) {
 			}
 		}
 
-		// now iterate through the remapped names, and see if there are any target-connections that need remaking...
-		//
-		// (I could probably write this in half the size with STL, but WTF, work with what we have...)
-		//
-		int iNumKeyVals = RemappedNames.GetNumKeyVals();
-		for (int iKeyVal=0; iKeyVal < iNumKeyVals; iKeyVal++)
-		{
-			const idKeyValue *pKeyVal = RemappedNames.GetKeyVal( iKeyVal );
-
-			LPCSTR psOldName = pKeyVal->GetKey().c_str();
-			LPCSTR psNewName = pKeyVal->GetValue().c_str();
-
-			entity_t *pEntOld = FindEntity("name", psOldName);	// original ent we cloned from
-			entity_t *pEntNew = FindEntity("name", psNewName);	// cloned ent
-
-			if (pEntOld && pEntNew)
-			{
-				CString cstrTargetNameOld = ValueForKey(pEntOld, "target");
-				if (!cstrTargetNameOld.IsEmpty())
-				{
-					// ok, this ent was targeted at another ent, so it's clone needs updating to point to
-					//	the clone of that target, so...
-					//
-					entity_t *pEntOldTarget = FindEntity("name", cstrTargetNameOld);
-					if ( pEntOldTarget )
-					{
-						LPCSTR psNewTargetName = RemappedNames.GetString( cstrTargetNameOld );
-						if (psNewTargetName && psNewTargetName[0])
-						{								
-							SetKeyValue(pEntNew, "target", psNewTargetName);
+		// HUMANHEAD: values that are the old name of an entity in the buffer become its new name, whatever the key
+		static const char *ignoreKeys[] = { "classname", "name", "model", NULL };
+		for (int i = 0; i < newNames.Num(); i++) {
+			ent = FindEntity("name", newNames[i]->c_str());
+			if (ent) {
+				int count = ent->epairs.GetNumKeyVals();
+				for (int j = 0; j < count; j++) {
+					const idKeyValue *kv = ent->epairs.GetKeyVal(j);
+					bool ignore = false;
+					for (int k = 0; ignoreKeys[k]; k++) {
+						if (kv->GetKey().Icmp(ignoreKeys[k]) == 0) {
+							ignore = true;
+							break;
+						}
+					}
+					if (ignore) {
+						continue;
+					}
+					CString value = kv->GetValue();
+					if (!value.IsEmpty()) {
+						const char *newName = RemappedNames.GetString(value, NULL);
+						if (newName && newName[0]) {
+							SetKeyValue(ent, kv->GetKey(), newName);
+							numAdjusted++;
 						}
 					}
 				}
 			}
 		}
+		newNames.DeleteContents(true);
+
+		if (!g_bCloning) {
+			common->Printf("Renamed entities: %d\n", numRenamed);
+			common->Printf("Adjusted references: %d\n", numAdjusted);
+		}
+		// HUMANHEAD END
 	}
 
 	//
