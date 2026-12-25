@@ -15,28 +15,42 @@ from the project file.
 
 ## Game library
 
-`gamex86.dll` of 20 September 2007, from `base/game03.pk4`. 97.2% of its code matches, addresses included
-(24 December 2026).
+`gamex86.dll` of 20 September 2007, from `base/game03.pk4`. **Done on 25 December 2026: it links byte-identical.**
 
     python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib sp1
     python tools/win/cc.py src/game src/game/2005game.vcproj build/win/game sp1
-    python tools/win/check.py orig/gamex86_2007-09-20.dll build/check07.txt build/win/game build/win/idlib <msvc>/lib/libcmt.lib <msvc>/lib/libcpmt.lib
+    python tools/win/link.py build/win/game build/win/idlib build/win/link/gamex86.dll orig/gamex86_2007-09-20.dll
 
-Open, largest first:
+What it took beyond the code itself, all of which will matter for the engine too:
 
-- Functions that differ only in the order of operands or instructions: `hhPlayer::Killed` (one addition),
-  `hhAIVehicleInterface::RetrievePilotInput`, `hhPod` and `hhSphere::GetPhysicsToVisualTransform`,
-  `hhUtils::ProjectOntoScreen`, `idMultiplayerGame::Draw`.
-- `hhPlayer::UpdateHud`, `idGameLocal::SpawnPlayer` and `idAnimManager::PrintMemInfo` match without debug
-  information and do not with it. The cause is not known.
-- Not looked at yet: `hhGravitySwitch::Event_PostSpawn`, `idModelExport::ConvertMayaToMD5`,
-  `hhAnim::InitFrameCommandEvent`, `idParser::ReadToken`, part of `idSIMD_SSE::DeriveTangents`.
-- The original's idLib calls `new[]` and `delete[]` where our objects call `new` and `delete`.
-- Start-up functions of static objects whose order in the original is not settled, and 15 KB of the C runtime.
+- The order of instructions depends on how many names the compiler has seen before a function, so the headers and the
+  precompiled headers have to be exactly the original's. The project was built without `_D3SDK`, and the prey files
+  use a precompiled header through `prey_local.h`.
+- idLib was built with the MFC headers in view. It then calls `operator new[]` where it otherwise calls `new`.
+- The linker's choice between identical functions depends on every section of every object, dropped ones included.
+
+### How the linker folds identical functions
+
+link.exe of Service Pack 1 with `/OPT:ICF` sorts the COMDAT sections of each output group (`.text`, `.text$x`, `.rdata`,
+...) with `qsort`. The first of a run of equal sections is kept. The sort keys, in this order:
+
+1. sections nothing refers to come last;
+2. number of relocations, then size;
+3. a hash, CRC-32 over the relocations: offset and type, then the hash of the target if it is a COMDAT section, else
+   the target's **module number and section number**. For every group after the first, the module and section number of
+   the kept copy is added for targets in earlier groups;
+4. the checksum of the contents.
+
+`qsort` is not stable, so which of several equal sections comes first depends on all other entries. One more function
+in a library file, even if it is dropped, moves the choice in hundreds of places. That also makes it possible to work
+backwards: from the kept copies in the original one can tell where a dropped function was and what it consisted of.
+This is how the stand-in `DoubleByteShare` in `Lexer.cpp` was found: exactly one function, between the constructors and
+the destructor, six sections, one local object with a destructor. The size of `.reloc`, computed before anything is
+dropped, adds that it held five addresses.
 
 ## Order of work
 
-1. Close the list above, then link the library and compare it with the original.
+1. Game library: done.
 2. A Windows source tree for the engine on this branch: the Mac engine source, plus the editors and `sys/win32`
    from Doom 3's GPL release, plus `sys/stub` for the server.
 3. Dedicated server. It is the smaller engine, with `ID_DEDICATED` defined.

@@ -4,11 +4,21 @@
 
 | Original | What | State |
 |---|---|---|
-| `gamex86.dll`, 20 September 2007 | game library | **97.2% of the code bytes match**, addresses included |
+| `gamex86.dll`, 20 September 2007 | game library | **100%: rebuilds byte-identical**, SHA-256 `74d436d376ba1447…` |
 | `PREYDed.exe` | dedicated server | not started; unedited source gives 63.9% of the code, addresses not checked |
 | `prey.exe` | client | not started; unedited source gives 60.8% of the code, addresses not checked |
 
-The figure for the game library leaves out the padding between functions and includes Microsoft's runtime. A function matches if its bytes are the same and everything it refers to is where the rest of the program expects it (`tools/win/check.py`). The library itself is not linked yet. [`config/win/PLAN.md`](config/win/PLAN.md) has the details and the order of work.
+The game library is compiled and linked from the source here with Microsoft's own tools, and the result is the original file, byte for byte. Its link time and debug identifier are set to the original's values afterwards. To build and compare it:
+
+```
+python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib sp1
+python tools/win/cc.py src/game src/game/2005game.vcproj build/win/game sp1
+python tools/win/link.py build/win/game build/win/idlib build/win/link/gamex86.dll orig/gamex86_2007-09-20.dll
+```
+
+One function in `idLib/Lexer.cpp`, `DoubleByteShare`, is a stand-in. The original had some function there that nothing called; the linker dropped it, and only its effect on the order of other functions is left. No code of it is in the original file, so its real name and contents are not known.
+
+[`config/win/PLAN.md`](config/win/PLAN.md) has the details and the order of work.
 
 The 1.4 game installation also contains an older `gamex86.dll` of September 2006, which the newer one replaces. It is not a target.
 
@@ -16,7 +26,7 @@ What is known so far:
 
 - All three were built with Visual C++ 2005 Service Pack 1 (14.00.50727.762), without link-time code generation.
 - The compiler settings are those in the Prey SDK's own project files.
-- The game library is the source of the Prey SDK with few changes: double-byte text in `idLexer`, a flag set while menus and the HUD are drawn, and vomiters that no longer spawn movables.
+- The game library is the source of the Prey SDK with few changes: double-byte text in `idLexer`, which only the game library has and the engine does not, a flag set while menus and the HUD are drawn, and vomiters that no longer spawn movables.
 - The client contains the level editor and the other Doom 3 tools, which the Mac version lacks. Doom 3's GPL source provides them.
 - About 90% of the server's functions are the same as in the client, addresses aside (`tools/win/overlap.py`).
 - The Windows files have no function names. Names come from the Mac binaries, and from the Linux 1.4 game library, which exports about 14,500 of them.

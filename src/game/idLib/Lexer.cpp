@@ -1759,16 +1759,18 @@ idLexer::idLexer( const char *ptr, int length, const char *name, int flags ) {
 
 /*
 ================
-CheckDoubleByteText
+DoubleByteShare
 
 A stand-in, the original is not known. The Windows 1.4 game library was linked from a Lexer.cpp with one more function
-than the SDK has, between the constructors and the destructor. Nothing called it, so the linker dropped it and only its
-effect on the order of other functions is left: it took six sections, which fits a function with one local object that
-has a destructor and two string constants. Name and contents are ours.
+than the SDK has, between the constructors and the destructor. Nothing called it, so the linker dropped it, but it left
+traces. The order of other functions shows that it took six sections and had one local object with a destructor, the
+size of .reloc that it held five addresses. That fits one string constant and one 0.0f or 1.0f, which gets a section
+but is not loaded by address. Name and contents are ours.
 ================
 */
-bool CheckDoubleByteText( idLexer &lexer, const char *text ) {
+float DoubleByteShare( idLexer &lexer, const char *text ) {
 	idStr string = text;
+	int count = 0;
 
 	for ( int i = 0; i < string.Length(); i++ ) {
 		if ( (unsigned char)string[i] < 0x80 ) {
@@ -1776,14 +1778,11 @@ bool CheckDoubleByteText( idLexer &lexer, const char *text ) {
 		}
 		if ( ++i >= string.Length() ) {
 			lexer.Warning( "incomplete double-byte character in '%s'", text );
-			return false;
+			return 0.0f;
 		}
-		if ( (unsigned char)string[i] < 0x40 ) {
-			lexer.Warning( "invalid double-byte character in '%s'", text );
-			return false;
-		}
+		count += 2;
 	}
-	return true;
+	return (float)count / string.Length();
 }
 
 /*
