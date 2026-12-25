@@ -20,6 +20,13 @@ STAMPS = {"client": (0x47437C7A, bytes.fromhex("d2151eeb7dbe894483a717102354453d
           "server": (0x47437D8A, bytes.fromhex("42bcf8323900cf488f5684b841f562cb") + struct.pack("<I", 1))}
 
 
+def tool_id(path, tool, build):
+    """Name the tool that made the objects in a file; the linker counts them in the header of the program."""
+    d = open(path, "rb").read()
+    d = re.sub(rb"@comp\.id.{4}", lambda m: b"@comp.id" + struct.pack("<HH", build, tool), d, flags=re.S)
+    open(path, "wb").write(d)
+
+
 def stamp(path, time, pdb):
     """Set the link time and the .pdb identifier to the original's, then the checksum."""
     d = bytearray(open(path, "rb").read())
@@ -162,14 +169,26 @@ def main():
     for f in ("dxguid.asm", "dilib_keyboard.asm", "dilib_mouse2.asm", "../../sys/win32/lglcd/lglcd.asm"):
         subprocess.run([os.path.join(binaries, "ml.exe"), "/nologo", "/c", "/coff", "/Cp", "/Fo" + made(f), os.path.join(lib, f)],
                        env=env, cwd=root, check=True, capture_output=True)
+    # the originals were made by older tools; which of them made which is a guess, their numbers are not
+    for f, number in (("stubs", (28, 9178)), ("eaxguid", (11, 8168)), ("dxguid", (29, 9178)), ("lglcd", (10, 8966)),
+                      ("dilib_keyboard", (28, 9178)), ("dilib_mouse2", (28, 9178))):
+        tool_id(os.path.join(work, f + ".obj"), *number)
     for f, parts in (("dinput", ["dilib_keyboard.asm", "dilib_mouse2.asm"]), ("dsound", [])):
         imp = os.path.join(work, f + "_import.lib")
         tool("lib", ["/NOLOGO", "/MACHINE:X86", "/DEF:" + os.path.join(lib, f + ".def"), "/OUT:" + imp, made("stubs.c")])
+        d = open(imp, "rb").read()
+        open(imp, "wb").write(d.replace(b"@comp.id" + struct.pack("<HH", 50727, 123), b"@comp.id" + struct.pack("<HH", 9210, 25)))
         tool("lib", ["/NOLOGO", "/OUT:" + os.path.join(work, f + ".lib"), imp] + [made(p) for p in parts])
     tool("lib", ["/NOLOGO", "/OUT:" + os.path.join(work, "dxguid.lib"), made("dxguid.asm")])
     tool("lib", ["/NOLOGO", "/OUT:" + os.path.join(work, "eaxguid.lib"), made("eaxguid.c")])
     tool("lib", ["/NOLOGO", "/OUT:" + os.path.join(work, "lgLcd.lib"), made("lglcd.asm")])
     objects = [obj(f) for f in files if not f.startswith("curl/")]
+    # the originals' headers count two objects that do not name the tool that made them; nothing else is known of them
+    nameless = []
+    for i in range(2):
+        nameless.append(os.path.join(work, "unknown%d.obj" % i))
+        with open(nameless[-1], "wb") as f:
+            f.write(struct.pack("<HHIIIHH", 0x14C, 0, 0, 20, 0, 0, 0) + struct.pack("<I", 4))
     base = out[:-4]
     extra = os.environ.get("LINK_EXTRA", "").split()
     res = os.path.join(work, "doom.res")
@@ -177,7 +196,7 @@ def main():
                    cwd=os.path.join(root, "sys", "win32", "rc"), check=True, capture_output=True)
     arguments = (FLAGS + ["/OUT:" + out, "/PDB:" + base + ".pdb", "/PDBALTPATH:" + PDB_PATH[which], "/MAP:" + base + ".map",
                           "/MANIFEST", "/MANIFESTFILE:" + out + ".intermediate.manifest"] + extra
-                 + LIBS[which] + [ids, "iphlpapi.lib", "version.lib", "eaxguid.lib"] + IDE_LIBS + [curl] + LAST_LIBS[which] + objects + [res])
+                 + LIBS[which] + [ids, "iphlpapi.lib", "version.lib", "eaxguid.lib"] + IDE_LIBS + [curl] + LAST_LIBS[which] + objects + [res] + nameless)
     choices = os.path.join(cc.REPO, "config", "win", "fold_%s.txt" % which)
     if os.path.exists(choices) and "NOFOLD" not in os.environ:
         rsp = os.path.join(work, "first.rsp")

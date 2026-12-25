@@ -96,7 +96,6 @@ renderer/tr_trisurf.cpp                              both
 renderer/tr_turboshadow.cpp                          both
 renderer/VertexCache.cpp                             both
 renderer/jpeg-6/jcapimin.c                           both
-renderer/jpeg-6/jcapistd.c                           both
 renderer/jpeg-6/jccoefct.c                           both
 renderer/jpeg-6/jccolor.c                            both
 renderer/jpeg-6/jcdctmgr.c                           both
@@ -110,7 +109,6 @@ renderer/jpeg-6/jcparam.c                            both
 renderer/jpeg-6/jcphuff.c                            both
 renderer/jpeg-6/jcprepct.c                           both
 renderer/jpeg-6/jcsample.c                           both
-renderer/jpeg-6/jctrans.c                            both
 renderer/jpeg-6/jdapimin.c                           both
 renderer/jpeg-6/jdapistd.c                           both
 renderer/jpeg-6/jdatadst.c                           both
