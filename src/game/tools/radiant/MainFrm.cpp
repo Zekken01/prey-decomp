@@ -436,7 +436,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_VIEW_DOWNFLOOR, OnViewDownfloor)
 	ON_COMMAND(ID_VIEW_ENTITY, OnViewEntity)
 	ON_COMMAND(ID_VIEW_MEDIABROWSER, OnViewMediaBrowser)
-	ON_COMMAND(ID_VIEW_FRONT, OnViewFront)
+	ON_COMMAND(ID_VIEW_FRONT, OnViewSide)		// HUMANHEAD: these two are exchanged
 	ON_COMMAND(ID_VIEW_SHOWBLOCKS, OnViewShowblocks)
 	ON_COMMAND(ID_VIEW_SHOWCLIP, OnViewShowclip)
 	ON_COMMAND(ID_VIEW_SHOWTRIGGERS, OnViewShowTriggers)
@@ -456,7 +456,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_VIEW_ZOOMOUT, OnViewZoomout)
 	ON_COMMAND(ID_VIEW_ZZOOMIN, OnViewZzoomin)
 	ON_COMMAND(ID_VIEW_ZZOOMOUT, OnViewZzoomout)
-	ON_COMMAND(ID_VIEW_SIDE, OnViewSide)
+	ON_COMMAND(ID_VIEW_SIDE, OnViewFront)
 	ON_COMMAND(ID_TEXTURES_SHOWINUSE, OnTexturesShowinuse)
 	ON_COMMAND(ID_TEXTURES_INSPECTOR, OnTexturesInspector)
 	ON_COMMAND(ID_MISC_FINDBRUSH, OnMiscFindbrush)
@@ -7027,6 +7027,7 @@ void CMainFrame::OnSoundShowselectedsoundvolumes()
 void CMainFrame::OnSelectAlltargets()
 {
 	Select_AllTargets();
+	Sys_UpdateWindows(W_ALL);
 }
 
 

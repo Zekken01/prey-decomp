@@ -157,7 +157,7 @@ public:
 	void StopNavigation();
 	void NavKey( int key, bool down );
 	void CycleInfoDisplay();
-	void SetLockTarget( const idVec3 &target, float dist );
+	void SetLockTarget( const idVec3 &target, float dist ) { m_vLockTarget = target; m_fLockDist = dist; }
 	// HUMANHEAD END
 
 protected:

@@ -265,6 +265,49 @@ void idDeviceContext::AdjustCoords(float *x, float *y, float *w, float *h) {
 	}
 }
 
+/*
+=============
+HH_MoveQuad
+
+HUMANHEAD: this and the next function are compiled into DrawStretchPic. That there were two of them follows from the
+order of its operands; their names are UNVERIFIED.
+=============
+*/
+static ID_INLINE void HH_MoveQuad( idDrawVert *verts, const idVec3 &offset ) {
+	verts[0].xyz.x += offset.x;
+	verts[0].xyz.y += offset.y;
+	verts[0].xyz.z += offset.z;
+	verts[1].xyz.x += offset.x;
+	verts[1].xyz.y += offset.y;
+	verts[1].xyz.z += offset.z;
+	verts[2].xyz.x += offset.x;
+	verts[2].xyz.y += offset.y;
+	verts[2].xyz.z += offset.z;
+	verts[3].xyz.x += offset.x;
+	verts[3].xyz.y += offset.y;
+	verts[3].xyz.z += offset.z;
+}
+
+/*
+=============
+HH_CopyQuad
+=============
+*/
+static ID_INLINE void HH_CopyQuad( idDrawVert *destVerts, const idDrawVert *verts, glIndex_t *destIndexes, const glIndex_t *indexes, int base, const idVec3 &offset ) {
+	memcpy( destIndexes, indexes, 6 * sizeof( glIndex_t ) );
+	destIndexes[0] += base;
+	destIndexes[1] += base;
+	destIndexes[2] += base;
+	destIndexes[3] += base;
+	destIndexes[4] += base;
+	destIndexes[5] += base;
+	destVerts[0] = verts[0];
+	destVerts[1] = verts[1];
+	destVerts[2] = verts[2];
+	destVerts[3] = verts[3];
+	HH_MoveQuad( destVerts, offset );
+}
+
 void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial *shader) {
 	idDrawVert verts[4];
 	glIndex_t indexes[6];
@@ -274,7 +317,9 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 	indexes[3] = 2;
 	indexes[4] = 0;
 	indexes[5] = 1;
-	verts[0].xyz.Set( x, y, 0 );
+	verts[0].xyz[0] = x;
+	verts[0].xyz[1] = y;
+	verts[0].xyz[2] = 0;
 	verts[0].st[0] = s1;
 	verts[0].st[1] = t1;
 	verts[0].normal[0] = 0;
@@ -366,10 +411,8 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 			spline.AddPoint( dir );
 		}
 
-		const idVec3 offset = spline.GetValue( splineOffset );
-		for ( int i = 0; i < 4; i++ ) {
-			verts[i].xyz += offset;
-		}
+		const idVec3 &offset = spline.GetValue( splineOffset );
+		HH_MoveQuad( verts, offset );
 	}
 
 	// HUMANHEAD: alien text draws the quad once per pass, each copy pushed
@@ -381,21 +424,7 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 		for ( int pass = 0; pass < alienPasses; pass++ ) {
 			idVec3 offset;
 			offset = alienOffset * scale;
-			memcpy( &alienIndexes[ pass * 6 ], indexes, sizeof( indexes ) );
-			alienIndexes[ pass * 6 + 0 ] += pass * 4;
-			alienIndexes[ pass * 6 + 1 ] += pass * 4;
-			alienIndexes[ pass * 6 + 2 ] += pass * 4;
-			alienIndexes[ pass * 6 + 3 ] += pass * 4;
-			alienIndexes[ pass * 6 + 4 ] += pass * 4;
-			alienIndexes[ pass * 6 + 5 ] += pass * 4;
-			alienVerts[ pass * 4 + 0 ] = verts[0];
-			alienVerts[ pass * 4 + 1 ] = verts[1];
-			alienVerts[ pass * 4 + 2 ] = verts[2];
-			alienVerts[ pass * 4 + 3 ] = verts[3];
-			alienVerts[ pass * 4 + 0 ].xyz += offset;
-			alienVerts[ pass * 4 + 1 ].xyz += offset;
-			alienVerts[ pass * 4 + 2 ].xyz += offset;
-			alienVerts[ pass * 4 + 3 ].xyz += offset;
+			HH_CopyQuad( &alienVerts[ pass * 4 ], verts, &alienIndexes[ pass * 6 ], indexes, pass * 4, offset );
 			scale += alienJitter;
 		}
 		renderSystem->DrawStretchPic( alienVerts, alienIndexes, alienPasses * 4, alienPasses * 6, shader, ident );

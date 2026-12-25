@@ -117,8 +117,8 @@ BEGIN_MESSAGE_MAP(CCamWnd, CWnd)
 	ON_WM_NCCALCSIZE()
 	ON_WM_KILLFOCUS()
 	ON_WM_SETFOCUS()
-	ON_WM_TIMER()
 	ON_WM_MOUSEWHEEL()
+	ON_WM_TIMER()
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 /*
@@ -710,10 +710,6 @@ void CCamWnd::CycleInfoDisplay() {
 	}
 }
 
-void CCamWnd::SetLockTarget(const idVec3 &target, float dist) {
-	m_vLockTarget = target;
-	m_fLockDist = dist;
-}
 // HUMANHEAD END
 
 void CCamWnd::Cam_MouseLook() {
