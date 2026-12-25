@@ -1287,7 +1287,8 @@ void Select_RebuildOrder() {
 	g_qeglobals.d_select_count = 0;
 	for (brush_t *b = selected_brushes.next; b != NULL && b != &selected_brushes; b = b->next) {
 		if (b->owner) {
-			const char *name = b->owner->epairs.GetString("name");
+			entity_t *e = b->owner;
+			const char *name = e->epairs.GetString("name");
 			if (names.FindKeyIndex(name) == -1) {
 				names.Set(name, va("%i", 1));
 				g_qeglobals.d_select_order[g_qeglobals.d_select_count] = b;

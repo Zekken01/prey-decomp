@@ -369,20 +369,34 @@ int CRadiantApp::Run( void )
 	}
 
 	// phase2: pump messages while available
+	// HUMANHEAD: don't wait for a message while the game's window is active
+	if (::GetActiveWindow() == win32.hWnd) {
+		while (::PeekMessage(msg, NULL, NULL, NULL, PM_NOREMOVE)) {
+			// pump message, but quit on WM_QUIT
+			if (!PumpMessage()) {
+				return ExitInstance();
+			}
+
+			// reset "no idle" state after pumping "normal" message
+			if (IsIdleMessage(msg)) {
+				bIdle = TRUE;
+				lIdleCount = 0;
+			}
+		}
+		return 0;
+	}
 	do {
-		// pump message, but quit on WM_QUIT
-		if (!PumpMessage()) {
-			return ExitInstance();
-		}
+			// pump message, but quit on WM_QUIT
+			if (!PumpMessage()) {
+				return ExitInstance();
+			}
 
-		// reset "no idle" state after pumping "normal" message
-		if (IsIdleMessage(msg)) {
-			bIdle = TRUE;
-			lIdleCount = 0;
-		}
-
+			// reset "no idle" state after pumping "normal" message
+			if (IsIdleMessage(msg)) {
+				bIdle = TRUE;
+				lIdleCount = 0;
+			}
 	} while (::PeekMessage(msg, NULL, NULL, NULL, PM_NOREMOVE));
-
 	return 0;
 }
 

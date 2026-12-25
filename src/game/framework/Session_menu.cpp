@@ -1492,9 +1492,14 @@ void idSessionLocal::GuiFrameEvents() {
 	sysEvent_t  ev;
 	idUserInterface	*gui;
 
+	PROFILE_SCOPE( "GUIs", PROFMASK_NORMAL );		// HUMANHEAD
+
+	// HUMANHEAD: the debugging tools take the input as well
+	bool toolActive = ( uiManager->DebuggerInteractive() || profiler->IsInteractive() );
+
 	// stop generating move and button commands when a local console or menu is active
 	// running here so SP, async networking and no game all go through it
-	if ( console->Active() || guiActive ) {
+	if ( console->Active() || guiActive || toolActive ) {
 		usercmdGen->InhibitUsercmd( INHIBIT_SESSION, true );
 	} else {
 		usercmdGen->InhibitUsercmd( INHIBIT_SESSION, false );

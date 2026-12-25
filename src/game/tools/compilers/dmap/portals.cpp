@@ -516,6 +516,7 @@ int		c_floodedleafs;
 
 // HUMANHEAD: globals from the Mac binary's data section. Only
 // c_portalErrorNode is still written, by PlaceOccupant.
+extern idStrList c_portalErrors;		// HUMANHEAD: dmap.cpp
 node_t	*c_portalErrorNode = NULL;
 bool	g_anyPortalRecursionErrors = false;
 int		c_floodPortalsStackStopPoint = 0;
@@ -525,37 +526,30 @@ int		c_floodPortalsStackStopPoint = 0;
 FloodPortals_r
 =============
 */
+// HUMANHEAD: large maps ran out of stack here, so the flood gives up before that happens. It must
+// not be optimized, the stack pointer has to be what the inline assembly takes it for.
+#pragma optimize( "", off )
 void FloodPortals_r (node_t *node, int dist) {
 	uPortal_t	*p;
 	int			s;
 
-	// HUMANHEAD: this function compiles to a lone ret in the Mac binary, so
-	// PlaceOccupant no longer floods from the occupant's leaf.
-	// DECOMP: the rest of the body is dead code and left no trace in the binary,
-	// apart from its size: the order in which the compiler emitted the other
-	// functions of this file shows that there was a body about this long. The
-	// Doom 3 code is known; the depth check is inferred from the globals above
-	// and the warning in dmap.cpp, and the wording of the warnings here is made up.
-	bool skip = true;
-	if ( skip ) {
-		return;
+	__asm {
+		cmp		c_floodPortalsStackStopPoint, esp
+		jle		stackOK
+		cmp		c_portalErrorNode, 0
+		jne		alreadySet
+		mov		eax, node
+		mov		c_portalErrorNode, eax
+	alreadySet:
 	}
+	return;
 
+stackOK:
 	if ( node->occupied ) {
 		return;
 	}
 
 	if ( node->opaque ) {
-		return;
-	}
-
-	if ( c_floodPortalsStackStopPoint && dist > c_floodPortalsStackStopPoint ) {
-		if ( !g_anyPortalRecursionErrors ) {
-			common->Warning( "FloodPortals_r: recursion too deep at (%f, %f, %f)", node->bounds[0].x, node->bounds[0].y, node->bounds[0].z );
-			common->Warning( "to (%f, %f, %f)", node->bounds[1].x, node->bounds[1].y, node->bounds[1].z );
-		}
-		g_anyPortalRecursionErrors = true;
-		c_portalErrorNode = node;
 		return;
 	}
 
@@ -567,6 +561,7 @@ void FloodPortals_r (node_t *node, int dist) {
 		FloodPortals_r (p->nodes[!s], dist+1);
 	}
 }
+#pragma optimize( "", on )
 
 /*
 =============
@@ -595,8 +590,23 @@ bool PlaceOccupant( node_t *headnode, idVec3 origin, uEntity_t *occupant ) {
 	}
 	node->occupant = occupant;
 
+	// HUMANHEAD
 	c_portalErrorNode = NULL;
+	__asm {
+		mov		c_floodPortalsStackStopPoint, esp
+	}
+	c_floodPortalsStackStopPoint -= 3950000;
 	FloodPortals_r (node, 1);
+
+	if ( c_portalErrorNode ) {
+		char	msg[256];
+		idVec3	center = c_portalErrorNode->bounds.GetCenter();
+		idStr::snPrintf( msg, sizeof( msg ), "Max portal recursion depth was exceeded around geometry (%f, %f, %f).\n", center.x, center.y, center.z );
+		common->Warning( "%s", msg );
+		c_portalErrors.Append( msg );
+		g_anyPortalRecursionErrors = true;
+	}
+	// HUMANHEAD END
 
 	return true;
 }

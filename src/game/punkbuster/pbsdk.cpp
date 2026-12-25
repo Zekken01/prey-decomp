@@ -67,7 +67,9 @@ int PBsdk_GetClientStats( int index, char *data ) {
 char *PBsdk_GetServerAddr( void ) {
 	static char saddr[128] = "";
 
-	netadr_t adr = idAsyncNetwork::client.GetServerAddress();
+	netadr_t adr;
+
+	adr = idAsyncNetwork::client.GetServerAddress();
 	if ( adr.type != NA_BAD ) {
 		idStr::snPrintf( saddr, sizeof( saddr ), "%s", Sys_NetAdrToString( adr ) );
 	} else if ( idAsyncNetwork::server.IsActive() ) {

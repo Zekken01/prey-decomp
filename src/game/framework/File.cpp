@@ -371,9 +371,7 @@ int idFile::ReadUnsignedChar( unsigned char &value ) {
  =================
  */
 int idFile::ReadFloat( float &value ) {
-	int result = Read( &value, sizeof( value ) );
-	value = LittleFloat(value);
-	return result;
+	return Read( &value, sizeof( value ) );
 }
 
 /*
@@ -411,9 +409,7 @@ int idFile::ReadString( idStr &string ) {
  =================
  */
 int idFile::ReadVec2( idVec2 &vec ) {
-	int result = Read( &vec, sizeof( vec ) );
-	LittleRevBytes( &vec, sizeof(float), sizeof(vec)/sizeof(float) );
-	return result;
+	return Read( &vec, sizeof( vec ) );
 }
 
 /*
@@ -422,9 +418,7 @@ int idFile::ReadVec2( idVec2 &vec ) {
  =================
  */
 int idFile::ReadVec3( idVec3 &vec ) {
-	int result = Read( &vec, sizeof( vec ) );
-	LittleRevBytes( &vec, sizeof(float), sizeof(vec)/sizeof(float) );
-	return result;
+	return Read( &vec, sizeof( vec ) );
 }
 
 /*
@@ -433,9 +427,7 @@ int idFile::ReadVec3( idVec3 &vec ) {
  =================
  */
 int idFile::ReadVec4( idVec4 &vec ) {
-	int result = Read( &vec, sizeof( vec ) );
-	LittleRevBytes( &vec, sizeof(float), sizeof(vec)/sizeof(float) );
-	return result;
+	return Read( &vec, sizeof( vec ) );
 }
 
 /*
@@ -444,9 +436,7 @@ int idFile::ReadVec4( idVec4 &vec ) {
  =================
  */
 int idFile::ReadVec6( idVec6 &vec ) {
-	int result = Read( &vec, sizeof( vec ) );
-	LittleRevBytes( &vec, sizeof(float), sizeof(vec)/sizeof(float) );
-	return result;
+	return Read( &vec, sizeof( vec ) );
 }
 
 /*
@@ -455,9 +445,7 @@ int idFile::ReadVec6( idVec6 &vec ) {
  =================
  */
 int idFile::ReadMat3( idMat3 &mat ) {
-	int result = Read( &mat, sizeof( mat ) );
-	LittleRevBytes( &mat, sizeof(float), sizeof(mat)/sizeof(float) );
-	return result;
+	return Read( &mat, sizeof( mat ) );
 }
 
 /*
@@ -466,7 +454,7 @@ int idFile::ReadMat3( idMat3 &mat ) {
  =================
  */
 int idFile::WriteInt( const int value ) {
-	int v = LittleLong(value);
+	int v = value;
 	return Write( &v, sizeof( v ) );
 }
 
@@ -476,7 +464,7 @@ int idFile::WriteInt( const int value ) {
  =================
  */
 int idFile::WriteUnsignedInt( const unsigned int value ) {
-	unsigned int v = LittleLong(value);
+	unsigned int v = value;
 	return Write( &v, sizeof( v ) );
 }
 
@@ -486,7 +474,7 @@ int idFile::WriteUnsignedInt( const unsigned int value ) {
  =================
  */
 int idFile::WriteShort( const short value ) {
-	short v = LittleShort(value);
+	short v = value;
 	return Write( &v, sizeof( v ) );
 }
 
@@ -496,7 +484,7 @@ int idFile::WriteShort( const short value ) {
  =================
  */
 int idFile::WriteUnsignedShort( const unsigned short value ) {
-	unsigned short v = LittleShort(value);
+	unsigned short v = value;
 	return Write( &v, sizeof( v ) );
 }
 
@@ -524,7 +512,7 @@ int idFile::WriteUnsignedChar( const unsigned char value ) {
  =================
  */
 int idFile::WriteFloat( const float value ) {
-	float v = LittleFloat(value);
+	float v = value;
 	return Write( &v, sizeof( v ) );
 }
 
@@ -558,7 +546,6 @@ int idFile::WriteString( const char *value ) {
  */
 int idFile::WriteVec2( const idVec2 &vec ) {
 	idVec2 v = vec;
-	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -569,7 +556,6 @@ int idFile::WriteVec2( const idVec2 &vec ) {
  */
 int idFile::WriteVec3( const idVec3 &vec ) {
 	idVec3 v = vec;
-	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -580,7 +566,6 @@ int idFile::WriteVec3( const idVec3 &vec ) {
  */
 int idFile::WriteVec4( const idVec4 &vec ) {
 	idVec4 v = vec;
-	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -591,7 +576,6 @@ int idFile::WriteVec4( const idVec4 &vec ) {
  */
 int idFile::WriteVec6( const idVec6 &vec ) {
 	idVec6 v = vec;
-	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -602,7 +586,6 @@ int idFile::WriteVec6( const idVec6 &vec ) {
  */
 int idFile::WriteMat3( const idMat3 &mat ) {
 	idMat3 v = mat;
-	LittleRevBytes(&v, sizeof(float), sizeof(v)/sizeof(float) );
 	return Write( &v, sizeof( v ) );
 }
 

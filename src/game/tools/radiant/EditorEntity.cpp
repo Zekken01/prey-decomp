@@ -653,7 +653,7 @@ entity_t *Entity_PostParse(entity_t *ent, brush_t *pList) {
 		}
 	}
 
-	if (e->fixedsize || hasModel) {			// fixed size entity
+	if (ent->eclass->fixedsize || hasModel) {			// fixed size entity
 		if (ent->brushes.onext != &ent->brushes) {
 			for (b = ent->brushes.onext; b != &ent->brushes; b = b->onext) {
 				b->entityModel = true;

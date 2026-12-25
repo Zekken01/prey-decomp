@@ -4704,7 +4704,7 @@ void CMainFrame::OnSelectionTextureRotatecounter() {
  =======================================================================================================================
  */
 void CMainFrame::OnSelectionTextureScaledown() {
-	Select_ScaleTexture(0, -g_qeglobals.d_savedinfo.m_nTextureTweak);
+	Select_ScaleTexture(1.0f, 1.0 + g_qeglobals.d_savedinfo.m_nTextureTweak / 85.0, true, false);		// HUMANHEAD
 }
 
 /*
@@ -4712,7 +4712,7 @@ void CMainFrame::OnSelectionTextureScaledown() {
  =======================================================================================================================
  */
 void CMainFrame::OnSelectionTextureScaleup() {
-	Select_ScaleTexture(0, g_qeglobals.d_savedinfo.m_nTextureTweak);
+	Select_ScaleTexture(1.0f, 1.0 - g_qeglobals.d_savedinfo.m_nTextureTweak / 85.0, true, false);		// HUMANHEAD
 }
 
 /*
@@ -4720,7 +4720,7 @@ void CMainFrame::OnSelectionTextureScaleup() {
  =======================================================================================================================
  */
 void CMainFrame::OnSelectionTextureScaleLeft() {
-	Select_ScaleTexture(g_qeglobals.d_savedinfo.m_nTextureTweak, 0);
+	Select_ScaleTexture(1.0 + g_qeglobals.d_savedinfo.m_nTextureTweak / 85.0, 1.0f, true, false);		// HUMANHEAD
 }
 
 /*
@@ -4728,7 +4728,7 @@ void CMainFrame::OnSelectionTextureScaleLeft() {
  =======================================================================================================================
  */
 void CMainFrame::OnSelectionTextureScaleRight() {
-	Select_ScaleTexture(g_qeglobals.d_savedinfo.m_nTextureTweak, 0);
+	Select_ScaleTexture(1.0 - g_qeglobals.d_savedinfo.m_nTextureTweak / 85.0, 1.0f, true, false);		// HUMANHEAD
 }
 
 /*

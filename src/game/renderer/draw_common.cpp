@@ -445,9 +445,8 @@ void RB_T_FillDepthBuffer( const drawSurf_t *surf ) {
 		bool	didDraw = false;
 		// HUMANHEAD: with multisampling, alpha tests near 0.5 use alpha to coverage instead
 		bool	useAlphaToCoverage = r_multiSamples.GetInteger() > 0 && r_alphaToCoverage.GetBool();
-		bool	alphaTest = true;
-
 		qglEnable( GL_ALPHA_TEST );
+		bool	alphaTest = true;
 		// perforated surfaces may have multiple alpha tested stages
 		for ( stage = 0; stage < shader->GetNumStages() ; stage++ ) {		
 			pStage = shader->GetStage(stage);
@@ -1923,7 +1922,7 @@ void RB_RenderGlowImage( const void *data ) {
 	qglOrtho( 0, 1, 0, 1, -1, 1 );
 	qglColor4f( 1, 1, 1, 1 );
 
-	const float offset = 0.0f;
+	const float one = 1.0f;
 	int size = cmd->width;
 	int steps = r_glowSteps.GetInteger();
 	float alpha = r_glowAlpha.GetFloat();
@@ -1937,11 +1936,11 @@ void RB_RenderGlowImage( const void *data ) {
 	glTexCoord2f( 0, 0 );
 	glVertex2f( 0, 0 );
 	glTexCoord2f( 0, 1 );
-	glVertex2f( 0, offset + 1 );
+	glVertex2f( 0, one + 0.0f );
 	glTexCoord2f( 1, 1 );
-	glVertex2f( offset + 1, offset + 1 );
+	glVertex2f( one + 0.0f, one + 0.0f );
 	glTexCoord2f( 1, 0 );
-	glVertex2f( offset + 1, 0 );
+	glVertex2f( one + 0.0f, 0 );
 	qglEnd();
 
 	if ( steps ) {
@@ -1956,17 +1955,17 @@ void RB_RenderGlowImage( const void *data ) {
 			glTexCoord2f( 0, 0 );
 			glVertex2f( i * pixel, 0 );
 			glTexCoord2f( 0, 1 );
-			glVertex2f( i * pixel, offset + 1 );
+			glVertex2f( i * pixel, one + 0.0f );
 			glTexCoord2f( 1, 1 );
-			glVertex2f( 1 + i * pixel, offset + 1 );
+			glVertex2f( 1 + i * pixel, one + 0.0f );
 			glTexCoord2f( 1, 0 );
 			glVertex2f( 1 + i * pixel, 0 );
 			glTexCoord2f( 0, 0 );
 			glVertex2f( i * -pixel, 0 );
 			glTexCoord2f( 0, 1 );
-			glVertex2f( i * -pixel, offset + 1 );
+			glVertex2f( i * -pixel, one + 0.0f );
 			glTexCoord2f( 1, 1 );
-			glVertex2f( 1 + i * -pixel, offset + 1 );
+			glVertex2f( 1 + i * -pixel, one + 0.0f );
 			glTexCoord2f( 1, 0 );
 			glVertex2f( 1 + i * -pixel, 0 );
 			a *= alphaChange;
@@ -1986,17 +1985,17 @@ void RB_RenderGlowImage( const void *data ) {
 			glTexCoord2f( 0, 1 );
 			glVertex2f( 0, 1 + i * pixel );
 			glTexCoord2f( 1, 1 );
-			glVertex2f( offset + 1, 1 + i * pixel );
+			glVertex2f( one + 0.0f, 1 + i * pixel );
 			glTexCoord2f( 1, 0 );
-			glVertex2f( offset + 1, i * pixel );
+			glVertex2f( one + 0.0f, i * pixel );
 			glTexCoord2f( 0, 0 );
 			glVertex2f( 0, i * -pixel );
 			glTexCoord2f( 0, 1 );
 			glVertex2f( 0, 1 + i * -pixel );
 			glTexCoord2f( 1, 1 );
-			glVertex2f( offset + 1, 1 + i * -pixel );
+			glVertex2f( one + 0.0f, 1 + i * -pixel );
 			glTexCoord2f( 1, 0 );
-			glVertex2f( offset + 1, i * -pixel );
+			glVertex2f( one + 0.0f, i * -pixel );
 			a *= alphaChange;
 		}
 		qglEnd();

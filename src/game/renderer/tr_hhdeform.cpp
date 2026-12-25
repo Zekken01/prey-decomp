@@ -63,9 +63,11 @@ void HH_DeformTurbulent( const viewDef_t *view, const renderEntity_t *ent, srfTr
 	float time = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] * tr.frameShaderTime;
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		float phase = ( tri->verts[i].xyz.x * 0.003f + tri->verts[i].xyz.y * 0.007f + tri->verts[i].xyz.z * 0.011f ) * 10.0f + time + time;
-		tri->verts[i].st.x += idMath::Sin( phase ) * amplitude;
-		tri->verts[i].st.y += idMath::Sin( phase + 0.5f ) * amplitude;
+		float phase = tri->verts[i].xyz.x * 0.003f + tri->verts[i].xyz.y * 0.007f + tri->verts[i].xyz.z * 0.011f;
+		phase = phase * 10.0f + time;
+		phase += time;
+		tri->verts[i].st[0] += idMath::Sin( phase ) * amplitude;
+		tri->verts[i].st[1] += idMath::Sin( phase + 0.5f ) * amplitude;
 	}
 }
 
@@ -131,7 +133,7 @@ void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srf
 		float wave = ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0f;
 		wave = wave * ( 1.0f - amount ) + level;
 		float z = wave * amount;
-		z = Max( z, 0.0f );
+		z = Max( 0.0f, z );
 		float newZ = z + minZ;
 		if ( p.z > newZ ) {
 			idVec3 start = ent->origin + p;
@@ -482,17 +484,21 @@ Flattens everything above a height, optionally with random jitter.
 */
 void HH_DeformSquish( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
 	float jitter = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float height = ent->bounds[0].z + ( ent->bounds[1].z - ent->bounds[0].z ) * ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float minZ = ent->bounds[0].z;
+	float size = ent->bounds[1].z - minZ;
+	float height = minZ + size * ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
 
 	if ( jitter != 0.0f ) {
 		for ( int i = 0; i < tri->numVerts; i++ ) {
-			if ( tri->verts[i].xyz.z > height ) {
+			idVec3 &xyz = tri->verts[i].xyz;
+			if ( xyz.z > height ) {
 				tri->verts[i].xyz.z = height + randomMac.RandomFloat() * jitter;
 			}
 		}
 	} else {
 		for ( int i = 0; i < tri->numVerts; i++ ) {
-			if ( tri->verts[i].xyz.z > height ) {
+			idVec3 &xyz = tri->verts[i].xyz;
+			if ( xyz.z > height ) {
 				tri->verts[i].xyz.z = height;
 			}
 		}
