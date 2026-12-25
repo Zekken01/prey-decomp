@@ -47,6 +47,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "win_local.h"
 #include "rc/CreateResourceIDs.h"
 #include "../../renderer/tr_local.h"
+#include "lglcd/lglcd.h"	// HUMANHEAD
 
 idCVar Win32Vars_t::sys_arch( "sys_arch", "", CVAR_SYSTEM | CVAR_INIT, "" );
 idCVar Win32Vars_t::sys_cpustring( "sys_cpustring", "detect", CVAR_SYSTEM | CVAR_INIT, "" );
@@ -73,6 +74,457 @@ static sysMemoryStats_t exeLaunchMemoryStats;
 
 static	xthreadInfo	threadInfo;
 static	HANDLE		hTimer;
+
+/*
+================
+Sys_CanUseOpenAL
+
+HUMANHEAD: Creative's Audigy drivers before 5.12.1.1164 can't be trusted with OpenAL
+================
+*/
+bool Sys_CanUseOpenAL( void ) {
+	if ( cvarSystem->GetCVarBool( "s_forceNoOpenAL" ) ) {
+		return false;
+	}
+
+	DWORD handle;
+	DWORD size = GetFileVersionInfoSize( "drivers\\ctaud2k.sys", &handle );
+	if ( !size ) {
+		return true;		// no such driver
+	}
+
+	void *data = _alloca( size );
+	if ( !GetFileVersionInfo( "drivers\\ctaud2k.sys", 0, size, data ) ) {
+		return false;
+	}
+
+	VS_FIXEDFILEINFO *info = NULL;
+	UINT length = 0;
+	if ( !VerQueryValue( data, "\\", (void **)&info, &length ) || !length || !info ) {
+		return false;
+	}
+
+	__int64 version = ( (__int64)info->dwFileVersionMS << 32 ) | info->dwFileVersionLS;
+	if ( version >= 0x0005000C0001048C ) {
+		return true;
+	}
+	return false;
+}
+
+/*
+===============================================================================
+
+	HUMANHEAD: Logitech keyboard display
+
+===============================================================================
+*/
+
+static byte					lcdBuffer[LGLCD_BMP_WIDTH * LGLCD_BMP_HEIGHT];
+static lgLcdOpenContext		lcdOpenContext;
+static lgLcdDeviceDesc		lcdDeviceDesc;
+static lgLcdConnectContext	lcdConnectContext;
+static DWORD				lcdSoftButtons;
+static bool					lcdValid;
+static byte *				lcdFont;
+static byte *				lcdCompass;
+static byte *				lcdLogo;
+static byte *				lcdTommy;
+static byte *				lcdWeapon;
+static lgLcdBitmap160x43x1	lcdBitmap;
+
+/*
+================
+Sys_LGLCD_LoadImages
+================
+*/
+static bool Sys_LGLCD_LoadImages( void ) {
+	if ( !fileSystem->ReadFile( "textures/lglcd/lcdfont.raw", (void **)&lcdFont ) || !lcdFont ) {
+		return false;
+	}
+	if ( !fileSystem->ReadFile( "textures/lglcd/compass.raw", (void **)&lcdCompass ) || !lcdCompass ) {
+		return false;
+	}
+	if ( !fileSystem->ReadFile( "textures/lglcd/preylogo.raw", (void **)&lcdLogo ) || !lcdLogo ) {
+		return false;
+	}
+	if ( !fileSystem->ReadFile( "textures/lglcd/tommytalon.raw", (void **)&lcdTommy ) || !lcdTommy ) {
+		return false;
+	}
+	if ( !fileSystem->ReadFile( "textures/lglcd/weapon.raw", (void **)&lcdWeapon ) || !lcdWeapon ) {
+		return false;
+	}
+	return true;
+}
+
+/*
+================
+Sys_LGLCD_FreeImages
+================
+*/
+static void Sys_LGLCD_FreeImages( void ) {
+	if ( lcdFont ) {
+		fileSystem->FreeFile( lcdFont );
+		lcdFont = NULL;
+	}
+	if ( lcdCompass ) {
+		fileSystem->FreeFile( lcdCompass );
+		lcdCompass = NULL;
+	}
+	if ( lcdLogo ) {
+		fileSystem->FreeFile( lcdLogo );
+		lcdLogo = NULL;
+	}
+	if ( lcdTommy ) {
+		fileSystem->FreeFile( lcdTommy );
+		lcdTommy = NULL;
+	}
+	if ( lcdWeapon ) {
+		fileSystem->FreeFile( lcdWeapon );
+		lcdWeapon = NULL;
+	}
+}
+
+/*
+================
+Sys_LGLCD_SoftButtonsChanged
+================
+*/
+static DWORD WINAPI Sys_LGLCD_SoftButtonsChanged( int device, DWORD buttons, const PVOID context ) {
+	lcdSoftButtons = buttons;
+	return 0;
+}
+
+/*
+================
+Sys_LGLCD_Init
+================
+*/
+bool Sys_LGLCD_Init( void ) {
+	if ( lcdValid ) {
+		return true;
+	}
+	if ( lgLcdInit() != ERROR_SUCCESS ) {
+		return false;
+	}
+
+	memset( &lcdConnectContext, 0, sizeof( lcdConnectContext ) );
+	lcdConnectContext.appFriendlyName = "PREY";
+	lcdConnectContext.isAutostartable = FALSE;
+	lcdConnectContext.isPersistent = FALSE;
+	if ( lgLcdConnect( &lcdConnectContext ) != ERROR_SUCCESS ) {
+		lgLcdDeInit();
+		return false;
+	}
+
+	memset( &lcdDeviceDesc, 0, sizeof( lcdDeviceDesc ) );
+	int index = 0;
+	while ( lcdDeviceDesc.Width != LGLCD_BMP_WIDTH || lcdDeviceDesc.Height != LGLCD_BMP_HEIGHT ) {
+		if ( lgLcdEnumerate( lcdConnectContext.connection, index, &lcdDeviceDesc ) != ERROR_SUCCESS ) {
+			lgLcdDeInit();
+			return false;
+		}
+		index++;
+	}
+	index--;
+
+	lcdOpenContext.device = 0;
+	lcdOpenContext.onSoftbuttonsChanged.softbuttonsChangedCallback = Sys_LGLCD_SoftButtonsChanged;
+	lcdOpenContext.onSoftbuttonsChanged.softbuttonsChangedContext = NULL;
+	lcdOpenContext.index = index;
+	lcdOpenContext.connection = lcdConnectContext.connection;
+	if ( lgLcdOpen( &lcdOpenContext ) != ERROR_SUCCESS ) {
+		lgLcdDeInit();
+		return false;
+	}
+
+	if ( !Sys_LGLCD_LoadImages() ) {
+		lgLcdDeInit();
+		return false;
+	}
+
+	lcdValid = true;
+
+	lcdBitmap.hdr.Format = LGLCD_BMP_FORMAT_160x43x1;
+	for ( int i = 0; i < LGLCD_BMP_WIDTH * LGLCD_BMP_HEIGHT; i++ ) {
+		lcdBitmap.pixels[i] = lcdLogo[i] ? 0 : 255;
+	}
+	lgLcdUpdateBitmap( lcdOpenContext.device, &lcdBitmap.hdr, LGLCD_PRIORITY_ALERT );
+
+	return lcdValid;
+}
+
+/*
+================
+Sys_LGLCD_Shutdown
+================
+*/
+void Sys_LGLCD_Shutdown( void ) {
+	if ( !lcdValid ) {
+		return;
+	}
+	lgLcdClose( lcdOpenContext.device );
+	lgLcdDisconnect( lcdConnectContext.connection );
+	lgLcdDeInit();
+	Sys_LGLCD_FreeImages();
+	lcdValid = false;
+}
+
+/*
+================
+Sys_LGLCD_Valid
+================
+*/
+bool Sys_LGLCD_Valid( void ) {
+	return lcdValid;
+}
+
+/*
+================
+Sys_LGLCD_UploadImage
+
+no pixels means the Prey logo
+================
+*/
+void Sys_LGLCD_UploadImage( unsigned char *pixels, int w, int h, bool highPriority, bool flipColor ) {
+	if ( !lcdValid ) {
+		return;
+	}
+	if ( w == -1 ) {
+		w = LGLCD_BMP_WIDTH;
+	}
+	if ( h == -1 ) {
+		h = LGLCD_BMP_HEIGHT;
+	}
+	if ( w != LGLCD_BMP_WIDTH || h != LGLCD_BMP_HEIGHT ) {
+		return;
+	}
+	if ( !pixels ) {
+		pixels = lcdLogo;
+	}
+
+	lcdBitmap.hdr.Format = LGLCD_BMP_FORMAT_160x43x1;
+	if ( flipColor ) {
+		for ( int i = 0; i < LGLCD_BMP_WIDTH * LGLCD_BMP_HEIGHT; i++ ) {
+			lcdBitmap.pixels[i] = pixels[i] ? 0 : 255;
+		}
+	} else {
+		SIMDProcessor->Memcpy( lcdBitmap.pixels, pixels, LGLCD_BMP_WIDTH * LGLCD_BMP_HEIGHT );
+	}
+	DWORD priority = LGLCD_PRIORITY_NORMAL;
+	if ( highPriority ) {
+		priority = LGLCD_PRIORITY_ALERT;
+	}
+	lgLcdUpdateBitmap( lcdOpenContext.device, &lcdBitmap.hdr, priority );
+}
+
+/*
+================
+Sys_LGLCD_ReadSoftButtons
+================
+*/
+bool Sys_LGLCD_ReadSoftButtons( DWORD *out ) {
+	if ( !lcdValid ) {
+		return false;
+	}
+	*out = lcdSoftButtons;
+	return true;
+}
+
+/*
+================
+Sys_LGLCD_DrawBegin
+================
+*/
+void Sys_LGLCD_DrawBegin( void ) {
+	if ( !lcdValid ) {
+		return;
+	}
+	memset( lcdBuffer, 0, sizeof( lcdBuffer ) );
+}
+
+/*
+================
+Sys_LGLCD_DrawFinish
+================
+*/
+void Sys_LGLCD_DrawFinish( bool clearBuffer ) {
+	if ( !lcdValid ) {
+		return;
+	}
+	lcdBitmap.hdr.Format = LGLCD_BMP_FORMAT_160x43x1;
+	SIMDProcessor->Memcpy( lcdBitmap.pixels, lcdBuffer, sizeof( lcdBuffer ) );
+	lgLcdUpdateBitmap( lcdOpenContext.device, &lcdBitmap.hdr, LGLCD_PRIORITY_NORMAL );
+	if ( clearBuffer ) {
+		memset( lcdBuffer, 0, sizeof( lcdBuffer ) );
+	}
+}
+
+/*
+================
+Sys_LGLCD_DrawRaw
+
+a rotated image is drawn three times, slightly apart, to leave no holes
+================
+*/
+void Sys_LGLCD_DrawRaw( unsigned char *pixels, int x, int y, int w, int h, int pitch, bool flipColor, bool layered, int rotate ) {
+	if ( !lcdValid ) {
+		return;
+	}
+	int endX = x + w;
+	if ( endX >= LGLCD_BMP_WIDTH ) {
+		return;
+	}
+	int endY = y + h;
+	if ( endY >= LGLCD_BMP_HEIGHT ) {
+		return;
+	}
+
+	float s, c;
+	if ( rotate ) {
+		rotate %= 360;
+		idMath::SinCos( DEG2RAD( rotate + 90.0f ), s, c );
+	}
+
+	for ( int j = y; j < endY; j++ ) {
+		for ( int i = x; i < endX; i++, pixels++ ) {
+			if ( layered ) {
+				if ( flipColor ) {
+					if ( *pixels ) {
+						continue;
+					}
+				} else if ( !*pixels ) {
+					continue;
+				}
+			}
+
+			int num = 1;
+			float centerX, centerY, dx, dy;
+			if ( rotate ) {
+				centerX = (float)( w / 2 ) + x;
+				centerY = (float)( h / 2 ) + y;
+				dx = i - w / 2 - x;
+				dy = j - h / 2 - y;
+				num = 3;
+			}
+			for ( int k = 0; k < num; k++ ) {
+				byte *dest;
+				if ( rotate ) {
+					float offset = 0.0f;
+					if ( k == 1 ) {
+						offset = -0.2f;
+					} else if ( k == 2 ) {
+						offset = 0.2f;
+					}
+					float px = s * ( dx + offset ) + centerX + c * ( dy + offset );
+					float right = -c;
+					float py = right * ( dx + offset ) + centerY + s * ( dy + offset );
+					int destX = px;
+					int destY = py;
+					if ( destX < 0 || destX >= LGLCD_BMP_WIDTH || destY < 0 || destY >= LGLCD_BMP_HEIGHT ) {
+						continue;
+					}
+					dest = &lcdBuffer[destY * LGLCD_BMP_WIDTH + destX];
+				} else {
+					dest = &lcdBuffer[j * LGLCD_BMP_WIDTH + i];
+				}
+				if ( flipColor ) {
+					*dest = *pixels ? 0 : 255;
+				} else {
+					*dest = *pixels;
+				}
+			}
+		}
+		pixels += pitch;
+	}
+}
+
+/*
+================
+Sys_LGLCD_DrawText
+================
+*/
+void Sys_LGLCD_DrawText( const char *text, int x, int y, bool layered ) {
+	if ( !lcdValid ) {
+		return;
+	}
+	int drawX = x;
+	if ( drawX >= LGLCD_BMP_WIDTH ) {
+		return;
+	}
+	if ( y >= LGLCD_BMP_HEIGHT ) {
+		return;
+	}
+	byte *font = lcdFont;
+	int drawY = y;
+	for ( const char *p = text; *p; p++ ) {
+		Sys_LGLCD_DrawRaw( &font[*p * 8], drawX, drawY, 8, 15, 2032, true, layered, 0 );
+		drawX += 8;
+		if ( drawX + 8 >= LGLCD_BMP_WIDTH ) {
+			drawX = x;
+			drawY += 15;
+			if ( drawY + 15 >= LGLCD_BMP_HEIGHT ) {
+				return;
+			}
+		}
+	}
+}
+
+/*
+================
+Sys_LGLCD_DrawShape
+================
+*/
+void Sys_LGLCD_DrawShape( int shapeType, int x, int y, int sizeX, int sizeY, int parm, bool layered ) {
+	if ( !lcdValid ) {
+		return;
+	}
+	switch ( shapeType ) {
+	case 0:		// compass
+		Sys_LGLCD_DrawRaw( lcdCompass, x, y, 42, 42, 0, true, layered, parm );
+		break;
+	case 1: {	// line
+		float fx = x;
+		float fy = y;
+		float s, c;
+		parm %= 360;
+		idMath::SinCos( DEG2RAD( parm ), s, c );
+		for ( int i = 0; i < sizeX; i++ ) {
+			int destX = fx;
+			int destY = fy;
+			if ( destX >= 0 && destX < LGLCD_BMP_WIDTH && destY >= 0 && destY < LGLCD_BMP_HEIGHT ) {
+				lcdBuffer[destY * LGLCD_BMP_WIDTH + destX] = 255;
+			}
+			if ( sizeY > 1 ) {
+				float offset = 0.2f;
+				for ( int j = 1; j < sizeY * ( 1.0f / 0.2f ); j++ ) {
+					float px = offset * s + fx;
+					float right = -c;
+					float py = right * offset + fy;
+					destX = px;
+					destY = py;
+					if ( destX >= 0 && destX < LGLCD_BMP_WIDTH && destY >= 0 && destY < LGLCD_BMP_HEIGHT ) {
+						lcdBuffer[destY * LGLCD_BMP_WIDTH + destX] = 255;
+					}
+					if ( offset > 0.0f ) {
+						offset = -offset;
+					} else {
+						offset = 0.2f - offset;
+					}
+				}
+			}
+			fx += c;
+			fy += s;
+		}
+		break;
+	}
+	case 2:		// Tommy or Talon
+		Sys_LGLCD_DrawRaw( lcdTommy, x, y, 24, 42, 0, false, layered, parm );
+		break;
+	case 3:		// weapon
+		Sys_LGLCD_DrawRaw( lcdWeapon, x, y, 15, 42, 0, false, layered, parm );
+		break;
+	}
+}
 
 /*
 ================

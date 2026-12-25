@@ -728,7 +728,10 @@ void idDeviceContext::SetFontByScale(float scale) {
 	float widthScale = renderSystem->GetScreenWidth() / 1280.0f;
 	float screenScale = renderSystem->GetScreenHeight() / 1024.0f;
 	screenScale *= widthScale;
-	mediumLimit += Min( 1.0f, screenScale ) * smallScreenBias;
+	if ( screenScale > 1.0f ) {
+		screenScale = 1.0f;
+	}
+	mediumLimit += screenScale * smallScreenBias;
 
 	if (scale <= smallLimit) {
 		useFont = &activeFont->fontInfoSmall;

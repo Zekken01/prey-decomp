@@ -621,6 +621,7 @@ public:
 extern idSys *				sys;
 
 bool Sys_LoadOpenAL( void );
+bool Sys_CanUseOpenAL( void );	// HUMANHEAD
 void Sys_FreeOpenAL( void );
 
 #endif /* !__SYS_PUBLIC__ */

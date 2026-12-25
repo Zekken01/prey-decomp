@@ -2758,12 +2758,12 @@ void idSessionLocal::FadeDemoIn( void ) {
 			cvarSystem->SetCVarFloat( "s_volume_dB", e3_rdFadeSoundLast );
 			e3_rdFadeSoundLast = -999.0f;
 		}
+		float frac = ( eventLoop->Milliseconds() - preTime ) * 0.0625f;
 		float rate = cvarSystem->GetCVarFloat( "e3_demofadeinrate" );
 		rate = Max( 0.0001f, rate );
 		if ( !preTime ) {
 			preTime = eventLoop->Milliseconds();
 		}
-		float frac = ( eventLoop->Milliseconds() - preTime ) * 0.0625f;
 		if ( frac > 10.0f ) {
 			frac = 10.0f;
 		}

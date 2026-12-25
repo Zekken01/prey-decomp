@@ -36,13 +36,16 @@ void hhSplineWindow::Draw( int time, float x, float y ) {
 	}
 
 	if ( active && duration != 0.0f ) {
-		float scale = 1.0f - idMath::ClampFloat( 0.0f, 1.0f, t / duration );
-		int count = trails;
 		float offset = trailOffset;
+		float frac = t / duration;
+		frac = idMath::ClampFloat( 0.0f, 1.0f, frac );
+		int count = trails;
+		float scale = 1.0f - frac;
 		if ( t > duration ) {
-			float over = t - duration;
-			float fade = over / ( trailOffset * duration * count );
-			count = idMath::ClampInt( 1, 1000, (int)( count - over / ( trailOffset * duration ) ) );
+			double over = t - duration;
+			float fade = over / ( duration * trailOffset * count );
+			count -= over / ( trailOffset * duration );
+			count = idMath::ClampInt( 1, 1000, count );
 			offset *= 1.0f - fade;
 		}
 		float range = 1.0f - scale;

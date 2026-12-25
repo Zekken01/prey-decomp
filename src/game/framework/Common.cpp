@@ -190,7 +190,7 @@ private:
 	bool						com_refreshOnPrint;		// update the screen every print for dmap
 	int							com_errorEntered;		// 0, ERP_DROP, etc
 	bool						com_shuttingDown;
-	bool						com_canUseOpenAL;		// HUMANHEAD: set from Sys_LoadOpenAL in Init; name UNVERIFIED
+	bool						com_canUseOpenAL;		// HUMANHEAD: set from Sys_CanUseOpenAL in Init; name UNVERIFIED
 
 	idFile *					logFile;
 
@@ -3239,8 +3239,8 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		// override cvars from command line
 		StartupVariable( NULL, false );
 
-		// HUMANHEAD: remember whether OpenAL could be loaded
-		com_canUseOpenAL = Sys_LoadOpenAL();
+		// HUMANHEAD: remember whether the sound card's driver can do OpenAL
+		com_canUseOpenAL = Sys_CanUseOpenAL();
 
 		if ( !idAsyncNetwork::serverDedicated.GetInteger() && Sys_AlreadyRunning() ) {
 			Sys_Quit();

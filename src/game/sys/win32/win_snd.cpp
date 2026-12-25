@@ -540,7 +540,9 @@ Sys_FreeOpenAL
 ===============
 */
 void Sys_FreeOpenAL( void ) {
+	common->Printf( "...shutting down OpenAL\n" );
 	if ( hOpenAL ) {
+		common->Printf( "...unloading OpenAL DLL\n" );
 		FreeLibrary( hOpenAL );
 		hOpenAL = NULL;
 	}
