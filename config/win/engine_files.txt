@@ -336,13 +336,13 @@ tools/radiant/ConsoleDlg.cpp                         client
 tools/radiant/CSG.CPP                                client
 tools/radiant/CurveDlg.cpp                           client
 tools/radiant/DialogInfo.cpp                         client
-tools/radiant/DialogTextures.cpp                     client
+tools/radiant/DialogTextures.cpp                     client   names=5
 tools/radiant/DialogThick.cpp                        client
 tools/radiant/DlgCamera.cpp                          client
 tools/radiant/DlgEvent.cpp                           client
 tools/radiant/DRAG.CPP                               client
 tools/radiant/ECLASS.CPP                             client
-tools/radiant/EditorBrush.cpp                        client   names=11
+tools/radiant/EditorBrush.cpp                        client   names=9
 tools/radiant/EditorBrushPrimit.cpp                  client
 tools/radiant/EditorEntity.cpp                       client
 tools/radiant/EditorMap.cpp                          client
