@@ -1466,6 +1466,7 @@ the reverse portal.
 */
 void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 	// HUMANHEAD: written from the Mac binary
+	int i;
 	idVec3 origin;
 	idVec3 dstOrigin;
 	idMat3 axis;
@@ -1478,7 +1479,7 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 	if ( mapFile ) {
 		portals.Clear();
 
-		for ( int i = 0; i < mapFile->GetNumEntities(); i++ ) {
+		for ( i = 0; i < mapFile->GetNumEntities(); i++ ) {
 			idMapEntity *mapEnt = mapFile->GetEntity( i );
 			DictionaryForMapEnt( mapEnt, args );
 
@@ -1550,7 +1551,7 @@ void idRenderWorldLocal::RegisterGamePortals( idMapFile *mapFile ) {
 
 		common->Printf( "%d total game portals ++++++++++++++++++++++\n", numGamePortals );
 
-		for ( int i = 0; i < numGamePortals; i++ ) {
+		for ( i = 0; i < numGamePortals; i++ ) {
 			DictionaryForMapEnt( portals[i].entity, args );
 
 			dstOrigin = portals[i].dstOrigin;
