@@ -495,7 +495,7 @@ void idSimpleWindow::ReadFromDemoFile( idDemoFile *f, bool rebuild ) {
 	str = "";
 	int bits = 0;
 	f->SetLog( true, "bitmask" );
-	f->ReadInt( bits );
+	f->Read( &bits, sizeof( bits ) );
 	if ( bits & DEMO_USE_LAST ) {
 		f->Log( "** USING LAST VALUES **\n" );
 	} else {
@@ -544,57 +544,54 @@ void idSimpleWindow::ReadFromDemoFile( idDemoFile *f, bool rebuild ) {
 		}
 		if ( bits & DEMO_RECT ) {
 			f->SetLog( true, "rect" );
-			f->ReadFloat( r.x );
-			f->ReadFloat( r.y );
-			f->ReadFloat( r.w );
-			f->ReadFloat( r.h );
+			f->Read( &r, sizeof( r ) );
 			rect = r;
 		} else {
 			rect = idRectangle( 0.0f, 0.0f, 640.0f, 480.0f );
 		}
 		if ( bits & DEMO_FLAGS ) {
 			f->SetLog( true, "flags" );
-			f->ReadInt( flags );
+			f->Read( &flags, sizeof( flags ) );
 		}
 		if ( bits & DEMO_MATSCALE ) {
 			f->SetLog( true, "matscale" );
-			f->ReadFloat( matScalex );
-			f->ReadFloat( matScaley );
+			f->Read( &matScalex, sizeof( matScalex ) );
+			f->Read( &matScaley, sizeof( matScaley ) );
 		}
 		if ( bits & DEMO_BORDER ) {
 			f->SetLog( true, "borderstuff" );
-			f->ReadFloat( borderSize );
-			f->ReadVec4( v );
+			f->Read( &borderSize, sizeof( borderSize ) );
+			f->Read( &v, sizeof( v ) );
 			borderColor = v;
 		}
 		if ( bits & DEMO_BACKCOLOR ) {
 			f->SetLog( true, "backcolor" );
-			f->ReadVec4( v );
+			f->Read( &v, sizeof( v ) );
 			backColor = v;
 		}
 		if ( bits & DEMO_MATCOLOR ) {
 			f->SetLog( true, "matcolor" );
-			f->ReadVec4( v );
+			f->Read( &v, sizeof( v ) );
 			matColor = v;
 		}
 		if ( bits & DEMO_FORECOLOR ) {
 			f->SetLog( true, "forecolor" );
-			f->ReadVec4( v );
+			f->Read( &v, sizeof( v ) );
 			foreColor = v;
 		}
 		if ( bits & DEMO_ROTATE ) {
 			f->SetLog( true, "rotate" );
-			f->ReadFloat( fl );
+			f->Read( &fl, sizeof( fl ) );
 			rotate = fl;
 		}
 		if ( bits & DEMO_SHEAR ) {
 			f->SetLog( true, "shear" );
-			f->ReadVec2( v2 );
+			f->Read( &v2, sizeof( v2 ) );
 			shear = v2;
 		}
 		if ( bits & DEMO_FONTNUM ) {
 			f->SetLog( true, "fontnum" );
-			f->ReadInt( fontNum );
+			f->Read( &fontNum, sizeof( fontNum ) );
 		}
 		if ( bits & DEMO_TEXTALIGN ) {
 			f->SetLog( true, "textalign" );
@@ -602,11 +599,11 @@ void idSimpleWindow::ReadFromDemoFile( idDemoFile *f, bool rebuild ) {
 		}
 		if ( bits & DEMO_TEXTALIGNX ) {
 			f->SetLog( true, "textalignx" );
-			f->ReadFloat( textAlignx );
+			f->Read( &textAlignx, sizeof( textAlignx ) );
 		}
 		if ( bits & DEMO_TEXTALIGNY ) {
 			f->SetLog( true, "textaligny" );
-			f->ReadFloat( textAligny );
+			f->Read( &textAligny, sizeof( textAligny ) );
 		}
 		if ( bits & DEMO_TEXTSHADOW ) {
 			f->SetLog( true, "textshadow" );
@@ -614,7 +611,7 @@ void idSimpleWindow::ReadFromDemoFile( idDemoFile *f, bool rebuild ) {
 		}
 		if ( bits & DEMO_TEXTSCALE ) {
 			f->SetLog( true, "textscale" );
-			f->ReadFloat( fl );
+			f->Read( &fl, sizeof( fl ) );
 			textScale = fl;
 		}
 	}
@@ -631,6 +628,12 @@ state is unchanged since the last frame.
 ================
 */
 void idSimpleWindow::WriteToDemoFile( idDemoFile *f ) {
+	idRectangle r;
+	idRectangle defaultRect( 0.0f, 0.0f, 640.0f, 480.0f );
+	idVec4 color;
+	idVec2 v;
+	float fl;
+
 	if ( !demoState ) {
 		demoState = new hhDemoState;
 	}
@@ -639,20 +642,21 @@ void idSimpleWindow::WriteToDemoFile( idDemoFile *f ) {
 	bool same = ( state == *demoState );
 	*demoState = state;
 
-	int bits;
-	idVec4 color;
+	int bits = 0;
 	if ( same ) {
-		f->Log( "State unchanged - Writing USE_LAST\n" );
 		bits = DEMO_USE_LAST;
+		f->Log( "State unchanged - Writing USE_LAST\n" );
 	} else {
-		bits = visible ? DEMO_VISIBLE : 0;
+		if ( visible ) {
+			bits |= DEMO_VISIBLE;
+		}
 		if ( backGroundName.Length() ) {
 			bits |= DEMO_BACKGROUND;
 		}
 		if ( text.Length() ) {
 			bits |= DEMO_TEXT;
 		}
-		if ( !( rect == idRectangle( 0.0f, 0.0f, 640.0f, 480.0f ) ) ) {
+		if ( !( rect == defaultRect ) ) {
 			bits |= DEMO_RECT;
 		}
 		if ( flags ) {
@@ -707,65 +711,63 @@ void idSimpleWindow::WriteToDemoFile( idDemoFile *f ) {
 	}
 
 	f->SetLog( true, "bitmask" );
-	f->WriteInt( bits );
+	f->Write( &bits, sizeof( bits ) );
 	if ( bits & DEMO_BACKGROUND ) {
 		f->SetLog( true, "background" );
 		f->WriteHashString( backGroundName );
 	}
 	if ( bits & DEMO_TEXT ) {
 		f->SetLog( true, "text" );
-		f->WriteHashString( text );
+		f->WriteHashString( text.c_str() );
 	}
 	if ( bits & DEMO_RECT ) {
 		f->SetLog( true, "rect" );
-		idRectangle r = rect;
-		f->WriteFloat( r.x );
-		f->WriteFloat( r.y );
-		f->WriteFloat( r.w );
-		f->WriteFloat( r.h );
+		r = rect;
+		f->Write( &r, sizeof( r ) );
 	}
 	if ( bits & DEMO_FLAGS ) {
 		f->SetLog( true, "flags" );
-		f->WriteInt( flags );
+		f->Write( &flags, sizeof( flags ) );
 	}
 	if ( bits & DEMO_MATSCALE ) {
 		f->SetLog( true, "matscale" );
-		f->WriteFloat( matScalex );
-		f->WriteFloat( matScaley );
+		f->Write( &matScalex, sizeof( matScalex ) );
+		f->Write( &matScaley, sizeof( matScaley ) );
 	}
 	if ( bits & DEMO_BORDER ) {
 		f->SetLog( true, "borderstuff" );
 		f->Write( &borderSize, sizeof( borderSize ) );
 		color = borderColor;
-		f->WriteVec4( color );
+		f->Write( &color, sizeof( color ) );
 	}
 	if ( bits & DEMO_BACKCOLOR ) {
 		f->SetLog( true, "backcolor" );
 		color = backColor;
-		f->WriteVec4( color );
+		f->Write( &color, sizeof( color ) );
 	}
 	if ( bits & DEMO_MATCOLOR ) {
 		f->SetLog( true, "matcolor" );
 		color = matColor;
-		f->WriteVec4( color );
+		f->Write( &color, sizeof( color ) );
 	}
 	if ( bits & DEMO_FORECOLOR ) {
 		f->SetLog( true, "forecolor" );
 		color = foreColor;
-		f->WriteVec4( color );
+		f->Write( &color, sizeof( color ) );
 	}
 	if ( bits & DEMO_ROTATE ) {
 		f->SetLog( true, "rotate" );
-		f->WriteFloat( rotate );
+		fl = rotate;
+		f->Write( &fl, sizeof( fl ) );
 	}
 	if ( bits & DEMO_SHEAR ) {
 		f->SetLog( true, "shear" );
-		idVec2 v = shear;
-		f->WriteVec2( v );
+		v = shear;
+		f->Write( &v, sizeof( v ) );
 	}
 	if ( bits & DEMO_FONTNUM ) {
 		f->SetLog( true, "fontnum" );
-		f->WriteInt( fontNum );
+		f->Write( &fontNum, sizeof( fontNum ) );
 	}
 	if ( bits & DEMO_TEXTALIGN ) {
 		f->SetLog( true, "textalign" );
@@ -773,11 +775,11 @@ void idSimpleWindow::WriteToDemoFile( idDemoFile *f ) {
 	}
 	if ( bits & DEMO_TEXTALIGNX ) {
 		f->SetLog( true, "textalignx" );
-		f->WriteFloat( textAlignx );
+		f->Write( &textAlignx, sizeof( textAlignx ) );
 	}
 	if ( bits & DEMO_TEXTALIGNY ) {
 		f->SetLog( true, "textaligny" );
-		f->WriteFloat( textAligny );
+		f->Write( &textAligny, sizeof( textAligny ) );
 	}
 	if ( bits & DEMO_TEXTSHADOW ) {
 		f->SetLog( true, "textshadow" );
@@ -785,7 +787,8 @@ void idSimpleWindow::WriteToDemoFile( idDemoFile *f ) {
 	}
 	if ( bits & DEMO_TEXTSCALE ) {
 		f->SetLog( true, "textscale" );
-		f->WriteFloat( textScale );
+		fl = textScale;
+		f->Write( &fl, sizeof( fl ) );
 	}
 }
 
