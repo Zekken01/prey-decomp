@@ -477,19 +477,20 @@ parm1: start time in milliseconds, parm2: duration in milliseconds.
 void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
 	float startTime = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
 	float duration = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float now = SEC2MS( tr.frameShaderTime );
-	float amount = idMath::ClampFloat( 0.0f, 1.0f, 1.0f - ( now - startTime ) / duration );
+	float now = tr.frameShaderTime;
+	float t = SEC2MS( now );
+	float frac = 1.0f - ( t - startTime ) / duration;
+	float amount = idMath::ClampFloat( 0.0f, 1.0f, frac );
 	if ( amount >= 1.0f ) {
 		return;
 	}
-
 	idBounds bounds;
 	idVec3 p;
 	bounds.Clear();
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v;
-		v = tri->verts[i].xyz * ent->axis;
-		bounds.AddPoint( v );
+		const idVec3 &v = tri->verts[i].xyz;
+		p = v * ent->axis;
+		bounds.AddPoint( p );
 	}
 
 	float minZ = bounds[0].z;
