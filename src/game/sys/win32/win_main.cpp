@@ -496,7 +496,7 @@ void Sys_LGLCD_DrawShape( int shapeType, int x, int y, int sizeX, int sizeY, int
 			}
 			if ( sizeY > 1 ) {
 				float offset = 0.2f;
-				for ( int j = 1; j < sizeY * ( 1.0f / 0.2f ); j++ ) {
+				for ( int j = 1; j < sizeY * ( 1.0 / 0.2f ); j++ ) {
 					float px = offset * s + fx;
 					float right = -c;
 					float py = right * offset + fy;
