@@ -488,8 +488,10 @@ bool idSessionLocal::HandleSaveGameMenuCommand( idCmdArgs &args, int &icmd ) {
 			// HUMANHEAD: time played as h:mm:ss
 			int seconds = playTime / 1000;
 			int minutes = seconds / 60;
+			seconds -= minutes * 60;
 			int hours = minutes / 60;
-			guiActive->SetStateString( "saveGameTimePlayed", va( "%i:%02i:%02i", hours, minutes - hours * 60, seconds - minutes * 60 ) );
+			minutes -= hours * 60;
+			guiActive->SetStateString( "saveGameTimePlayed", va( "%i:%02i:%02i", hours, minutes, seconds ) );
 			// HUMANHEAD END
 		}
 		return true;
