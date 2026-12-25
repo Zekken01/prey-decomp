@@ -891,6 +891,10 @@ protected:	// HUMANHEAD
 
 extern idAnimManager		animationLib;
 
+// Added in 1.4: 1 while the multiplayer menu is drawn, 2 while the HUD is, else 0. Nothing in the game library reads it.
+// The name is ours.
+extern int					guiBeingDrawn;
+
 //============================================================================
 
 class idGameError : public idException {

@@ -716,8 +716,6 @@ void hhPlayerView::SetLetterBox(bool on) {
 //------------------------------------------------------
 // RenderPlayerView
 //------------------------------------------------------
-extern int guiBeingDrawn;	// defined in MultiplayerGame.cpp
-
 void hhPlayerView::RenderPlayerView( idUserInterface *hud ) {
 	const renderView_t *view = player->GetRenderView();
 
