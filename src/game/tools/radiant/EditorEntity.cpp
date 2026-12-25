@@ -576,7 +576,8 @@ entity_t *Entity_PostParse(entity_t *ent, brush_t *pList) {
 	}
 
 	bool needsOrigin = !GetVectorForKey(ent, "origin", ent->origin);
-	const char	*pModel = ValueForKey(ent, "model");
+	const char	*entModel = ValueForKey(ent, "model");
+	const char	*pModel = entModel;
 
 	const char *cp = ValueForKey(ent, "classname");
 
@@ -610,11 +611,7 @@ entity_t *Entity_PostParse(entity_t *ent, brush_t *pList) {
 	bool hasModel = EntityHasModel(ent);
 
 	if (hasModel) {
-		ent->eclass->defArgs.GetString("model", "", str);
-		if (str.Length()) {
-			hasModel = false;
-			ent->epairs.Delete("model");
-		}
+		ent->epairs.FindKey("model");
 	}
 
 	if (e->nShowFlags & ECLASS_WORLDSPAWN) {
@@ -632,6 +629,11 @@ entity_t *Entity_PostParse(entity_t *ent, brush_t *pList) {
 				SetKeyValue(ent, "light_rotation", ValueForKey(ent, "rotation"));
 			}
 			ent->trackLightOrigin = true;
+		}
+		// HUMANHEAD: the class may have a model
+		if (!hasModel && (!entModel || !*entModel)) {
+			hasModel = ( str.Length() > 0 );
+			pModel = str;
 		}
 	} else if ( e->nShowFlags & ECLASS_ENV ) {
 		// need to create an origin from the bones here

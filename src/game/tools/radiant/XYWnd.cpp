@@ -3361,6 +3361,41 @@ bool FilterBrush(brush_t *pb) {
 	return false;
 }
 
+// HUMANHEAD: keys that refer to entities, besides "target"
+static const char *pathKeys[] = {
+	"buddy",
+	"triggerStartOpen",
+	"triggerClosed",
+	"triggerOpened",
+	"triggerBlocked",
+	"pathScanNode",
+	"pre_trigger",
+	"post_trigger",
+	"cameratarget",
+	"pathScanNode",
+	"portalTarget",
+	"portal_buddy"
+};
+static char numPathKeys = sizeof(pathKeys) / sizeof(pathKeys[0]);
+
+static ID_INLINE bool AddPathTarget(entity_t *ent, const char *key, int index, const char **ent_target, entity_t **ent_entity, int &num_entities) {
+	if (num_entities >= MAX_MAP_ENTITIES - 1) {
+		return false;
+	}
+	if (index == 0) {
+		ent_target[num_entities] = ValueForKey(ent, key);
+	} else {
+		ent_target[num_entities] = ValueForKey(ent, va("%s%i", key, index));
+	}
+	if (ent_target[num_entities][0]) {
+		ent_entity[num_entities] = ent;
+		num_entities++;
+		return true;
+	}
+	return false;
+}
+// HUMANHEAD END
+
 /*
  =======================================================================================================================
     PATH LINES £
@@ -3380,6 +3415,7 @@ void DrawPathLines(void) {
 	int			num_entities;
 	const char		*ent_target[MAX_MAP_ENTITIES];
 	entity_t	*ent_entity[MAX_MAP_ENTITIES];
+	bool		keyUsed[sizeof(pathKeys) / sizeof(pathKeys[0])];
 
 	if (g_qeglobals.d_savedinfo.exclude & EXCLUDE_PATHS) {
 		return;
@@ -3388,15 +3424,20 @@ void DrawPathLines(void) {
 	num_entities = 0;
 	for (te = entities.next; te != &entities && num_entities != MAX_MAP_ENTITIES; te = te->next) {
 		for (int i = 0; i < 2048; i++) {
-			if (i == 0) {
-				ent_target[num_entities] = ValueForKey(te, "target");
-			} else {
-				ent_target[num_entities] = ValueForKey(te, va("target%i", i));
+			// HUMANHEAD: more keys than target
+			const bool first = AddPathTarget(te, "target", i, ent_target, ent_entity, num_entities);
+			bool found = first;
+			for (int j = 0; j < numPathKeys; j++) {
+				if (i == 0) {
+					keyUsed[j] = false;
+				} else if (!keyUsed[j]) {
+					continue;
+				}
+				bool added = AddPathTarget(te, pathKeys[j], i, ent_target, ent_entity, num_entities);
+				found |= added;
+				keyUsed[j] = added;
 			}
-			if (ent_target[num_entities][0]) {
-				ent_entity[num_entities] = te;
-				num_entities++;
-			} else if (i > 16) {
+			if (!found && i > 16) {
 				break;
 			}
 		}
