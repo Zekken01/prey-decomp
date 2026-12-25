@@ -30,3 +30,5 @@ wsl/
 __pycache__/
 *.pyc
 *.pdb
+# copies the search tools make
+src/game/**/*__[svd][0-9]*.cpp

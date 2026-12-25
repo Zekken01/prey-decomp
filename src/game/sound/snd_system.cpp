@@ -1542,13 +1542,6 @@ void idSoundSystemLocal::FreeOpenALSource( ALuint handle ) {
 			if ( openalSources[i].chan ) {
 				openalSources[i].chan->openalSource = (ALuint)-1;
 			}
-#if ID_OPENAL
-			// Reset source EAX ROOM level when freeing stereo source
-			if ( openalSources[i].stereo && alEAXSet ) {
-				long Room = EAXSOURCE_DEFAULTROOM;
-				alEAXSet( &EAXPROPERTYID_EAX50_Source, EAXSOURCE_ROOM, openalSources[i].handle, &Room, sizeof(Room));	// HUMANHEAD: EAX 5.0 property set
-			}
-#endif
 			// Initialize structure
 			openalSources[i].startTime = 0;
 			openalSources[i].chan = NULL;
