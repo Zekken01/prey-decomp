@@ -793,6 +793,11 @@ void idCommonLocal::FatalError( const char *fmt, ... ) {
 	}
 	com_errorEntered = ERP_FATAL;
 
+	// HUMANHEAD
+	if ( cvarSystem->GetCVarBool( "com_fatalErrorInterrupt" ) ) {
+		__asm { int 3 }
+	}
+
 	va_start( argptr, fmt );
 	idStr::vsnPrintf( errorMessage, sizeof(errorMessage), fmt, argptr );
 	va_end( argptr );
@@ -1287,7 +1292,8 @@ void Com_WriteBindings_f( const idCmdArgs &args ) {
 	commonLocal.Printf( "Writing %s.\n", filename.c_str() );
 	idFile *f = fileSystem->OpenFileWrite( filename, "fs_savepath" );
 	if ( !f ) {
-		__asm { int 3 }	// UNVERIFIED on Windows; the Mac binary traps here
+		commonLocal.Printf( "Couldn't write %s.\n", filename );	// the string object itself is passed, as in the original
+		return;
 	}
 	idKeyInput::WriteBindings( f );
 	fileSystem->CloseFile( f );
@@ -1730,11 +1736,10 @@ int idCommonLocal::LocalizeSub( const char *fileName, idLangDict &langDict, bool
 	char slash = '\\';
 	char tab = 't';
 	char nl = 'n';
-	int count;
+	int count = 0;
 	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 	if ( fileSystem->ReadFile( fileName, (void**)&buffer ) > 0 ) {
 		src.LoadMemory( buffer, strlen(buffer), fileName );
-		count = 0;
 		if ( src.IsLoaded() ) {
 			idFile *outFile = NULL;
 			if ( write ) {
@@ -1774,7 +1779,7 @@ int idCommonLocal::LocalizeSub( const char *fileName, idLangDict &langDict, bool
 							src.GetLastWhiteSpace( ws );
 							out += ws;
 							for ( int j = 0; token[j]; j++ ) {
-								if ( token[j] < 0 ) {
+								if ( (unsigned char)token[j] >= 0x80 ) {
 									common->Warning( "The line '%s' has one or more illegal ascii characters! (starting at %s)", token.c_str(), &token[j] );
 									break;
 								}
@@ -1810,17 +1815,11 @@ int idCommonLocal::LocalizeSub( const char *fileName, idLangDict &langDict, bool
 			}
 		}
 		fileSystem->FreeFile( (void*)buffer );
-		// DECOMP: a switch, because the binary lays the printf out as the likely path
-		switch ( count ) {
-			case 0:
-				break;
-			default:
-				common->Printf( "  strings: %d\n", count );
-				break;
-		}
 	} else {
 		common->Warning( "Couldn't load: %s\n", fileName );
-		count = 0;
+	}
+	if ( count ) {
+		common->Printf( "  strings: %d\n", count );
 	}
 	return count;
 }
@@ -1925,11 +1924,11 @@ int idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict, bool
 			}
 		}
 		fileSystem->FreeFile( (void*)buffer );
-		if ( count ) {
-			common->Printf( "  strings: %d\n", count );
-		}
 	} else {
 		common->Warning( "Couldn't load: %s\n", fileName );
+	}
+	if ( count ) {
+		common->Printf( "  strings: %d\n", count );
 	}
 	return count;
 }
@@ -2215,14 +2214,12 @@ void Com_LocalizeSubs_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	bool saveDict;
-	bool write;
+	int count = 0;
+	bool saveDict = false;
+	bool write = false;
 	if ( idStr::Icmp( args.Argv(1), "count" ) == 0 ) {
-		saveDict = false;
-		write = false;
 	} else if ( idStr::Icmp( args.Argv(1), "dictupdate" ) == 0 ) {
 		saveDict = true;
-		write = false;
 	} else if ( idStr::Icmp( args.Argv(1), "all" ) == 0 ) {
 		saveDict = true;
 		write = true;
@@ -2243,7 +2240,6 @@ void Com_LocalizeSubs_f( const idCmdArgs &args ) {
 
 	common->SetRefreshOnPrint( true );
 
-	int count;
 	if ( args.Argc() == 3 ) {
 		count = commonLocal.LocalizeSub( args.Argv(2), strTable, write );
 	} else {
@@ -2254,7 +2250,6 @@ void Com_LocalizeSubs_f( const idCmdArgs &args ) {
 		} else {
 			files = fileSystem->ListFilesTree( "sound", "*.sndshd", true );
 		}
-		count = 0;
 		for ( int i = 0; i < files->GetNumFiles(); i++ ) {
 			count += commonLocal.LocalizeSub( files->GetFile( i ), strTable, write );
 		}
@@ -2282,14 +2277,12 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 	}
 
 	// HUMANHEAD: count only, update the dictionary, or update the dictionary and rewrite the guis
-	bool saveDict;
-	bool write;
+	int count = 0;
+	bool saveDict = false;
+	bool write = false;
 	if ( idStr::Icmp( args.Argv(1), "count" ) == 0 ) {
-		saveDict = false;
-		write = false;
 	} else if ( idStr::Icmp( args.Argv(1), "dictupdate" ) == 0 ) {
 		saveDict = true;
-		write = false;
 	} else if ( idStr::Icmp( args.Argv(1), "all" ) == 0 ) {
 		saveDict = true;
 		write = true;
@@ -2310,7 +2303,6 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 
 	common->SetRefreshOnPrint( true );
 
-	int count;
 	if ( args.Argc() == 3 ) {
 		count = commonLocal.LocalizeGui( args.Argv(2), strTable, write );
 	} else {
@@ -2321,7 +2313,6 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 		} else {
 			files = fileSystem->ListFilesTree( "guis", "*.gui", true );
 		}
-		count = 0;
 		for ( int i = 0; i < files->GetNumFiles(); i++ ) {
 			count += commonLocal.LocalizeGui( files->GetFile( i ), strTable, write );
 		}
@@ -2827,9 +2818,11 @@ void idCommonLocal::FixupKeyTranslations( const char *src, char *dst, int length
 		int end = idStr::FindText( search, "</PROFANITY>", true );
 		int start = pos + idStr::Length( "<PROFANITY>" );
 		idStr inner = search.Mid( start, end - start );
-		idStr tag = "<PROFANITY>";
+		const char *open = "<PROFANITY>";
+		const char *close = "</PROFANITY>";
+		idStr tag = open;
 		tag += inner;
-		tag += "</PROFANITY>";
+		tag += close;
 		if ( !com_profanity.GetBool() ) {
 			result.Replace( tag.c_str(), profanityReplacement );
 			search.Replace( tag.c_str(), profanityReplacement );
@@ -2967,6 +2960,9 @@ void idCommonLocal::LoadGameDLL( void ) {
 	gameImport.declManager				= ::declManager;
 	gameImport.AASFileManager			= ::AASFileManager;
 	gameImport.collisionModelManager	= ::collisionModelManager;
+#if INGAME_PROFILER_ENABLED	// HUMANHEAD pdm
+	gameImport.profiler					= ::profiler;
+#endif
 
 	gameExport							= *GetGameAPI( &gameImport );
 
@@ -3051,27 +3047,22 @@ void idCommonLocal::SetMachineSpec( void ) {
 	Printf( "Detected\n \t%.2f GHz CPU\n\t%i MB of System memory\n\t%i MB of Video memory\n", ghz, sysRam, vidRam );
 
 	int level;
-	int mode;
 	if ( card == 10000 ) {
+		level = 2;
 		Printf( "\tUnrecognized video card\n" );
 		cvarSystem->SetCVarInteger( "r_skipNewAmbient", 0, CVAR_ARCHIVE );
+	} else if ( ( card >= 6600 && card < 9000 ) || ( card > 10700 && card != 11300 ) ) {
 		level = 2;
-		mode = 5;
-	} else if ( ( card >= 6600 && card <= 8999 ) || ( card > 10700 && card != 11300 ) ) {
 		Printf( "\tHigh end video card\n" );
 		cvarSystem->SetCVarInteger( "r_skipNewAmbient", 0, CVAR_ARCHIVE );
-		level = 2;
-		mode = 5;
-	} else if ( ( card >= 5900 && card <= 8999 ) || card > 9699 ) {
+	} else if ( ( card >= 5900 && card < 9000 ) || ( card >= 9700 && card != 6200 ) ) {
+		level = 1;
 		Printf( "\tMid range video card\n" );
 		cvarSystem->SetCVarInteger( "r_skipNewAmbient", 0, CVAR_ARCHIVE );
-		level = 1;
-		mode = 4;
 	} else {
+		level = 0;
 		Printf( "\tLow end video card\n" );
 		cvarSystem->SetCVarInteger( "r_skipNewAmbient", 1, CVAR_ARCHIVE );
-		level = 0;
-		mode = 3;
 	}
 
 	bool lowEnd = false;
@@ -3080,7 +3071,7 @@ void idCommonLocal::SetMachineSpec( void ) {
 		lowEnd = true;
 	}
 
-	cvarSystem->SetCVarInteger( "r_mode", mode, CVAR_ARCHIVE );
+	cvarSystem->SetCVarInteger( "r_mode", level + 3, CVAR_ARCHIVE );
 
 	if ( level == 0 || lowEnd ) {
 		cvarSystem->SetCVarInteger( "r_lowWorldDetail", 1, CVAR_ARCHIVE );
@@ -3133,7 +3124,7 @@ void idCommonLocal::SetMachineSpec( void ) {
 		cvarSystem->SetCVarInteger( "image_useNormalCompression", 1, CVAR_ARCHIVE );
 	}
 
-	if ( ( card >= 5800 && card <= 8999 ) || card > 9799 ) {
+	if ( ( card >= 5800 && card < 9000 ) || card >= 9800 ) {
 		cvarSystem->SetCVarBool( "r_normalizebumpmap", true, CVAR_ARCHIVE );
 		cvarSystem->SetCVarBool( "r_correctspecular", true, CVAR_ARCHIVE );
 	} else {
@@ -3141,23 +3132,23 @@ void idCommonLocal::SetMachineSpec( void ) {
 		cvarSystem->SetCVarBool( "r_correctspecular", false, CVAR_ARCHIVE );
 	}
 
-	if ( card >= 5000 && card <= 5999 ) {
+	if ( card >= 5000 && card < 6000 ) {
 		cvarSystem->SetCVarBool( "r_cubemapnormalize", true, CVAR_ARCHIVE );
 	} else {
 		cvarSystem->SetCVarBool( "r_cubemapnormalize", false, CVAR_ARCHIVE );
 	}
 
-	if ( ( card >= 6600 && card <= 8999 ) || card > 10699 ) {
+	if ( ( card >= 6600 && card < 9000 ) || card >= 10700 ) {
 		cvarSystem->SetCVarInteger( "r_shaderlevel", 3, CVAR_ARCHIVE );
-	} else if ( card > 9799 ) {
+	} else if ( card >= 9800 ) {
 		cvarSystem->SetCVarInteger( "r_shaderlevel", 2, CVAR_ARCHIVE );
-	} else if ( card > 5899 ) {
+	} else if ( card >= 5900 ) {
 		cvarSystem->SetCVarInteger( "r_shaderlevel", 1, CVAR_ARCHIVE );
 	} else {
 		cvarSystem->SetCVarInteger( "r_shaderlevel", 0, CVAR_ARCHIVE );
 	}
 
-	if ( card == 6800 || card == 7800 || card == 10000 || card == 10800 || card == 10850 || card > 11699 ) {
+	if ( card == 6800 || card == 7800 || card == 10000 || card == 10800 || card == 10850 || card >= 11700 ) {
 		cvarSystem->SetCVarInteger( "image_anisotropy", 8, CVAR_ARCHIVE );
 	} else {
 		cvarSystem->SetCVarInteger( "image_anisotropy", 0, CVAR_ARCHIVE );
@@ -3180,9 +3171,6 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 
 		// initialize idLib
 		idLib::Init();
-
-		// HUMANHEAD: remember whether OpenAL could be loaded
-		com_canUseOpenAL = Sys_LoadOpenAL();
 
 		// clear warning buffer
 		ClearWarnings( GAME_NAME " initialization" );
@@ -3226,6 +3214,9 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 
 		// override cvars from command line
 		StartupVariable( NULL, false );
+
+		// HUMANHEAD: remember whether OpenAL could be loaded
+		com_canUseOpenAL = Sys_LoadOpenAL();
 
 		if ( !idAsyncNetwork::serverDedicated.GetInteger() && Sys_AlreadyRunning() ) {
 			Sys_Quit();
@@ -3359,6 +3350,9 @@ void idCommonLocal::InitGame( void ) {
 		Com_ExecImageQuality_f( args );
 	}
 
+	// HUMANHEAD: keyboard display
+	sys->LGLCD_Init();
+
 	// initialize the renderSystem data structures, but don't start OpenGL yet
 	renderSystem->Init();
 
@@ -3376,7 +3370,9 @@ void idCommonLocal::InitGame( void ) {
 	PrintLoadingMessage( common->GetLanguageDict()->GetString( "#str_04345" ) );
 
 	// exec the startup scripts
+#ifdef ID_ALLOW_TOOLS
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec editor.cfg\n" );
+#endif
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec default.cfg\n" );
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "bind f12 screenshot\n" );	// MACOS_X
 
@@ -3504,6 +3500,9 @@ void idCommonLocal::ShutdownGame( bool reloading ) {
 
 	// unload the game dll
 	UnloadGameDLL();
+
+	// HUMANHEAD: keyboard display
+	sys->LGLCD_Shutdown();
 
 	// dump warnings to "warnings.txt"
 #ifdef DEBUG

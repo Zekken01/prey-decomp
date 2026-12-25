@@ -504,6 +504,11 @@ called on errors and game exits
 ===============
 */
 void idSessionLocal::Stop() {
+	// HUMANHEAD: clear the keyboard display
+	if ( sys->LGLCD_Valid() ) {
+		sys->LGLCD_UploadImage( NULL, -1, -1, false, true );
+	}
+
 	ClearWipe();
 
 	// clear mapSpawned and demo playing flags
@@ -647,7 +652,7 @@ void idSessionLocal::StartWipe( const char *_wipeMaterial, bool hold ) {
 
 	wipeStartTic = com_ticNumber;
 	// HUMANHEAD: a zero wipe time still gets a short wipe
-	wipeStopTic = wipeStartTic + 1000.0f / USERCMD_MSEC * ( com_wipeSeconds.GetFloat() == 0.0f ? 0.1f : com_wipeSeconds.GetFloat() );
+	wipeStopTic = wipeStartTic + 1000.0f / USERCMD_MSEC * ( com_wipeSeconds.GetFloat() != 0.0f ? com_wipeSeconds.GetFloat() : 0.1f );
 	// HUMANHEAD END
 	wipeHold = hold;
 }
@@ -1748,13 +1753,13 @@ void idSessionLocal::LoadLoadingGui( const char *mapName ) {
 			idStr saveName = savegameFile->GetName();
 			saveName.StripFileExtension();
 			loadImage = va( "%s.tga", saveName.c_str() );
-			if ( fileSystem->ReadFile( loadImage, NULL, NULL ) >= 0 ) {
+			if ( fileSystem->ReadFile( loadImage, NULL, NULL ) < 0 ) {
+				loadImage.Clear();
+			} else {
 				idImage *image = globalImages->GetImage( loadImage );
 				if ( image ) {
 					image->PurgeImage();
 				}
-			} else {
-				loadImage.Clear();
 			}
 		}
 	}
@@ -2745,7 +2750,8 @@ void idSessionLocal::FadeDemoIn( void ) {
 		if ( !preTime ) {
 			preTime = eventLoop->Milliseconds();
 		}
-		float frac = Min( 10.0f, ( eventLoop->Milliseconds() - preTime ) * 0.0625f );
+		float maxFrac = 10.0f;
+		float frac = Min( maxFrac, ( eventLoop->Milliseconds() - preTime ) * 0.0625f );
 		preTime = eventLoop->Milliseconds();
 		e3_rdFadeScreen -= frac * rate;
 		if ( e3_rdFadeScreen < 0.0f ) {
@@ -2905,12 +2911,12 @@ void idSessionLocal::DrawSubtitles( void ) {
 	}
 	for ( i = 0; i < 4; i++ ) {
 		if ( subtitles[i].endTime > com_frameTime ) {
-			break;
+			goto draw;
 		}
 	}
-	if ( i == 4 ) {
-		return;
-	}
+	return;
+
+draw:
 	for ( i = 0; i < 4; i++ ) {
 		if ( subtitles[i].endTime > com_frameTime ) {
 			char text[1024];
@@ -3088,7 +3094,24 @@ void idSessionLocal::Draw() {
 		renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, declManager->FindMaterial( "_white" ) );
 	} else {
 		// draw the console full screen - this should only ever happen in developer builds
+#if ID_CONSOLE_LOCK
+		if ( com_allowConsole.GetBool() ) {
+			console->Draw( true );
+		} else {
+			emptyDrawCount++;
+			if ( emptyDrawCount > 5 ) {
+				// it's best if you can avoid triggering the watchgod by doing the right thing somewhere else
+				assert( false );
+				common->Warning( "idSession: triggering mainmenu watchdog" );
+				emptyDrawCount = 0;
+				StartMenu();
+			}
+			renderSystem->SetColor4( 0, 0, 0, 1 );
+			renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, 1, 1, declManager->FindMaterial( "_white" ) );
+		}
+#else
 		console->Draw( true );
+#endif
 		fullConsole = true;
 	}
 
@@ -3417,11 +3440,7 @@ void idSessionLocal::RunGameTic() {
 
 	// if we are doing a command demo, read or write from the file
 	if ( cmdDemoFile ) {
-		if ( cmdDemoFile->Read( &g_logCmd, sizeof( g_logCmd ) ) ) {
-			cmd = g_logCmd.cmd;
-			cmd.ByteSwap();
-			g_logCmd.consistencyHash = LittleLong( g_logCmd.consistencyHash );
-		} else {
+		if ( !cmdDemoFile->Read( &g_logCmd, sizeof( g_logCmd ) ) ) {
 			common->Printf( "Command demo completed at logIndex %i\n", logIndex );
 			fileSystem->CloseFile( cmdDemoFile );
 			cmdDemoFile = NULL;
@@ -3434,6 +3453,10 @@ void idSessionLocal::RunGameTic() {
 			// the impulse and chat character toggles may not be correct, and the view
 			// angle will definitely be wrong
 			usercmdGen->SetFromUsercmd( &g_logCmd.cmd );	// HUMANHEAD
+		} else {
+			cmd = g_logCmd.cmd;
+			cmd.ByteSwap();
+			g_logCmd.consistencyHash = LittleLong( g_logCmd.consistencyHash );
 		}
 	}
 	
@@ -3910,18 +3933,12 @@ void idSessionLocal::HandleHelpMenuCommands( const char *menuCommand ) {
 				idKeyInput::SetBinding( key, bind );
 				guiHelp->SetKeyBindingNames();
 			}
-			continue;
-		}
-
-		if ( !idStr::Icmp( cmd, "clearBind" ) ) {
+		} else if ( !idStr::Icmp( cmd, "clearBind" ) ) {
 			if ( args.Argc() - icmd >= 1 ) {
 				idKeyInput::UnbindBinding( args.Argv( icmd++ ) );
 				guiHelp->SetKeyBindingNames();
 			}
-			continue;
-		}
-
-		if ( !idStr::Icmp( cmd, "play" ) ) {
+		} else if ( !idStr::Icmp( cmd, "play" ) ) {
 			if ( args.Argc() - icmd >= 1 ) {
 				idStr snd = args.Argv( icmd++ );
 				int channel = 1;
@@ -3932,9 +3949,7 @@ void idSessionLocal::HandleHelpMenuCommands( const char *menuCommand ) {
 				menuSoundWorld->PlayShaderDirectly( snd, channel );
 			}
 			continue;
-		}
-
-		if ( !idStr::Icmp( cmd, "close" ) ) {
+		} else if ( !idStr::Icmp( cmd, "close" ) ) {
 			if ( guiActive ) {
 				sysEvent_t  ev;
 				ev.evType = SE_NONE;
@@ -3942,7 +3957,6 @@ void idSessionLocal::HandleHelpMenuCommands( const char *menuCommand ) {
 				guiActive->Activate( false, com_frameTime );
 				SetHelp( false );
 			}
-			continue;
 		}
 	}
 }
@@ -4302,7 +4316,10 @@ HUMANHEAD
 ===============
 */
 bool idSessionLocal::ShouldAppendLevel( void ) {
-	if ( !g_deathwalk.GetBool() || !deathwalkMap ) {
+	if ( !g_deathwalk.GetBool() ) {
+		return false;
+	}
+	if ( !deathwalkMap ) {
 		return false;
 	}
 	return deathwalkMapExists;
