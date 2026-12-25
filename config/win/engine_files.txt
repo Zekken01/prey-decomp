@@ -451,6 +451,7 @@ curl/lib/version.c                                   both
 sys/stub/util_stub.cpp                               server
 tools/edit_stub.cpp                                  server
 tools/guied/GEWindowWrapper_stub.cpp                 server
+preyengine/lwo_export.cpp                            client
 preyengine/profiler.cpp                              both
 punkbuster/pbcl.cpp                                  client
 punkbuster/pbmd5.cpp                                 both

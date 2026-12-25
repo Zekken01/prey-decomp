@@ -1779,7 +1779,7 @@ void CCamWnd::BuildEntityRenderState( entity_t *ent, bool update) {
 
 }
 
-void Tris_ToOBJ(const char *outFile, idTriList *tris, idMatList *mats) {
+void Tris_ToOBJ(const char *outFile, idTriList *tris, idMatList *mats, bool center) {
 	idFile *f = fileSystem->OpenExplicitFileWrite( outFile );
 	if ( f ) {
 		char out[1024];
@@ -1793,10 +1793,24 @@ void Tris_ToOBJ(const char *outFile, idTriList *tris, idMatList *mats) {
 		int matCount = 0;
 		//idStr basePath = cvarSystem->GetCVarString( "fs_savepath" );
 		f->Printf( "mtllib %s.mtl\n", out );
+		// HUMANHEAD: the middle of the selection becomes the origin
+		idVec3 origin;
+		origin.Zero();
+		if ( center ) {
+			idBounds bounds;
+			bounds.Clear();
+			for (i = 0; i < tris->Num(); i++) {
+				for (j = 0; j < (*tris)[i]->numVerts; j++) {
+					bounds.AddPoint( (*tris)[i]->verts[j].xyz );
+				}
+			}
+			origin = bounds.GetCenter();
+		}
+		// HUMANHEAD END
 		for (i = 0; i < tris->Num(); i++) {
 			srfTriangles_t *tri = (*tris)[i];
 			for (j = 0; j < tri->numVerts; j++) {
-				f->Printf( "v %f %f %f\n", tri->verts[j].xyz.x, tri->verts[j].xyz.z, -tri->verts[j].xyz.y );
+				f->Printf( "v %f %f %f\n", tri->verts[j].xyz.x - origin.x, tri->verts[j].xyz.z - origin.z, -( tri->verts[j].xyz.y - origin.y ) );
 			}
 			for (j = 0; j < tri->numVerts; j++) {
 				f->Printf( "vt %f %f\n", tri->verts[j].st.x, 1.0f - tri->verts[j].st.y );
@@ -1843,13 +1857,160 @@ void Tris_ToOBJ(const char *outFile, idTriList *tris, idMatList *mats) {
 		if (f) {
 			for (k = 0; k < matNames.Num(); k++) {
 				// This presumes the diffuse tga name matches the material name
-				f->Printf( "newmtl %s\n\tNs 0\n\td 1\n\tillum 2\n\tKd 0 0 0 \n\tKs 0.22 0.22 0.22 \n\tKa 0 0 0 \n\tmap_Kd %s/base/%s.tga\n\n\n", matNames[k]->c_str(), "z:/d3xp", matNames[k]->c_str() );
+				f->Printf( "newmtl %s\n\tNs 0\n\td 1\n\tillum 2\n\tKd 0 0 0 \n\tKs 0.22 0.22 0.22 \n\tKa 0 0 0 \n\tmap_Kd %s/base/%s.tga\n\n\n", matNames[k]->c_str(), "c:/prey", matNames[k]->c_str() );
 			}
 			fileSystem->CloseFile( f );
 		}
 
 	}
 }
+
+// HUMANHEAD
+void Tris_ToASE(const char *outFile, idTriList *tris, idMatList *mats, bool center) {
+	idFile *f = fileSystem->OpenExplicitFileWrite( outFile );
+	if ( f ) {
+		char out[1024];
+		strcpy(out, outFile);
+		StripExtension(out);
+
+		idList<idStr*> matNames;
+		int i, j;
+		idStr lastMaterial("");
+
+		f->Printf( "*3DSMAX_ASCIIEXPORT 200\n" );
+		f->Printf( "*COMMENT \"Exported from Prey\"\n" );
+		f->Printf( "*SCENE {\n" );
+		f->Printf( "\t*SCENE_FILENAME \"%s\"\n", out );
+		f->Printf( "\t*SCENE_FIRSTFRAME 0\n" );
+		f->Printf( "\t*SCENE_LASTFRAME 100\n" );
+		f->Printf( "\t*SCENE_FRAMESPEED 30\n" );
+		f->Printf( "\t*SCENE_TICKSPERFRAME 160\n" );
+		f->Printf( "\t*SCENE_BACKGROUND_STATIC 0.0000 0.0000 0.0000\n" );
+		f->Printf( "\t*SCENE_AMBIENT_STATIC 0.0431 0.0431 0.0431\n" );
+		f->Printf( "}\n" );
+
+		f->Printf( "*MATERIAL_LIST {\n" );
+		f->Printf( "\t*MATERIAL_COUNT %d\n", mats->Num() );
+		for (i = 0; i < mats->Num(); i++) {
+			idStr bitmap;
+			bitmap = idStr( cvarSystem->GetCVarString( "fs_devpath" ) ) + idStr( "/base/" ) + idStr( (*mats)[i]->GetName() );
+			f->Printf( "\t*MATERIAL %d {\n", i );
+			f->Printf( "\t\t*MATERIAL_NAME \"%s\"\n", bitmap.c_str() );
+			f->Printf( "\t\t*MATERIAL_CLASS \"Standard\"\n" );
+			f->Printf( "\t\t*MATERIAL_AMBIENT 0.5000 0.5000 0.5000\n" );
+			f->Printf( "\t\t*MATERIAL_DIFFUSE 0.5000 0.5000 0.5000\n" );
+			f->Printf( "\t\t*MATERIAL_SPECULAR 0.9000 0.9000 0.9000\n" );
+			f->Printf( "\t\t*MATERIAL_SHINE 0.2500\n" );
+			f->Printf( "\t\t*MATERIAL_SHINESTRENGTH 0.0500\n" );
+			f->Printf( "\t\t*MATERIAL_TRANSPARENCY 0.0000\n" );
+			f->Printf( "\t\t*MATERIAL_WIRESIZE 1.0000\n" );
+			f->Printf( "\t\t*MATERIAL_SHADING Blinn\n" );
+			f->Printf( "\t\t*MATERIAL_XP_FALLOFF 0.0000\n" );
+			f->Printf( "\t\t*MATERIAL_SELFILLUM 0.0000\n" );
+			f->Printf( "\t\t*MATERIAL_FALLOFF In\n" );
+			f->Printf( "\t\t*MATERIAL_XP_TYPE Filter\n" );
+			f->Printf( "\t\t*MAP_DIFFUSE {\n" );
+			f->Printf( "\t\t\t*MAP_NAME \"%s\"\n", bitmap.c_str() );
+			f->Printf( "\t\t\t*MAP_CLASS \"Bitmap\"\n" );
+			f->Printf( "\t\t\t*MAP_SUBNO 1\n" );
+			f->Printf( "\t\t\t*MAP_AMOUNT 1.0000\n" );
+			f->Printf( "\t\t\t*BITMAP \"%s\"\n", bitmap.c_str() );
+			f->Printf( "\t\t\t*MAP_TYPE Screen\n" );
+			f->Printf( "\t\t\t*UVW_U_OFFSET 0.0000\n" );
+			f->Printf( "\t\t\t*UVW_V_OFFSET 0.0000\n" );
+			f->Printf( "\t\t\t*UVW_U_TILING 1.0000\n" );
+			f->Printf( "\t\t\t*UVW_V_TILING 1.0000\n" );
+			f->Printf( "\t\t\t*UVW_ANGLE 0.0000\n" );
+			f->Printf( "\t\t\t*UVW_BLUR 1.0000\n" );
+			f->Printf( "\t\t\t*UVW_BLUR_OFFSET 0.0000\n" );
+			f->Printf( "\t\t\t*UVW_NOISE_AMT 1.0000\n" );
+			f->Printf( "\t\t\t*UVW_NOISE_SIZE 1.0000\n" );
+			f->Printf( "\t\t\t*UVW_NOISE_LEVEL 1\n" );
+			f->Printf( "\t\t\t*UVW_NOISE_PHASE 0.0000\n" );
+			f->Printf( "\t\t\t*BITMAP_FILTER Pyramidal\n" );
+			f->Printf( "\t\t}\n" );
+			f->Printf( "\t}\n" );
+		}
+		f->Printf( "}\n" );
+
+		// the middle of the selection becomes the origin
+		idVec3 origin;
+		origin.Zero();
+		if ( center ) {
+			idBounds bounds;
+			bounds.Clear();
+			for (i = 0; i < tris->Num(); i++) {
+				for (j = 0; j < (*tris)[i]->numVerts; j++) {
+					bounds.AddPoint( (*tris)[i]->verts[j].xyz );
+				}
+			}
+			origin = bounds.GetCenter();
+		}
+
+		for (i = 0; i < tris->Num(); i++) {
+			srfTriangles_t *tri = (*tris)[i];
+			int numFaces = tri->numIndexes / 3;
+
+			f->Printf( "*GEOMOBJECT {\n" );
+			f->Printf( "\t*NODE_NAME \"Mesh%d\"\n", i );
+			f->Printf( "\t*NODE_TM {\n" );
+			f->Printf( "\t\t*NODE_NAME \"Mesh%d\"\n", i );
+			f->Printf( "\t\t*INHERIT_POS 0 0 0\n" );
+			f->Printf( "\t\t*INHERIT_ROT 0 0 0\n" );
+			f->Printf( "\t\t*INHERIT_SCL 0 0 0\n" );
+			f->Printf( "\t\tTM_ROW0 1.0000 0.0000 0.0000\n" );
+			f->Printf( "\t\tTM_ROW1 0.0000 1.0000 0.0000\n" );
+			f->Printf( "\t\tTM_ROW2 0.0000 0.0000 1.0000\n" );
+			f->Printf( "\t\tTM_ROW3 0.0000 0.0000 0.0000\n" );
+			f->Printf( "\t\tTM_POS 0.0000 0.0000 0.0000\n" );
+			f->Printf( "\t\tTM_ROTAXIS 1.0000 0.0000 0.0000\n" );
+			f->Printf( "\t\tTM_ROTANGLE 0.0000\n" );
+			f->Printf( "\t\tTM_SCALE 1.0000 1.0000 1.0000\n" );
+			f->Printf( "\t\tTM_SCALEAXIS 1.0000 0.0000 0.0000\n" );
+			f->Printf( "\t\tTM_SCALEAXISANG 0.0000\n" );
+			f->Printf( "\t}\n" );
+			f->Printf( "\t*MESH {\n" );
+			f->Printf( "\t\t*TIMEVALUE 0\n" );
+			f->Printf( "\t\t*MESH_NUMVERTEX %d\n", tri->numVerts );
+			f->Printf( "\t\t*MESH_NUMFACES %d\n", numFaces );
+			f->Printf( "\t\t*MESH_VERTEX_LIST {\n" );
+			for (j = 0; j < tri->numVerts; j++) {
+				idVec3 v = tri->verts[j].xyz - origin;
+				f->Printf( "\t\t\t*MESH_VERTEX     %d   %.4f %.4f %.4f\n", j, v.x, v.y, v.z );
+			}
+			f->Printf( "\t\t}\n" );
+			f->Printf( "\t\t*MESH_FACE_LIST {\n" );
+			for (j = 0; j < numFaces; j++) {
+				f->Printf( "\t\t\t*MESH_FACE    %d:   A:  %d B: %d  C: %d AB:  %d BC:  %d CA:  %d  *MESH_SMOOTHING %d *MESH_MTLID %d\n", j, tri->indexes[j*3], tri->indexes[j*3+2], tri->indexes[j*3+1], 1, 1, 1, 4, j );
+			}
+			f->Printf( "\t\t}\n" );
+			f->Printf( "\t\t*MESH_NUMTVERTEX %d\n", tri->numVerts );
+			f->Printf( "\t\t*MESH_TVERTLIST {\n" );
+			for (j = 0; j < tri->numVerts; j++) {
+				f->Printf( "\t\t\t*MESH_TVERT     %d   %.4f %.4f %.4f\n", j, tri->verts[j].st.x, 1.0f - tri->verts[j].st.y, 0 );
+			}
+			f->Printf( "\t\t}\n" );
+			f->Printf( "\t\t*MESH_NUMTVFACES %d\n", numFaces );
+			f->Printf( "\t\t*MESH_TFACELIST {\n" );
+			for (j = 0; j < numFaces; j++) {
+				f->Printf( "\t\t\t*MESH_TFACE %d    %d    %d    %d\n", j, tri->indexes[j*3], tri->indexes[j*3+2], tri->indexes[j*3+1] );
+			}
+			f->Printf( "\t\t}\n" );
+			f->Printf( "\t}\n" );
+			f->Printf( "\t*PROP_MOTIONBLUR 0\n" );
+			f->Printf( "\t*PROP_CASTSHADOW 1\n" );
+			f->Printf( "\t*PROP_RECVSHADOW 1\n" );
+			f->Printf( "\t*MATERIAL_REF %d\n", i );
+			f->Printf( "}\n" );
+		}
+
+		fileSystem->CloseFile( f );
+	}
+}
+
+// writes a Lightwave 6 object, in preyengine/lwo_export.cpp
+extern void Tris_ToLWO(const char *outFile, idTriList *tris, idMatList *mats, bool center);
+// HUMANHEAD END
 
 int Brush_TransformModel(brush_t *brush, idTriList *tris, idMatList *mats) {
 	int ret = 0;
@@ -2035,7 +2196,7 @@ int Brush_ToTris(brush_t *brush, idTriList *tris, idMatList *mats, bool models, 
 	return numSurfaces;
 }
 
-void Select_ToOBJ() {
+void Select_ToOBJ( bool center ) {
 	int i;
 	CFileDialog dlgFile(FALSE, "obj", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, "Wavefront object files (*.obj)|*.obj||", g_pParentWnd);
 	if (dlgFile.DoModal() == IDOK) {
@@ -2055,7 +2216,7 @@ void Select_ToOBJ() {
 			Brush_ToTris(b, &tris, &mats, true, false);
 		}
 
-		Tris_ToOBJ(dlgFile.GetPathName().GetBuffer(0), &tris, &mats);
+		Tris_ToOBJ(dlgFile.GetPathName().GetBuffer(0), &tris, &mats, center);
 
 		for( i = 0; i < tris.Num(); i++ ) {
 			R_FreeStaticTriSurf( tris[i] );
@@ -2063,6 +2224,66 @@ void Select_ToOBJ() {
 		tris.Clear();
 	}
 }
+
+// HUMANHEAD
+void Select_ToASE( bool center ) {
+	int i;
+	CFileDialog dlgFile(FALSE, "ase", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, "MAX ASE files (*.ase)|*.ase||", g_pParentWnd);
+	if (dlgFile.DoModal() == IDOK) {
+		idTriList tris(1024);
+		idMatList mats(1024);
+
+		for (brush_t *b = selected_brushes.next; b != &selected_brushes; b = b->next) {
+
+			if ( b->hiddenBrush ) {
+				continue;
+			}
+
+			if (FilterBrush(b)) {
+				continue;
+			}
+
+			Brush_ToTris(b, &tris, &mats, true, false);
+		}
+
+		Tris_ToASE(dlgFile.GetPathName().GetBuffer(0), &tris, &mats, center);
+
+		for( i = 0; i < tris.Num(); i++ ) {
+			R_FreeStaticTriSurf( tris[i] );
+		}
+		tris.Clear();
+	}
+}
+
+void Select_ToLWO( bool center ) {
+	int i;
+	CFileDialog dlgFile(FALSE, "lwo", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, "Lightwave LWO files (*.lwo)|*.lwo||", g_pParentWnd);
+	if (dlgFile.DoModal() == IDOK) {
+		idTriList tris(1024);
+		idMatList mats(1024);
+
+		for (brush_t *b = selected_brushes.next; b != &selected_brushes; b = b->next) {
+
+			if ( b->hiddenBrush ) {
+				continue;
+			}
+
+			if (FilterBrush(b)) {
+				continue;
+			}
+
+			Brush_ToTris(b, &tris, &mats, true, false);
+		}
+
+		Tris_ToLWO(dlgFile.GetPathName().GetBuffer(0), &tris, &mats, center);
+
+		for( i = 0; i < tris.Num(); i++ ) {
+			R_FreeStaticTriSurf( tris[i] );
+		}
+		tris.Clear();
+	}
+}
+// HUMANHEAD END
 
 void Select_ToCM() {
 	CFileDialog dlgFile( FALSE, "lwo, ase", NULL, 0, "(*.lwo)|*.lwo|(*.ase)|*.ase|(*.ma)|*.ma||", g_pParentWnd );
