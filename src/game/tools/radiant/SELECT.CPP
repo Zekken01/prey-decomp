@@ -519,11 +519,13 @@ void Select_Move(idVec3 delta, bool bSnap) {
 void Select_Clone(void) {
 	ASSERT(g_pParentWnd->ActiveXY());
 	g_bScreenUpdates = false;
+	g_bCloning = true;			// HUMANHEAD
 	g_pParentWnd->ActiveXY()->Copy();
 	g_pParentWnd->ActiveXY()->Paste();
 	g_pParentWnd->NudgeSelection(2, g_qeglobals.d_gridsize);
 	g_pParentWnd->NudgeSelection(3, g_qeglobals.d_gridsize);
 	g_bScreenUpdates = true;
+	g_bCloning = false;			// HUMANHEAD
 	Sys_UpdateWindows(W_ALL);
 }
 
@@ -1273,6 +1275,32 @@ void Select_Scale(float x, float y, float z) {
 }
 
 /*
+================
+Select_RebuildOrder
+
+HUMANHEAD: fills d_select_order with one brush of every selected entity
+================
+*/
+void Select_RebuildOrder() {
+	idDict	names;
+
+	g_qeglobals.d_select_count = 0;
+	for (brush_t *b = selected_brushes.next; b != NULL && b != &selected_brushes; b = b->next) {
+		if (b->owner) {
+			const char *name = b->owner->epairs.GetString("name");
+			if (names.FindKeyIndex(name) == -1) {
+				names.Set(name, va("%i", 1));
+				g_qeglobals.d_select_order[g_qeglobals.d_select_count] = b;
+				g_qeglobals.d_select_count++;
+				if (g_qeglobals.d_select_count == MAX_MAP_ENTITIES) {
+					break;
+				}
+			}
+		}
+	}
+}
+
+/*
  =======================================================================================================================
     GROUP SELECTIONS
  =======================================================================================================================
@@ -1317,6 +1345,7 @@ void Select_CompleteTall(void) {
 	}
 
 	Sys_UpdateWindows(W_ALL);
+	Select_RebuildOrder();
 }
 
 /*
@@ -1376,6 +1405,7 @@ void Select_PartialTall(void) {
 	}
 
 	Sys_UpdateWindows(W_ALL);
+	Select_RebuildOrder();
 }
 
 /*
@@ -1416,6 +1446,7 @@ void Select_Touching(void) {
 	}
 
 	Sys_UpdateWindows(W_ALL);
+	Select_RebuildOrder();
 }
 
 /*
@@ -1457,6 +1488,7 @@ void Select_Inside(void) {
 	}
 
 	Sys_UpdateWindows(W_ALL);
+	Select_RebuildOrder();
 }
 
 /*
@@ -1714,20 +1746,157 @@ void FindReplaceTextures(const char *pFind, const char *pReplace, bool bSelected
  =======================================================================================================================
  =======================================================================================================================
  */
-void Select_AllOfType() {
+// HUMANHEAD: what the entity inspector's key and value ask for
+enum {
+	SELECT_ALL,
+	SELECT_EQUAL,				// value
+	SELECT_NOT_EQUAL,			// /value
+	SELECT_HAS_KEY,				// no value
+	SELECT_HAS_NOT_KEY,			// /key
+	SELECT_LESS,				// <number
+	SELECT_GREATER,				// >number
+	SELECT_RANGE,				// #number,number
+	SELECT_CONTAINS,			// *text, *~text ignores the case
+	SELECT_PATTERN				// $pattern, $~pattern ignores the case
+};
+
+/*
+================
+Select_AllOfType
+
+HUMANHEAD: without filter: everything with the same material, all brushes of the world, or all entities of the
+same class. With filter: the entities that fit the key and value in the entity inspector, of the selected
+entity's class if there is one.
+================
+*/
+void Select_AllOfType( bool filter ) {
 	brush_t		*b, *next;
 	entity_t	*e;
-	if ((selected_brushes.next == &selected_brushes) || (selected_brushes.next->next != &selected_brushes)) {
-		CString strName;
-		if (g_ptrSelectedFaces.GetSize() == 0) {
-			strName = g_qeglobals.d_texturewin.texdef.name;
+	idDict		selected;
+	idDict		rejected;
+	idStr		strKey, strVal;
+	idStr		value;
+	CString		strName;
+	CString		str;
+	float		limit, limit2;
+
+	if (filter || (selected_brushes.next != &selected_brushes && g_ptrSelectedFaces.GetSize() == 0)) {
+		bool	oneClass = false;
+		if (selected_brushes.next != &selected_brushes) {
+			oneClass = true;
+			e = selected_brushes.next->owner;
+			if (e == NULL) {
+				common->Printf("Error: Invalid entity\n");
+				return;
+			}
+			if (e == world_entity) {
+				common->Printf("--- MultiSelect: worldspawn brushes ---\n");
+				Select_Deselect();
+				int		numPatches = 0;
+				int		numBrushes = 0;
+				for (b = active_brushes.next; b != &active_brushes; b = next) {
+					next = b->next;
+
+					if (FilterBrush(b)) {
+						continue;
+					}
+
+					if (b->owner == world_entity) {
+						if (b->pPatch) {
+							numPatches++;
+						}
+						else {
+							numBrushes++;
+						}
+						Brush_RemoveFromList(b);
+						Brush_AddToList(b, &selected_brushes);
+					}
+				}
+				common->Printf("Selected worldspawn brushes: %d (%d regular, %d %s)\n", numBrushes + numPatches, numBrushes, numPatches, (numPatches == 1) ? "patch" : "patches");
+				Select_RebuildOrder();
+				return;
+			}
+			strName = e->eclass->name;
 		}
-		else {
-			face_t	*selFace = reinterpret_cast < face_t * > (g_ptrSelectedFaces.GetAt(0));
-			strName = selFace->texdef.name;
+
+		common->Printf("--- MultiSelect: Entities ---\n");
+		common->Printf("Entity class: %s\n", oneClass ? (const char *)strName : (const char *)CString("[ALL ENTITIES]"));
+
+		int		mode = SELECT_ALL;
+		bool	caseSensitive = true;
+		if (filter) {
+			g_Inspectors->GetSelectAllCriteria(strKey, strVal);
+			if (strKey == "") {
+				if (!oneClass) {
+					common->Printf("Error: Filter required for [ALL ENTITIES]\n");
+					return;
+				}
+				common->Printf("Filter: [NONE]\n");
+			}
+			else if (strKey[0] == '/') {
+				mode = SELECT_HAS_NOT_KEY;
+				strKey.StripLeading('/');
+				common->Printf("Filter: [DOES NOT HAVE KEY] %s\n", strKey.c_str());
+			}
+			else if (strVal == "") {
+				mode = SELECT_HAS_KEY;
+				common->Printf("Filter: [HAS KEY] %s\n", strKey.c_str());
+			}
+			else if (strVal[0] == '/') {
+				mode = SELECT_NOT_EQUAL;
+				strVal.StripLeading('/');
+				common->Printf("Filter: Key = %s\nFilter: Val [NOT EQUAL TO] %s\n", strKey.c_str(), strVal.c_str());
+			}
+			else if (strVal[0] == '$') {
+				mode = SELECT_PATTERN;
+				strVal.StripLeading('$');
+				if (strVal[0] == '~') {
+					caseSensitive = false;
+					strVal.StripLeading('~');
+				}
+				common->Printf("Filter: Key = %s\nFilter: Val [MATCHES PATTERN] %s\nFilter: Case-%s\n", strKey.c_str(), strVal.c_str(), caseSensitive ? "sensitive" : "insensitive");
+			}
+			else if (strVal[0] == '*') {
+				mode = SELECT_CONTAINS;
+				strVal.StripLeading('*');
+				if (strVal[0] == '~') {
+					caseSensitive = false;
+					strVal.StripLeading('~');
+				}
+				common->Printf("Filter: Key = %s\nFilter: Val [CONTAINS STRING] %s\nFilter: Case-%s\n", strKey.c_str(), strVal.c_str(), caseSensitive ? "sensitive" : "insensitive");
+			}
+			else if (strVal[0] == '<') {
+				mode = SELECT_LESS;
+				strVal.StripLeading('<');
+				limit = atof(strVal);
+				common->Printf("Filter: Key = %s\nFilter: Val < %f\n", strKey.c_str(), limit);
+			}
+			else if (strVal[0] == '>') {
+				mode = SELECT_GREATER;
+				strVal.StripLeading('>');
+				limit = atof(strVal);
+				common->Printf("Filter: Key = %s\nFilter: Val > %f\n", strKey.c_str(), limit);
+			}
+			else if (strVal[0] == '#') {
+				mode = SELECT_RANGE;
+				strVal.StripLeading('#');
+				int comma = strVal.Find(',');
+				if (comma == -1) {
+					common->Printf("Error: Bad syntax in range\n");
+					return;
+				}
+				limit = atof(strVal.Left(comma));
+				limit2 = atof(strVal.Right(strVal.Length() - comma - 1));
+				common->Printf("Filter: Key = %s\nFilter: Val [IN RANGE] %f - %f\n", strKey.c_str(), limit, limit2);
+			}
+			else {
+				mode = SELECT_EQUAL;
+				common->Printf("Filter: Key = %s\nFilter: Val = %s\n", strKey.c_str(), strVal.c_str());
+			}
 		}
 
 		Select_Deselect();
+
 		for (b = active_brushes.next; b != &active_brushes; b = next) {
 			next = b->next;
 
@@ -1735,70 +1904,156 @@ void Select_AllOfType() {
 				continue;
 			}
 
-			if (b->pPatch) {
-				if ( idStr::Icmp(strName, b->pPatch->d_texture->GetName()) == 0 ) {
-					Brush_RemoveFromList(b);
-					Brush_AddToList(b, &selected_brushes);
-				}
+			e = b->owner;
+			if (e == NULL) {
+				continue;
+			}
+			if (oneClass && idStr::Icmp(e->eclass->name, strName) != 0) {
+				continue;
+			}
+
+			bool	doIt = false;
+			float	number;
+			switch (mode) {
+				case SELECT_ALL:
+					doIt = true;
+					break;
+				case SELECT_EQUAL:
+					str = ValueForKey(e, strKey);
+					if (str.CompareNoCase(strVal) == 0) {
+						doIt = true;
+					}
+					break;
+				case SELECT_NOT_EQUAL:
+					if (e->epairs.FindKeyIndex(strKey) != -1) {
+						str = ValueForKey(e, strKey);
+						if (str.CompareNoCase(strVal) != 0) {
+							doIt = true;
+						}
+					}
+					break;
+				case SELECT_HAS_KEY:
+					if (e->epairs.FindKeyIndex(strKey) != -1) {
+						doIt = true;
+					}
+					break;
+				case SELECT_HAS_NOT_KEY:
+					if (e->epairs.FindKeyIndex(strKey) == -1) {
+						doIt = true;
+					}
+					break;
+				case SELECT_CONTAINS:
+					value = e->epairs.GetString(strKey);
+					if (value.Find(strVal, caseSensitive) != -1) {
+						doIt = true;
+					}
+					break;
+				case SELECT_PATTERN:
+					value = e->epairs.GetString(strKey);
+					if (value.Filter(strVal, caseSensitive)) {
+						doIt = true;
+					}
+					break;
+				case SELECT_LESS:
+					if (e->epairs.FindKeyIndex(strKey) != -1) {
+						str = ValueForKey(e, strKey);
+						number = atof(str);
+						if (number < limit) {
+							doIt = true;
+						}
+					}
+					break;
+				case SELECT_GREATER:
+					if (e->epairs.FindKeyIndex(strKey) != -1) {
+						str = ValueForKey(e, strKey);
+						number = atof(str);
+						if (number > limit) {
+							doIt = true;
+						}
+					}
+					break;
+				case SELECT_RANGE:
+					if (e->epairs.FindKeyIndex(strKey) != -1) {
+						number = atof(ValueForKey(e, strKey));
+						if (number >= limit && number <= limit2) {
+							doIt = true;
+						}
+					}
+					break;
+			}
+
+			if (doIt) {
+				Brush_RemoveFromList(b);
+				Brush_AddToList(b, &selected_brushes);
+				selected.Set(e->epairs.GetString("name"), va("%i", 1));
 			}
 			else {
-				for (face_t * pFace = b->brush_faces; pFace; pFace = pFace->next) {
-					if ( idStr::Icmp(strName, pFace->texdef.name) == 0 ) {
-						Brush_RemoveFromList(b);
-						Brush_AddToList(b, &selected_brushes);
-					}
-				}
+				rejected.Set(e->epairs.GetString("name"), va("%i", 1));
 			}
+		}
+
+		common->Printf("Selected entities: %d\n", selected.GetNumKeyVals());
+		if (mode) {
+			common->Printf("Filtered entities: %d\n", rejected.GetNumKeyVals());
+		}
+
+		if ( selected_brushes.next && selected_brushes.next->owner ) {
+			g_Inspectors->UpdateEntitySel( selected_brushes.next->owner->eclass );
 		}
 
 		Sys_UpdateWindows(W_ALL);
+		Select_RebuildOrder();
 		return;
 	}
 
-	b = selected_brushes.next;
-	e = b->owner;
-	if (e != NULL) {
-		if (e != world_entity) {
-			CString strName = e->eclass->name;
-			idStr strKey, strVal;
-			bool	bCriteria = g_Inspectors->GetSelectAllCriteria(strKey, strVal);
-			common->Printf("Selecting all %s(s)\n", strName);
-			Select_Deselect();
+	common->Printf("--- MultiSelect: Brushes ---\n");
+	if (g_ptrSelectedFaces.GetSize() == 0) {
+		strName = g_qeglobals.d_texturewin.texdef.name;
+		common->Printf("Using material from media/texture inspector\n");
+	}
+	else {
+		face_t	*selFace = reinterpret_cast < face_t * > (g_ptrSelectedFaces.GetAt(0));
+		strName = selFace->texdef.name;
+		common->Printf("Using material from selected face\n");
+	}
+	if (strName.GetLength() == 0) {
+		common->Printf("Error: Invalid material\n");
+		return;
+	}
+	common->Printf("Material: %s\n", (const char *)strName);
 
-			for (b = active_brushes.next; b != &active_brushes; b = next) {
-				next = b->next;
+	Select_Deselect();
+	int		numPatches = 0;
+	int		numBrushes = 0;
+	for (b = active_brushes.next; b != &active_brushes; b = next) {
+		next = b->next;
 
-				if (FilterBrush(b)) {
-					continue;
-				}
+		if (FilterBrush(b)) {
+			continue;
+		}
 
-				e = b->owner;
-				if (e != NULL) {
-					if ( idStr::Icmp(e->eclass->name, strName) == 0 ) {
-						bool	doIt = true;
-						if (bCriteria) {
-							CString str = ValueForKey(e, strKey);
-							if (str.CompareNoCase(strVal) != 0) {
-								doIt = false;
-							}
-						}
-
-						if (doIt) {
-							Brush_RemoveFromList(b);
-							Brush_AddToList(b, &selected_brushes);
-						}
-					}
+		if (b->pPatch) {
+			if ( idStr::Icmp(strName, b->pPatch->d_texture->GetName()) == 0 ) {
+				numPatches++;
+				Brush_RemoveFromList(b);
+				Brush_AddToList(b, &selected_brushes);
+			}
+		}
+		else {
+			for (face_t * pFace = b->brush_faces; pFace; pFace = pFace->next) {
+				if ( idStr::Icmp(strName, pFace->texdef.name) == 0 ) {
+					numBrushes++;
+					Brush_RemoveFromList(b);
+					Brush_AddToList(b, &selected_brushes);
+					break;
 				}
 			}
 		}
 	}
-
-
-	if ( selected_brushes.next && selected_brushes.next->owner ) {
-		g_Inspectors->UpdateEntitySel( selected_brushes.next->owner->eclass );
-	}
+	common->Printf("Selected brushes: %d (%d regular, %d %s)\n", numBrushes + numPatches, numBrushes, numPatches, (numPatches == 1) ? "patch" : "patches");
 
 	Sys_UpdateWindows(W_ALL);
+	Select_RebuildOrder();
 }
 
 /*
@@ -1910,6 +2165,21 @@ void Select_ShowAllHidden() {
 		b->hiddenBrush = false;
 	}
 
+	Sys_UpdateWindows(W_ALL);
+}
+
+/*
+================
+Select_InvertHidden
+
+HUMANHEAD
+================
+*/
+void Select_InvertHidden() {
+	Select_Deselect();
+	for (brush_t *b = active_brushes.next; b != NULL && b != &active_brushes; b = b->next) {
+		b->hiddenBrush = !b->hiddenBrush;
+	}
 	Sys_UpdateWindows(W_ALL);
 }
 

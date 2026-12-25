@@ -291,6 +291,9 @@ public:
 	afx_msg void OnSelectionClone();
 	afx_msg void OnSelectionConnect();
 	afx_msg void OnSelectionConnectReverse();
+	afx_msg void OnSelectionSelectFiltered();
+	afx_msg void OnViewInvertHidden();
+	afx_msg void OnEntityOptimizeStatics();
 	afx_msg void OnSelectionCsgsubtract();
 	afx_msg void OnSelectionCsgmerge();
 	afx_msg void OnSelectionDelete();

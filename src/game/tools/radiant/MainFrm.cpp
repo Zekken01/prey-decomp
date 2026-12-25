@@ -71,6 +71,7 @@ static char		THIS_FILE[] = __FILE__;
 // globals
 CString			g_strAppPath;						// holds the full path of the executable
 CMainFrame		*g_pParentWnd = NULL;				// used to precast to CMainFrame
+bool			g_bCloning = false;					// HUMANHEAD: Select_Clone is running
 CPrefsDlg		g_Preferences;						// global prefs instance
 CPrefsDlg		&g_PrefsDlg = g_Preferences;		// reference used throughout
 int				g_nUpdateBits = 0;					// window update flags
@@ -533,6 +534,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_TOGGLE_LOCK, OnToggleLock)
 	ON_COMMAND(ID_EDIT_MAPINFO, OnEditMapinfo)
 	ON_COMMAND(ID_EDIT_ENTITYINFO, OnEditEntityinfo)
+	ON_COMMAND(ID_ENTITY_OPTIMIZE_STATICS, OnEntityOptimizeStatics)
 	ON_COMMAND(ID_VIEW_NEXTVIEW, OnViewNextview)
 	ON_COMMAND(ID_HELP_COMMANDLIST, OnHelpCommandlist)
 	ON_COMMAND(ID_FILE_NEWPROJECT, OnFileNewproject)
@@ -686,6 +688,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_PATCH_INSPECTOR, OnPatchInspector)
 	ON_COMMAND(ID_VIEW_OPENGLLIGHTING, OnViewOpengllighting)
 	ON_COMMAND(ID_SELECT_ALL, OnSelectAll)
+	ON_COMMAND(ID_SELECTION_SELECTFILTERED, OnSelectionSelectFiltered)
 	ON_COMMAND(ID_VIEW_SHOWCAULK, OnViewShowcaulk)
 	ON_COMMAND(ID_CURVE_FREEZE, OnCurveFreeze)
 	ON_COMMAND(ID_CURVE_UNFREEZE, OnCurveUnFreeze)
@@ -700,6 +703,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_VIEW_HIDESHOW_HIDESELECTED, OnViewHideshowHideselected)
 	ON_COMMAND(ID_VIEW_HIDESHOW_HIDENOTSELECTED, OnViewHideshowHideNotselected)
 	ON_COMMAND(ID_VIEW_HIDESHOW_SHOWHIDDEN, OnViewHideshowShowhidden)
+	ON_COMMAND(ID_VIEW_INVERTHIDDEN, OnViewInvertHidden)
 	ON_COMMAND(ID_TEXTURES_SHADERS_SHOW, OnTexturesShadersShow)
 	ON_COMMAND(ID_TEXTURES_FLUSH_UNUSED, OnTexturesFlushUnused)
 	ON_COMMAND(ID_PROJECTED_LIGHT, OnProjectedLight)
@@ -730,12 +734,12 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_SELECT_AXIALTEXTURE_BYHEIGHT, OnAxialTextureByHeight)
 	ON_COMMAND(ID_SELECT_AXIALTEXTURE_ARBITRARY, OnAxialTextureArbitrary)
 	ON_COMMAND(ID_SELECTION_EXPORT_TOOBJ, OnSelectionExportToobj)
+	ON_COMMAND(ID_SELECTION_EXPORT_TOCM, OnSelectionExportToCM)
 	ON_COMMAND(ID_SELECTION_EXPORT_TOOBJ_CENTER, OnSelectionExportToobjCenter)
 	ON_COMMAND(ID_SELECTION_EXPORT_TOASE, OnSelectionExportToase)
 	ON_COMMAND(ID_SELECTION_EXPORT_TOASE_CENTER, OnSelectionExportToaseCenter)
 	ON_COMMAND(ID_SELECTION_EXPORT_TOLWO, OnSelectionExportTolwo)
 	ON_COMMAND(ID_SELECTION_EXPORT_TOLWO_CENTER, OnSelectionExportTolwoCenter)
-	ON_COMMAND(ID_SELECTION_EXPORT_TOCM, OnSelectionExportToCM)
 	ON_COMMAND(ID_VIEW_RENDERSELECTION, OnViewRenderselection)
 	ON_COMMAND(ID_SELECT_NOMODELS, OnSelectNomodels)
 	ON_COMMAND(ID_VIEW_SHOW_SHOWVISPORTALS, OnViewShowShowvisportals)
@@ -4012,6 +4016,11 @@ void CMainFrame::OnEditEntityinfo() {
 	CEntityListDlg::ShowDialog();
 }
 
+// HUMANHEAD
+void CMainFrame::OnEntityOptimizeStatics() {
+	CStaticEntityListDlg::ShowDialog();
+}
+
 /*
  =======================================================================================================================
  =======================================================================================================================
@@ -6224,6 +6233,11 @@ void CMainFrame::OnSelectAll() {
 	Select_AllOfType();
 }
 
+// HUMANHEAD
+void CMainFrame::OnSelectionSelectFiltered() {
+	Select_AllOfType( true );
+}
+
 /*
  =======================================================================================================================
  =======================================================================================================================
@@ -6406,6 +6420,11 @@ void CMainFrame::OnViewHideshowHideNotselected() {
  */
 void CMainFrame::OnViewHideshowShowhidden() {
 	Select_ShowAllHidden();
+}
+
+// HUMANHEAD
+void CMainFrame::OnViewInvertHidden() {
+	Select_InvertHidden();
 }
 
 /*

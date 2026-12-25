@@ -106,7 +106,9 @@ void Select_PartialTall (void);
 void Select_Touching (void);
 void Select_Inside (void);
 void Select_CenterOrigin();
-void Select_AllOfType();
+void Select_AllOfType( bool filter = false );
+void Select_RebuildOrder();		// HUMANHEAD
+void Select_InvertHidden();		// HUMANHEAD
 void Select_Reselect();
 void Select_FitTexture(float height = 1.0, float width = 1.0);
 void Select_InitializeRotation();
