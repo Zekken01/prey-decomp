@@ -1,6 +1,6 @@
 # Files expected in orig/ (never committed): SHA-256, name, what it is
-0ae2c4774a867c891628713203806eeefd91b7080af7c1a201f69694dc83cc9c  prey.exe  Prey 1.4 client, 20 Nov 2007. The Steam wrapper is removed: code decrypted, section .bind dropped, entry point 0x7726a8
-d5f387469428e5b3755f11f175680bc2a73be00e990f612d6dedfae4a5cbaa0c  PREYDed.exe  Prey 1.4 dedicated server, 20 Nov 2007, as Steam ships it
+0de3c58a82b6b1ef9c04160dcdf68a763345a0b8c12a88a11bb4b8783c278711  prey.exe  Prey 1.4 client, 20 Nov 2007, as in the 1.4 patch for the CD version (SetupPreyPt1.4.exe). Steam's copy is the same file inside an encrypting wrapper
+d5f387469428e5b3755f11f175680bc2a73be00e990f612d6dedfae4a5cbaa0c  PREYDed.exe  Prey 1.4 dedicated server, 20 Nov 2007, the same in the CD patch and on Steam
 28653df69dfbf49d8f803a4e056226bf94a3c28112ebda11ecbede55b556c4e1  gamex86_2006-09-18.dll  game library in base/game00.pk4
 74d436d376ba144762a28c940d0243135b4f9db8fdd7ee597b9cb5e4277b43c6  gamex86_2007-09-20.dll  game library in base/game03.pk4
 c2fb404382ce9fed054ca396607a67519ba241b226bd5fa3b541c245da4f23be  gamex86_linux.so  Linux game library 1.4 in base/game01.pk4, 20 Nov 2007; stripped, but exports about 14,500 names
