@@ -109,8 +109,9 @@ void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srf
 	idVec3 p;
 	bounds.Clear();
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		p = tri->verts[i].xyz * ent->axis;
-		bounds.AddPoint( p );
+		idVec3 v;
+		v = tri->verts[i].xyz * ent->axis;
+		bounds.AddPoint( v );
 	}
 
 	float minZ = bounds[0].z;
@@ -129,13 +130,16 @@ void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srf
 	}
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		p = tri->verts[i].xyz * ent->axis;
+		const idVec3 &v = tri->verts[i].xyz;
+		p = v * ent->axis;
 		float wave = ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0f;
 		wave = wave * ( 1.0f - amount ) + level;
 		float z = wave * amount;
-		z = Max( 0.0f, z );
-		float newZ = z + minZ;
-		if ( p.z > newZ ) {
+		if ( z < 0.0f ) {
+			z = 0.0f;
+		}
+		double newZ = z + minZ;
+		if ( newZ < p.z ) {
 			idVec3 start = ent->origin + p;
 			p.z = newZ;
 			if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
