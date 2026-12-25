@@ -101,28 +101,33 @@ void PBsdk_ExecCmd( const char *cmd ) {
 }
 
 void PBsdk_Out( char *msg, int level ) {
+	bool notify = true;
+	char *text = msg;
 	if ( !idStr::Icmpn( msg, "[skipnotify]", 12 ) ) {
-		common->Printf( msg + 12 );
-		return;
+		notify = false;
+		text = msg + 12;
 	}
-
-	idCmdArgs args;
-	char *start = msg;
-	char *p = msg;
-	while ( *p ) {
-		while ( *p && *p != '\n' ) {
-			p++;
+	if ( notify ) {
+		idCmdArgs args;
+		char *start = text;
+		char *p = text;
+		while ( *p ) {
+			while ( *p && *p != '\n' ) {
+				p++;
+			}
+			*p = 0;
+			idStr line = start;
+			args.AppendArg( "addChatLine" );
+			args.AppendArg( "\"" );
+			args.AppendArg( line );
+			args.AppendArg( "\"" );
+			cmdSystem->BufferCommandText( CMD_EXEC_NOW, args.Args( 0, -1, false ) );
+			cmdSystem->ExecuteCommandBuffer();
+			args.Clear();
+			start = ++p;
 		}
-		*p = 0;
-		idStr line = start;
-		args.AppendArg( "addChatLine" );
-		args.AppendArg( "\"" );
-		args.AppendArg( line );
-		args.AppendArg( "\"" );
-		cmdSystem->BufferCommandText( CMD_EXEC_NOW, args.Args( 0, -1, false ) );
-		cmdSystem->ExecuteCommandBuffer();
-		args.Clear();
-		start = ++p;
+	} else {
+		common->Printf( text );
 	}
 }
 

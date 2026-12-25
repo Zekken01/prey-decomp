@@ -1094,7 +1094,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 		break;
 
 	case DC_END_FRAME:
-		readDemo->FrameRead();	// HUMANHEAD
+		readDemo->framesRead++;	// HUMANHEAD
 		return true;
 
 	default:

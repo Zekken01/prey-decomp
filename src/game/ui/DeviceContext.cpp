@@ -274,9 +274,7 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 	indexes[3] = 2;
 	indexes[4] = 0;
 	indexes[5] = 1;
-	verts[0].xyz[0] = x;
-	verts[0].xyz[1] = y;
-	verts[0].xyz[2] = 0;
+	verts[0].xyz.Set( x, y, 0 );
 	verts[0].st[0] = s1;
 	verts[0].st[1] = t1;
 	verts[0].normal[0] = 0;
@@ -334,7 +332,7 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 	bool ident = !mat.IsIdentity();
 	if ( ident ) {
 		verts[0].xyz -= origin;
-		verts[0].xyz = mat * verts[0].xyz;
+		verts[0].xyz *= mat;
 		verts[0].xyz += origin;
 		verts[1].xyz -= origin;
 		verts[1].xyz *= mat;
@@ -343,7 +341,7 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 		verts[2].xyz *= mat;
 		verts[2].xyz += origin;
 		verts[3].xyz -= origin;
-		verts[3].xyz = mat * verts[3].xyz;
+		verts[3].xyz *= mat;
 		verts[3].xyz += origin;
 	}
 
@@ -354,31 +352,24 @@ void idDeviceContext::DrawStretchPic(float x, float y, float w, float h, float s
 		rand.SetSeed( ( int )( s1 * t1 * x * 666666.0f ) );
 
 		hhTCBSpline spline;
-		spline.Clear();
-		spline.tension = 0.0f;
-		spline.continuity = 0.0f;
-		spline.bias = 0.0f;
 		for ( int i = 0; i < splinePoints; i++ ) {
-			float range = ( i == splinePoints - 1 ) ? 2000.0f : 400.0f;
+			float range = 400.0f;
+			if ( i == splinePoints - 1 ) {
+				range = 2000.0f;
+			}
 			idVec3 dir;
-			dir.Zero();
 			dir.x = rand.CRandomFloat();
 			dir.y = rand.CRandomFloat();
+			dir.z = 0.0f;
 			dir.NormalizeFast();
 			dir *= rand.RandomFloat() * i * range / splinePoints;
-			idVec3 point;
-			point.Zero();
-			point = dir;
-			spline.AddPoint( point );
+			spline.AddPoint( dir );
 		}
 
-		idVec3 offset;
-		offset.Zero();
-		offset = spline.GetValue( splineOffset );
-		verts[0].xyz += offset;
-		verts[1].xyz += offset;
-		verts[2].xyz += offset;
-		verts[3].xyz += offset;
+		const idVec3 offset = spline.GetValue( splineOffset );
+		for ( int i = 0; i < 4; i++ ) {
+			verts[i].xyz += offset;
+		}
 	}
 
 	// HUMANHEAD: alien text draws the quad once per pass, each copy pushed

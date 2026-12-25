@@ -31,7 +31,7 @@ def base_flags(which):
 # The original's header declared other names than ours: this many more make up for them. Found by trying all 64 on
 # files Human Head took over from Doom 3 without a change. Files of which our version declares other names than theirs
 # have a number of their own, names=N (or names=client/server) in engine_files.txt.
-HEADER_NAMES = int(os.environ.get("HEADER_NAMES", 59))
+HEADER_NAMES = int(os.environ.get("HEADER_NAMES", 7))
 
 
 def own_names(which):
@@ -52,7 +52,7 @@ def uses_header(path):
 def precompile(which, out, cl, env, root, names=None):
     """Make the precompiled header the way the original project did, and return the flags that use it."""
     names = HEADER_NAMES if names is None else names
-    names -= 2 if which == "client" else 0  # its two renamed MFC headers count, too
+    names = (names - (2 if which == "client" else 0)) % 64  # its two renamed MFC headers count, too
     pch = os.path.join(out, "engine%d.pch" % names)
     src = os.path.join(root, "idlib", "_pch%d_%d.cpp" % (os.getpid(), names))
     newest = max(os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(root) for f in fs if f.lower().endswith((".h", ".inl")))

@@ -16,7 +16,7 @@ framework/CVarSystem.cpp                             both
 framework/DeclAF.cpp                                 both
 framework/DeclEntityDef.cpp                          both
 framework/DeclFX.cpp                                 both
-framework/DeclManager.cpp                            both     names=52
+framework/DeclManager.cpp                            both     names=0
 framework/DeclParticle.cpp                           both
 framework/DeclPDA.cpp                                both
 framework/DeclPreyBeam.cpp                           both
@@ -248,7 +248,7 @@ tools/compilers/dmap/tritjunction.cpp                both
 tools/compilers/dmap/tritools.cpp                    both
 tools/compilers/dmap/ubrush.cpp                      both
 tools/compilers/dmap/usurface.cpp                    both
-tools/compilers/renderbump/renderbump.cpp            both     names=52
+tools/compilers/renderbump/renderbump.cpp            both     names=0
 tools/compilers/roqvq/codec.cpp                      both
 tools/compilers/roqvq/NSBitmapImageRep.cpp           both
 tools/compilers/roqvq/roq.cpp                        both
@@ -341,7 +341,7 @@ tools/radiant/DlgCamera.cpp                          client
 tools/radiant/DlgEvent.cpp                           client
 tools/radiant/DRAG.CPP                               client
 tools/radiant/ECLASS.CPP                             client
-tools/radiant/EditorBrush.cpp                        client   names=8
+tools/radiant/EditorBrush.cpp                        client   names=20
 tools/radiant/EditorBrushPrimit.cpp                  client
 tools/radiant/EditorEntity.cpp                       client
 tools/radiant/EditorMap.cpp                          client
@@ -384,7 +384,7 @@ tools/radiant/WaitDlg.cpp                            client
 tools/radiant/WaveOpen.cpp                           client
 tools/radiant/WIN_DLG.CPP                            client
 tools/radiant/WIN_QE3.CPP                            client
-tools/radiant/XYWnd.cpp                              client   names=62
+tools/radiant/XYWnd.cpp                              client   names=10
 tools/radiant/Z.CPP                                  client
 tools/radiant/ZClip.cpp                              client
 tools/radiant/ZWnd.cpp                               client
@@ -401,7 +401,7 @@ tools/materialeditor/MaterialDocManager.cpp          client
 tools/materialeditor/MaterialEditor.cpp              client
 tools/materialeditor/MaterialEditView.cpp            client
 tools/materialeditor/MaterialModifier.cpp            client
-tools/materialeditor/MaterialPreviewPropView.cpp     client   names=52
+tools/materialeditor/MaterialPreviewPropView.cpp     client   names=0
 tools/materialeditor/MaterialPreviewView.cpp         client
 tools/materialeditor/MaterialPropTreeView.cpp        client
 tools/materialeditor/MaterialTreeView.cpp            client

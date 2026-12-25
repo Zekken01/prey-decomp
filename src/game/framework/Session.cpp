@@ -2564,7 +2564,7 @@ bool idSessionLocal::CheckDemoFade( void ) {
 		if ( fadeFrames < 1 ) {
 			fadeFrames = 1;
 		}
-		if ( readDemo->FramesRemaining() < fadeFrames ) {
+		if ( readDemo->numFrames - readDemo->framesRead < fadeFrames ) {
 			timeToFade = true;
 		} else {
 			timeToFade = false;

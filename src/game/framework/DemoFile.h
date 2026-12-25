@@ -67,21 +67,15 @@ public:
 	int				Read( void *buffer, int len );
 	int				Write( const void *buffer, int len );
 
-	// HUMANHEAD: frames left to play; read inline by idSessionLocal::CheckDemoFade (name UNVERIFIED)
-	int				FramesRemaining( void ) const { return numFrames - framesRead; }
-	// HUMANHEAD: counts a written frame; inlined into idRenderSystemLocal::EndFrame (name UNVERIFIED)
-	void			AddFrame( void ) { numFrames++; }
-	// HUMANHEAD: counts a frame played back; inlined into idRenderWorldLocal::ProcessDemoCommand (name UNVERIFIED)
-	void			FrameRead( void ) { framesRead++; }
+	// HUMANHEAD: two ints before writing. Close writes numFrames at file offset 15 when writing; the session and
+	// the renderer count in them directly. Names UNVERIFIED.
+	int				numFrames;
+	int				framesRead;
+	// HUMANHEAD END
 
 private:
 	static idCompressor *AllocCompressor( int type );
 
-// HUMANHEAD: two ints before writing (0xc in the Mac binary). Close writes numFrames at
-// file offset 15 when writing. Names and meaning UNVERIFIED.
-	int				numFrames;
-	int				framesRead;
-// HUMANHEAD END
 	bool			writing;
 	byte *			fileImage;
 	idFile *		f;

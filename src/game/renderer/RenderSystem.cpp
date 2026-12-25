@@ -765,7 +765,7 @@ void idRenderSystemLocal::EndFrame( int *frontEndMsec, int *backEndMsec ) {
 		if ( r_showDemo.GetBool() ) {
 			common->Printf( "write DC_END_FRAME\n" );
 		}
-		session->writeDemo->AddFrame();	// HUMANHEAD
+		session->writeDemo->numFrames++;	// HUMANHEAD
 	}
 
 	// HUMANHEAD: finish the pbuffer frame
