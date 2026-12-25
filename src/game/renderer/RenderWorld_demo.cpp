@@ -805,7 +805,6 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	demoCommand_t	dc;
 	qhandle_t		h;
-	int entityHandle;
 	bool view;
 	char tmp;
 
@@ -909,7 +908,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 			float fovX = atan2( 16.0f, x ) * 360.0f / idMath::PI;
 			if ( fovX < renderView->fov_x ) {
 				fovX = renderView->fov_x;
-				x = 16.0f / tan( fovX / 360.0f * idMath::PI );
+				float x = 16.0f / tan( fovX / 360.0f * idMath::PI );
 				fovY = atan2( 9.0f, x ) * 360.0f / idMath::PI;
 			}
 			renderView->fov_x = fovX;
@@ -951,6 +950,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 	// HUMANHEAD: Prey demo commands
 	case DC_PROJECT_DECAL: {
 		PROFILE_SCOPE( "DemoProjectDecal", PROFMASK_NORMAL );
+		int				entityHandle;
 		idVec5			point;
 		int				numPoints;
 		bool			parallel;
@@ -991,6 +991,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	case DC_SMOKE_EVENT: {
 		PROFILE_SCOPE( "DemoEmitSmoke", PROFMASK_NORMAL );
+		int			entityHandle;
 		float		diversity;
 		idVec3		origin;
 		idMat3		axis;
