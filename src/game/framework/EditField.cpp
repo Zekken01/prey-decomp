@@ -205,8 +205,10 @@ void idEditField::AutoComplete( void ) {
 		pbCommand[MAX_EDIT_LINE - 1] = '\0';
 		if ( !idStr::Icmpn( pbCommand, "pb_sv_", 6 ) ) {
 			PbServerCompleteCommand( pbCommand, MAX_EDIT_LINE - 1 );
+#ifndef ID_DEDICATED
 		} else {
 			PbClientCompleteCommand( pbCommand, MAX_EDIT_LINE - 1 );
+#endif
 		}
 		idStr::snPrintf( buffer, sizeof( buffer ), "%s", pbCommand );
 		cursor = strlen( buffer );

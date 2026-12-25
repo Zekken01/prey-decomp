@@ -5,8 +5,8 @@
 | Original | What | State |
 |---|---|---|
 | `gamex86.dll`, 20 September 2007 | game library | **100%: rebuilds byte-identical**, SHA-256 `74d436d376ba1447…` |
-| `PREYDed.exe` | dedicated server | **83.0% of the code bytes match**, addresses included |
-| `prey.exe` | client | **80.6% of the code bytes match**, addresses included |
+| `PREYDed.exe` | dedicated server | **83.6% of the code bytes match**, addresses included |
+| `prey.exe` | client | **80.9% of the code bytes match**, addresses included |
 
 The game library is compiled and linked from the source here with Microsoft's own tools, and the result is the original file, byte for byte. Its link time and debug identifier are set to the original's values afterwards. To build and compare it:
 

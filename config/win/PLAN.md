@@ -59,7 +59,7 @@ dropped, adds that it held five addresses.
 
 ## Engine
 
-State on 25 December 2026, addresses included: 83.0% of the server's code bytes and 80.6% of the client's.
+State on 25 December 2026, addresses included: 83.6% of the server's code bytes and 80.9% of the client's.
 
     python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib_eng sp1 "" engine
     python tools/win/ccengine.py server build/win/server
@@ -69,8 +69,8 @@ State on 25 December 2026, addresses included: 83.0% of the server's code bytes 
 - curl is version 7.11.1 from Doom 3's GPL release, where the Mac version has 7.15.0. It was built with the settings
   of Doom 3's `curllib.vcproj`: `/Ob1`, and `/GS` left on.
 - Ogg Vorbis and the JPEG library match with the engine's own settings.
-- PunkBuster does not compile for Windows yet. Its SDK may not be distributed, so the source here is reconstructed
-  from the binaries.
+- PunkBuster's glue code is Even Balance's SDK with the changes the binaries show. The server has only the server half:
+  every call into the client half is left out with `ID_DEDICATED`. All of it matches except `PBsdk_Out`.
 - Not known yet: the engine's precompiled headers, which decide the order of instructions in many functions.
 
 ## References

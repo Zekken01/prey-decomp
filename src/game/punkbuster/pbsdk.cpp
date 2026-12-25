@@ -14,6 +14,7 @@ from the binary's symbols and strings.
 #pragma hdrstop
 
 #include "../framework/Session_local.h"
+#define DEFINE_PbSdk	// this file holds the one instance of stPbSdk
 #include "pbsdk.h"
 
 /*
@@ -26,9 +27,6 @@ PBsdk_SetPointers fills it the first time it runs.
 
 ================================================================================
 */
-
-stPbSdk		PbSdkInstance;
-stPbSdk *	pbsdk = NULL;
 
 extern "C" {
 
@@ -58,7 +56,7 @@ char *PBsdk_getHomePath( char *path, int len ) {
 
 int PBsdk_GetClientStats( int index, char *data ) {
 	int numClients = idAsyncNetwork::server.GetNumClients();
-	if ( index < 0 || numClients <= index ) {
+	if ( index < 0 || index >= numClients ) {
 		return 0;
 	}
 	*data = 0;
@@ -99,14 +97,16 @@ void PBsdk_SendSvPacket( int datalen, char *data, int index ) {
 	serverClient_t *client = idAsyncNetwork::server.GetClientInfo( index );
 	netadr_t adr = client->channel.GetRemoteAddress();
 
-	if ( index == idAsyncNetwork::server.GetLocalClientNum() ) {
+	if ( idAsyncNetwork::server.GetLocalClientNum() == index ) {
+#ifndef ID_DEDICATED
 		PbClAddEvent( PB_EV_PACKET, datalen, data );
+#endif
 		return;
 	}
 	if ( adr.type == NA_BAD ) {
 		return;
 	}
-	if ( datalen + 4 > PB_MAX_PACKET ) {
+	if ( datalen + 4 > 1100 ) {
 		return;
 	}
 	memmove( data + 4, data, datalen );
@@ -122,26 +122,15 @@ void PBsdk_ExecCmd( const char *cmd ) {
 	cmdSystem->ExecuteCommandBuffer();
 }
 
-void PBsdk_Out( char *msg, int level ) {
-	if ( !idStr::Icmpn( msg, "[skipnotify]", 12 ) ) {
-		common->Printf( msg + 12 );
-		return;
-	}
-
+static __forceinline void PBoutLines( char *msg ) {
 	idCmdArgs args;
-	char *start = msg;
 	char *p = msg;
-	char c;
-	for ( c = *p; c; c = *p ) {
-		while ( c != '\n' ) {
+	while ( *msg ) {
+		while ( *p && *p != '\n' ) {
 			p++;
-			c = *p;
-			if ( !c ) {
-				break;
-			}
 		}
 		*p = 0;
-		idStr line = start;
+		idStr line = msg;
 		args.AppendArg( "addChatLine" );
 		args.AppendArg( "\"" );
 		args.AppendArg( line );
@@ -149,7 +138,31 @@ void PBsdk_Out( char *msg, int level ) {
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, args.Args( 0, -1, false ) );
 		cmdSystem->ExecuteCommandBuffer();
 		args.Clear();
-		start = ++p;
+		msg = ++p;
+	}
+}
+
+void PBsdk_Out( char *msg, int level ) {
+	if ( !idStr::Icmpn( msg, "[skipnotify]", 12 ) ) {
+		common->Printf( msg + 12 );
+	} else {
+		idCmdArgs args;
+		char *p = msg;
+		while ( *msg ) {
+			while ( *p && *p != '\n' ) {
+				p++;
+			}
+			*p = 0;
+			idStr line = msg;
+			args.AppendArg( "addChatLine" );
+			args.AppendArg( "\"" );
+			args.AppendArg( line );
+			args.AppendArg( "\"" );
+			cmdSystem->BufferCommandText( CMD_EXEC_NOW, args.Args( 0, -1, false ) );
+			cmdSystem->ExecuteCommandBuffer();
+			args.Clear();
+			msg = ++p;
+		}
 	}
 }
 
@@ -169,14 +182,14 @@ void PBsdk_ForceTeam( int clientIndex, int team ) {
 	game->SwitchTeam( clientIndex, team );
 }
 
-int PBsdk_GlQuery( int queryType ) {
+char *PBsdk_GlQuery( int queryType ) {
 	switch ( queryType ) {
 		case 101:
-			return ( int )PBsdk_GlQuery;
+			return ( char * )PBsdk_GlQuery;
 		case 102:
-			return 640;
+			return ( char * )640;
 		case 103:
-			return 480;
+			return ( char * )480;
 	}
 	return 0;
 }
@@ -217,15 +230,15 @@ int PbCvarWalk( char **name, char **string, int *flags, char **resetString ) {
 extern "C" {
 
 void	PBsdk_CvarSet( const char *var_name, const char *value );
-int		PBsdk_DllHandle( const char *modname );
-void	PBsdk_CvarValidate( char *buf );
+void *		PBsdk_DllHandle( const char *modname );
+char *	PBsdk_CvarValidate( char *buf );
 int		PBsdk_CvarWalk( char **name, char **string, int *flags, char **resetString );
 int		PBsdk_GetMaxKeys( void );
 char *	PBsdk_GetKeyValue( char *s, char *k );
 char *	PBsdk_GetServerInfo( void );
 char *	PBsdk_GetCvarValue( char *var_name, int type );
 void	PBsdk_SendClPacket( int datalen, char *data );
-int		PBsdk_GetClientInfo( int index, stPbClientInfo *ci );
+int		PBsdk_GetClientInfo( int index, stPb_Sv_Client *ci );
 
 void PBsdk_SetPointers( void ) {
 	if ( pbsdk != NULL ) {
@@ -258,20 +271,23 @@ void PBsdk_SetPointers( void ) {
 	PbSdkInstance.m_SendUdpPacket = PBsdk_SendUdpPacket;
 	PbSdkInstance.m_SetClPunkBuster = PBsdk_SetClPunkBuster;
 	PbSdkInstance.m_SetSvPunkBuster = PBsdk_SetSvPunkBuster;
-	PbSdkInstance.cl.m_GlQuery = PBsdk_GlQuery;
+	PbSdkInstance.pbcl.m_GlQuery = PBsdk_GlQuery;
 }
 
 void PBsdk_SendClPacket( int datalen, char *data ) {
-	netadr_t adr = idAsyncNetwork::client.GetServerAddress();
+	netadr_t adr;
+	int len;
 
+	adr = idAsyncNetwork::client.GetServerAddress();
 	if ( idAsyncNetwork::server.GetLocalClientNum() == idAsyncNetwork::client.GetLocalClientNum() ) {
-		PbSvAddEvent( PB_EV_PACKET, idAsyncNetwork::server.GetLocalClientNum(), datalen, data );
+		PbSvAddEvent( PB_EV_PACKET, idAsyncNetwork::client.GetLocalClientNum(), datalen, data );
 		return;
 	}
 	if ( adr.type == NA_BAD ) {
 		return;
 	}
-	if ( datalen + 4 > PB_MAX_PACKET ) {
+	len = datalen + 4;
+	if ( len > 1100 ) {
 		return;
 	}
 	memmove( data + 4, data, datalen );
@@ -279,10 +295,10 @@ void PBsdk_SendClPacket( int datalen, char *data ) {
 	data[1] = ( char )0xff;
 	data[2] = ( char )0xff;
 	data[3] = ( char )0xff;
-	idAsyncNetwork::client.PbSendPacket( adr, data, datalen + 4 );
+	idAsyncNetwork::client.PbSendPacket( adr, data, len );
 }
 
-int PBsdk_GetClientInfo( int index, stPbClientInfo *ci ) {
+int PBsdk_GetClientInfo( int index, stPb_Sv_Client *ci ) {
 	memset( ci, 0, sizeof( *ci ) );
 	if ( !idAsyncNetwork::server.IsActive() || ( unsigned )index > MAX_ASYNC_CLIENTS ) {
 		return 0;
@@ -295,7 +311,7 @@ int PBsdk_GetClientInfo( int index, stPbClientInfo *ci ) {
 	idStr::snPrintf( ci->guid, sizeof( ci->guid ), "%s", client->guid );
 	const idKeyValue *kv = sessLocal.mapSpawnData.userInfo[ index ].FindKey( "ui_name" );
 	idStr::snPrintf( ci->name, sizeof( ci->name ), "%s", kv ? kv->GetValue().c_str() : "Player" );
-	if ( index == idAsyncNetwork::server.GetLocalClientNum() || adr.type == NA_LOOPBACK ) {
+	if ( idAsyncNetwork::server.GetLocalClientNum() == index || adr.type == NA_LOOPBACK ) {
 		idStr::snPrintf( ci->ip, sizeof( ci->ip ), "localhost" );
 		return 1;
 	}
@@ -313,39 +329,34 @@ int PBsdk_CvarWalk( char **name, char **string, int *flags, char **resetString )
 
 char *PBsdk_GetCvarValue( char *var_name, int type ) {
 	static char result[256] = "";
-	const char *value;
 
 	if ( !idStr::Icmpn( var_name, "mapname", 7 ) ) {
 		if ( type ) {
-			idStr::Copynz( result, pbsdk->m_GetCvarValue ? pbsdk->m_GetCvarValue( "si_map", 1 ) : "", 255 );
-			result[255] = 0;
-			return result;
+			idStr::Copynz( result, pbsdk->pb_GetCvarValue( "si_map", 1 ), 255 );
+		} else {
+			idStr::snPrintf( result, 255, "%s", session->GetCurrentMapName() );
 		}
-		value = session->GetCurrentMapName();
 	} else if ( !idStr::Icmpn( var_name, "server", 6 ) ) {
 		if ( type ) {
 			char port[10];
-			idStr::Copynz( port, pbsdk->m_GetCvarValue ? pbsdk->m_GetCvarValue( "net_port", 1 ) : "", sizeof( port ) );
+			idStr::Copynz( port, pbsdk->pb_GetCvarValue( "net_port", 1 ), sizeof( port ) );
 			if ( !idStr::Icmp( port, "0" ) ) {
 				idStr::snPrintf( result, 255, "%s:%d", cvarSystem->GetCVarString( "net_ip" ), PORT_SERVER );
-				result[255] = 0;
-				return result;
+			} else {
+				idStr::snPrintf( result, 255, "%s:%d", cvarSystem->GetCVarString( "net_ip" ), cvarSystem->GetCVarString( "net_port" ) );
 			}
-			idStr::snPrintf( result, 255, "%s:%d", cvarSystem->GetCVarString( "net_ip" ), cvarSystem->GetCVarString( "net_port" ) );
-			result[255] = 0;
-			return result;
+		} else {
+			idStr::snPrintf( result, 255, "%s", Sys_NetAdrToString( idAsyncNetwork::client.GetServerAddress() ) );
 		}
-		value = Sys_NetAdrToString( idAsyncNetwork::client.GetServerAddress() );
 	} else if ( !idStr::Icmpn( var_name, "sv_hostname", 11 ) ) {
-		value = cvarSystem->GetCVarString( "si_name" );
+		idStr::snPrintf( result, 255, "%s", cvarSystem->GetCVarString( "si_name" ) );
 	} else if ( !idStr::Cmpn( var_name, "version", 7 ) ) {
-		value = cvarSystem->GetCVarString( "si_version" );
+		idStr::snPrintf( result, 255, "%s", cvarSystem->GetCVarString( "si_version" ) );
 	} else if ( !idStr::Cmpn( var_name, "name", 4 ) ) {
-		value = cvarSystem->GetCVarString( "ui_name" );
+		idStr::snPrintf( result, 255, "%s", cvarSystem->GetCVarString( "ui_name" ) );
 	} else {
-		value = cvarSystem->GetCVarString( var_name );
+		idStr::snPrintf( result, 255, "%s", cvarSystem->GetCVarString( var_name ) );
 	}
-	idStr::snPrintf( result, 255, "%s", value );
 	result[255] = 0;
 	return result;
 }
@@ -357,7 +368,7 @@ char *PBsdk_GetKeyValue( char *s, char *k ) {
 void PBsdk_CvarSet( const char *var_name, const char *value ) {
 }
 
-int PBsdk_DllHandle( const char *modname ) {
+void * PBsdk_DllHandle( const char *modname ) {
 	return 0;
 }
 
@@ -369,8 +380,9 @@ char *PBsdk_GetServerInfo( void ) {
 	return "";
 }
 
-void PBsdk_CvarValidate( char *buf ) {
+char * PBsdk_CvarValidate( char *buf ) {
 	*buf = 0;
+	return buf;
 }
 
 /*
@@ -384,9 +396,7 @@ void PbShutdown( void ) {
 	if ( pbsdk == NULL ) {
 		return;
 	}
-	stPbSdk *sdk = pbsdk;
-	sdk->sv.unload();
-	sdk->cl.unload();
+	pbsdk->shutdown();
 }
 
 }	// extern "C"

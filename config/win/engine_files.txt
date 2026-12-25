@@ -448,12 +448,10 @@ curl/lib/timeval.c                                   both
 curl/lib/transfer.c                                  both
 curl/lib/url.c                                       both
 curl/lib/version.c                                   both
-sys/stub/stub_gl.cpp                                 server
-sys/stub/sys_stub.cpp                                server
 sys/stub/util_stub.cpp                               server
 tools/edit_stub.cpp                                  server
 tools/guied/GEWindowWrapper_stub.cpp                 server
-punkbuster/pbcl.cpp                                  both
+punkbuster/pbcl.cpp                                  client
 punkbuster/pbmd5.cpp                                 both
 punkbuster/pbsdk.cpp                                 both
 punkbuster/pbsv.cpp                                  both

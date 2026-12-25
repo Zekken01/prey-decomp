@@ -186,9 +186,11 @@ void idAsyncNetwork::RunFrame( void ) {
 	server.RunFrame();
 	// HUMANHEAD: let PunkBuster work; a dedicated server has no PunkBuster client
 	PbServerProcessEvents();
+#ifndef ID_DEDICATED
 	if ( !serverDedicated.GetInteger() ) {
 		PbClientProcessEvents();
 	}
+#endif
 	// HUMANHEAD END
 }
 

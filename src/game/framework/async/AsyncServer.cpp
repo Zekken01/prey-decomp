@@ -2214,9 +2214,11 @@ bool idAsyncServer::ConnectionlessMessage( const netadr_t from, const idBitMsg &
 			if ( string[7] != 'C' && string[7] != '1' && string[7] != 'J' ) {
 				PbSvAddEvent( PB_EV_PACKET, i, msg.GetSize() - 4, string + 4 );
 			}
+#ifndef ID_DEDICATED
 			if ( string[7] != 'S' && string[7] != '2' && string[7] != 'G' && string[7] != 'I' && string[7] != 'Y' && string[7] != 'B' && string[7] != 'L' ) {
 				PbClAddEvent( PB_EV_PACKET, msg.GetSize() - 4, string + 4 );
 			}
+#endif
 		}
 		return false;
 	}

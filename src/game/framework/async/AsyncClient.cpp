@@ -1578,9 +1578,11 @@ void idAsyncClient::ConnectionlessMessage( const netadr_t from, const idBitMsg &
 		memcpy( string, msg.GetData(), msg.GetSize() );
 		if ( idStr::Icmpn( string, "\xff\xff\xff\xffpb_", 7 ) == 0 ) {
 			char type = string[7];
+#ifndef ID_DEDICATED
 			if ( type != 'S' && type != '2' && type != 'G' && type != 'I' && type != 'Y' && type != 'B' && type != 'L' ) {
 				PbClAddEvent( PB_EV_PACKET, msg.GetSize() - 4, string + 4 );
 			}
+#endif
 		}
 		return;
 	}

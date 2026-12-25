@@ -530,8 +530,10 @@ void idCmdSystemLocal::ExecuteTokenizedString( const idCmdArgs &args ) {
 	if ( !idStr::Icmpn( cmdLine, "pb_", 3 ) ) {
 		if ( !idStr::Icmpn( cmdLine + 3, "sv_", 3 ) ) {
 			PbSvAddEvent( PB_EV_CMD, -1, strlen( cmdLine ), cmdLine );
+#ifndef ID_DEDICATED
 		} else {
 			PbClAddEvent( PB_EV_CMD, strlen( cmdLine ), cmdLine );
+#endif
 		}
 		return;
 	}
@@ -584,8 +586,10 @@ void idCmdSystemLocal::ExecuteCommandText( const char *text ) {
 	if ( !idStr::Icmpn( cmdLine, "pb_", 3 ) ) {
 		if ( !idStr::Icmpn( cmdLine + 3, "sv_", 3 ) ) {
 			PbSvAddEvent( PB_EV_CMD, -1, strlen( cmdLine ), cmdLine );
+#ifndef ID_DEDICATED
 		} else {
 			PbClAddEvent( PB_EV_CMD, strlen( cmdLine ), cmdLine );
+#endif
 		}
 		return;
 	}
@@ -733,8 +737,10 @@ void idCmdSystemLocal::ExecuteCommandBuffer( void ) {
 		if ( !idStr::Icmpn( text, "pb_", 3 ) ) {
 			if ( !idStr::Icmpn( text + 3, "sv_", 3 ) ) {
 				PbSvAddEvent( PB_EV_CMD, -1, strlen( text ), text );
+#ifndef ID_DEDICATED
 			} else {
 				PbClAddEvent( PB_EV_CMD, strlen( text ), text );
+#endif
 			}
 		} else
 		// HUMANHEAD END
