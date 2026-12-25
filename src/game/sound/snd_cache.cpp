@@ -676,9 +676,7 @@ void idSoundSample::PurgeSoundSample() {
 		alDeleteBuffers( 1, &openalBuffer );
 		ALenum error = alGetError();
 		if ( error != AL_NO_ERROR ) {
-			common->Warning( "idSoundCache: error unloading data from OpenAL hardware buffer (%d)", error );
-			openalBuffer = 0;
-			hardwareBuffer = false;
+			common->Error( "idSoundCache: error unloading data from OpenAL hardware buffer (%d)", error );
 		} else {
 			openalBuffer = 0;
 			hardwareBuffer = false;

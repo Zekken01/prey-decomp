@@ -798,7 +798,7 @@ public:
 	float					volumesDB[1200];		// dB to float volume conversion
 
 	idList<SoundFX*>		fxList;
-	byte					unknownHH[128];			// HUMANHEAD: 0x80 bytes in the Mac binary between fxList and openalDevice, never addressed directly; UNVERIFIED
+	char					openalDeviceName[128];	// HUMANHEAD
 
 	ALCdevice				*openalDevice;
 	ALCcontext				*openalContext;

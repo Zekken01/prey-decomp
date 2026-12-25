@@ -305,8 +305,8 @@ int idSoundChannel::GatherChannelSamples( int sampleOffset44k, int sampleCount44
 
 		dest_p += len;
 		sampleCount44k -= len;
-		sampleOffset44k += len;
 		decoded = len;
+		sampleOffset44k += len;
 	}
 
 	// if not looping, zero fill any remaining spots
@@ -323,12 +323,12 @@ int idSoundChannel::GatherChannelSamples( int sampleOffset44k, int sampleCount44
 		return decoded;
 	}
 
-	int pos = sampleOffset44k - leadin->LengthIn44kHzSamples();
+	sampleOffset44k -= leadin->LengthIn44kHzSamples();
 
 	while( sampleCount44k > 0 ) {
 		int totalLen = loop->LengthIn44kHzSamples();
 
-		sampleOffset44k = pos % totalLen;
+		sampleOffset44k %= totalLen;
 
 		len = totalLen - sampleOffset44k;
 		if ( len > sampleCount44k ) {
@@ -341,7 +341,7 @@ int idSoundChannel::GatherChannelSamples( int sampleOffset44k, int sampleCount44
 		dest_p += len;
 		sampleCount44k -= len;
 		decoded += len;
-		pos = sampleOffset44k + len;
+		sampleOffset44k += len;
 	}
 	return decoded;
 }
@@ -572,76 +572,77 @@ void idSoundEmitterLocal::Spatialize( idVec3 listenerPos, int listenerArea, idRe
 	if ( listenerArea == -1 ) {		// listener is outside the world
 		return;
 	}
-	if ( !rw ) {
-		// no portals available
-		distance = realDistance;
-		spatializedOrigin = origin;			// sound is in our area
-		unknown90 = 0;						// HUMANHEAD
-		return;
-	}
+	if ( rw ) {
+		// we have a valid renderWorld
+		int soundInArea = rw->PointInArea( origin );
+		if ( soundInArea == -1 ) {
+			if ( lastValidPortalArea == -1 ) {		// sound is outside the world
+				// HUMANHEAD: show where the sound is
+				if ( idSoundSystemLocal::s_showSoundsInWalls.GetBool() ) {
+					common->Warning( "Entity placed outside of world playing sound" );
+					common->Warning( "  these sounds will not be localized through portals:" );
 
-	// we have a valid renderWorld
-	int soundInArea = rw->PointInArea( origin );
-	if ( soundInArea == -1 ) {
-		if ( lastValidPortalArea == -1 ) {		// sound is outside the world
-			// HUMANHEAD: show where the sound is
-			if ( idSoundSystemLocal::s_showSoundsInWalls.GetBool() ) {
-				common->Warning( "Entity placed outside of world playing sound" );
-				common->Warning( "  these sounds will not be localized through portals:" );
+					idBounds bounds;
+					bounds.Clear();
+					bounds.AddPoint( idVec3( -10.0f, -10.0f, -10.0f ) );
+					bounds.AddPoint( idVec3( 10.0f, 10.0f, 10.0f ) );
+					rw->DebugBounds( colorYellow, bounds, origin, 0 );
 
-				idBounds bounds;
-				bounds.Clear();
-				bounds.AddPoint( idVec3( -10.0f, -10.0f, -10.0f ) );
-				bounds.AddPoint( idVec3( 10.0f, 10.0f, 10.0f ) );
-				rw->DebugBounds( colorYellow, bounds, origin, 0 );
-
-				idVec3 textPos = origin;
-				for ( int j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
-					if ( !channels[j].triggerState ) {
-						continue;
+					idVec3 textPos = origin;
+					for ( int j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
+						if ( !channels[j].triggerState ) {
+							continue;
+						}
+						rw->DrawText( va( "%d: %s", j, channels[j].soundShader->GetName() ), textPos, 0.1f, idVec4( 1.0f, 0.0f, 0.0f, 1.0f ), soundWorld->listenerAxis, 1, 0, false );
+						textPos.z += 8.0f;
 					}
-					rw->DrawText( va( "%d: %s", j, channels[j].soundShader->GetName() ), textPos, 0.1f, idVec4( 1.0f, 0.0f, 0.0f, 1.0f ), soundWorld->listenerAxis, 1, 0, false );
-					textPos.z += 8.0f;
 				}
+				distance = realDistance;
+				spatializedOrigin = origin;			// sound is in our area
+				unknown90 = 0;
+				return;
 			}
+			// HUMANHEAD: the last valid area may be from an older map
+			if ( lastValidPortalArea >= 0 && lastValidPortalArea < rw->NumAreas() ) {
+				soundInArea = lastValidPortalArea;
+			}
+		}
+		lastValidPortalArea = soundInArea;
+		if ( soundInArea == listenerArea ) {
 			distance = realDistance;
 			spatializedOrigin = origin;			// sound is in our area
 			unknown90 = 0;
 			return;
 		}
-		// HUMANHEAD: the last valid area may be from an older map
-		if ( lastValidPortalArea >= 0 && lastValidPortalArea < rw->NumAreas() ) {
-			soundInArea = lastValidPortalArea;
-		} else {
-			soundInArea = -1;
+
+		// HUMANHEAD: the listener's sound flood decides what can be heard
+		if ( !rw->ValidSoundArea( soundInArea ) ) {
+			distance = maxDistance;
+			unknown90 = 0;
+			return;
 		}
-	}
-	lastValidPortalArea = soundInArea;
-	if ( soundInArea == listenerArea ) {
-		distance = realDistance;
-		spatializedOrigin = origin;			// sound is in our area
-		unknown90 = 0;
+		float areaDist = rw->DistanceToSoundArea( soundInArea );
+		if ( areaDist - rw->MaxSoundAreaExtents( soundInArea ) > maxDistance ) {
+			if ( realDistance > maxDistance ) {
+				distance = realDistance;
+			} else {
+				distance = maxDistance;
+			}
+			unknown90 = 0;
+			return;
+		}
+
+		soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, 0, origin, this );
+		distance *= DOOM_TO_METERS;
 		return;
 	}
 
-	// HUMANHEAD: the listener's sound flood decides what can be heard
-	if ( !rw->ValidSoundArea( soundInArea ) ) {
-		distance = maxDistance;
-		unknown90 = 0;
-		return;
-	}
-	float areaExtents, areaDist;
-	areaDist = rw->DistanceToSoundArea( soundInArea );
-	areaExtents = rw->MaxSoundAreaExtents( soundInArea );
-	if ( areaDist - areaExtents > maxDistance ) {
-		distance = Max( realDistance, maxDistance );
-		unknown90 = 0;
-		return;
-	}
-
-	soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, 0, origin, this );
-	distance *= DOOM_TO_METERS;
+	// no portals available
+	distance = realDistance;
+	spatializedOrigin = origin;			// sound is in our area
+	unknown90 = 0;						// HUMANHEAD
 }
+
 
 
 /*
@@ -1177,7 +1178,7 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 	}
 
 	bool inRange;
-	if ( chan->parms.maxDistance == 0.0f || global || chan->parms.maxDistance > dist ) {
+	if ( chan->parms.maxDistance == 0.0f || global || dist < chan->parms.maxDistance ) {
 		inRange = true;
 	} else {
 		inRange = false;
@@ -1202,12 +1203,11 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 		}
 
 		if ( sameChannel ) {
-			if ( firstChannel > 2 ) {
+			start = 0;
+			end = 3;
+			if ( firstChannel >= 3 ) {
 				start = 3;
-				end = 4;
-			} else {
-				start = 0;
-				end = 3;
+				end = start + 1;
 			}
 
 			if ( session->subtitles[firstChannel].unknown00 == listenerId ) {
@@ -1238,10 +1238,10 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 	}
 
 	float time = ( (float)current44kHz - (float)chan->trigger44kHzTime ) / 44100.0f;
-	time = hhMath::hhMax( 0.01f, time );
+	time = ( time < 0.01f ) ? 0.01f : time;
 
-	soundSubtitleList_t *list = soundSystemLocal.GetSubtitleList( subIndex );
 	int best = -1;
+	soundSubtitleList_t *list = soundSystemLocal.GetSubtitleList( subIndex );
 	for ( int i = 0; i < list->subList.Num(); i++ ) {
 		if ( time > list->subList[i].subTime ) {
 			if ( best == -1 || list->subList[i].subTime > list->subList[best].subTime ) {
@@ -1260,8 +1260,7 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 			if ( chan->parms.maxDistance == 0.0f || global ) {
 				alpha = 1.0f;
 			} else {
-				dist /= chan->parms.maxDistance;
-				alpha = ( 1.0f - dist ) * 2.0f;
+				alpha = ( 1.0f - dist / chan->parms.maxDistance ) * 2.0f;
 				if ( alpha > 1.0f ) {
 					alpha = 1.0f;
 				} else if ( alpha < 0.0f ) {
@@ -1276,9 +1275,7 @@ void idSoundEmitterLocal::UpdateSubtitle( int ch ) {
 			if ( chan->leadinSample->objectInfo.nChannels == 2 ) {
 				channels = 2;
 			}
-			float length = chan->leadinSample->LengthIn44kHzSamples() / (float)channels;
-			current44kHz -= chan->trigger44kHzTime;
-			float remaining = ( length - current44kHz ) / 44100.0f;
+			float remaining = ( chan->leadinSample->LengthIn44kHzSamples() / (float)channels - ( current44kHz - chan->trigger44kHzTime ) ) / 44100.0f;
 			if ( remaining <= 0.0f ) {
 				remaining = 0.02f;
 			}
@@ -1345,8 +1342,9 @@ HUMANHEAD: parms of the first playing channel that matches; written from the Mac
 ===================
 */
 soundShaderParms_t *idSoundEmitterLocal::GetSoundParms( idSoundShader *shader, const s_channelType channel ) {
+	soundShaderParms_t *parms = NULL;
 	if ( channel == SCHANNEL_ANY ) {
-		return NULL;
+		return parms;
 	}
 	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
 		idSoundChannel *chan = &channels[i];
@@ -1357,10 +1355,11 @@ soundShaderParms_t *idSoundEmitterLocal::GetSoundParms( idSoundShader *shader, c
 			continue;
 		}
 		if ( chan->triggerChannel == channel ) {
-			return &chan->parms;
+			parms = &chan->parms;
+			break;
 		}
 	}
-	return NULL;
+	return parms;
 }
 
 

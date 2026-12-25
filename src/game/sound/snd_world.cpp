@@ -868,7 +868,7 @@ void idSoundWorldLocal::AVIUpdate() {
 			} else if ( s > 32767.0f ) {
 				outD[j] = 32767;
 			} else {
-				outD[j] = (short)s;	// HUMANHEAD: plain truncation
+				outD[j] = idMath::FtoiFast( s );
 			}
 		}
 		// write to file
@@ -1915,10 +1915,10 @@ float idSoundWorldLocal::GetLocalRefSoundVolume() {
 		return -60.0f;	// silence in dB
 	}
 	soundShaderParms_t *parms = localSound->GetSoundParms( NULL, SCHANNEL_ONE );
-	if ( parms ) {
-		return parms->volume;
+	if ( !parms ) {
+		return -60.0f;
 	}
-	return -60.0f;	// silence in dB
+	return parms->volume;
 }
 
 /*
@@ -1987,18 +1987,14 @@ void idSoundWorldLocal::PlayShaderDirectly( const char *shaderName, int channel 
 		localSound = AllocLocalSoundEmitter();
 		// HUMANHEAD: record the allocation so demo playback has the emitter
 		if ( writeDemo ) {
-			// DECOMP: the const references here and below are inferred from the operand order
-			// in the inlined AllocLocalSoundEmitter
-			const int &index = int( localSound->index );
-			writeDemo->WriteInt( DS_SOUND );
-			writeDemo->WriteInt( SCMD_ALLOC_EMITTER );
-			writeDemo->WriteInt( index );
+			int cmd[3] = { DS_SOUND, SCMD_ALLOC_EMITTER, localSound->index };
+			writeDemo->Write( cmd, sizeof( cmd ) );
 		}
 		// HUMANHEAD END
 	}
 
 	static idRandom	rnd;
-	const float &diversity = rnd.RandomFloat();
+	float diversity = rnd.RandomFloat();
 
 	localSound->StartSound( shader, ( channel == -1 ) ? SCHANNEL_ONE : channel , diversity, SSF_GLOBAL );
 

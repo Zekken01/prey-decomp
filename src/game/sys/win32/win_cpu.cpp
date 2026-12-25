@@ -543,7 +543,10 @@ static bool HasLongMode( void ) {
 
 	// bit 29 of EDX denotes long mode support
 	CPUID( 0x80000001, regs );
-	return ( regs[_REG_EDX] >> 29 ) & 1;
+	if ( regs[_REG_EDX] & ( 1 << 29 ) ) {
+		return true;
+	}
+	return false;
 }
 
 /*

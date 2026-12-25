@@ -142,7 +142,8 @@ void ListSounds_f( const idCmdArgs &args ) {
 			if ( sample->nonCacheData ) {
 				if ( info.wFormatTag == WAVE_FORMAT_TAG_OGG ) {
 					totalOggMemory += sample->objectMemSize;
-				} else if ( info.wFormatTag == WAVE_FORMAT_TAG_PCM ) {
+				}
+				if ( info.wFormatTag == WAVE_FORMAT_TAG_PCM ) {
 					totalPCMMemory += sample->objectMemSize;
 				}
 				if ( sample->hardwareBuffer ) {
@@ -362,95 +363,6 @@ void idSoundSystemLocal::Init() {
 
 	common->Printf( "sound system initialized.\n" );
 	common->Printf( "--------------------------------------\n" );
-
-	// set up openal device and context
-	common->StartupVariable( "s_useOpenAL", true );
-	common->StartupVariable( "s_useEAXReverb", true );
-
-	if ( idSoundSystemLocal::s_useOpenAL.GetBool() || idSoundSystemLocal::s_useEAXReverb.GetBool() ) {
-		if ( !Sys_LoadOpenAL() ) {
-			idSoundSystemLocal::s_useOpenAL.SetBool( false );
-		} else {
-			common->Printf( "Setup OpenAL device and context... " );
-			openalDevice = alcOpenDevice( NULL );
-			openalContext = alcCreateContext( openalDevice, NULL );
-			alcMakeContextCurrent( openalContext );
-			common->Printf( "Done.\n" );
-
-			// try to obtain EAX extensions
-			if ( idSoundSystemLocal::s_useEAXReverb.GetBool() && alIsExtensionPresent( ID_ALCHAR "EAX4.0" ) ) {
-				idSoundSystemLocal::s_useOpenAL.SetBool( true );	// EAX presence causes AL enable
-				alEAXSet = (EAXSet)alGetProcAddress( ID_ALCHAR "EAXSet" );
-				alEAXGet = (EAXGet)alGetProcAddress( ID_ALCHAR "EAXGet" );
-				common->Printf( "OpenAL: found EAX 4.0 extension\n" );
-			} else {
-				common->Printf( "OpenAL: EAX 4.0 extension not found\n" );
-				idSoundSystemLocal::s_useEAXReverb.SetBool( false );
-				alEAXSet = (EAXSet)NULL;
-				alEAXGet = (EAXGet)NULL;
-			}
-
-			// try to obtain EAX-RAM extension - not required for operation
-			if ( alIsExtensionPresent( ID_ALCHAR "EAX-RAM" ) == AL_TRUE ) {
-				alEAXSetBufferMode = (EAXSetBufferMode)alGetProcAddress( ID_ALCHAR "EAXSetBufferMode" );
-				alEAXGetBufferMode = (EAXGetBufferMode)alGetProcAddress( ID_ALCHAR "EAXGetBufferMode" );
-				common->Printf( "OpenAL: found EAX-RAM extension, %dkB\\%dkB\n", alGetInteger( alGetEnumValue( ID_ALCHAR "AL_EAX_RAM_FREE" ) ) / 1024, alGetInteger( alGetEnumValue( ID_ALCHAR "AL_EAX_RAM_SIZE" ) ) / 1024 );
-			} else {
-				alEAXSetBufferMode = (EAXSetBufferMode)NULL;
-				alEAXGetBufferMode = (EAXGetBufferMode)NULL;
-				common->Printf( "OpenAL: no EAX-RAM extension\n" );
-			}
-
-			if ( !idSoundSystemLocal::s_useOpenAL.GetBool() ) {
-				common->Printf( "OpenAL: disabling ( no EAX ). Using legacy mixer.\n" );
-
-				alcMakeContextCurrent( NULL );
-		
-				alcDestroyContext( openalContext );
-				openalContext = NULL;
-		
-				alcCloseDevice( openalDevice );
-				openalDevice = NULL;
-			} else {
-
-				ALuint handle;		
-				openalSourceCount = 0;
-				
-				while ( openalSourceCount < 256 ) {
-					alGetError();
-					alGenSources( 1, &handle );
-					if ( alGetError() != AL_NO_ERROR ) {
-						break;
-					} else {
-						// store in source array
-						openalSources[openalSourceCount].handle = handle;
-						openalSources[openalSourceCount].startTime = 0;
-						openalSources[openalSourceCount].chan = NULL;
-						openalSources[openalSourceCount].inUse = false;
-						openalSources[openalSourceCount].looping = false;
-
-						// initialise sources
-						alSourcef( handle, AL_ROLLOFF_FACTOR, 0.0f );
-
-						// found one source
-						openalSourceCount++;
-					}
-				}
-
-				common->Printf( "OpenAL: found %s\n", alcGetString( openalDevice, ALC_DEVICE_SPECIFIER ) );
-				common->Printf( "OpenAL: found %d hardware voices\n", openalSourceCount );
-
-				// adjust source count to allow for at least eight stereo sounds to play
-				openalSourceCount -= 8;
-
-				EAXAvailable = 1;
-			}
-		}
-	}
-
-	useOpenAL = idSoundSystemLocal::s_useOpenAL.GetBool();
-	useEAXReverb = idSoundSystemLocal::s_useEAXReverb.GetBool();
-
 }
 
 /*
@@ -464,50 +376,18 @@ void idSoundSystemLocal::Shutdown() {
 	// EAX or not, the list needs to be cleared
 	EFXDatabase.Clear();
 
-	// destroy openal sources
-	if ( useOpenAL ) {
-		
-		efxloaded = false;
-
-		// adjust source count back up to allow for freeing of all resources
-		openalSourceCount += 8;
-
-		for ( ALsizei i = 0; i < openalSourceCount; i++ ) {
-			// stop source
-			alSourceStop( openalSources[i].handle );
-			alSourcei( openalSources[i].handle, AL_BUFFER, 0 );
-			
-			// delete source
-			alDeleteSources( 1, &openalSources[i].handle );
-
-			// clear entry in source array
-			openalSources[i].handle = NULL;
-			openalSources[i].startTime = 0;
-			openalSources[i].chan = NULL;
-			openalSources[i].inUse = false;
-			openalSources[i].looping = false;
-
-		}
-	}
-
 	// destroy all the sounds (hardware buffers as well)
 	delete soundCache;
 	soundCache = NULL;
 
-	// destroy openal device and context
-	if ( useOpenAL ) {
-		alcMakeContextCurrent( NULL );
-		
-		alcDestroyContext( openalContext );
-		openalContext = NULL;
-		
-		alcCloseDevice( openalDevice );
-		openalDevice = NULL;
-	}
-
-	Sys_FreeOpenAL();
+	// HUMANHEAD
+	fxList.DeleteContents( true );
 
 	idSampleDecoder::Shutdown();
+
+	subtitleList.Clear();
+	subtitleHash.Free();
+	// HUMANHEAD END
 }
 
 /*
@@ -528,6 +408,234 @@ bool idSoundSystemLocal::InitHW() {
 		return false;
 	}
 
+	// HUMANHEAD: the OpenAL device is opened here, so that s_restart can switch to it
+	if ( !Sys_LoadOpenAL() || !IsEAXAvailable() ) {
+		s_loadOpenALFailed.SetBool( true );
+		s_deviceName.SetString( "" );
+		s_useOpenAL.SetBool( false );
+		s_useEAXReverb.SetBool( false );
+		s_useEAXOcclusion.SetBool( false );
+	}
+
+	if ( s_useOpenAL.GetBool() ) {
+		if ( !openalDevice ) {
+			const char *name = s_deviceName.GetString();
+			if ( idStr::Length( name ) ) {
+				openalDevice = alcOpenDevice( (ALubyte *)name );
+			}
+		}
+
+		common->Printf( "...creating AL device: " );
+		if ( !openalDevice ) {
+			openalDevice = alcOpenDevice( NULL );
+		}
+		if ( openalDevice ) {
+		common->Printf( "succeeded\n" );
+
+		common->Printf( "...creating AL context: " );
+		if ( !openalContext ) {
+			openalContext = alcCreateContext( openalDevice, NULL );
+		}
+		if ( openalContext ) {
+		common->Printf( "succeeded\n" );
+
+		common->Printf( "...making context current: " );
+		if ( alcMakeContextCurrent( openalContext ) == AL_TRUE ) {
+			common->Printf( "succeeded\n" );
+
+			idStr::Copynz( openalDeviceName, (const char *)alcGetString( openalDevice, ALC_DEVICE_SPECIFIER ), sizeof( openalDeviceName ) );
+			if ( !idStr::Icmp( openalDeviceName, "SoundBlaster Audigy" ) && !alIsExtensionPresent( ID_ALCHAR "EAX3.0" ) ) {
+				idStr::Copynz( openalDeviceName, "SB Live Audio", sizeof( openalDeviceName ) );
+			}
+			common->Printf( "OpenAL: found %s\n", openalDeviceName );
+			s_deviceName.SetString( openalDeviceName );
+
+			// try to obtain EAX extensions
+			if ( s_useEAXReverb.GetBool() && alIsExtensionPresent( ID_ALCHAR "EAX5.0" ) ) {
+				s_useEAXOcclusion.SetBool( true );
+				alEAXSet = (EAXSet)alGetProcAddress( ID_ALCHAR "EAXSet" );
+				alEAXGet = (EAXGet)alGetProcAddress( ID_ALCHAR "EAXGet" );
+				common->Printf( "OpenAL: found EAX 5.0 extension\n" );
+
+				EAXSESSIONPROPERTIES session;
+				session.ulEAXVersion = 6;	// EAX 5.0
+				session.ulMaxActiveSends = 2;
+				alEAXSet( &EAXPROPERTYID_EAX50_Context, EAXCONTEXT_EAXSESSION, 0, &session, sizeof( session ) );
+				efxCurrentSlot = 6;
+
+				for ( int i = 0; i < 4; i++ ) {
+					GUID slots[4] = { EAXPROPERTYID_EAX50_FXSlot0, EAXPROPERTYID_EAX50_FXSlot1, EAXPROPERTYID_EAX50_FXSlot2, EAXPROPERTYID_EAX50_FXSlot3 };
+					EAXFXSLOTPROPERTIES props;
+					int environment;
+
+					memset( &props, 0, sizeof( props ) );
+					props.guidLoadEffect = EAX_REVERB_EFFECT;
+					props.lVolume = 0;
+					props.lLock = EAXFXSLOT_LOCKED;
+					props.ulFlags = EAXFXSLOTFLAGS_ENVIRONMENT;
+					props.lOcclusion = 0;
+					props.flOcclusionLFRatio = 0.25f;
+					environment = 0;
+
+					alEAXSet( &slots[i], EAXFXSLOT_LOADEFFECT, 0, &props.guidLoadEffect, sizeof( GUID ) );
+					alEAXSet( &slots[i], EAXFXSLOT_VOLUME, 0, &props.lVolume, sizeof( int ) );
+					alEAXSet( &slots[i], EAXFXSLOT_LOCK, 0, &props.lLock, sizeof( int ) );
+					alEAXSet( &slots[i], EAXFXSLOT_FLAGS, 0, &props.ulFlags, sizeof( int ) );
+					alEAXSet( &slots[i], EAXFXSLOT_OCCLUSION, 0, &props.lOcclusion, sizeof( int ) );
+					alEAXSet( &slots[i], EAXFXSLOT_OCCLUSIONLFRATIO, 0, &props.flOcclusionLFRatio, sizeof( float ) );
+					alEAXSet( &slots[i], EAXREVERB_ENVIRONMENT, 0, &environment, sizeof( int ) );
+
+					// see if the slot took it
+					memset( &props, 0, sizeof( props ) );
+					alEAXGet( &slots[i], EAXFXSLOT_ALLPARAMETERS, 0, &props, sizeof( props ) );
+					efxSlotActive[i] = ( props.guidLoadEffect == EAX_REVERB_EFFECT && props.lLock == EAXFXSLOT_LOCKED );
+					efxSlotObjects[i] = slots[i];
+					efxSlotEnvironment[i] = -1;
+				}
+			} else if ( s_useEAXReverb.GetBool() && alIsExtensionPresent( ID_ALCHAR "EAX4.0" ) ) {
+				s_useEAXOcclusion.SetBool( true );
+				alEAXSet = (EAXSet)alGetProcAddress( ID_ALCHAR "EAXSet" );
+				alEAXGet = (EAXGet)alGetProcAddress( ID_ALCHAR "EAXGet" );
+				common->Printf( "OpenAL: found EAX 4.0 extension\n" );
+				efxCurrentSlot = 5;
+
+				for ( int i = 0; i < 4; i++ ) {
+					GUID slots[4] = { EAXPROPERTYID_EAX40_FXSlot0, EAXPROPERTYID_EAX40_FXSlot1, EAXPROPERTYID_EAX40_FXSlot2, EAXPROPERTYID_EAX40_FXSlot3 };
+					EAXFXSLOTPROPERTIES props;
+					int environment;
+
+					memset( &props, 0, sizeof( props ) );
+					props.guidLoadEffect = EAX_REVERB_EFFECT;
+					props.lVolume = 0;
+					props.lLock = EAXFXSLOT_LOCKED;
+					props.ulFlags = EAXFXSLOTFLAGS_ENVIRONMENT;
+					environment = 0;
+
+					alEAXSet( &slots[i], EAXFXSLOT_LOADEFFECT, 0, &props.guidLoadEffect, sizeof( GUID ) );
+					alEAXSet( &slots[i], EAXFXSLOT_VOLUME, 0, &props.lVolume, sizeof( int ) );
+					alEAXSet( &slots[i], EAXFXSLOT_LOCK, 0, &props.lLock, sizeof( int ) );
+					alEAXSet( &slots[i], EAXFXSLOT_FLAGS, 0, &props.ulFlags, sizeof( int ) );
+					alEAXSet( &slots[i], EAXREVERB_ENVIRONMENT, 0, &environment, sizeof( int ) );
+
+					// see if the slot took it
+					memset( &props, 0, sizeof( props ) );
+					alEAXGet( &slots[i], EAXFXSLOT_ALLPARAMETERS, 0, &props, sizeof( props ) );
+					efxSlotActive[i] = ( props.guidLoadEffect == EAX_REVERB_EFFECT && props.lLock == EAXFXSLOT_LOCKED );
+					efxSlotObjects[i] = slots[i];
+					efxSlotEnvironment[i] = -1;
+				}
+			} else if ( s_useEAXReverb.GetBool() ) {
+				common->Printf( "OpenAL: EAX 4.0 or 5.0 extension not found\n" );
+				s_useEAXReverb.SetBool( false );
+				s_useEAXOcclusion.SetBool( false );
+				alEAXSet = (EAXSet)NULL;
+				alEAXGet = (EAXGet)NULL;
+			}
+
+			// try to obtain EAX-RAM extension - not required for operation
+			if ( alIsExtensionPresent( ID_ALCHAR "EAX-RAM" ) == AL_TRUE ) {
+				alEAXSetBufferMode = (EAXSetBufferMode)alGetProcAddress( ID_ALCHAR "EAXSetBufferMode" );
+				alEAXGetBufferMode = (EAXGetBufferMode)alGetProcAddress( ID_ALCHAR "EAXGetBufferMode" );
+				common->Printf( "OpenAL: found EAX-RAM extension, %dkB\\%dkB\n", alGetInteger( alGetEnumValue( ID_ALCHAR "AL_EAX_RAM_FREE" ) ) / 1024, alGetInteger( alGetEnumValue( ID_ALCHAR "AL_EAX_RAM_SIZE" ) ) / 1024 );
+				s_decompressionLimit.SetInteger( 6 );
+			} else {
+				alEAXSetBufferMode = (EAXSetBufferMode)NULL;
+				alEAXGetBufferMode = (EAXGetBufferMode)NULL;
+				common->Printf( "OpenAL: EAX-RAM extension not found\n" );
+				s_decompressionLimit.SetInteger( 1 );
+			}
+
+			ALuint handle;
+			openalSourceCount = 0;
+			ALuint mono = 0;
+
+			while ( openalSourceCount < 256 ) {
+				alGetError();
+				alGenSources( 1, &handle );
+				if ( alGetError() != AL_NO_ERROR ) {
+					break;
+				}
+				// store in source array
+				openalSources[openalSourceCount].handle = handle;
+				openalSources[openalSourceCount].startTime = 0;
+				openalSources[openalSourceCount].chan = NULL;
+				openalSources[openalSourceCount].inUse = false;
+				openalSources[openalSourceCount].looping = false;
+				openalSources[openalSourceCount].stereo = false;
+
+				// initialise sources
+				alSourcef( handle, AL_ROLLOFF_FACTOR, 0.0f );
+				alSourcef( handle, AL_PITCH, 1.0f );
+				alSourcef( handle, AL_GAIN, 1.0f );
+				alSourcef( handle, AL_MIN_GAIN, 0.0f );
+				alSourcef( handle, AL_MAX_GAIN, 1.0f );
+				alSourcei( handle, AL_LOOPING, AL_FALSE );
+				alSource3f( handle, AL_VELOCITY, 0.0f, 0.0f, 0.0f );
+				alSource3f( handle, AL_POSITION, 0.0f, 0.0f, 0.0f );
+				alSource3f( handle, AL_DIRECTION, 0.0f, 0.0f, 0.0f );
+
+				// found one source
+				openalSourceCount++;
+				mono++;
+			}
+
+			common->Printf( "OpenAL: found %d hardware voices\n", openalSourceCount );
+
+			// a stereo sound takes two hardware voices, so give one up for each source kept for stereo
+			int stereo = s_minStereo.GetInteger() * (int)openalSourceCount / 60;
+			for ( int i = 0; i < stereo; i++ ) {
+				alDeleteSources( 1, &openalSources[openalSourceCount - 1].handle );
+				openalSources[openalSourceCount - 1].handle = NULL;
+				openalSources[openalSourceCount - 1].startTime = 0;
+				openalSources[openalSourceCount - 1].chan = NULL;
+				openalSources[openalSourceCount - 1].inUse = false;
+				openalSources[openalSourceCount - 1].looping = false;
+				openalSources[openalSourceCount - 1].stereo = false;
+				openalSources[i].stereo = true;
+				openalSourceCount--;
+				mono -= 2;
+			}
+
+			// keep some voices free
+			for ( int i = 0; i < 3; i++ ) {
+				alDeleteSources( 1, &openalSources[openalSourceCount - 1].handle );
+				openalSources[openalSourceCount - 1].handle = NULL;
+				openalSources[openalSourceCount - 1].startTime = 0;
+				openalSources[openalSourceCount - 1].chan = NULL;
+				openalSources[openalSourceCount - 1].inUse = false;
+				openalSources[openalSourceCount - 1].looping = false;
+				openalSources[openalSourceCount - 1].stereo = false;
+				openalSourceCount--;
+				mono--;
+			}
+
+			common->Printf( "OpenAL: found %d mono voices\n", mono );
+			common->Printf( "OpenAL: found %d stereo voices\n", stereo );
+		} else {
+			common->Printf( "failed\n" );
+			s_useOpenAL.SetBool( false );
+			s_useEAXReverb.SetBool( false );
+			s_useEAXOcclusion.SetBool( false );
+		}
+		} else {
+			common->Printf( "failed\n" );
+			s_useOpenAL.SetBool( false );
+			s_useEAXReverb.SetBool( false );
+			s_useEAXOcclusion.SetBool( false );
+		}
+		} else {
+			common->Printf( "failed\n" );
+			s_useOpenAL.SetBool( false );
+			s_useEAXReverb.SetBool( false );
+			s_useEAXOcclusion.SetBool( false );
+		}
+	}
+
+	useOpenAL = s_useOpenAL.GetBool();
+	useEAXReverb = s_useEAXReverb.GetBool();
+	useEAXOcclusion = useEAXReverb && s_useEAXOcclusion.GetBool();
+	// HUMANHEAD END
+
 	if ( !useOpenAL ) {
 		if ( !snd_audio_hw->Initialize() ) {
 			delete snd_audio_hw;
@@ -547,15 +655,9 @@ bool idSoundSystemLocal::InitHW() {
 	isInitialized = true;
 	shutdown = false;
 
-	// HUMANHEAD: restart the menu music
-	Sys_Sleep( 100 );
-	if ( sessLocal.menuSoundWorld && sessLocal.menuSoundWorld == currentSoundWorld ) {
-		sessLocal.menuSoundWorld->PlayShaderDirectly( "guisounds_menu_music", 3 );
-	}
-	// HUMANHEAD END
-
 	return true;
 }
+
 
 /*
 ===============
@@ -567,17 +669,61 @@ bool idSoundSystemLocal::ShutdownHW() {
 		return false;
 	}
 
-	// HUMANHEAD: stop the menu sounds first
-	if ( sessLocal.menuSoundWorld ) {
-		sessLocal.menuSoundWorld->StopAllSounds();
-	}
-	Sys_Sleep( 100 );
-	// HUMANHEAD END
-
 	shutdown = true;		// don't do anything at AsyncUpdate() time
 	Sys_Sleep( 100 );		// sleep long enough to make sure any async sound talking to hardware has returned
 
 	common->Printf( "Shutting down sound hardware\n" );
+
+	Sys_EnterCriticalSection();	// HUMANHEAD
+
+	// HUMANHEAD: OpenAL goes down with the hardware
+	if ( useOpenAL ) {
+		efxloaded = false;
+
+		for ( ALuint i = 0; i < openalSourceCount; i++ ) {
+			// stop source
+			if ( openalSources[i].chan ) {
+				openalSources[i].chan->ALStop();
+			} else {
+				alSourceStop( openalSources[i].handle );
+				alSourcei( openalSources[i].handle, AL_BUFFER, 0 );
+			}
+
+			// delete source
+			alDeleteSources( 1, &openalSources[i].handle );
+
+			// clear entry in source array
+			openalSources[i].handle = NULL;
+			openalSources[i].startTime = 0;
+			openalSources[i].chan = NULL;
+			openalSources[i].inUse = false;
+			openalSources[i].looping = false;
+		}
+
+		soundCache->PurgeSounds( true );
+
+		alEAXSetBufferMode = (EAXSetBufferMode)NULL;
+		alEAXGetBufferMode = (EAXGetBufferMode)NULL;
+		alEAXSet = (EAXSet)NULL;
+		alEAXGet = (EAXGet)NULL;
+
+		if ( openalContext ) {
+			alcDestroyContext( openalContext );
+			openalContext = NULL;
+		}
+		if ( openalDevice ) {
+			alcCloseDevice( openalDevice );
+			openalDevice = NULL;
+		}
+
+		Sys_FreeOpenAL();
+	}
+
+	useOpenAL = false;
+	useEAXReverb = false;
+	useEAXOcclusion = false;
+	EAXAvailable = -1;
+	// HUMANHEAD END
 
 	delete snd_audio_hw;
 	snd_audio_hw = NULL;
@@ -588,6 +734,8 @@ bool idSoundSystemLocal::ShutdownHW() {
 		Mem_Free( graph );
 		graph = NULL;
 	}
+
+	Sys_LeaveCriticalSection();	// HUMANHEAD
 
 	return true;
 }
@@ -1142,12 +1290,11 @@ subtitle list for a sound, adding an empty one the first time a sound is seen.
 Sounds are keyed by lower case path without extension.
 ===================
 */
-int idSoundSystemLocal::GetSubtitleIndex( const char *soundName ) {
-	char	name[1024];
+static void MakeSoundNameCanonical( const char *soundName, char *name, int size ) {
 	int		extension = -1;
 	int		i;
 
-	for ( i = 0; i < 1024; i++ ) {
+	for ( i = 0; i < size; i++ ) {
 		if ( !soundName[i] ) {
 			break;
 		}
@@ -1155,21 +1302,28 @@ int idSoundSystemLocal::GetSubtitleIndex( const char *soundName ) {
 		if ( c == '\\' ) {
 			name[i] = '/';
 		} else if ( c == '.' ) {
-			name[i] = '.';
 			extension = i;
+			name[i] = '.';
 		} else {
 			name[i] = idStr::ToLower( c );
 		}
 	}
-	if ( extension == -1 ) {
-		name[i] = '\0';
-	} else {
+	if ( extension != -1 ) {
 		name[extension] = '\0';
+	} else {
+		name[i] = '\0';
 	}
+}
+
+int idSoundSystemLocal::GetSubtitleIndex( const char *soundName ) {
+	char	name[1024];
+	int		i;
+
+	MakeSoundNameCanonical( soundName, name, sizeof( name ) );
 
 	int key = subtitleHash.GenerateKey( name, false );
 	for ( i = subtitleHash.First( key ); i >= 0; i = subtitleHash.Next( i ) ) {
-		if ( !idStr::Icmp( subtitleList[i].soundName, name ) ) {
+		if ( !subtitleList[i].soundName.Icmp( name ) ) {
 			return i + 1;
 		}
 	}
@@ -1189,11 +1343,12 @@ HUMANHEAD: written from the Mac binary; indexes are 1-based
 ===================
 */
 void idSoundSystemLocal::SetSubtitleData( int subIndex, int subNum, const char *subText, float subTime, int subChannel ) {
-	subNum--;	// HUMANHEAD: 1-based
-	idList<soundSub_t> &subs = subtitleList[subIndex-1].subList;
+	subIndex--;	// HUMANHEAD: both are 1-based
+	subNum--;
+	idList<soundSub_t> &subs = subtitleList[subIndex].subList;
 	soundSub_t blank;
 	memset( &blank, 0, sizeof( blank ) );
-	while ( subNum >= subs.Num() ) {
+	while ( subs.Num() <= subNum ) {
 		subs.Append( blank );
 	}
 	subs[subNum].subText = subText;
