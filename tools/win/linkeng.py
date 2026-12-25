@@ -13,6 +13,30 @@ CLIENT_LIBS = "glu32.lib".split()
 IDE_LIBS = "kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib".split()
 
 
+# When the originals were linked, and the identifiers of their .pdb files
+STAMPS = {"client": (0x47437C7A, bytes.fromhex("d2151eeb7dbe894483a717102354453d") + struct.pack("<I", 1)),
+          "server": (0x47437D8A, bytes.fromhex("42bcf8323900cf488f5684b841f562cb") + struct.pack("<I", 1))}
+
+
+def stamp(path, time, pdb):
+    """Set the link time and the .pdb identifier to the original's, then the checksum."""
+    d = bytearray(open(path, "rb").read())
+    pe = struct.unpack_from("<I", d, 60)[0]
+    struct.pack_into("<I", d, pe + 8, time)
+    debug, size = struct.unpack_from("<2I", d, pe + 120 + 6 * 8)
+    for at in range(debug, debug + size, 28):  # sections are aligned alike in the file and in memory
+        struct.pack_into("<I", d, at + 4, time)
+        where, = struct.unpack_from("<I", d, at + 24)
+        if d[where:where + 4] == b"RSDS":
+            d[where + 4:where + 24] = pdb
+    struct.pack_into("<I", d, pe + 88, 0)
+    total = sum(struct.unpack("<%dH" % (len(d) // 2), d))
+    while total >> 16:
+        total = (total & 0xFFFF) + (total >> 16)
+    struct.pack_into("<I", d, pe + 88, total + len(d))
+    open(path, "wb").write(d)
+
+
 def main():
     which = sys.argv[1]
     eng, idlib, out = map(os.path.abspath, sys.argv[2:5])
@@ -55,8 +79,20 @@ def main():
     objects = [obj(f) for f in files if not f.startswith("curl/")]
     base = out[:-4]
     extra = os.environ.get("LINK_EXTRA", "").split()
-    sys.exit(tool("link", FLAGS + ["/OUT:" + out, "/PDB:" + base + ".pdb", "/PDBALTPATH:" + PDB_PATH[which], "/MAP:" + base + ".map"] + extra
-                  + LIBS + (CLIENT_LIBS if which == "client" else []) + [ids, curl] + IDE_LIBS + objects))
+    res = os.path.join(work, "doom.res")
+    subprocess.run([os.path.join(binaries, "rc.exe"), "/l", "0x409", "/d", "NDEBUG", "/fo", res, "doom.rc"], env=env,
+                   cwd=os.path.join(root, "sys", "win32", "rc"), check=True, capture_output=True)
+    code = tool("link", FLAGS + ["/OUT:" + out, "/PDB:" + base + ".pdb", "/PDBALTPATH:" + PDB_PATH[which], "/MAP:" + base + ".map",
+                                 "/MANIFEST", "/MANIFESTFILE:" + out + ".intermediate.manifest"] + extra
+                + LIBS + (CLIENT_LIBS if which == "client" else []) + [ids, curl] + IDE_LIBS + objects + [res])
+    if code:
+        sys.exit(code)
+    tool("mt", ["/nologo", "/manifest", out + ".intermediate.manifest", "/outputresource:" + out + ";#1"])
+    stamp(out, *STAMPS[which])
+    if len(sys.argv) > 5:
+        a, b = open(out, "rb").read(), open(sys.argv[5], "rb").read()
+        print("identical to" if a == b else "DIFFERS from", sys.argv[5])
+        sys.exit(a != b)
 
 
 if __name__ == "__main__":

@@ -114,3 +114,7 @@ State on 25 December 2026, addresses included: 97.6% of the server's code bytes 
 
 DirectX's `dinput.lib`, `dsound.lib` and `dxguid.lib`, Creative's `eaxguid.lib` and Logitech's library are not part of the
 compiler. The parts the game uses are rebuilt from `mssdk/lib`, `openal/eaxguid.c` and `sys/win32/lglcd/lglcd.asm`.
+
+Both programs link without an unresolved name. All sections are within a few hundred bytes of the originals', and all 308
+resources (`sys/win32/rc`) are identical. What is left are the last functions and, with them, which of several identical
+functions the linker keeps.
