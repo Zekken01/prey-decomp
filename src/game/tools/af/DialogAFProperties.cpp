@@ -150,7 +150,7 @@ void DialogAFProperties::LoadFile( idDeclAF *af ) {
 	m_selfCollision = file->selfCollision;
 	idDeclAF::ContentsToString( file->contents, str );
 	m_editContents.SetWindowText( str );
-	idDeclAF::ContentsToString( file->clipMask, str );
+	idDeclAF::ClipMaskToString( file->clipMask, str );
 	m_editClipMask.SetWindowText( str );
 	m_linearFriction = file->defaultLinearFriction;
 	m_angularFriction = file->defaultAngularFriction;
@@ -189,7 +189,7 @@ void DialogAFProperties::SaveFile( void ) {
 	m_editContents.GetWindowText( str );
 	file->contents = idDeclAF::ContentsFromString( str );
 	m_editClipMask.GetWindowText( str );
-	file->clipMask = idDeclAF::ContentsFromString( str );
+	file->clipMask = idDeclAF::ClipMaskFromString( str );
 	file->defaultLinearFriction = m_linearFriction;
 	file->defaultAngularFriction = m_angularFriction;
 	file->defaultContactFriction = m_contactFriction;

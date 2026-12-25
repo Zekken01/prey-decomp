@@ -514,7 +514,7 @@ void DialogAFBody::LoadBody( const char *name ) {
 	m_selfCollision = body->selfCollision;
 	idDeclAF::ContentsToString( body->contents, str );
 	m_editContents.SetWindowText( str );
-	idDeclAF::ContentsToString( body->clipMask, str );
+	idDeclAF::ClipMaskToString( body->clipMask, str );
 	m_editClipMask.SetWindowText( str );
 
 	// load friction settings from the current idDeclAF_Body
@@ -638,7 +638,7 @@ void DialogAFBody::SaveBody( void ) {
 	m_editContents.GetWindowText( str );
 	body->contents = idDeclAF::ContentsFromString( str );
 	m_editClipMask.GetWindowText( str );
-	body->clipMask = idDeclAF::ContentsFromString( str );
+	body->clipMask = idDeclAF::ClipMaskFromString( str );
 
 	// save friction settings to the current idDeclAF_Body
 	body->linearFriction = m_linearFriction;

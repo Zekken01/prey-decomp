@@ -1316,6 +1316,22 @@ void Com_WriteBindings_f( const idCmdArgs &args ) {
 	fileSystem->CloseFile( f );
 }
 
+#ifdef ID_ALLOW_TOOLS
+/*
+==================
+Com_EditParticles_f
+
+HUMANHEAD: nothing is precached while the editor starts
+==================
+*/
+static void Com_EditParticles_f( const idCmdArgs &args ) {
+	bool precache = com_precache.GetBool();
+	com_precache.SetBool( false );
+	ParticleEditorInit( NULL );
+	com_precache.SetBool( precache );
+}
+#endif // ID_ALLOW_TOOLS
+
 /*
 ============
 idCmdSystemLocal::PrintMemInfo_f
@@ -1402,15 +1418,6 @@ Com_EditAFs_f
 */
 static void Com_EditAFs_f( const idCmdArgs &args ) {
 	AFEditorInit( NULL );
-}
-
-/*
-==================
-Com_EditParticles_f
-==================
-*/
-static void Com_EditParticles_f( const idCmdArgs &args ) {
-	ParticleEditorInit( NULL );
 }
 
 /*

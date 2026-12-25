@@ -649,6 +649,17 @@ bool idDeclAF::Save( void ) {
 
 /*
 ================
+idDeclAF::ClipMaskToString
+
+HUMANHEAD: written from the Mac binary
+================
+*/
+const char *idDeclAF::ClipMaskToString( const int contents, idStr &str ) {
+	return ContentsToString( contents, str );
+}
+
+/*
+================
 idDeclAF::ClipMaskFromString
 
 HUMANHEAD: written from the Mac binary; solid also blocks on forcefields
@@ -734,17 +745,6 @@ int idDeclAF::ContentsFromString( const char *str ) {
 		}
 	}
 	return c;
-}
-
-/*
-================
-idDeclAF::ClipMaskToString
-
-HUMANHEAD: written from the Mac binary
-================
-*/
-const char *idDeclAF::ClipMaskToString( const int contents, idStr &str ) {
-	return ContentsToString( contents, str );
 }
 
 /*

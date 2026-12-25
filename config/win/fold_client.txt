@@ -150,6 +150,7 @@ tools__common__PropTree__PropTreeList.obj ?GetThisMessageMap@CPropTreeList@@KGPB
 tools__common__PropTree__PropTreeView.obj ?GetThisMessageMap@CPropTreeView@@KGPBUAFX_MSGMAP@@XZ = tools__common__PropTree__PropTreeView.obj ?GetMessageMap@CPropTreeView@@MBEPBUAFX_MSGMAP@@XZ
 tools__af__DialogAF.obj ?OnSetFocus@DialogAF@@IAEXPAVCWnd@@@Z = tools__decl__DialogDeclBrowser.obj ?OnSetFocus@DialogDeclBrowser@@IAEXPAVCWnd@@@Z | tools__decl__DialogDeclEditor.obj ?OnSetFocus@DialogDeclEditor@@IAEXPAVCWnd@@@Z | tools__decl__DialogDeclNew.obj ?OnSetFocus@DialogDeclNew@@IAEXPAVCWnd@@@Z | tools__script__DialogScriptEditor.obj ?OnSetFocus@DialogScriptEditor@@IAEXPAVCWnd@@@Z
 tools__af__DialogAF.obj ?GetThisMessageMap@DialogAF@@KGPBUAFX_MSGMAP@@XZ = tools__af__DialogAF.obj ?GetMessageMap@DialogAF@@MBEPBUAFX_MSGMAP@@XZ
+tools__af__DialogAFBody.obj ?OnOnCbnSelchangeComboOriginJoint@DialogAFBody@@IAEXXZ = tools__af__DialogAFBody.obj ?UpdateFile@DialogAFBody@@QAEXXZ | tools__af__DialogAFBody.obj ?OnBnClickedCheckSelfcollision@DialogAFBody@@IAEXXZ | tools__af__DialogAFBody.obj ?OnCbnSelchangeComboModifiedjoint@DialogAFBody@@IAEXXZ
 tools__af__DialogAFBody.obj ?GetThisMessageMap@DialogAFBody@@KGPBUAFX_MSGMAP@@XZ = tools__af__DialogAFBody.obj ?GetMessageMap@DialogAFBody@@MBEPBUAFX_MSGMAP@@XZ
 tools__af__DialogAFConstraint.obj ?GetThisMessageMap@DialogAFConstraint@@KGPBUAFX_MSGMAP@@XZ = tools__af__DialogAFConstraint.obj ?GetMessageMap@DialogAFConstraint@@MBEPBUAFX_MSGMAP@@XZ
 tools__af__DialogAFConstraintBallAndSocket.obj ?OnCbnSelchangeComboAnchorJoint@DialogAFConstraintBallAndSocket@@IAEXXZ = tools__af__DialogAFConstraintBallAndSocket.obj ?UpdateFile@DialogAFConstraintBallAndSocket@@QAEXXZ
@@ -862,6 +863,7 @@ tools__compilers__aas__AASFileManager.obj __unwindtable$?LoadAAS@idAASFileManage
 tools__compilers__aas__Brush.obj __unwindtable$??0idBrush@@QAE@XZ = tools__compilers__aas__Brush.obj __unwindtable$??1idBrush@@QAE@XZ
 tools__compilers__aas__Brush.obj __unwindtable$?Chop@idBrushList@@QAEXP6A_NPAVidBrush@@0@Z@Z = tools__compilers__aas__Brush.obj __unwindtable$?Merge@idBrushList@@QAEXP6A_NPAVidBrush@@0@Z@Z
 tools__compilers__aas__BrushBSP.obj __unwindtable$?BuildBrushBSP_r@idBrushBSP@@AAEPAVidBrushBSPNode@@PAV2@ABVidPlaneSet@@PA_NH@Z = framework__CmdSystem.obj __unwindtable$?BufferCommandArgs@idCmdSystemLocal@@UAEXW4cmdExecution_t@@ABVidCmdArgs@@@Z | ui__DeviceContext.obj __unwindtable$?PushClipRect@idDeviceContext@@QAEXMMMM@Z | tools__compilers__roqvq__codec.obj __unwindtable$?SetPreviousImage@codec@@QAEXPBDPAVNSBitmapImageRep@@@Z
+tools__compilers__aas__BrushBSP.obj __sehtable$?_AtlVerifyStackAvailable@_ATL_SAFE_ALLOCA_IMPL@ATL@@YA_NK@Z = idlib__precompiled.obj __sehtable$?_AtlVerifyStackAvailable@_ATL_SAFE_ALLOCA_IMPL@ATL@@YA_NK@Z
 tools__compilers__dmap__dmap.obj __unwindtable$??1dmapGlobals_t@@QAE@XZ = tools__compilers__dmap__dmap.obj __unwindtable$??0dmapGlobals_t@@QAE@XZ
 tools__compilers__dmap__portals.obj __unwindtable$?BaseWindingForNode@@YAPAVidWinding@@PAUnode_s@@@Z = tools__compilers__aas__Brush.obj __unwindtable$?CreateWindings@idBrush@@AAE_NXZ | tools__compilers__aas__BrushBSP.obj __unwindtable$?BaseWindingForNode@idBrushBSP@@AAEPAVidWinding@@PAVidBrushBSPNode@@@Z | tools__radiant__EditorBrush.obj __unwindtable$?Brush_MakeFaceWinding@@YAPAVidWinding@@PAUbrush_s@@PAUface_s@@_N@Z
 tools__compilers__dmap__ubrush.obj __unwindtable$?SplitBrush@@YAXPAUbspbrush_s@@HPAPAU1@1@Z = framework__Session_menu.obj __unwindtable$?SetModsMenuGuiVars@idSessionLocal@@QAEXXZ | renderer__Model_beam_hh.obj __unwindtable$?InstantiateDynamicModel@hhRenderModelBeam@@UAEPAVidRenderModel@@PBUrenderEntity_s@@PBUviewDef_s@@PAV2@@Z | sound__snd_world.obj __unwindtable$?AssureSize@?$idList@VidStr@@@@QAEXH@Z | tools__compilers__roqvq__roqParam.obj __unwindtable$?AssureSize@?$idList@VidStr@@@@QAEXHABVidStr@@@Z
@@ -1039,6 +1041,7 @@ nafxcw:175_occsite.obj __unwindtable$?OnRequestEdit@XPropertyNotifySink@COleCont
 libcmt:fputc.obj __sehtable$_fputc = libcmt:fputc.obj __sehtable$_putc
 libcmt:typname.obj __sehtable$?_Type_info_dtor@type_info@@CAXPAV1@@Z = libcmt:typname.obj __sehtable$?_Type_info_dtor_internal@type_info@@CAXPAV1@@Z
 tools__radiant__EntityDlg.obj ?buf2@?1??TranslateString@CEntityDlg@@SAPBDPBD@Z@4PADA = tools__radiant__WIN_QE3.obj ?buf2@?1??TranslateString@@YAPADPAD@Z@4PADA
+take libcmt:mktime64.obj before libcmt:wcscpy_s.obj
 move framework__Common.obj ?Com_Quit_f@@YAXABVidCmdArgs@@@Z after ?Com_EditPDAs_f@@YAXABVidCmdArgs@@@Z
 move framework__Common.obj ?GetLanguageDict@idCommonLocal@@UAEPBVidLangDict@@XZ after ?Com_Quit_f@@YAXABVidCmdArgs@@@Z
 move framework__Common.obj ?Com_StartBuild_f@@YAXABVidCmdArgs@@@Z after ?GetLanguageDict@idCommonLocal@@UAEPBVidLangDict@@XZ
@@ -1061,6 +1064,10 @@ move tools__compilers__aas__AASReach.obj ?Reachability_EqualFloorHeight@idAASRea
 move tools__compilers__aas__AASReach.obj ?Reachability_Teleport@idAASReach@@AAEXPAVidAASFileLocal@@@Z after ?FlagReachableAreas@idAASReach@@AAEXPAVidAASFileLocal@@@Z
 move tools__compilers__aas__AASReach.obj ?Reachability_Fly@idAASReach@@AAEXH@Z after ?Reachability_Step_Barrier_WaterJump_WalkOffLedge@idAASReach@@AAE_NHH@Z
 move tools__compilers__aas__AASReach.obj __real@bfc99999a0000000 after ??_C@_0M@KKLIAPOE@build_reach?$AA@
+move tools__compilers__aas__BrushBSP.obj ?AfxCrtErrorCheck@@YAHH@Z after ?RemoveMultipleLeafNodeReferences_r@idBrushBSP@@AAEXPAVidBrushBSPNode@@@Z
+move tools__compilers__aas__BrushBSP.obj ?AtlW2AHelper@@YGPADPADPB_WHI@Z after ?WriteBrushMap@idBrushBSP@@QAEXABVidStr@@0H@Z
+move tools__compilers__aas__BrushBSP.obj ?_AtlVerifyStackAvailable@_ATL_SAFE_ALLOCA_IMPL@ATL@@YA_NK@Z after ?MakeNodePortal@idBrushBSP@@AAEXPAVidBrushBSPNode@@@Z
+move tools__compilers__aas__BrushBSP.obj __sehtable$?_AtlVerifyStackAvailable@_ATL_SAFE_ALLOCA_IMPL@ATL@@YA_NK@Z after __unwindtable$?BuildBrushBSP_r@idBrushBSP@@AAEPAVidBrushBSPNode@@PAV2@ABVidPlaneSet@@PA_NH@Z
 move tools__comafx__CPathTreeCtrl.obj ?ConvertToBaseType@?$ChTraitsCRT@D@ATL@@SAXPADHPB_WH@Z after ??1idPathTreeStack@@QAE@XZ
 move tools__comafx__CPathTreeCtrl.obj ?GetBaseTypeLength@?$ChTraitsCRT@D@ATL@@SAHPB_WH@Z after ?ConvertToBaseType@?$ChTraitsCRT@D@ATL@@SAXPADHPB_WH@Z
 move tools__comafx__CSyntaxRichEditCtrl.obj ?memmove_s@Checked@ATL@@YAXPAXIPBXI@Z after ?InitSyntaxHighlighting@CSyntaxRichEditCtrl@@IAEXXZ
@@ -1078,7 +1085,6 @@ move tools__radiant__XYWnd.obj ?CreateEntityFromName@@YAXPADPAUbrush_s@@_NVidVec
 move tools__sound__DialogSound.obj ?PreTranslateMessage@CDialogSound@@EAEHPAUtagMSG@@@Z after ?OnBtnRefreshwave@CDialogSound@@IAEXXZ
 move tools__sound__DialogSound.obj __unwindfunclet$?AddInUseSounds@CDialogSound@@AAEXXZ$0 after __unwindfunclet$?PreTranslateMessage@CDialogSound@@EAEHPAUtagMSG@@@Z$0
 move tools__sound__DialogSound.obj __ehfuncinfo$?AddInUseSounds@CDialogSound@@AAEXXZ after __unwindtable$?PreTranslateMessage@CDialogSound@@EAEHPAUtagMSG@@@Z
-move renderer__tr_hhdeform.obj ?HH_DeformDeathEffect@@YAXPBUviewDef_s@@PBUrenderEntity_s@@PAUsrfTriangles_s@@@Z after ?HH_DeformPod@@YAXPBUviewDef_s@@PBUrenderEntity_s@@PAUsrfTriangles_s@@@Z
 move preyengine__profiler.obj ?FindNode@?$hhTree@H@@QAEHH@Z after ?ClearTimings@hhProfilerLocal@@AAEXXZ
 move preyengine__profiler.obj ?AllocNode@?$hhTree@H@@AAEHXZ after ??0?$hhTree@H@@QAE@XZ
 move preyengine__profiler.obj ?FrameCommand@hhProfilerLocal@@AAEXXZ after ?AddNode@?$hhTree@H@@QAEHHH@Z
