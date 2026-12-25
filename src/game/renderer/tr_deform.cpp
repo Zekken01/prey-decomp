@@ -877,8 +877,8 @@ static void R_JitterDeform( drawSurf_t *surf ) {
 	int		i;
 	const srfTriangles_t	*tri;
 	srfTriangles_t	*newTri;
+	idVec3	offset( 0.0f, 0.0f, 0.0f );
 	idMat3	axis( 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f );
-	idVec3	offset;
 
 	tri = surf->geo;
 
@@ -893,23 +893,18 @@ static void R_JitterDeform( drawSurf_t *surf ) {
 
 	int flags = surf->shaderRegisters[ surf->material->GetDeformRegister(0) ];
 
-	offset.x = ( flags & 1 ) ? 1.0f : 0.0f;
+	if ( flags & 1 ) {
+		offset.x = 1.0f;
+	}
 	if ( flags & 2 ) {
 		offset.x = -1.0f;
 	}
-	// DECOMP: two locals that constant propagation removes; the SSA names they
-	// free put the second loop's exit test in the original's operand order.
-	float zero0 = 0.0f;
-	float zero1 = 0.0f;
-	offset.y = zero0;
-	offset.y = zero1;
 	if ( flags & 4 ) {
 		offset.y = 1.0f;
 	}
 	if ( flags & 8 ) {
 		offset.y = -1.0f;
 	}
-	offset.z = 0.0f;
 	if ( flags & 16 ) {
 		offset.z = 1.0f;
 	}
@@ -1063,23 +1058,6 @@ static void R_CoronaDeform( drawSurf_t *surf ) {
 
 /*
 =====================
-R_BeamNormalize
-
-HUMANHEAD: normalize that leaves a zero vector alone
-=====================
-*/
-static ID_INLINE void R_BeamNormalize( idVec3 &v ) {
-	float sqrLength = v.x * v.x + v.y * v.y + v.z * v.z;
-	if ( sqrLength ) {
-		float invLength = idMath::InvSqrt( sqrLength );
-		v.x *= invLength;
-		v.y *= invLength;
-		v.z *= invLength;
-	}
-}
-
-/*
-=====================
 R_BeamDeform
 
 HUMANHEAD: turns the beam model to face the view, around the axis running
@@ -1113,11 +1091,11 @@ static void R_BeamDeform( drawSurf_t *surf ) {
 	int third = tri->numVerts / 3;
 	int last = tri->numVerts - third - 1;
 	axis[0] = tri->verts[ last ].xyz - tri->verts[ third ].xyz;
-	R_BeamNormalize( axis[0] );
+	axis[0].Normalize();
 	axis[1] = localView.Cross( axis[0] );
-	R_BeamNormalize( axis[1] );
+	axis[1].Normalize();
 	axis[2] = axis[0].Cross( axis[1] );
-	R_BeamNormalize( axis[2] );
+	axis[2].Normalize();
 
 	for ( i = 0 ; i < tri->numVerts ; i++ ) {
 		ac[i].xyz = tri->verts[i].xyz * axis;
