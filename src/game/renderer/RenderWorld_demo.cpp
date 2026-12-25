@@ -754,6 +754,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	demoCommand_t	dc;
 	qhandle_t		h;
+	int		data[2];
 
 	if ( !readDemo->ReadInt( (int&)dc ) ) {
 		// a demoShot may not have an endFrame, but it is still valid
@@ -1031,7 +1032,6 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	case DC_SET_PORTAL_STATE:
 		{
-			int		data[2];
 			readDemo->ReadInt( data[0] );
 			readDemo->ReadInt( data[1] );
 			SetPortalState( data[0], data[1] );
