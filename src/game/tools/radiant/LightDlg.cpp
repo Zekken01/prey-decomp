@@ -879,12 +879,13 @@ void CLightDlg::OnBtnColor() {
 		color[0] = ob * r;
 		color[1] = ob * g;
 		color[2] = ob * b;
+		ColorButtons();
 	} else {
 		color[0] = oldR;
 		color[1] = oldG;
 		color[2] = oldB;
+		ColorButtons();
 	}
-	ColorButtons();
 	UpdateLightInfoFromDialog();
 	SaveLightInfo( NULL );
 	Sys_UpdateWindows( W_ALL );

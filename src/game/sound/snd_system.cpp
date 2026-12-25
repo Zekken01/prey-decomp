@@ -113,8 +113,8 @@ void ListSounds_f( const idCmdArgs &args ) {
 
 	int	totalSounds = 0;
 	int totalSamples = 0;
-	int totalMemory = 0;
 	int totalOpenALMemory = 0;	// HUMANHEAD
+	int totalMemory = 0;
 	int totalPCMMemory = 0;
 	int totalOggMemory = 0;		// HUMANHEAD
 	for( i = 0; i < soundSystemLocal.soundCache->GetNumObjects(); i++ ) {
@@ -178,9 +178,9 @@ ListSoundDecoders_f
 */
 void ListSoundDecoders_f( const idCmdArgs &args ) {
 	int i, j, numActiveDecoders, numWaitingDecoders;
-	idSoundWorldLocal *sw = soundSystemLocal.currentSoundWorld;
 
 	numActiveDecoders = numWaitingDecoders = 0;
+	idSoundWorldLocal *sw = soundSystemLocal.currentSoundWorld;
 
 	for ( i = 0; i < sw->emitters.Num(); i++ ) {
 		idSoundEmitterLocal *sound = sw->emitters[i];

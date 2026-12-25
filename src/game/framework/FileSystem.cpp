@@ -704,7 +704,7 @@ void idFileSystemLocal::CopyFile( const char *fromOSPath, const char *toOSPath )
 	fseek( f, 0, SEEK_SET );
 
 	buf = (byte *)Mem_Alloc( len );
-	if ( (unsigned int)len != fread( buf, 1, len, f ) ) {
+	if ( fread( buf, 1, len, f ) != (unsigned int)len ) {
 		common->FatalError( "short read in idFileSystemLocal::CopyFile()\n" );
 	}
 	fclose( f );
@@ -750,7 +750,7 @@ void idFileSystemLocal::CopyFile( idFile *src, const char *toOSPath ) {
 		Mem_Free( buf );
 		return;
 	}
-	if ( (unsigned int)len != fwrite( buf, 1, len, f ) ) {
+	if ( fwrite( buf, 1, len, f ) != (unsigned int)len ) {
 		common->FatalError( "Short write in idFileSystemLocal::CopyFile()\n" );
 	}
 	fclose( f );

@@ -239,7 +239,7 @@ BOOL CRadiantApp::InitInstance()
 		do
 		{
 			sprintf( iBuf, "%d", i );
-			key = "Software\\Q3Radiant\\IniPrefs" + CString(iBuf);
+			key = "Software\\PreyRadiant\\IniPrefs" + CString(iBuf);
 			// does this key exists ?
 			if ( RegOpenKeyEx( HKEY_CURRENT_USER, key, 0, KEY_ALL_ACCESS, &hkResult ) != ERROR_SUCCESS )
 			{

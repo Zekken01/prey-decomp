@@ -261,7 +261,11 @@ hhProfilerLocal::ClearTimings
 */
 void hhProfilerLocal::ClearTimings( void ) {
 	for ( int i = 0; i < PROFILER_MAX_TIMINGS; i++ ) {
-		timings[i].Clear();
+		for ( int j = 0; j < PROFILER_NUM_FRAMES; j++ ) {
+			timings[i].timers[j].Clear();
+		}
+		timings[i].average = 0.0;
+		timings[i].peak = 0.0;
 	}
 }
 

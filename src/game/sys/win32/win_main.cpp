@@ -105,10 +105,10 @@ bool Sys_CanUseOpenAL( void ) {
 	}
 
 	__int64 version = ( (__int64)info->dwFileVersionMS << 32 ) | info->dwFileVersionLS;
-	if ( version >= 0x0005000C0001048C ) {
-		return true;
+	if ( version < 0x0005000C0001048C ) {
+		return false;
 	}
-	return false;
+	return true;
 }
 
 /*

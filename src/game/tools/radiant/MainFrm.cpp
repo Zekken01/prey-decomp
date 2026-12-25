@@ -1798,7 +1798,7 @@ void CMainFrame::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags) {
 		if (nChar == g_NavKeys[NAV_TELEPORT].m_nVKKey) {
 			qertrace_t	t = Test_Ray(m_pCamWnd->Camera().origin, m_pCamWnd->Camera().vpn, 0);
 			if (t.brush) {
-				VectorMA(m_pCamWnd->Camera().origin, t.dist - 16.0, m_pCamWnd->Camera().vpn, m_pCamWnd->Camera().origin);
+				VectorMA(m_pCamWnd->Camera().origin, t.dist - 96.0, m_pCamWnd->Camera().vpn, m_pCamWnd->Camera().origin);
 				Sys_UpdateWindows(W_CAMERA | W_XY);
 			}
 			return;
@@ -3144,7 +3144,7 @@ void CMainFrame::OnMiscFindNextEntity()
 
 void CMainFrame::OnMiscSetViewPos()
 {
-	CString psNewCoords = GetString("Input coords (x y z [rot])\n\nUse spaces to seperate numbers");
+	CString psNewCoords = GetString("Input coords (x y z [rot])\n\nUse spaces to separate numbers");
 	if (!psNewCoords.IsEmpty())
 	{
 		idVec3 v3Viewpos;

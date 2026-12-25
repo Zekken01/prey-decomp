@@ -722,8 +722,8 @@ idWinding *Brush_MakeFaceWinding(brush_t *b, face_t *face, bool keepOnPlaneWindi
 
 	if ( w->GetNumPoints() < 3) {
 		delete w;
-		common->Printf("Unable to create face winding on brush: %d\n", b->numberId);		// HUMANHEAD
 		w = NULL;
+		common->Printf("Unable to create face winding on brush: %d\n", b->numberId);		// HUMANHEAD
 	}
 
 	if (!w) {

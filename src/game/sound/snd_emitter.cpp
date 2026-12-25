@@ -950,7 +950,7 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 	}
 
 	// HUMANHEAD pdm: bleep the profanity in this sample unless profanity is allowed
-	if ( !com_profanity.GetBool() && chan->parms.profanityDuration != 0.0f && choice == chan->parms.profanityIndex ) {
+	if ( !com_profanity.GetBool() && chan->parms.profanityDuration != 0.0f && chan->parms.profanityIndex == choice ) {
 		FadeSoundFrom( channel, chan->parms.profanityDelay, -60.0f, chan->parms.profanityDuration );
 	}
 
@@ -1315,13 +1315,13 @@ void idSoundEmitterLocal::FadeSoundFrom( const s_channelType channel, float star
 	int	delay44kHz = soundSystemLocal.MillisecondsToSamples( startDelay * 1000 );
 	int	length44kHz = soundSystemLocal.MillisecondsToSamples( over * 1000 );
 
-	int	start44kHz;
+	int	start44kHz, now44kHz;
 	if ( soundWorld->fpa[0] ) {
-		start44kHz = soundWorld->lastAVI44kHz + MIXBUFFER_SAMPLES;
+		now44kHz = soundWorld->lastAVI44kHz + MIXBUFFER_SAMPLES;
 	} else {
-		start44kHz = soundSystemLocal.GetCurrent44kHzTime() + MIXBUFFER_SAMPLES;
+		now44kHz = soundSystemLocal.GetCurrent44kHzTime() + MIXBUFFER_SAMPLES;
 	}
-	start44kHz += delay44kHz;
+	start44kHz = now44kHz + delay44kHz;
 
 	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
 		idSoundChannel *chan = &channels[i];
