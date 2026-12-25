@@ -20,7 +20,9 @@ def main():
     cl, env = cc.environment("sp1")
     env["_MSPDBSRV_ENDPOINT_"] = "preydecomp%d" % os.getpid()
     binaries, work = os.path.dirname(cl), os.path.dirname(out)
-    env["LIB"] = work + ";" + env["LIB"]
+    # the client was linked with the MFC of Visual C++ 2005's original release, the server with Service Pack 1's
+    mfc = os.path.join(cc.MSVC, "msvc80-rtm", "atlmfc", "lib") + ";" if which == "client" else ""
+    env["LIB"] = work + ";" + mfc + env["LIB"]
     os.makedirs(work, exist_ok=True)
 
     def tool(name, args):

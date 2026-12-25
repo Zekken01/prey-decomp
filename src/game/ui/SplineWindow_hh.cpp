@@ -37,23 +37,23 @@ void hhSplineWindow::Draw( int time, float x, float y ) {
 
 	if ( active && duration != 0.0f ) {
 		float frac = t / duration;
-		float offset = trailOffset;
 		frac = idMath::ClampFloat( 0.0f, 1.0f, frac );
 		int count = trails;
-		float scale = 1.0f - frac;
+		frac = 1.0f - frac;
+		float offset = trailOffset;
 		if ( t > duration ) {
 			double over = t - duration;
-			float fade = over / ( duration * trailOffset * count );
+			float fade = over / ( duration * trailOffset * trails );
 			count -= over / ( trailOffset * duration );
 			count = idMath::ClampInt( 1, 1000, count );
 			offset *= 1.0f - fade;
 		}
-		float range = 1.0f - scale;
+		float range = 1.0f - frac;
 		float step = range / trails;
 		dc->splinePoints = splinePoints;
 		for ( int i = count - 1; i >= 0; i-- ) {
 			color.w = idMath::ClampFloat( 0.0f, 1.0f, range - step * i );
-			dc->splineOffset = i * offset + scale;
+			dc->splineOffset = i * offset + frac;
 			dc->DrawText( text.c_str(), textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ) );
 			dc->splineOffset = 0.0f;
 		}

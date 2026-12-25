@@ -492,7 +492,7 @@ void Tris_ToLWO( const char *outFile, idList<srfTriangles_t *> *tris, idList<con
 		return;
 	}
 
-	for ( i = 0; i < tris->Num(); i++ ) {
+	for ( int i = 0; i < tris->Num(); i++ ) {
 		srfTriangles_t *tri = (*tris)[i];
 		int material = 0;
 		if ( i < mats->Num() ) {
@@ -503,12 +503,10 @@ void Tris_ToLWO( const char *outFile, idList<srfTriangles_t *> *tris, idList<con
 			for ( k = 0; k < 3; k++ ) {
 				const idDrawVert &v = tri->verts[tri->indexes[j * 3 + k]];
 				// y is up
-				idVec3 swapped;
-				swapped.x = v.xyz.x - origin.x;
-				swapped.z = v.xyz.y - origin.y;
-				swapped.y = v.xyz.z - origin.z;
-				idVec3 xyz;
-				xyz = swapped;
+				float x = v.xyz.x - origin.x;
+				float z = v.xyz.y - origin.y;
+				float y = v.xyz.z - origin.z;
+				idVec3 xyz( x, y, z );
 				idVec2 st = v.st;
 				st.y = 1.0f - st.y;
 				int index = layer->FindVert( xyz, st );
