@@ -8,7 +8,7 @@ C++ source that compiles to the same machine code as the last Windows release of
 |---|---|---|
 | `gamex86.dll` | game library | **finished: rebuilds byte-identical**, SHA-256 `74d436d376ba1447…` |
 | `PREYDed.exe` | dedicated server | **97.6%** of the code bytes match |
-| `prey.exe` | client, with the level editor | **97.5%** of the code bytes match |
+| `prey.exe` | client, with the level editor | **98.3%** of the code bytes match |
 
 A function counts as matching if its bytes are the same and everything it refers to is in the right place. The server and the client link, but not byte-identically yet.
 
