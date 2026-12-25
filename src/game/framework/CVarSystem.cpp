@@ -1090,8 +1090,9 @@ HUMANHEAD: written from the Mac binary
 ============
 */
 void idCVarSystemLocal::Inc_f( const idCmdArgs &args ) {
+	float amount = 1.0f;
 	int argc = args.Argc();
-	if ( argc != 2 && argc != 3 ) {
+	if ( argc < 2 || argc > 3 ) {
 		common->Printf( "usage:\n   inc <variable> [amount]  - increment a variable\n" );
 		return;
 	}
@@ -1102,7 +1103,6 @@ void idCVarSystemLocal::Inc_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	float amount = 1.0f;
 	if ( argc == 3 ) {
 		amount = atof( args.Argv( 2 ) );
 	}
@@ -1120,8 +1120,9 @@ HUMANHEAD: written from the Mac binary; prints the inc message too
 ============
 */
 void idCVarSystemLocal::Dec_f( const idCmdArgs &args ) {
+	float amount = 1.0f;
 	int argc = args.Argc();
-	if ( argc != 2 && argc != 3 ) {
+	if ( argc < 2 || argc > 3 ) {
 		common->Printf( "usage:\n   dec <variable> [amount]  - decrement a variable\n" );
 		return;
 	}
@@ -1132,7 +1133,6 @@ void idCVarSystemLocal::Dec_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	float amount = 1.0f;
 	if ( argc == 3 ) {
 		amount = atof( args.Argv( 2 ) );
 	}

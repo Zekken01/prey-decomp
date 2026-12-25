@@ -756,6 +756,11 @@ void idCommonLocal::Error( const char *fmt, ... ) {
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart partial windowed\n" );
 	}
 
+	// HUMANHEAD: automated runs do not wait at the error window
+	if ( !com_showErrors.GetBool() ) {
+		Sys_PostQuit();
+	}
+
 	Shutdown();
 
 	Sys_Error( "%s", errorMessage );

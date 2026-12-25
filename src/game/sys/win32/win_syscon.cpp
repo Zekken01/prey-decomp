@@ -555,3 +555,12 @@ void Win_SetErrorText( const char *buf ) {
 		s_wcd.hwndInputLine = NULL;
 	}
 }
+
+/*
+** Sys_PostQuit
+**
+** HUMANHEAD: ends the message loop of the error window at once
+*/
+void Sys_PostQuit( void ) {
+	PostQuitMessage( 0 );
+}

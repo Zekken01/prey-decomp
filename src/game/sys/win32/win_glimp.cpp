@@ -1178,7 +1178,7 @@ void GLW_PBufferWrite( const char *fileName, int samples ) {
 	// swap rgb to bgr
 	c = 18 + pbufferWidth * pbufferHeight * 3;
 	for ( i = 18; i < c; i += 3 ) {
-		byte temp = buffer[i];
+		int temp = buffer[i];
 		buffer[i] = buffer[i + 2];
 		buffer[i + 2] = temp;
 	}

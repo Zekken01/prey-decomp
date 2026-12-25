@@ -1047,10 +1047,8 @@ void		idRenderWorldLocal::SetPortalState( qhandle_t portal, int blockTypes ) {
 		if ( index < numGamePortals ) {
 			gamePortals[index].portal.blockingBits = blockTypes;
 			if ( session->writeDemo ) {
-				session->writeDemo->WriteInt( DS_RENDER );
-				session->writeDemo->WriteInt( DC_SET_PORTAL_STATE );
-				session->writeDemo->WriteInt( portal );
-				session->writeDemo->WriteInt( blockTypes );
+				int cmd[4] = { DS_RENDER, DC_SET_PORTAL_STATE, portal, blockTypes };
+				session->writeDemo->Write( cmd, sizeof( cmd ) );
 			}
 			return;
 		}

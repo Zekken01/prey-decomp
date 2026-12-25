@@ -41,7 +41,9 @@ PPM_WriteString
 ================
 */
 void PPM_WriteString( idFile *f, const char *string ) {
-	f->WriteString( string );
+	int length = strlen( string );
+	f->Write( &length, sizeof( length ) );
+	f->Write( string, length );
 }
 
 /*
@@ -50,7 +52,12 @@ PPM_GetString
 ================
 */
 void PPM_GetString( idFile *f, idStr &string ) {
-	f->ReadString( string );
+	int length;
+	f->Read( &length, sizeof( length ) );
+	char *buffer = (char *)_alloca( length + 1 );
+	f->Read( buffer, length );
+	buffer[length] = '\0';
+	string = buffer;
 }
 
 /*
@@ -80,7 +87,7 @@ bool idRenderModelStatic::LoadPPM( const char *fileName ) {
 	InitEmpty( fileName );
 
 	char magic;
-	f->ReadChar( magic );
+	f->Read( &magic, 1 );
 	if ( magic != PPM_MAGIC ) {
 		common->Warning( "Unrecognized file type while reading ppm file: '%s'", ppmName.c_str() );
 		fileSystem->CloseFile( f );
@@ -88,41 +95,29 @@ bool idRenderModelStatic::LoadPPM( const char *fileName ) {
 	}
 
 	char version;
-	f->ReadChar( version );
+	f->Read( &version, 1 );
 	if ( version < PPM_VERSION ) {
 		fileSystem->CloseFile( f );
 		return false;
 	}
 
 	int numSurfaces;
-	f->ReadInt( numSurfaces );
+	f->Read( &numSurfaces, sizeof( numSurfaces ) );
 	for ( int i = 0; i < numSurfaces; i++ ) {
 		idStr shaderName;
 		PPM_GetString( f, shaderName );
 		const idMaterial *shader = declManager->FindMaterial( shaderName, true );
 
 		srfTriangles_t *tri = R_AllocStaticTriSurf();
-		f->ReadBool( tri->generateNormals );
+		f->Read( &tri->generateNormals, sizeof( tri->generateNormals ) );
 
-		f->ReadInt( tri->numIndexes );
+		f->Read( &tri->numIndexes, sizeof( tri->numIndexes ) );
 		R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
-		for ( int j = 0; j < tri->numIndexes; j++ ) {
-			f->ReadInt( tri->indexes[j] );
-		}
+		f->Read( tri->indexes, tri->numIndexes * sizeof( tri->indexes[0] ) );
 
-		f->ReadInt( tri->numVerts );
+		f->Read( &tri->numVerts, sizeof( tri->numVerts ) );
 		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
-		for ( int j = 0; j < tri->numVerts; j++ ) {
-			f->ReadVec3( tri->verts[j].xyz );
-			f->ReadVec2( tri->verts[j].st );
-			f->ReadVec3( tri->verts[j].normal );
-			f->ReadVec3( tri->verts[j].tangents[0] );
-			f->ReadVec3( tri->verts[j].tangents[1] );
-			f->ReadUnsignedChar( tri->verts[j].color[0] );
-			f->ReadUnsignedChar( tri->verts[j].color[1] );
-			f->ReadUnsignedChar( tri->verts[j].color[2] );
-			f->ReadUnsignedChar( tri->verts[j].color[3] );
-		}
+		f->Read( tri->verts, tri->numVerts * sizeof( tri->verts[0] ) );
 
 		modelSurface_t surf;
 		surf.shader = shader;
@@ -152,13 +147,6 @@ idRenderModelStatic::WritePPM
 ================
 */
 bool idRenderModelStatic::WritePPM( const char *fileName ) {
-	// DECOMP: dead code that constant propagation removes; the SSA names it frees
-	// are reused later and give the original's operand order.
-	int decompPad = 0;
-	decompPad = decompPad + 0;
-	if ( decompPad ) {
-		decompPad++;
-	}
 	idStr ppmName;
 	PPM_GetPrecomputedFilename( fileName, ppmName );
 

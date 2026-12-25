@@ -772,9 +772,7 @@ float idParticleParm::Eval( float frac, idRandom &rand ) const {
 	}
 	// HUMANHEAD bjk: randomly scale the range by up to +/- randomp
 	float scale = 1.0f + rand.CRandomFloat() * randomp;
-	float f = from * scale;
-	float t = to * scale;
-	return f + frac * ( t - f );
+	return from * scale + frac * ( to * scale - from * scale );
 }
 
 float idParticleParm::Integrate( float frac, idRandom &rand ) const {
@@ -783,9 +781,7 @@ float idParticleParm::Integrate( float frac, idRandom &rand ) const {
 	}
 	// HUMANHEAD bjk: randomly scale the range by up to +/- randomp
 	float scale = 1.0f + rand.CRandomFloat() * randomp;
-	float f = from * scale;
-	float t = to * scale;
-	return ( f + frac * ( t - f ) * 0.5f ) * frac;
+	return ( from * scale + frac * ( to * scale - from * scale ) * 0.5f ) * frac;
 }
 
 /*
