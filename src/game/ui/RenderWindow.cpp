@@ -163,9 +163,9 @@ void idRenderWindow::Draw(int time, float x, float y) {
 	refdef.fov_x = 90;
 // HUMANHEAD: no division by zero for an empty rect
 	if ( drawRect.w == 0.0f ) {
-		refdef.fov_y = ( idMath::PI / 2.0 ) * idMath::M_RAD2DEG;
+		refdef.fov_y = 2 * atan( 1.0f ) * idMath::M_RAD2DEG;
 	} else {
-		refdef.fov_y = 2 * atan((float)drawRect.h / drawRect.w) * idMath::M_RAD2DEG;
+		refdef.fov_y = 2 * atan( (float)drawRect.h / drawRect.w ) * idMath::M_RAD2DEG;
 	}
 // HUMANHEAD END
 

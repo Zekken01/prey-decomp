@@ -248,17 +248,14 @@ void idSimpleWindow::Redraw(float x, float y) {
 	bool translated;
 	float translation = gui->GetTranslation();
 	idVec4 color = foreColor;
-	bool alien;
+	bool alien = false;
 	if ( translation > 0.0f ) {
 		alien = ( fontNum == dc->FindFont( "fonts/alien" ) );
 		if ( alien ) {
 			translated = gui->State().GetBool( "translationProject", "1" );
 			float minAlpha = translated ? 0.2f : 0.0f;
-			float alphaScale = 1.0f - minAlpha;
-			color.w *= minAlpha + alphaScale * ( 1.0f - translation );
+			color.w *= minAlpha + ( 1.0f - minAlpha ) * ( 1.0f - translation );
 		}
-	} else {
-		alien = false;
 	}
 	// HUMANHEAD END
 
@@ -274,7 +271,7 @@ void idSimpleWindow::Redraw(float x, float y) {
 		shadowColor.w = color.w;
 		dc->DrawText( shadowText, textScale, textAlign, shadowColor, shadowRect, !( flags & WIN_NOWRAP ), -1 );
 	}
-	dc->DrawText(text, textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ), -1);
+	dc->DrawText(text.c_str(), textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ), -1);
 	dc->SetTransformInfo(vec3_origin, mat3_identity);
 	if ( flags & WIN_NOCLIP ) {
 		dc->EnableClipping( true );

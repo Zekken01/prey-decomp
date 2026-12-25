@@ -113,7 +113,7 @@ void hhSplineWindow::StopSpline( void ) {
 }
 
 void hhSplineWindow::StartSplineIn( void ) {
-	if ( splineIn ) {
+	if ( splineIn == true ) {
 		active = true;
 		done = false;
 		startTime = gui->GetTime();
@@ -201,19 +201,19 @@ bool hhSplineWindow::ParseInternalVar( const char *_name, idParser *src ) {
 }
 
 void hhSplineWindow::UpdateCalls( void ) {
-	if ( onCallReset ) {
+	if ( onCallReset == true ) {
 		onCallReset = false;
 		gui->GetDesktop()->RunNamedEvent( "Reset" );
 	}
-	if ( onCallEnable ) {
+	if ( onCallEnable == true ) {
 		onCallEnable = false;
 		gui->GetDesktop()->RunNamedEvent( "Enable" );
 	}
-	if ( onCallDisable ) {
+	if ( onCallDisable == true ) {
 		onCallDisable = false;
 		gui->GetDesktop()->RunNamedEvent( "Disable" );
 	}
-	if ( onStart ) {
+	if ( onStart == true ) {
 		onStart = false;
 		StartSplineIn();
 	}

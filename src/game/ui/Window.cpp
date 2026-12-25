@@ -322,17 +322,14 @@ void idWindow::Draw( int time, float x, float y ) {
 	bool translated;
 	float translation = gui->GetTranslation();
 	idVec4 color = foreColor;
-	bool alien;
+	bool alien = false;
 	if ( translation > 0.0f ) {
 		alien = ( fontNum == dc->FindFont( "fonts/alien" ) );
 		if ( alien ) {
 			translated = gui->State().GetBool( "translationProject", "1" );
 			float minAlpha = translated ? 0.2f : 0.0f;
-			float alphaScale = 1.0f - minAlpha;
-			color.w *= minAlpha + alphaScale * ( 1.0f - translation );
+			color.w *= minAlpha + ( 1.0f - minAlpha ) * ( 1.0f - translation );
 		}
-	} else {
-		alien = false;
 	}
 	// HUMANHEAD END
 
@@ -348,7 +345,7 @@ void idWindow::Draw( int time, float x, float y ) {
 		shadowColor.w = color.w;
 		dc->DrawText( shadowText, textScale, textAlign, shadowColor, shadowRect, !( flags & WIN_NOWRAP ), -1 );
 	}
-	dc->DrawText( text, textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ), -1 );
+	dc->DrawText( text.c_str(), textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ), -1 );
 
 	// HUMANHEAD
 	if ( translation > 0.0f && alien ) {
@@ -3776,14 +3773,14 @@ HUMANHEAD: the window whose definevars hold var
 ================
 */
 idWindow *idWindow::GetDefinedVarOwner( idWinVar *var ) {
-	idWindow *owner = NULL;
 	int i;
 	int c = definedVars.Num();
 	for ( i = 0; i < c; i++ ) {
-		if ( definedVars[i] == var ) {
+		if ( var == definedVars[i] ) {
 			return this;
 		}
 	}
+	idWindow *owner = NULL;
 	for ( i = 0; i < drawWindows.Num(); i++ ) {
 		if ( drawWindows[i].win ) {
 			owner = drawWindows[i].win->GetDefinedVarOwner( var );
@@ -4328,7 +4325,10 @@ idWindow::Interactive
 */
 bool idWindow::Interactive() {
 	// HUMANHEAD: hover and release scripts make a window interactive too
-	if ( scripts[ ON_MOUSEENTER ] || scripts[ ON_MOUSEEXIT ] || scripts[ ON_ACTIONRELEASE ] || scripts[ ON_ACTION ] ) {
+	if ( scripts[ ON_MOUSEENTER ] || scripts[ ON_MOUSEEXIT ] || scripts[ ON_ACTIONRELEASE ] ) {
+		return true;
+	}
+	if ( scripts[ ON_ACTION ] ) {
 		return true;
 	}
 	int c = children.Num();

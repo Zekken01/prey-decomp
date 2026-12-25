@@ -90,9 +90,10 @@ parm1: start time in milliseconds, parm2: duration in milliseconds.
 =================
 */
 void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float startTime = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float duration = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
 	float now = SEC2MS( tr.frameShaderTime );
-	float amount = 1.0f - ( now - ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1] ) / ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	amount = Min( 1.0f, Max( 0.0f, amount ) );
+	float amount = idMath::ClampFloat( 0.0f, 1.0f, 1.0f - ( now - startTime ) / duration );
 	if ( amount >= 1.0f ) {
 		return;
 	}
@@ -108,23 +109,26 @@ void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srf
 	float minZ = bounds[0].z;
 	float height = bounds[1].z - minZ;
 	float time = 5.0f * tr.frameShaderTime;
-	float level = amount * height;
+	float level = height * amount;
 
 	if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
 		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
-		idVec3 start = ent->origin + idVec3( 0.0f, 0.0f, minZ );
-		view->renderWorld->DebugArrow( colorYellow, start, start + idVec3( 0.0f, 0.0f, height ), 5, 0 );
-		view->renderWorld->DebugArrow( colorRed, start, start + idVec3( 0.0f, 0.0f, level ), 5, 0 );
-		bounds[0].z = minZ + level;
-		bounds[1].z = bounds[0].z + 1.0f;
+		idVec3 bottom = ent->origin + idVec3( 0.0f, 0.0f, minZ );
+		view->renderWorld->DebugArrow( colorYellow, bottom, bottom + idVec3( 0.0f, 0.0f, height ), 5, 0 );
+		view->renderWorld->DebugArrow( colorRed, bottom, bottom + idVec3( 0.0f, 0.0f, level ), 5, 0 );
+		bounds[0].z = level + minZ;
+		bounds[1].z = level + minZ + 1.0f;
 		view->renderWorld->DebugBounds( colorRed, bounds, ent->origin, 0 );
 	}
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		p = tri->verts[i].xyz * ent->axis;
-		float z = (float)( ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0 ) * ( 1.0f - amount ) + level;
-		z = Max( 0.0f, z * amount ) + minZ;
-		if ( p.z > z ) {
+		float z = ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0f;
+		z = z * ( 1.0f - amount ) + level;
+		z *= amount;
+		z = Max( 0.0f, z );
+		z += minZ;
+		if ( z < p.z ) {
 			idVec3 start = ent->origin + p;
 			p.z = z;
 			if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
@@ -134,6 +138,7 @@ void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srf
 		}
 	}
 }
+
 
 /*
 =================
@@ -223,8 +228,10 @@ void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfT
 	idVec3 center = bounds.GetCenter();
 	idVec3 pinch( pinchX, center.y, center.z );
 	idVec3 offset( vec3_origin.x - pinch.x, vec3_origin.y - pinch.y, vec3_origin.z - pinch.z );
-	idVec3 end = ( center + idVec3( bounds[1].x, 0.0f, 0.0f ) ) * ent->axis;
-	idVec3 start = ( center + idVec3( bounds[0].x, 0.0f, 0.0f ) ) * ent->axis;
+	idVec3 end;
+	idVec3 start;
+	end = ( center + idVec3( bounds[1].x, 0.0f, 0.0f ) ) * ent->axis;
+	start = ( center + idVec3( bounds[0].x, 0.0f, 0.0f ) ) * ent->axis;
 
 	if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
 		idBounds worldBounds = bounds * ent->axis;
@@ -234,7 +241,8 @@ void HH_DeformPinchPoint( const viewDef_t *view, const renderEntity_t *ent, srfT
 	}
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 p = tri->verts[i].xyz;
+		idVec3 p;
+		p = tri->verts[i].xyz;
 		p += offset;
 		float dist = idMath::Fabs( p.x );
 		if ( width > dist ) {
@@ -256,7 +264,7 @@ SHADERPARM_ANY_DEFORM.
 =================
 */
 idRenderModel *idRenderModelStatic::HH_InstantiateDynamicModel( const struct renderEntity_s *ent, const struct viewDef_s *view, idRenderModel *cachedModel ) {
-	int i;
+	int i, surfIndex;
 	idRenderModelStatic *staticModel;
 
 	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
@@ -280,7 +288,6 @@ idRenderModel *idRenderModelStatic::HH_InstantiateDynamicModel( const struct ren
 
 	for ( i = 0; i < surfaces.Num(); i++ ) {
 		modelSurface_t *surf;
-		int surfIndex;
 
 		if ( staticModel->FindSurfaceWithId( i, surfIndex ) ) {
 			surf = &staticModel->surfaces[surfIndex];
@@ -313,9 +320,7 @@ void HH_DeformSphere( const viewDef_t *view, const renderEntity_t *ent, srfTrian
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		idVec3 dir;
-		dir.x = tri->verts[i].xyz.x;
-		dir.y = tri->verts[i].xyz.y;
-		dir.z = tri->verts[i].xyz.z;
+		dir = tri->verts[i].xyz;
 		float len = dir.NormalizeFast();
 		tri->verts[i].xyz += dir * ( ( radius - len ) * amount );
 	}
@@ -365,13 +370,14 @@ void HH_DeformRippleCenter( const viewDef_t *view, const renderEntity_t *ent, sr
 	float invRadius = 1.0f / radius;
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v = tri->verts[i].xyz - center;
+		idVec3 v;
+		v = tri->verts[i].xyz - center;
 		falloff = 1.0f - v.LengthFast() * invRadius;
 		float height = v.z;
 		v.z = 0.0f;
 		float len = v.NormalizeFast();
-		float r = idMath::Sin( height * idMath::TWO_PI / radius + time ) * amplitude * falloff * falloff + len;
-		v = v * r;
+		float wave = height * idMath::TWO_PI / radius;
+		v *= idMath::Sin( wave + time ) * amplitude * falloff * falloff + len;
 		v.z = height;
 		tri->verts[i].xyz = v + center;
 	}
@@ -396,16 +402,10 @@ void HH_DeformAlphaGlow( const viewDef_t *view, const renderEntity_t *ent, srfTr
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		float f = 1.0f - ( tri->verts[i].xyz - center ).LengthFast() * invRadius;
-		float val = ( idMath::Sin( i + time * 8.0f ) * 0.5f + 0.5f ) * glow * f * ( f * 255.0f );
-		int ic;
-		if ( val < 0.0f ) {
-			ic = 0;
-		} else if ( val > 255.0f ) {
-			ic = -1;
-		} else {
-			ic = (int)val;
-		}
-		byte c = ic;
+		float val = ( idMath::Sin( i + time * 8.0f ) * 0.5f + 0.5f );
+		val = val * glow * f;
+		val = f * 255.0f * val;
+		byte c = idMath::ClampFloat( 0.0f, 255.0f, val );
 		*(dword *)tri->verts[i].color = ( c << 24 ) + ( c << 16 ) + ( c << 8 ) + c;
 		tri->verts[i].xyz += tri->verts[i].normal * pulse;
 	}
@@ -462,8 +462,9 @@ void HH_DeformWindBlast( const viewDef_t *view, const renderEntity_t *ent, srfTr
 		idVec3 v;
 		v = tri->verts[i].xyz;
 		float len = v.NormalizeFast();
+		idVec3 push( len / height * gust, 0.0f, 0.0f );
 		tri->verts[i].xyz *= mat;
-		tri->verts[i].xyz += idVec3( len / height * gust, 0.0f, 0.0f );
+		tri->verts[i].xyz += push;
 	}
 }
 
@@ -503,11 +504,14 @@ void HH_DeformMelt( const viewDef_t *view, const renderEntity_t *ent, srfTriangl
 	float wave = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
 	float minZ = ent->bounds[0].z;
 	float time = 5.0f * tr.frameShaderTime;
-	float height = minZ + amount * ( ent->bounds[1].z - minZ );
+	float size = ent->bounds[1].z - minZ;
+	float height = minZ + amount * size;
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 pos = tri->verts[i].xyz;
-		float newZ = ( (float)( ( sin( ( time + pos.x ) * 0.2f ) + cos( ( time + pos.y ) * 0.2f ) ) * wave ) * ( 1.0f - amount ) + height ) * amount;
+		idVec3 pos;
+		pos = tri->verts[i].xyz;
+		float newZ = (float)( ( sin( ( time + pos.x ) * 0.2f ) + cos( ( time + pos.y ) * 0.2f ) ) * wave ) * ( 1.0f - amount ) + height;
+		newZ *= amount;
 		newZ = newZ < 0.0f ? 0.0f : newZ;
 		if ( pos.z > newZ ) {
 			tri->verts[i].xyz.z = newZ;
@@ -665,14 +669,14 @@ model surface.
 */
 void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri, modelSurface_t *surf ) {
 	switch( (int)ent->shaderParms[SHADERPARM_ANY_DEFORM] ) {
-		case DEFORMTYPE_SCALE:
-			HH_DeformScale( view, ent, tri );
+		case DEFORMTYPE_SPHERE:
+			HH_DeformSphere( view, ent, tri );
 			break;
 		case DEFORMTYPE_VERTEXCOLOR:
 			HH_DeformVertexColor( view, ent, tri );
 			break;
-		case DEFORMTYPE_SPHERE:
-			HH_DeformSphere( view, ent, tri );
+		case DEFORMTYPE_SCALE:
+			HH_DeformScale( view, ent, tri );
 			break;
 		case DEFORMTYPE_RIPPLE:
 			HH_DeformRipple( view, ent, tri );
@@ -704,11 +708,11 @@ void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, sr
 		case DEFORMTYPE_ALPHAGLOW:
 			HH_DeformAlphaGlow( view, ent, tri );
 			break;
-		case DEFORMTYPE_MELT:
-			HH_DeformMelt( view, ent, tri );
-			break;
 		case DEFORMTYPE_FATTEN:
 			HH_DeformFatten( view, ent, tri );
+			break;
+		case DEFORMTYPE_MELT:
+			HH_DeformMelt( view, ent, tri );
 			break;
 		case DEFORMTYPE_POD:
 			HH_DeformPod( view, ent, tri );
@@ -716,16 +720,16 @@ void HH_HandleDeformations( const viewDef_t *view, const renderEntity_t *ent, sr
 		case DEFORMTYPE_DEATHEFFECT:
 			HH_DeformDeathEffect( view, ent, tri );
 			break;
-		case DEFORMTYPE_PORTAL:
-			if ( surf->shader && surf->shader->GetSubviewClass() == SC_PORTAL ) {
-				HH_DeformPortal( view, ent, tri );
-			}
-			break;
 		case DEFORMTYPE_WINDBLAST:
 			HH_DeformWindBlast( view, ent, tri );
 			break;
 		case DEFORMTYPE_PINCHPOINT:
 			HH_DeformPinchPoint( view, ent, tri );
+			break;
+		case DEFORMTYPE_PORTAL:
+			if ( surf->shader && surf->shader->GetSubviewClass() == SC_PORTAL ) {
+				HH_DeformPortal( view, ent, tri );
+			}
 			break;
 	}
 }

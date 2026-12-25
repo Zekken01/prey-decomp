@@ -104,8 +104,7 @@ void hhTabWindow::DrawBackground( const idRectangle &drawRect ) {
 		return;
 	}
 
-	idVec4 color;
-	color = idVec4( controller->sepColor.x, controller->sepColor.y, controller->sepColor.z, controller->sepColor.w );
+	idVec4 color = controller->sepColor;
 	idVec2 margins = controller->tabMargins;
 	idRectangle r = drawRect;
 

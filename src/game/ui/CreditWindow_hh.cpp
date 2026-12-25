@@ -48,7 +48,7 @@ void hhCreditWindow::ResetSpline( void ) {
 
 void hhCreditWindow::Redraw( float x, float y ) {
 	hhSplineWindow::Redraw( x, y );
-	if ( enabled && noTime && actualY < 350.0f ) {
+	if ( enabled && noTime == true && actualY < 350.0f ) {
 		ResetTime( 0 );
 	}
 }
