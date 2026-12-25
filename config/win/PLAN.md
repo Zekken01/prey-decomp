@@ -4,8 +4,8 @@
 
 | Version | Used for | Evidence |
 |---|---|---|
-| Visual C++ 2005, 14.00.50727.42 | `gamex86.dll` of 18 September 2006 | 94.1% of the code found; 71.7% with Service Pack 1 |
-| Visual C++ 2005 Service Pack 1, 14.00.50727.762 | `gamex86.dll` of 20 September 2007 | 92.4% of the code found; 72.0% with the first release |
+| Visual C++ 2005, 14.00.50727.42 | `gamex86.dll` of 18 September 2006 | 92.5% of the code found with it, 71.7% with Service Pack 1 (same sources) |
+| Visual C++ 2005 Service Pack 1, 14.00.50727.762 | `gamex86.dll` of 20 September 2007 | 92.4% of the code found with it, 72.0% with the first release (same sources) |
 | Service Pack 1 | `PREYDed.exe`, `prey.exe` | paths of the Service Pack 1 libraries in the server; first builds match |
 
 Flags are those of the Release configuration in the Prey SDK's `2005game.vcproj` and `2005idlib.vcproj`:
