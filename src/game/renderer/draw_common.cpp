@@ -1923,6 +1923,7 @@ void RB_RenderGlowImage( const void *data ) {
 	qglOrtho( 0, 1, 0, 1, -1, 1 );
 	qglColor4f( 1, 1, 1, 1 );
 
+	const float offset = 0.0f;
 	int size = cmd->width;
 	int steps = r_glowSteps.GetInteger();
 	float alpha = r_glowAlpha.GetFloat();
@@ -1933,14 +1934,14 @@ void RB_RenderGlowImage( const void *data ) {
 	GL_State( GLS_DEPTHFUNC_ALWAYS );
 	globalImages->glowScreenImage->Bind();
 	qglBegin( GL_QUADS );
-	qglTexCoord2f( 0, 0 );
-	qglVertex2f( 0, 0 );
-	qglTexCoord2f( 0, 1 );
-	qglVertex2f( 0, 1 );
-	qglTexCoord2f( 1, 1 );
-	qglVertex2f( 1, 1 );
-	qglTexCoord2f( 1, 0 );
-	qglVertex2f( 1, 0 );
+	glTexCoord2f( 0, 0 );
+	glVertex2f( 0, 0 );
+	glTexCoord2f( 0, 1 );
+	glVertex2f( 0, offset + 1 );
+	glTexCoord2f( 1, 1 );
+	glVertex2f( offset + 1, offset + 1 );
+	glTexCoord2f( 1, 0 );
+	glVertex2f( offset + 1, 0 );
 	qglEnd();
 
 	if ( steps ) {
@@ -1948,26 +1949,26 @@ void RB_RenderGlowImage( const void *data ) {
 		float pixel = 1.0f / cmd->width;
 
 		// smear sideways
-		qglBegin( GL_QUADS );
 		float a = alpha;
+		qglBegin( GL_QUADS );
 		for ( int i = 1 ; i < steps ; i++ ) {
 			qglColor4f( a, a, a, a );
-			qglTexCoord2f( 0, 0 );
-			qglVertex2f( i * pixel, 0 );
-			qglTexCoord2f( 0, 1 );
-			qglVertex2f( i * pixel, 1 );
-			qglTexCoord2f( 1, 1 );
-			qglVertex2f( 1 + i * pixel, 1 );
-			qglTexCoord2f( 1, 0 );
-			qglVertex2f( 1 + i * pixel, 0 );
-			qglTexCoord2f( 0, 0 );
-			qglVertex2f( i * -pixel, 0 );
-			qglTexCoord2f( 0, 1 );
-			qglVertex2f( i * -pixel, 1 );
-			qglTexCoord2f( 1, 1 );
-			qglVertex2f( 1 + i * -pixel, 1 );
-			qglTexCoord2f( 1, 0 );
-			qglVertex2f( 1 + i * -pixel, 0 );
+			glTexCoord2f( 0, 0 );
+			glVertex2f( i * pixel, 0 );
+			glTexCoord2f( 0, 1 );
+			glVertex2f( i * pixel, offset + 1 );
+			glTexCoord2f( 1, 1 );
+			glVertex2f( 1 + i * pixel, offset + 1 );
+			glTexCoord2f( 1, 0 );
+			glVertex2f( 1 + i * pixel, 0 );
+			glTexCoord2f( 0, 0 );
+			glVertex2f( i * -pixel, 0 );
+			glTexCoord2f( 0, 1 );
+			glVertex2f( i * -pixel, offset + 1 );
+			glTexCoord2f( 1, 1 );
+			glVertex2f( 1 + i * -pixel, offset + 1 );
+			glTexCoord2f( 1, 0 );
+			glVertex2f( 1 + i * -pixel, 0 );
 			a *= alphaChange;
 		}
 		qglEnd();
@@ -1976,26 +1977,26 @@ void RB_RenderGlowImage( const void *data ) {
 		globalImages->glowCompositeImage->Bind();
 
 		// smear up and down
-		qglBegin( GL_QUADS );
 		a = alpha;
+		qglBegin( GL_QUADS );
 		for ( int i = 1 ; i < steps ; i++ ) {
 			qglColor4f( a, a, a, a );
-			qglTexCoord2f( 0, 0 );
-			qglVertex2f( 0, i * pixel );
-			qglTexCoord2f( 0, 1 );
-			qglVertex2f( 0, 1 + i * pixel );
-			qglTexCoord2f( 1, 1 );
-			qglVertex2f( 1, 1 + i * pixel );
-			qglTexCoord2f( 1, 0 );
-			qglVertex2f( 1, i * pixel );
-			qglTexCoord2f( 0, 0 );
-			qglVertex2f( 0, i * -pixel );
-			qglTexCoord2f( 0, 1 );
-			qglVertex2f( 0, 1 + i * -pixel );
-			qglTexCoord2f( 1, 1 );
-			qglVertex2f( 1, 1 + i * -pixel );
-			qglTexCoord2f( 1, 0 );
-			qglVertex2f( 1, i * -pixel );
+			glTexCoord2f( 0, 0 );
+			glVertex2f( 0, i * pixel );
+			glTexCoord2f( 0, 1 );
+			glVertex2f( 0, 1 + i * pixel );
+			glTexCoord2f( 1, 1 );
+			glVertex2f( offset + 1, 1 + i * pixel );
+			glTexCoord2f( 1, 0 );
+			glVertex2f( offset + 1, i * pixel );
+			glTexCoord2f( 0, 0 );
+			glVertex2f( 0, i * -pixel );
+			glTexCoord2f( 0, 1 );
+			glVertex2f( 0, 1 + i * -pixel );
+			glTexCoord2f( 1, 1 );
+			glVertex2f( offset + 1, 1 + i * -pixel );
+			glTexCoord2f( 1, 0 );
+			glVertex2f( offset + 1, i * -pixel );
 			a *= alphaChange;
 		}
 		qglEnd();

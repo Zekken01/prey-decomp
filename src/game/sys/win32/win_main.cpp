@@ -64,8 +64,6 @@ idCVar Win32Vars_t::win_allowMultipleInstances( "win_allowMultipleInstances", "0
 
 Win32Vars_t	win32;
 
-static char		sys_cmdline[MAX_STRING_CHARS];
-
 // not a hard limit, just what we keep track of for debugging
 xthreadInfo *g_threads[MAX_THREADS];
 
@@ -84,6 +82,8 @@ Sys_GetExeLaunchMemoryStatus
 void Sys_GetExeLaunchMemoryStatus( sysMemoryStats_t &stats ) {
 	stats = exeLaunchMemoryStats;
 }
+
+#pragma optimize( "", off )
 
 /*
 ==================
@@ -536,6 +536,16 @@ const char *Sys_EXEPath( void ) {
 
 /*
 ==============
+Sys_InvalidParameter
+
+HUMANHEAD: keeps the C library from ending the program over a bad path
+==============
+*/
+static void Sys_InvalidParameter( const wchar_t *expression, const wchar_t *function, const wchar_t *file, unsigned int line, uintptr_t reserved ) {
+}
+
+/*
+==============
 Sys_ListFiles
 ==============
 */
@@ -562,8 +572,11 @@ int Sys_ListFiles( const char *directory, const char *extension, idStrList &list
 	// search
 	list.Clear();
 
+	_invalid_parameter_handler oldHandler = _set_invalid_parameter_handler( Sys_InvalidParameter );	// HUMANHEAD
+
 	findhandle = _findfirst( search, &findinfo );
 	if ( findhandle == -1 ) {
+		_set_invalid_parameter_handler( oldHandler );
 		return -1;
 	}
 
@@ -574,6 +587,8 @@ int Sys_ListFiles( const char *directory, const char *extension, idStrList &list
 	} while ( _findnext( findhandle, &findinfo ) != -1 );
 
 	_findclose( findhandle );
+
+	_set_invalid_parameter_handler( oldHandler );
 
 	return list.Num();
 }
@@ -864,6 +879,28 @@ void Sys_In_Restart_f( const idCmdArgs &args ) {
 	Sys_InitInput();
 }
 
+/*
+================
+Sys_ToggleFPUExceptions_f
+
+HUMANHEAD
+================
+*/
+static int fpuExceptions = 0;
+
+void Sys_ToggleFPUExceptions_f( const idCmdArgs &args ) {
+	__asm {
+		fnclex
+	}
+	if ( fpuExceptions == 0 ) {
+		fpuExceptions = 5;
+		common->Printf( "FPU exceptions enabled.\n" );
+	} else {
+		fpuExceptions = 0;
+		common->Printf( "FPU exceptions disabled.\n" );
+	}
+}
+
 
 /*
 ==================
@@ -973,6 +1010,7 @@ void Sys_Init( void ) {
 //	SetTimer( NULL, 0, 100, NULL );
 
 	cmdSystem->AddCommand( "in_restart", Sys_In_Restart_f, CMD_FL_SYSTEM, "restarts the input system" );
+	cmdSystem->AddCommand( "togglefpuexceptions", Sys_ToggleFPUExceptions_f, CMD_FL_SYSTEM, "toggles fpu exceptions on and off" );	// HUMANHEAD
 #ifdef DEBUG
 	cmdSystem->AddCommand( "createResourceIDs", CreateResourceIDs_f, CMD_FL_TOOL, "assigns resource IDs in _resouce.h files" );
 #endif
@@ -1007,8 +1045,6 @@ void Sys_Init( void ) {
 			win32.sys_arch.SetString( "Win2K (NT)" );
 		} else if( win32.osversion.dwMajorVersion == 5 && win32.osversion.dwMinorVersion == 1 ) {
 			win32.sys_arch.SetString( "WinXP (NT)" );
-		} else if ( win32.osversion.dwMajorVersion == 6 ) {
-			win32.sys_arch.SetString( "Vista" );
 		} else {
 			win32.sys_arch.SetString( "Unknown NT variant" );
 		}
@@ -1077,6 +1113,9 @@ void Sys_Init( void ) {
 		}
 		if ( win32.cpuid & CPUID_HTT ) {
 			string += "HTT & ";
+		}
+		if ( win32.cpuid & CPUID_LONGMODE ) {	// HUMANHEAD
+			string += "x64 & ";
 		}
 		string.StripTrailing( " & " );
 		string.StripTrailing( " with " );
@@ -1381,7 +1420,6 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
 #endif
 
 	win32.hInstance = hInstance;
-	idStr::Copynz( sys_cmdline, lpCmdLine, sizeof( sys_cmdline ) );
 
 	// done before Com/Sys_Init since we need this for error output
 	Sys_CreateConsole();
@@ -1450,7 +1488,7 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
 #endif
 
 		// set exceptions, even if some crappy syscall changes them!
-		Sys_FPU_EnableExceptions( TEST_FPU_EXCEPTIONS );
+		Sys_FPU_EnableExceptions( fpuExceptions );
 
 #ifdef ID_ALLOW_TOOLS
 		if ( com_editors ) {
@@ -1564,7 +1602,7 @@ void idSysLocal::OpenURL( const char *url, bool doexit ) {
 
 	wnd = GetForegroundWindow();
 	if ( wnd ) {
-		ShowWindow( wnd, SW_MAXIMIZE );
+		ShowWindow( wnd, SW_SHOWNORMAL );
 	}
 
 	if ( doexit ) {

@@ -272,6 +272,136 @@ LONG WINAPI FakeWndProc (
     return DefWindowProc(hWnd, uMsg, wParam, lParam);
 }
 
+/*
+===============================================================================
+
+	HUMANHEAD: a pixel buffer to render screenshots into that are larger than
+	the screen. Written from the original; the Mac version has only stubs.
+
+===============================================================================
+*/
+
+static HPBUFFERARB	pbuffer = NULL;
+static HDC			pbufferDC;
+static HGLRC		pbufferRC;
+static glconfig_t	pbufferSavedConfig;
+
+static GLuint		pbufferTexture = -1;
+static int			pbufferWidth = 1600;
+static int			pbufferHeight = 1200;
+static int			pbufferTarget = GL_TEXTURE_RECTANGLE_NV;
+static int			pbufferBindFormat = WGL_BIND_TO_TEXTURE_RECTANGLE_RGBA_NV;
+static int			pbufferTextureTarget = WGL_TEXTURE_RECTANGLE_NV;
+
+/*
+====================
+GLW_PBufferValid
+====================
+*/
+bool GLW_PBufferValid( void ) {
+	return pbuffer != NULL;
+}
+
+/*
+====================
+GLW_PBufferBind
+====================
+*/
+static void GLW_PBufferBind( void ) {
+	if ( pbuffer ) {
+		glBindTexture( pbufferTarget, pbufferTexture );
+		wglBindTexImageARB( pbuffer, WGL_FRONT_LEFT_ARB );
+	}
+}
+
+/*
+====================
+GLW_PBufferRelease
+====================
+*/
+static void GLW_PBufferRelease( void ) {
+	if ( pbuffer ) {
+		wglReleaseTexImageARB( pbuffer, WGL_FRONT_LEFT_ARB );
+	}
+}
+
+/*
+====================
+GLW_PBufferShutdown
+====================
+*/
+static void GLW_PBufferShutdown( void ) {
+	if ( pbuffer && wglDestroyPbufferARB ) {
+		wglDeleteContext( pbufferRC );
+		wglReleasePbufferDCARB( pbuffer, pbufferDC );
+		wglDestroyPbufferARB( pbuffer );
+		pbuffer = NULL;
+		pbufferTexture = -1;
+	}
+}
+
+/*
+====================
+GLW_PBufferCurrent
+====================
+*/
+void GLW_PBufferCurrent( bool current ) {
+	if ( current ) {
+		wglMakeCurrent( pbufferDC, pbufferRC );
+	} else {
+		wglMakeCurrent( win32.hDC, win32.hGLRC );
+	}
+}
+
+/*
+====================
+GLW_PBufferEnd
+
+goes back to the window and shows there what was drawn into the buffer
+====================
+*/
+void GLW_PBufferEnd( void ) {
+	wglMakeCurrent( win32.hDC, win32.hGLRC );
+	glConfig = pbufferSavedConfig;
+	qglViewport( 0, 0, pbufferSavedConfig.vidWidth, pbufferSavedConfig.vidHeight );
+
+	qglMatrixMode( GL_PROJECTION );
+	qglLoadIdentity();
+	qglOrtho( 0, 640, 480, 0, 0, 1 );
+	qglMatrixMode( GL_MODELVIEW );
+	qglLoadIdentity();
+
+	GLW_PBufferBind();
+	glEnable( pbufferTarget );
+
+	if ( pbufferTarget == GL_TEXTURE_2D ) {
+		glBegin( GL_QUADS );
+		glTexCoord2f( 0, 0 );
+		glVertex2f( 0, 480 );
+		glTexCoord2f( 0, 1 );
+		glVertex2f( 0, 0 );
+		glTexCoord2f( 1, 1 );
+		glVertex2f( 640, 0 );
+		glTexCoord2f( 1, 0 );
+		glVertex2f( 640, 480 );
+		glEnd();
+	} else {
+		glBegin( GL_QUADS );
+		glTexCoord2f( 0, 0 );
+		glVertex2f( 0, 480 );
+		glTexCoord2f( 0, pbufferHeight );
+		glVertex2f( 0, 0 );
+		glTexCoord2f( pbufferWidth, pbufferHeight );
+		glVertex2f( 640, 0 );
+		glTexCoord2f( pbufferWidth, 0 );
+		glVertex2f( 640, 480 );
+		glEnd();
+	}
+
+	glDisable( pbufferTarget );
+	GLW_PBufferRelease();
+}
+
 
 /*
 ==================
@@ -489,6 +619,11 @@ static bool GLW_InitDriver( glimpParms_t parms ) {
 	}
 	common->Printf( "succeeded\n" );
 
+	// HUMANHEAD: start with a black screen
+	qglClearColor( 0, 0, 0, 0 );
+	qglClear( GL_COLOR_BUFFER_BIT );
+	GLimp_SwapBuffers();
+
 	return true;
 }
 
@@ -676,7 +811,7 @@ static void PrintCDSError( int value ) {
 GLW_SetFullScreen
 ===================
 */
-static bool GLW_SetFullScreen( glimpParms_t parms ) {
+static bool GLW_SetFullScreen( glimpParms_t &parms ) {
 #if 0
 	// for some reason, bounds checker claims that windows is
 	// writing past the bounds of dm in the get display frequency call
@@ -760,6 +895,11 @@ static bool GLW_SetFullScreen( glimpParms_t parms ) {
 			&& devmode.dmBitsPerPel == 32 ) {
 
 			if ( ( cdsRet = ChangeDisplaySettings( &devmode, CDS_FULLSCREEN ) ) == DISP_CHANGE_SUCCESSFUL ) {
+				// HUMANHEAD: the renderer has to know which mode it got
+				parms.width = devmode.dmPelsWidth;
+				glConfig.vidWidth = devmode.dmPelsWidth;
+				parms.height = devmode.dmPelsHeight;
+				glConfig.vidHeight = devmode.dmPelsHeight;
 				common->Printf( "ok\n" );
 				win32.cdsFullscreen = true;
 
@@ -856,6 +996,198 @@ bool GLimp_Init( glimpParms_t parms ) {
 	return true;
 }
 
+
+/*
+====================
+GLW_PBufferCreate
+====================
+*/
+static bool GLW_PBufferCreate( void ) {
+	int		format = 0;
+	float	fAttributes = 0;
+	UINT	numFormats;
+	int		iAttributes[128];
+	int		n = 0;
+
+	if ( !wglCreatePbufferARB ) {
+		return false;
+	}
+
+	GLW_PBufferShutdown();
+
+	iAttributes[n++] = WGL_DRAW_TO_PBUFFER_ARB;
+	iAttributes[n++] = TRUE;
+	iAttributes[n++] = pbufferBindFormat;
+	iAttributes[n++] = TRUE;
+	iAttributes[n++] = WGL_DEPTH_BITS_ARB;
+	iAttributes[n++] = 24;
+	iAttributes[n++] = WGL_RED_BITS_ARB;
+	iAttributes[n++] = 8;
+	iAttributes[n++] = WGL_GREEN_BITS_ARB;
+	iAttributes[n++] = 8;
+	iAttributes[n++] = WGL_BLUE_BITS_ARB;
+	iAttributes[n++] = 8;
+	iAttributes[n++] = WGL_ALPHA_BITS_ARB;
+	iAttributes[n++] = 8;
+	if ( pbufferTarget == GL_TEXTURE_RECTANGLE_NV ) {
+		iAttributes[n++] = WGL_BIND_TO_TEXTURE_DEPTH_NV;
+		iAttributes[n++] = TRUE;
+		iAttributes[n++] = WGL_STENCIL_BITS_ARB;
+		iAttributes[n++] = 8;
+	}
+	iAttributes[n] = 0;
+
+	if ( !wglChoosePixelFormatARB( win32.hDC, iAttributes, &fAttributes, 1, &format, &numFormats ) ) {
+		r_pbufferRender.SetBool( false );
+		common->Printf( "This hardware is not capable of taking a proper pbuffer shot.\n" );
+		return false;
+	}
+
+	glGetError();
+	if ( pbufferTexture == -1 ) {
+		glGenTextures( 1, &pbufferTexture );
+	}
+	glBindTexture( pbufferTarget, pbufferTexture );
+	glTexImage2D( pbufferTarget, 0, GL_RGBA, pbufferWidth, pbufferHeight, 0, GL_RGBA, GL_FLOAT, NULL );
+	if ( glGetError() ) {
+		r_pbufferRender.SetBool( false );
+		common->Printf( "This hardware is not capable of taking a proper pbuffer shot, or texture size given is too great.\n" );
+		return false;
+	}
+	glTexParameteri( pbufferTarget, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+	glTexParameteri( pbufferTarget, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
+	glTexParameteri( pbufferTarget, GL_TEXTURE_WRAP_S, GL_CLAMP );
+	glTexParameteri( pbufferTarget, GL_TEXTURE_WRAP_T, GL_CLAMP );
+
+	n = 0;
+	iAttributes[n++] = WGL_TEXTURE_FORMAT_ARB;
+	iAttributes[n++] = WGL_TEXTURE_RGBA_ARB;
+	iAttributes[n++] = WGL_TEXTURE_TARGET_ARB;
+	iAttributes[n++] = pbufferTextureTarget;
+	iAttributes[n++] = WGL_PBUFFER_LARGEST_ARB;
+	iAttributes[n++] = TRUE;
+	if ( pbufferTarget == GL_TEXTURE_RECTANGLE_NV ) {
+		iAttributes[n++] = WGL_DEPTH_TEXTURE_FORMAT_NV;
+		iAttributes[n++] = WGL_TEXTURE_DEPTH_COMPONENT_NV;
+	}
+	iAttributes[n] = 0;
+
+	pbuffer = wglCreatePbufferARB( win32.hDC, format, pbufferWidth, pbufferHeight, iAttributes );
+	if ( pbuffer ) {
+		pbufferDC = wglGetPbufferDCARB( pbuffer );
+		pbufferRC = wglCreateContext( pbufferDC );
+
+		wglMakeCurrent( pbufferDC, pbufferRC );
+		glViewport( 0, 0, pbufferWidth, pbufferHeight );
+		glMatrixMode( GL_PROJECTION );
+		glLoadIdentity();
+		glMatrixMode( GL_MODELVIEW );
+		glLoadIdentity();
+		wglShareLists( win32.hGLRC, pbufferRC );
+		wglMakeCurrent( win32.hDC, win32.hGLRC );
+
+		return true;
+	}
+
+	r_pbufferRender.SetBool( false );
+	common->Printf( "This hardware is not capable of taking a proper pbuffer shot.\n" );
+	return false;
+}
+
+/*
+====================
+GLW_PBufferBegin
+
+everything drawn until GLW_PBufferEnd goes into the buffer
+====================
+*/
+void GLW_PBufferBegin( void ) {
+	if ( pbufferWidth != r_pbufferRenderW.GetInteger() || pbufferHeight != r_pbufferRenderH.GetInteger() ) {
+		GLW_PBufferShutdown();
+		pbufferWidth = r_pbufferRenderW.GetInteger();
+		pbufferHeight = r_pbufferRenderH.GetInteger();
+	}
+	if ( !pbuffer ) {
+		if ( !GLW_PBufferCreate() ) {
+			wglMakeCurrent( win32.hDC, win32.hGLRC );
+			return;
+		}
+	}
+
+	pbufferSavedConfig = glConfig;
+	glConfig.vidWidth = pbufferWidth;
+	glConfig.vidHeight = pbufferHeight;
+	wglMakeCurrent( pbufferDC, pbufferRC );
+	qglViewport( 0, 0, glConfig.vidWidth, glConfig.vidHeight );
+}
+
+/*
+====================
+GLW_PBufferWrite
+
+draws the screen into the buffer, more than once for antialiasing, and writes it as a .tga
+====================
+*/
+void GLW_PBufferWrite( const char *fileName, int samples ) {
+	int		i, c;
+	int		pix = pbufferWidth * pbufferHeight;
+	byte	*buffer = (byte *)R_StaticAlloc( pix * 3 + 18 );
+
+	memset( buffer, 0, 18 );
+
+	if ( samples > 1 ) {
+		// blend several jittered views
+		unsigned short *sum = (unsigned short *)R_StaticAlloc( pix * 2 * 3 );
+		memset( sum, 0, pix * 2 * 3 );
+
+		r_jitter.SetBool( true );
+		for ( int s = 0; s < samples; s++ ) {
+			session->UpdateScreen();
+			wglMakeCurrent( pbufferDC, pbufferRC );
+			glFinish();
+			GLW_PBufferBind();
+			glGetTexImage( pbufferTarget, 0, GL_RGB, GL_UNSIGNED_BYTE, buffer + 18 );
+			GLW_PBufferRelease();
+			for ( i = 0; i < pix * 3; i++ ) {
+				sum[i] += buffer[18 + i];
+			}
+		}
+		for ( i = 0; i < pix * 3; i++ ) {
+			buffer[18 + i] = sum[i] / samples;
+		}
+		r_jitter.SetBool( false );
+
+		R_StaticFree( sum );
+	} else {
+		session->UpdateScreen();
+		wglMakeCurrent( pbufferDC, pbufferRC );
+		glFinish();
+		GLW_PBufferBind();
+		glGetTexImage( pbufferTarget, 0, GL_RGB, GL_UNSIGNED_BYTE, buffer + 18 );
+		GLW_PBufferRelease();
+	}
+
+	// fill in the header (this is vertically flipped, which the renderer's own screenshots are too)
+	buffer[2] = 2;		// uncompressed type
+	buffer[12] = pbufferWidth & 255;
+	buffer[13] = pbufferWidth >> 8;
+	buffer[14] = pbufferHeight & 255;
+	buffer[15] = pbufferHeight >> 8;
+	buffer[16] = 24;	// pixel size
+
+	// swap rgb to bgr
+	c = 18 + pbufferWidth * pbufferHeight * 3;
+	for ( i = 18; i < c; i += 3 ) {
+		byte temp = buffer[i];
+		buffer[i] = buffer[i + 2];
+		buffer[i + 2] = temp;
+	}
+
+	fileSystem->WriteFile( fileName, buffer, c );
+	R_StaticFree( buffer );
+
+	common->Printf( "Wrote %s\n", fileName );
+}
 
 /*
 ===================
@@ -967,6 +1299,8 @@ void GLimp_Shutdown( void ) {
 		common->Printf( "...releasing DC: %s\n", success[retVal] );
 		win32.hDC   = NULL;
 	}
+
+	GLW_PBufferShutdown();	// HUMANHEAD
 
 	// destroy window
 	if ( win32.hWnd ) {

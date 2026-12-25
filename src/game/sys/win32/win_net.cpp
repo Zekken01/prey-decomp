@@ -28,6 +28,10 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../idlib/precompiled.h"
 #pragma hdrstop
 
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <wspiapi.h>
+
 #include <iptypes.h>
 #include <iphlpapi.h>
 
@@ -194,7 +198,6 @@ Net_StringToSockaddr
 =============
 */
 static bool Net_StringToSockaddr( const char *s, struct sockaddr *sadr, bool doDNSResolve ) {
-	struct hostent	*h;
 	char buf[256];
 	int port;
 	
@@ -225,11 +228,20 @@ static bool Net_StringToSockaddr( const char *s, struct sockaddr *sadr, bool doD
 		if ( Net_ExtractPort( s, buf, sizeof( buf ), &port ) ) {
 			((struct sockaddr_in *)sadr)->sin_port = htons( port );			
 		}
-		h = gethostbyname( buf );
-		if ( h == 0 ) {
+		// HUMANHEAD: getaddrinfo instead of gethostbyname
+		char portString[128];
+		struct addrinfo hints;
+		struct addrinfo *info;
+
+		idStr::snPrintf( portString, sizeof( portString ), "%i", ntohs( ((struct sockaddr_in *)sadr)->sin_port ) );
+		memset( &hints, 0, sizeof( hints ) );
+		hints.ai_family = AF_INET;
+		hints.ai_socktype = SOCK_DGRAM;
+		hints.ai_protocol = IPPROTO_UDP;
+		if ( getaddrinfo( buf, portString, &hints, &info ) != 0 ) {
 			return false;
 		}
-		*(int *)&((struct sockaddr_in *)sadr)->sin_addr = *(int *)h->h_addr_list[0];
+		*(int *)&((struct sockaddr_in *)sadr)->sin_addr = *(int *)&((struct sockaddr_in *)info->ai_addr)->sin_addr;
 	}
 	
 	return true;
