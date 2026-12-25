@@ -416,6 +416,7 @@ tools/materialeditor/ToggleListView.cpp              client
 renderer/tr_hhdeform.cpp                             both
 preyengine/lwo_export.cpp                            both
 preyengine/lwo_tris.cpp                              both
+preyengine/message.cpp                               both
 preyengine/profiler.cpp                              both
 punkbuster/pbcl.cpp                                  both
 punkbuster/pbmd5.cpp                                 both

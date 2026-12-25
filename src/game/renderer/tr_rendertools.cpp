@@ -2453,13 +2453,13 @@ static void RB_ShowTextureSize( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 			r = 1; g = 0; b = 0;
 		}
 
-		qglBegin( GL_TRIANGLES );
+		glBegin( GL_TRIANGLES );
 		for ( j = 0 ; j < tri->numIndexes ; j++ ) {
 			const float *xyz = tri->verts[ tri->indexes[j] ].xyz.ToFloatPtr();
-			qglColor4f( r, g, b, alpha );
-			qglVertex3fv( xyz );
+			glColor4f( r, g, b, alpha );
+			glVertex3fv( xyz );
 		}
-		qglEnd();
+		glEnd();
 	}
 
 	GL_State( GLS_DEFAULT );

@@ -1502,14 +1502,14 @@ void R_DeformDrawSurf( drawSurf_t *drawSurf ) {
 	case DFRM_EYEBALL:
 		R_EyeballDeform( drawSurf );
 		break;
-	case DFRM_JITTER:	// HUMANHEAD
-		R_JitterDeform( drawSurf );
-		break;
 	case DFRM_BEAM:		// HUMANHEAD
 		R_BeamDeform( drawSurf );
 		break;
 	case DFRM_CORONA:	// HUMANHEAD
 		R_CoronaDeform( drawSurf );
+		break;
+	case DFRM_JITTER:	// HUMANHEAD
+		R_JitterDeform( drawSurf );
 		break;
 	case DFRM_PARTICLE:
 		R_ParticleDeform( drawSurf, true );

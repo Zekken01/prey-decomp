@@ -169,7 +169,7 @@ def main():
                    cwd=os.path.join(root, "sys", "win32", "rc"), check=True, capture_output=True)
     arguments = (FLAGS + ["/OUT:" + out, "/PDB:" + base + ".pdb", "/PDBALTPATH:" + PDB_PATH[which], "/MAP:" + base + ".map",
                           "/MANIFEST", "/MANIFESTFILE:" + out + ".intermediate.manifest"] + extra
-                 + LIBS[which] + [ids, "iphlpapi.lib", "version.lib", "eaxguid.lib", curl] + IDE_LIBS + LAST_LIBS[which] + objects + [res])
+                 + LIBS[which] + [ids, "iphlpapi.lib", "version.lib", "eaxguid.lib"] + IDE_LIBS + [curl] + LAST_LIBS[which] + objects + [res])
     choices = os.path.join(cc.REPO, "config", "win", "fold_%s.txt" % which)
     if os.path.exists(choices) and "NOFOLD" not in os.environ:
         rsp = os.path.join(work, "first.rsp")
