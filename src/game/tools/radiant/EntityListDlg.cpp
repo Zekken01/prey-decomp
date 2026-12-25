@@ -284,13 +284,14 @@ void CStaticEntityListDlg::OnInline()
 				ent->epairs.Delete("neverInline");
 				listEntities.DeleteString(index);
 				listEntities.SetCurSel(index);
-				OnLbnSelchangeListEntities();
 			}
 			else {
 				g_pParentWnd->MessageBox("This func_static has either shaderParm9 or scale set to something other than the default.  Refusing to inline.", "error", MB_OK);
+				return;
 			}
 		}
 	}
+	OnLbnSelchangeListEntities();
 }
 
 void CStaticEntityListDlg::OnNotInline()

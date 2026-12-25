@@ -44,9 +44,11 @@ def main():
     cl, env = cc.environment("sp1")
     env["_MSPDBSRV_ENDPOINT_"] = "preydecomp%d" % os.getpid()
     binaries, work = os.path.dirname(cl), os.path.dirname(out)
-    # the client was linked with the MFC of Visual C++ 2005's original release, the server with Service Pack 1's
-    mfc = os.path.join(cc.MSVC, "msvc80-rtm", "atlmfc", "lib") + ";" if which == "client" else ""
-    env["LIB"] = work + ";" + mfc + env["LIB"]
+    # the client was linked with an MFC Human Head compiled themselves, the server with Service Pack 1's
+    mfc = os.path.join(cc.REPO, "build", "win", "mfc") if which == "client" else ""
+    if mfc and not os.path.exists(os.path.join(mfc, "nafxcw.lib")):
+        subprocess.run([sys.executable, os.path.join(cc.REPO, "tools", "win", "mfc.py"), os.path.join(mfc, "nafxcw.lib")], check=True)
+    env["LIB"] = ";".join(filter(None, (work, mfc, env["LIB"])))
     os.makedirs(work, exist_ok=True)
 
     def tool(name, args):

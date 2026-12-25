@@ -6,7 +6,7 @@ The file list is config/win/engine_files.txt. Compilers and SDKs as for cc.py.
 """
 import concurrent.futures as cf, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import cc
+import cc, mfc
 
 INCLUDES = ["/Isound\\OggVorbis\\ogg", "/Isound\\OggVorbis\\vorbis", "/Icurl\\include", "/Icurl\\lib", "/Iopenal\\include"]
 # curl is a project of its own in Doom 3's solution, with other settings (curl/lib/curllib.vcproj)
@@ -22,7 +22,9 @@ def defines_for(which):
 
 
 def base_flags(which):
-    return cc.FLAGS + ["/D" + d for d in defines_for(which)] + INCLUDES
+    # the client contains the names of two MFC headers, in the folder they had on the original's machine
+    own = ["/I" + mfc.include_path(os.path.join(cc.REPO, "build", "win", "client_mfc"), "sp1")] if which == "client" else []
+    return own + cc.FLAGS + ["/D" + d for d in defines_for(which)] + INCLUDES
 
 
 # Which registers and stack slots the compiler picks depends now and then on how many names it has seen, modulo 64.
@@ -50,6 +52,7 @@ def uses_header(path):
 def precompile(which, out, cl, env, root, names=None):
     """Make the precompiled header the way the original project did, and return the flags that use it."""
     names = HEADER_NAMES if names is None else names
+    names -= 2 if which == "client" else 0  # its two renamed MFC headers count, too
     pch = os.path.join(out, "engine%d.pch" % names)
     src = os.path.join(root, "idlib", "_pch%d_%d.cpp" % (os.getpid(), names))
     newest = max(os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(root) for f in fs if f.lower().endswith((".h", ".inl")))
