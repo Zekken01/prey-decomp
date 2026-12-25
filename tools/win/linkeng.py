@@ -67,11 +67,12 @@ def loaded(output):
     return libraries, found
 
 
-def directed(arguments, output, choices, folder, tool):
+def directed(arguments, output, common, choices, folder, tool):
     """The linker's arguments with objects and libraries in which fold.py has directed the references.
 
     New names change the order in which the linker takes members from a library, and with it the order of the code. So
     every member gets a library of its own, in the recorded order, and the first object asks for all of the first pass.
+    common: the variables without a section, in the order the undirected link gives them.
     """
     libraries, members = loaded(output)
     members = [m for m in members if os.path.basename(m[0]).lower() != "dinput.lib"]  # it has imports too and nothing to direct
@@ -90,7 +91,14 @@ def directed(arguments, output, choices, folder, tool):
             d, m = fold.move(d, module, moves[module])
             modules[i], moved[i] = (module, d), d
             not_found += m
-    changed, missing = fold.steer(modules, fold.read_list(choices), [m[4] for m in members if m[3] == 1])
+    wanted = []
+    for m in members:
+        if m[3] == 1:
+            name = m[4]
+            if name in common:  # known already, so it does not fetch the member: ask for something the member defines
+                name = [n for n, val, sec, cls, _ in fold.Object("", libraries[m[0]][m[2]][1]).symbols.values() if cls == 2 and sec > 0][0]
+            wanted.append(name)
+    changed, missing = fold.steer(modules, fold.read_list(choices), wanted, common)
     changed, missing = {**moved, **changed}, missing + not_found
     for module, name in missing[:20]:
         print("not found:", module, name)
@@ -179,7 +187,9 @@ def main():
         folder = os.path.join(work, "fold")
         shutil.rmtree(folder, ignore_errors=True)
         os.makedirs(folder)
-        arguments = directed(arguments, r.stdout, choices, folder, tool)
+        with open(base + ".map", encoding="latin1") as f:
+            common = [l.split()[1] for l in f if l.rstrip().endswith("<common>")]
+        arguments = directed(arguments, r.stdout, common, choices, folder, tool)
     code = tool("link", arguments)
     if code:
         sys.exit(code)

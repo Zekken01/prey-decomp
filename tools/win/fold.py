@@ -136,10 +136,12 @@ def read_list(path):
     return found
 
 
-def steer(modules, entries, wanted=()):
+def steer(modules, entries, wanted=(), common=()):
     """modules: [(label, contents)] in link order. Returns {index: new contents} and what could not be found.
 
-    wanted: names the first object is made to ask for."""
+    wanted: names the first object is made to ask for.
+    common: variables without a section, which the linker places in the order it first meets them; the first object is
+    made to name them in this order."""
     objects = [Object(l, d) for l, d in modules]
     index = {}
     for i, o in enumerate(objects):
@@ -201,8 +203,17 @@ def steer(modules, entries, wanted=()):
                 if val != start:
                     where = raw + off - 0
                     o.addends[where] = struct.unpack_from("<I", o.data, where)[0] + val - start
+    sizes = {}
+    for o in objects:
+        for name, val, sec, cls, _ in o.symbols.values():
+            if cls == 2 and sec == 0 and val:
+                sizes[name] = max(val, sizes.get(name, 0))
+    for name in reversed(common):  # the linker places those of one object from the last to the first
+        if name in sizes:
+            objects[0].add(name, sizes[name], 0)
     for name in wanted:
-        objects[0].add(name, 0, 0)
+        if name not in common:
+            objects[0].add(name, 0, 0)
     return {i: o.write() for i, o in enumerate(objects) if o.added or o.relocs or o.removed}, missing
 
 
