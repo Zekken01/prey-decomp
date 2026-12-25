@@ -726,11 +726,8 @@ void idDeviceContext::SetFontByScale(float scale) {
 	float smallLimit = gui_smallFontLimit.GetFloat();
 	float mediumLimit = gui_mediumFontLimit.GetFloat();
 	float widthScale = renderSystem->GetScreenWidth() / 1280.0f;
-	float screenScale = renderSystem->GetScreenHeight() / 1024.0f;
-	screenScale *= widthScale;
-	if ( screenScale > 1.0f ) {
-		screenScale = 1.0f;
-	}
+	float heightScale = renderSystem->GetScreenHeight() / 1024.0f;
+	float screenScale = heightScale * widthScale > 1.0f ? 1.0f : heightScale * widthScale;
 	mediumLimit += screenScale * smallScreenBias;
 
 	if (scale <= smallLimit) {

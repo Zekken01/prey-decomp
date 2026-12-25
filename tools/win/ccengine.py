@@ -25,6 +25,11 @@ def base_flags(which):
     return cc.FLAGS + ["/D" + d for d in defines_for(which)] + INCLUDES
 
 
+# The original's header declared more names than ours, and how many (modulo 64) shows in the compiler's choices:
+# this many make up for them. Found by trying all 64 on files Human Head took over from Doom 3 without a change.
+HEADER_PAD = int(os.environ.get("HEADER_PAD", 45))
+
+
 def uses_header(path):
     s = open(path, encoding="latin1").read()
     return "#pragma hdrstop" in s and "precompiled.h" in s[:s.index("#pragma hdrstop")]
@@ -38,10 +43,12 @@ def precompile(which, out, cl, env, root):
     pch, src = os.path.join(out, "engine.pch"), os.path.join(root, "idlib", "_pch%d.cpp" % os.getpid())
     newest = max(os.path.getmtime(os.path.join(d, f)) for d, _, fs in os.walk(root) for f in fs if f.lower().endswith((".h", ".inl")))
     stamp = pch + ".flags"
-    key = " ".join(base_flags(which))
+    key = " ".join(base_flags(which) + [str(HEADER_PAD)])
     if not (os.path.exists(pch) and os.path.exists(stamp) and open(stamp).read() == key and os.path.getmtime(pch) > newest):
         with open(src, "w") as f:
-            f.write('#include "precompiled.h"\n#pragma hdrstop\n')
+            f.write('#include "precompiled.h"\n')
+            f.writelines("struct _pad%d;\n" % i for i in range(HEADER_PAD))
+            f.write("#pragma hdrstop\n")
         r = subprocess.run([cl] + base_flags(which) + ["/Yc", "/Fp" + pch, "/Fo" + os.path.join(out, "engine_pch.obj"), src],
                            cwd=root, env=env, capture_output=True, text=True, errors="replace")
         os.remove(src)

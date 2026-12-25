@@ -3428,12 +3428,13 @@ void DrawPathLines(void) {
 			const bool first = AddPathTarget(te, "target", i, ent_target, ent_entity, num_entities);
 			bool found = first;
 			for (int j = 0; j < numPathKeys; j++) {
+				const char *key = pathKeys[j];
 				if (i == 0) {
 					keyUsed[j] = false;
 				} else if (!keyUsed[j]) {
 					continue;
 				}
-				bool added = AddPathTarget(te, pathKeys[j], i, ent_target, ent_entity, num_entities);
+				bool added = AddPathTarget(te, key, i, ent_target, ent_entity, num_entities);
 				found |= added;
 				keyUsed[j] = added;
 			}
