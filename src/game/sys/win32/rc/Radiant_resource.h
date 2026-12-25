@@ -882,6 +882,11 @@ If you have questions concerning this license or the applicable additional terms
 #define ID_SELECTION_EXPORT_TOLWO                10559
 #define ID_SELECTION_EXPORT_TOLWO_CENTER         10560
 #define ID_ENTITY_OPTIMIZE_STATICS               10561
+#define IDD_DLG_STATICENTITYLIST                 10555
+#define IDC_BTN_INLINE                           10564
+#define IDC_BTN_NOTINLINE                        10565
+#define IDC_BTN_RESETINLINES                     10566
+#define IDC_BTN_AUTOINLINE                       10567
 #define ID_VIEW_INVERTHIDDEN                     10563
 #define ID_ENTITY_START                          40000
 #define ID_ENTITY_END                            45000

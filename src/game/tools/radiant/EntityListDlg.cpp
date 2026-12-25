@@ -156,3 +156,212 @@ void CEntityListDlg::OnLbnDblclkListEntities()
 {
   OnSelect();
 }
+
+/*
+===============================================================================
+
+	HUMANHEAD: static entities
+
+	A func_static that nothing refers to and that has no special keys can become
+	part of the world. The "inline" key tells dmap to do that.
+
+===============================================================================
+*/
+
+CStaticEntityListDlg g_StaticEntityListDlg;
+
+BEGIN_MESSAGE_MAP(CStaticEntityListDlg, CEntityListDlg)
+	ON_BN_CLICKED(IDC_BTN_INLINE, OnInline)
+	ON_BN_CLICKED(IDC_BTN_NOTINLINE, OnNotInline)
+	ON_BN_CLICKED(IDC_BTN_RESETINLINES, OnResetInlines)
+	ON_BN_CLICKED(IDC_BTN_AUTOINLINE, OnAutoInline)
+END_MESSAGE_MAP()
+
+void CStaticEntityListDlg::ShowDialog() {
+	if (g_StaticEntityListDlg.GetSafeHwnd() == NULL) {
+		g_StaticEntityListDlg.Create(IDD_DLG_STATICENTITYLIST);
+	}
+	g_StaticEntityListDlg.UpdateList();
+	g_StaticEntityListDlg.ShowWindow(SW_SHOW);
+}
+
+void CStaticEntityListDlg::UpdateList() {
+	// keys whose value may be the name of an entity without referring to it
+	static const char *ignoreKeys[] = { "classname", "name", "model", NULL };
+
+	int numStatic = 0;
+	int numInline = 0;
+	int numEligible = 0;
+	int numBound = 0;
+	int numReferenced = 0;
+	int numSpecial = 0;
+	int numHidden = 0;
+	int numRunGui = 0;
+
+	listEntities.ResetContent();
+	for (entity_t *ent = entities.next; ent != &entities; ent = ent->next) {
+		const char *name = ent->epairs.GetString("name");
+		bool referenced = false;
+		bool eligible = true;
+		if (idStr::Icmp(ent->epairs.GetString("classname"), "func_static") == 0) {
+			numStatic++;
+			if (ent->epairs.GetFloat("shaderParm9") != 0.0f || ent->epairs.GetFloat("scale", "1") != 1.0f) {
+				numSpecial++;
+				eligible = false;
+			}
+			if (ent->epairs.GetInt("hide")) {
+				numHidden++;
+				eligible = false;
+			}
+			if (ent->epairs.GetInt("runGui")) {
+				numRunGui++;
+				eligible = false;
+			}
+			if (*ent->epairs.GetString("inline")) {
+				if (ent->epairs.GetInt("inline")) {
+					numInline++;
+				}
+				eligible = false;
+			}
+			if (*ent->epairs.GetString("bind") || *ent->epairs.GetString("target") || *ent->epairs.GetString("guitarget")) {
+				numBound++;
+				eligible = false;
+			}
+			for (entity_t *other = entities.next; other != &entities; other = other->next) {
+				if (other == ent) {
+					continue;
+				}
+				int count = other->epairs.GetNumKeyVals();
+				for (int i = 0; i < count; i++) {
+					const idKeyValue *kv = other->epairs.GetKeyVal(i);
+					bool ignore = false;
+					for (int j = 0; ignoreKeys[j]; j++) {
+						if (kv->GetKey().Icmp(ignoreKeys[j]) == 0) {
+							ignore = true;
+							break;
+						}
+					}
+					if (ignore) {
+						continue;
+					}
+					if (idStr::Icmp(kv->GetValue(), name) == 0) {
+						referenced = true;
+						break;
+					}
+				}
+			}
+			if (referenced) {
+				numReferenced++;
+			}
+			else if (eligible) {
+				numEligible++;
+				int index = listEntities.AddString(name);
+				if (index != LB_ERR) {
+					listEntities.SetItemDataPtr(index, (void*)ent);
+				}
+			}
+		}
+	}
+
+	char text[128];
+	idStr::snPrintf(text, sizeof(text), "Found %u func_static objects, %u are inlined, %u are eligible to be inlined.\n", numStatic, numInline, numEligible);
+	RadiantPrint(text);
+	idStr::snPrintf(text, sizeof(text), "      %u have bind/target, %u are referenced, %u have shaderParm9/scale set.\n", numBound, numReferenced, numSpecial);
+	RadiantPrint(text);
+	idStr::snPrintf(text, sizeof(text), "      %u are hidden, %u are runGui.\n", numHidden, numRunGui);
+	RadiantPrint(text);
+}
+
+void CStaticEntityListDlg::OnInline()
+{
+	int index = listEntities.GetCurSel();
+	if (index != LB_ERR) {
+		entity_t *ent = reinterpret_cast<entity_t*>(listEntities.GetItemDataPtr(index));
+		const char *name = ent->epairs.GetString("name");
+		if (ent) {
+			if (ent->epairs.GetFloat("shaderParm9") == 0.0f && ent->epairs.GetFloat("scale", "1") == 1.0f) {
+				ent->epairs.Set("inline", "1");
+				ent->epairs.Delete("neverInline");
+				listEntities.DeleteString(index);
+				listEntities.SetCurSel(index);
+				OnLbnSelchangeListEntities();
+			}
+			else {
+				g_pParentWnd->MessageBox("This func_static has either shaderParm9 or scale set to something other than the default.  Refusing to inline.", "error", MB_OK);
+			}
+		}
+	}
+}
+
+void CStaticEntityListDlg::OnNotInline()
+{
+	int index = listEntities.GetCurSel();
+	if (index != LB_ERR) {
+		entity_t *ent = reinterpret_cast<entity_t*>(listEntities.GetItemDataPtr(index));
+		if (ent) {
+			ent->epairs.Set("inline", "0");
+			listEntities.DeleteString(index);
+			listEntities.SetCurSel(index);
+			OnLbnSelchangeListEntities();
+		}
+	}
+}
+
+void CStaticEntityListDlg::OnResetInlines()
+{
+	if (g_pParentWnd->MessageBox("This will clear the inline field on ALL func_statics in the map.  Continue?", "warning", MB_OKCANCEL) != IDCANCEL) {
+		for (entity_t *ent = entities.next; ent != &entities; ent = ent->next) {
+			const char *name = ent->epairs.GetString("name");
+			const char *classname = ent->epairs.GetString("classname", NULL);
+			if (idStr::Icmp(classname, "func_static") == 0) {
+				ent->epairs.Delete("inline");
+			}
+		}
+		UpdateList();
+	}
+}
+
+void CStaticEntityListDlg::OnAutoInline()
+{
+	static const char *ignoreKeys[] = { "classname", "name", "model", NULL };
+
+	for (entity_t *ent = entities.next; ent != &entities; ent = ent->next) {
+		const char *name = ent->epairs.GetString("name");
+		bool referenced = false;
+		const char *classname = ent->epairs.GetString("classname", NULL);
+		if (idStr::Icmp(classname, "func_static") == 0) {
+			if (idStr::Icmpn(name, "func_static_", 12) == 0) {
+				if (!ent->epairs.GetInt("neverInline") && !ent->epairs.GetInt("hide") && !ent->epairs.GetInt("runGui")) {
+					if (!*ent->epairs.GetString("bind") && !*ent->epairs.GetString("target") && !*ent->epairs.GetString("guitarget")) {
+						for (entity_t *other = entities.next; other != &entities; other = other->next) {
+							int count = other->epairs.GetNumKeyVals();
+							for (int i = 0; i < count; i++) {
+								const idKeyValue *kv = other->epairs.GetKeyVal(i);
+								bool ignore = false;
+								for (int j = 0; ignoreKeys[j]; j++) {
+									if (kv->GetKey().Icmp(ignoreKeys[j]) == 0) {
+										ignore = true;
+										break;
+									}
+								}
+								if (ignore) {
+									continue;
+								}
+								if (idStr::Icmp(kv->GetValue(), name) == 0) {
+									referenced = true;
+									break;
+								}
+							}
+						}
+						if (!referenced && ent->epairs.GetFloat("shaderParm9") == 0.0f && ent->epairs.GetFloat("scale", "1") == 1.0f) {
+							ent->epairs.Set("inline", "1");
+						}
+					}
+				}
+			}
+		}
+	}
+	UpdateList();
+	Sys_UpdateWindows(W_ALL);
+}
+// HUMANHEAD END

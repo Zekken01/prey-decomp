@@ -43,7 +43,7 @@ class CEntityListDlg : public CDialog
 // Construction
 public:
 	CEntityListDlg(CWnd* pParent = NULL);   // standard constructor
-	void UpdateList();
+	virtual void UpdateList();
 	static void ShowDialog();
 
 // Dialog Data
@@ -78,6 +78,22 @@ public:
 	afx_msg void OnLbnSelchangeListEntities();
 	afx_msg void OnLbnDblclkListEntities();
 };
+
+// HUMANHEAD: lists the func_statics that dmap may put into the world
+class CStaticEntityListDlg : public CEntityListDlg
+{
+public:
+	virtual void UpdateList();
+	static void ShowDialog();
+
+protected:
+	afx_msg void OnInline();
+	afx_msg void OnNotInline();
+	afx_msg void OnResetInlines();
+	afx_msg void OnAutoInline();
+	DECLARE_MESSAGE_MAP()
+};
+// HUMANHEAD END
 
 //{{AFX_INSERT_LOCATION}}
 // Microsoft Developer Studio will insert additional declarations immediately before the previous line.
