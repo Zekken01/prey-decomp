@@ -1780,29 +1780,6 @@ void R_CombineCubeImages_f( const idCmdArgs &args ) {
 
 
 
-/*
-===============
-idImageManager::AddDDSCommand
-===============
-*/
-void idImageManager::AddDDSCommand( const char *cmd ) {
-	int i, key;
-
-	if ( !( cmd && *cmd ) ) {
-		return;
-	}
-
-	key = ddsHash.GenerateKey( cmd, false );
-	for ( i = ddsHash.First( key ); i != -1; i = ddsHash.Next( i ) ) {
-		if ( ddsList[i].Icmp( cmd ) == 0 ) {
-			break;
-		}
-	}
-
-	if ( i == -1 ) {
-		ddsList.Append( cmd );
-	}
-}
 
 
 /*
@@ -2204,6 +2181,30 @@ void idImageManager::FinishBuild( bool removeDups ) {
 	removeTGAList.Clear();
 	removeTGAHash.Free();
 	// HUMANHEAD END
+}
+
+/*
+===============
+idImageManager::AddDDSCommand
+===============
+*/
+void idImageManager::AddDDSCommand( const char *cmd ) {
+	int i, key;
+
+	if ( !( cmd && *cmd ) ) {
+		return;
+	}
+
+	key = ddsHash.GenerateKey( cmd, false );
+	for ( i = ddsHash.First( key ); i != -1; i = ddsHash.Next( i ) ) {
+		if ( ddsList[i].Icmp( cmd ) == 0 ) {
+			break;
+		}
+	}
+
+	if ( i == -1 ) {
+		ddsList.Append( cmd );
+	}
 }
 
 /*

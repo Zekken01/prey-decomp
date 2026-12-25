@@ -56,6 +56,12 @@ void hhKeyWindow::SetBindWindow( idWindow *win ) {
 	bindWindow = win;
 }
 
+hhKeyWindow::hhKeyWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWindow( d, g ) {
+	dc = d;
+	gui = g;
+	CommonInit();
+}
+
 hhKeyWindow::~hhKeyWindow() {
 }
 
@@ -87,11 +93,6 @@ void hhKeyWindow::PostParse( void ) {
 	key.Update();
 }
 
-hhKeyWindow::hhKeyWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
 
 hhKeyWindow::hhKeyWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	gui = g;

@@ -67,6 +67,30 @@ hhTabControlWindow *hhTabWindow::GetController( void ) {
 	return dynamic_cast<hhTabControlWindow *>( parent );
 }
 
+void hhTabWindow::SetDefaults( void ) {
+	idWindow::SetDefaults();
+	seperatorMargin = false;
+	seperatorLines = idVec4( 0.0f, 0.0f, 0.0f, 0.0f );
+	hoverMatColor = colorWhite;
+	activeColor = colorWhite;
+	edgeWidth = 8;
+	leftMat = "guis/assets/menu/tabedge.tga";
+	middleMat = "guis/assets/menu/tabstrip.tga";
+	rightMat = "";
+	activeLeftMat = "guis/assets/menu/tabedgeactive.tga";
+	activeMiddleMat = "guis/assets/menu/tabstripactive.tga";
+	activeRightMat = "";
+	textAlign = 1;
+	textAligny = -3.0f;
+	textScale = 0.33f;
+	backColor = idVec4( 0.2f, 0.2f, 0.2f, 1.0f );
+	matColor = idVec4( 1.0f, 1.0f, 1.0f, 1.0f );
+	foreColor = idVec4( 1.0f, 1.0f, 1.0f, 1.0f );
+	hoverColor = idVec4( 1.0f, 1.0f, 0.0f, 1.0f );
+	textShadow = 1;
+	text = idStr( "Not set" );
+}
+
 hhTabWindow::hhTabWindow( idDeviceContext *d, idUserInterfaceLocal *g ) : idWindow( d, g ) {
 	dc = d;
 	gui = g;
@@ -117,29 +141,6 @@ void hhTabWindow::DrawBackground( const idRectangle &drawRect ) {
 	}
 }
 
-void hhTabWindow::SetDefaults( void ) {
-	idWindow::SetDefaults();
-	seperatorMargin = false;
-	seperatorLines = idVec4( 0.0f, 0.0f, 0.0f, 0.0f );
-	hoverMatColor = colorWhite;
-	activeColor = colorWhite;
-	edgeWidth = 8;
-	leftMat = "guis/assets/menu/tabedge.tga";
-	middleMat = "guis/assets/menu/tabstrip.tga";
-	rightMat = "";
-	activeLeftMat = "guis/assets/menu/tabedgeactive.tga";
-	activeMiddleMat = "guis/assets/menu/tabstripactive.tga";
-	activeRightMat = "";
-	textAlign = 1;
-	textAligny = -3.0f;
-	textScale = 0.33f;
-	backColor = idVec4( 0.2f, 0.2f, 0.2f, 1.0f );
-	matColor = idVec4( 1.0f, 1.0f, 1.0f, 1.0f );
-	foreColor = idVec4( 1.0f, 1.0f, 1.0f, 1.0f );
-	hoverColor = idVec4( 1.0f, 1.0f, 0.0f, 1.0f );
-	textShadow = 1;
-	text = idStr( "Not set" );
-}
 void hhTabWindow::FillDictionaryWithButtonProperties( idDict &dict ) {
 	dict.Set( "text", va( "\"%s\"", text.c_str() ) );
 	dict.Set( "textalign", va( "%d", textAlign ) );

@@ -57,6 +57,9 @@ class Unit:
 def load(paths):
     units, glob_def, order = [], {}, []
     for path in paths:
+        if isinstance(path, tuple):  # (name, contents) of an object
+            order.append(path)
+            continue
         for f in [path] if os.path.isfile(path) else sorted(glob.glob(os.path.join(path, "*.obj"))):
             for k, d in enumerate(members(f)):
                 order.append((os.path.basename(f) if not f.endswith(".lib") else "%s#%d" % (os.path.basename(f), k), d))
@@ -141,7 +144,7 @@ def candidates(img, u):
         s = p - a
         if s >= 0 and s % 16 == 0 and all(text[s + x:s + y] == u.data[x:y] for x, y in runs):
             hits.append(img.text_at + s)
-            if len(hits) > 400:
+            if len(hits) > 4000:
                 return hits
 
 
@@ -229,13 +232,17 @@ def run(img, units):
                     silent.add(id(u))
         if turn >= 5:
             # several places fit: take the one whose references agree, if it is the only one
+            def place(k, a):
+                if k in best:
+                    return best[k]
+                return by_id[k].at or a if isinstance(k, int) else a
             taken = {u.at for u in units if u.code and u.at is not None and id(u) not in silent}
             for u in units:
                 if u.code and u.at is None and u.cand and u.size >= 12:
                     good = []
                     for c in u.cand:
                         u.at = c
-                        if c not in taken and all(best.get(k, a) == a for k, a, _ in refs(u)):
+                        if c not in taken and all(place(k, a) == a for k, a, _ in refs(u)):
                             good.append(c)
                     u.at = good[0] if len(good) == 1 else None
                     changed += u.at is not None

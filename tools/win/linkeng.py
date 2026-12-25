@@ -2,17 +2,17 @@
 
 Usage: python tools/win/linkeng.py <client|server> <engine objects> <idLib objects> <output .exe> [original to compare with]
 """
-import os, struct, subprocess, sys
+import os, re, shutil, struct, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import cc, ccengine
+import cc, ccengine, fold, mfc
 
 FLAGS = "/NOLOGO /INCREMENTAL:NO /DEBUG /SUBSYSTEM:WINDOWS /STACK:4194304 /OPT:REF /OPT:ICF /MACHINE:I386 /fixed:no".split()
 PDB_PATH = {"client": "c:\\code\\prey\\ReleaseDLL\\PREY.pdb", "server": "c:\\code\\prey\\DedicatedReleaseDLL\\PREYded.pdb"}
-LIBS = {"server": "winmm.lib opengl32.lib wsock32.lib iphlpapi.lib version.lib".split(),
-        "client": "winmm.lib opengl32.lib glu32.lib wsock32.lib iphlpapi.lib version.lib".split()}
+LIBS = {"server": "winmm.lib opengl32.lib wsock32.lib".split(),
+        "client": "winmm.lib opengl32.lib glu32.lib wsock32.lib".split()}
 IDE_LIBS = "kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib".split()
 LAST_LIBS = {"server": "dinput.lib dsound.lib dxguid.lib lgLcd.lib".split(),
-             "client": "dinput.lib dsound.lib dxguid.lib nafxcw.lib lgLcd.lib".split()}
+             "client": "nafxcw.lib dinput.lib dsound.lib dxguid.lib lgLcd.lib".split()}
 
 
 # When the originals were linked, and the identifiers of their .pdb files
@@ -37,6 +37,82 @@ def stamp(path, time, pdb):
         total = (total & 0xFFFF) + (total >> 16)
     struct.pack_into("<I", d, pe + 88, total + len(d))
     open(path, "wb").write(d)
+
+
+def loaded(output):
+    """The libraries' members the linker took, in order: [(library, member, place in the library, pass, symbol)]."""
+    libraries, seen, found, library, symbol, searched, turn = {}, set(), [], None, "", set(), 1
+    for l in output.splitlines():
+        m = re.match(r"\s+(Searching|Found|Loaded) (.*)", l)
+        if not m:
+            continue
+        if m[1] == "Searching":
+            library = m[2].rstrip(":")
+            if library in searched:
+                turn, searched = turn + 1, set()
+            searched.add(library)
+        elif m[1] == "Found":
+            symbol = m[2].rsplit(" (", 1)[1].rstrip(")") if m[2].endswith(")") else m[2].split(" ")[0]
+        else:
+            member = m[2][m[2].index("(") + 1:-1].split("\\")[-1]
+            if member.lower().endswith((".dll", ".drv")) or (library, member) in seen:
+                continue
+            seen.add((library, member))
+            if library not in libraries:
+                libraries[library] = mfc.members(library)
+            places = [i for i, (n, d) in enumerate(libraries[library]) if n == member]
+            if len(places) > 1:
+                places = [i for i in places if symbol.encode("latin1") in libraries[library][i][1]]
+            found.append((library, member, places[0], turn, symbol))
+    return libraries, found
+
+
+def directed(arguments, output, choices, folder, tool):
+    """The linker's arguments with objects and libraries in which fold.py has directed the references.
+
+    New names change the order in which the linker takes members from a library, and with it the order of the code. So
+    every member gets a library of its own, in the recorded order, and the first object asks for all of the first pass.
+    """
+    libraries, members = loaded(output)
+    members = [m for m in members if os.path.basename(m[0]).lower() != "dinput.lib"]  # it has imports too and nothing to direct
+    objects = [a for a in arguments if a.lower().endswith(".obj")]
+    modules = [(os.path.basename(a), open(a, "rb").read()) for a in objects]
+    modules += [("%s:%s" % (os.path.basename(m[0])[:-4], m[1]), libraries[m[0]][m[2]][1]) for m in members]
+    moves, moved = fold.read_moves(choices), {}
+    not_found = []
+    for i, (label, d) in enumerate(modules):
+        if label in moves:
+            d, m = fold.move(d, label, moves[label])
+            modules[i], moved[i] = (label, d), d
+            not_found += m
+    changed, missing = fold.steer(modules, fold.read_list(choices), [m[4] for m in members if m[3] == 1])
+    changed, missing = {**moved, **changed}, missing + not_found
+    for module, name in missing[:20]:
+        print("not found:", module, name)
+    files, single = {}, {}
+    for i, (label, d) in enumerate(modules):
+        name = os.path.basename(objects[i]) if i < len(objects) else "%04d_%s.obj" % (i, re.sub(r"\W", "_", label))
+        path = os.path.join(folder, name)
+        d = changed.get(i, d)
+        if i < len(objects):
+            files[objects[i]] = path
+            open(path, "wb").write(d)
+        else:
+            path = path[:-4] + ".lib"
+            fold.library(path, name, d)
+            single.setdefault(members[i - len(objects)][0].lower(), []).append(path)
+    out = []
+    for a in arguments:
+        key = [k for k in single if a.lower().endswith(".lib") and os.path.basename(k) == os.path.basename(a.lower())]
+        if a in files:
+            out.append(files[a])
+        else:
+            out += single.pop(key[0]) if key else []
+            out.append(a)
+    # what the objects themselves ask for comes after everything on the command line
+    order = list(dict.fromkeys(m[0].lower() for m in members))
+    at = out.index(files[objects[0]])
+    return out[:at] + [p for k in order for p in single.get(k, [])] + out[at:]
 
 
 def main():
@@ -86,9 +162,20 @@ def main():
     res = os.path.join(work, "doom.res")
     subprocess.run([os.path.join(binaries, "rc.exe"), "/l", "0x409", "/d", "NDEBUG", "/fo", res, "doom.rc"], env=env,
                    cwd=os.path.join(root, "sys", "win32", "rc"), check=True, capture_output=True)
-    code = tool("link", FLAGS + ["/OUT:" + out, "/PDB:" + base + ".pdb", "/PDBALTPATH:" + PDB_PATH[which], "/MAP:" + base + ".map",
-                                 "/MANIFEST", "/MANIFESTFILE:" + out + ".intermediate.manifest"] + extra
-                + LIBS[which] + [ids, "eaxguid.lib", curl] + IDE_LIBS + LAST_LIBS[which] + objects + [res])
+    arguments = (FLAGS + ["/OUT:" + out, "/PDB:" + base + ".pdb", "/PDBALTPATH:" + PDB_PATH[which], "/MAP:" + base + ".map",
+                          "/MANIFEST", "/MANIFESTFILE:" + out + ".intermediate.manifest"] + extra
+                 + LIBS[which] + [ids, "iphlpapi.lib", "version.lib", "eaxguid.lib", curl] + IDE_LIBS + LAST_LIBS[which] + objects + [res])
+    choices = os.path.join(cc.REPO, "config", "win", "fold_%s.txt" % which)
+    if os.path.exists(choices) and "NOFOLD" not in os.environ:
+        rsp = os.path.join(work, "first.rsp")
+        with open(rsp, "w") as f:
+            f.write("\n".join('"%s"' % a for a in arguments + ["/VERBOSE"]))
+        r = subprocess.run([os.path.join(binaries, "link.exe"), "@" + rsp], env=env, cwd=root, capture_output=True, text=True, errors="replace")
+        folder = os.path.join(work, "fold")
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder)
+        arguments = directed(arguments, r.stdout, choices, folder, tool)
+    code = tool("link", arguments)
     if code:
         sys.exit(code)
     tool("mt", ["/nologo", "/manifest", out + ".intermediate.manifest", "/outputresource:" + out + ";#1"])

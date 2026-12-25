@@ -1152,6 +1152,15 @@ bool idCommonLocal::IsInitialized( void ) const {
 	return com_fullyInitialized;
 }
 
+/*
+=================
+Com_Quit_f
+=================
+*/
+static void Com_Quit_f( const idCmdArgs &args ) {
+	commonLocal.Quit();
+}
+
 
 /*
 ===============
@@ -1492,14 +1501,6 @@ static void Com_Crash_f( const idCmdArgs &args ) {
 	* ( int * ) 0 = 0x12345678;
 }
 
-/*
-=================
-Com_Quit_f
-=================
-*/
-static void Com_Quit_f( const idCmdArgs &args ) {
-	commonLocal.Quit();
-}
 
 /*
 ===============
@@ -2471,71 +2472,6 @@ void Com_LocalizeMapsTest_f( const idCmdArgs &args ) {
 }
 
 
-/*
-=================
-idCommonLocal::MaterialKeyForBinding
-
-HUMANHEAD: picks the tip texture for the key bound to a command. isBound is
-set for keys drawn with a wide key image. Written from the Mac binary.
-=================
-*/
-void idCommonLocal::MaterialKeyForBinding( const char *binding, char *keyMaterial, char *key, bool &isBound ) {
-	idStr keyName = idKeyInput::SingleKeyFromBinding( binding, false );
-	idStr keyLocalName = idKeyInput::SingleKeyFromBinding( binding, true );
-
-	key[0] = '\0';
-	isBound = false;
-
-	if ( !keyName.Length() ) {
-		strcpy( keyMaterial, "textures/interface/tips/keywide" );
-		strcpy( key, GetLanguageDict()->GetString( "#str_07133" ) );
-		isBound = true;
-	} else if ( !idStr::Icmp( keyName, "mouse1" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/mouse1" );
-	} else if ( !idStr::Icmp( keyName, "mouse2" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/mouse2" );
-	} else if ( !idStr::Icmp( keyName, "mouse3" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/mouse3" );
-	} else if ( !idStr::Icmp( keyName, "mwheelup" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/mouseup" );
-	} else if ( !idStr::Icmp( keyName, "mwheeldown" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/mousedn" );
-	} else if ( !idStr::Icmp( keyName, "uparrow" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/uparrow" );
-	} else if ( !idStr::Icmp( keyName, "downarrow" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/downarrow" );
-	} else if ( !idStr::Icmp( keyName, "leftarrow" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/leftarrow" );
-	} else if ( !idStr::Icmp( keyName, "rightarrow" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/rightarrow" );
-	} else if ( !idStr::Icmp( keyName, "enter" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/enter" );
-		isBound = true;
-	} else if ( !idStr::Icmp( keyName, "backspace" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/backspace" );
-		isBound = true;
-	} else if ( !idStr::Icmp( keyName, "tab" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/tab" );
-		isBound = true;
-	} else if ( !idStr::Icmp( keyName, "menu" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/menu" );
-	} else if ( !idStr::Icmp( keyName, "shift" ) ) {
-		strcpy( keyMaterial, "textures/interface/tips/shift" );
-		isBound = true;
-	} else if ( !idStr::Icmp( keyName, "printscreen" ) || !idStr::Icmpn( keyName, "kp_", 3 )
-			|| !idStr::Icmp( keyName, "pause" ) || !idStr::Icmp( keyName, "capslock" )
-			|| !idStr::Icmp( keyName, "lwin" ) || !idStr::Icmp( keyName, "rwin" )
-			|| !idStr::Icmp( keyName, "shift" ) || !idStr::Icmp( keyName, "ctrl" )
-			|| !idStr::Icmp( keyName, "alt" ) || !idStr::Icmp( keyName, "space" )
-			|| keyLocalName.Length() > 3 ) {
-		strcpy( keyMaterial, "textures/interface/tips/keywide" );
-		strcpy( key, keyLocalName );
-		isBound = true;
-	} else {
-		strcpy( keyMaterial, "textures/interface/tips/key" );
-		strcpy( key, keyLocalName );
-	}
-}
 
 /*
 =================
@@ -2651,7 +2587,6 @@ void idCommonLocal::PrintLoadingMessage( const char *msg ) {
 	// MACOS_X: the Mac build draws only the splash screen; msg is not shown
 	renderSystem->BeginFrame( renderSystem->GetScreenWidth(), renderSystem->GetScreenHeight() );
 	renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, 1, 1, declManager->FindMaterial( "splashScreen" ) );
-	idVec4 color( 0.0f, 0.81f, 0.94f, 1.0f );	// MACOS_X: unused; the Mac build no longer draws msg
 	renderSystem->EndFrame( NULL, NULL );
 }
 
@@ -3543,5 +3478,71 @@ void idCommonLocal::ShutdownGame( bool reloading ) {
 
 	// shut down the file system
 	fileSystem->Shutdown( reloading );
+}
+
+/*
+=================
+idCommonLocal::MaterialKeyForBinding
+
+HUMANHEAD: picks the tip texture for the key bound to a command. isBound is
+set for keys drawn with a wide key image. Written from the Mac binary.
+=================
+*/
+void idCommonLocal::MaterialKeyForBinding( const char *binding, char *keyMaterial, char *key, bool &isBound ) {
+	idStr keyName = idKeyInput::SingleKeyFromBinding( binding, false );
+	idStr keyLocalName = idKeyInput::SingleKeyFromBinding( binding, true );
+
+	key[0] = '\0';
+	isBound = false;
+
+	if ( !keyName.Length() ) {
+		strcpy( keyMaterial, "textures/interface/tips/keywide" );
+		strcpy( key, GetLanguageDict()->GetString( "#str_07133" ) );
+		isBound = true;
+	} else if ( !idStr::Icmp( keyName, "mouse1" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/mouse1" );
+	} else if ( !idStr::Icmp( keyName, "mouse2" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/mouse2" );
+	} else if ( !idStr::Icmp( keyName, "mouse3" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/mouse3" );
+	} else if ( !idStr::Icmp( keyName, "mwheelup" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/mouseup" );
+	} else if ( !idStr::Icmp( keyName, "mwheeldown" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/mousedn" );
+	} else if ( !idStr::Icmp( keyName, "uparrow" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/uparrow" );
+	} else if ( !idStr::Icmp( keyName, "downarrow" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/downarrow" );
+	} else if ( !idStr::Icmp( keyName, "leftarrow" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/leftarrow" );
+	} else if ( !idStr::Icmp( keyName, "rightarrow" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/rightarrow" );
+	} else if ( !idStr::Icmp( keyName, "enter" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/enter" );
+		isBound = true;
+	} else if ( !idStr::Icmp( keyName, "backspace" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/backspace" );
+		isBound = true;
+	} else if ( !idStr::Icmp( keyName, "tab" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/tab" );
+		isBound = true;
+	} else if ( !idStr::Icmp( keyName, "menu" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/menu" );
+	} else if ( !idStr::Icmp( keyName, "shift" ) ) {
+		strcpy( keyMaterial, "textures/interface/tips/shift" );
+		isBound = true;
+	} else if ( !idStr::Icmp( keyName, "printscreen" ) || !idStr::Icmpn( keyName, "kp_", 3 )
+			|| !idStr::Icmp( keyName, "pause" ) || !idStr::Icmp( keyName, "capslock" )
+			|| !idStr::Icmp( keyName, "lwin" ) || !idStr::Icmp( keyName, "rwin" )
+			|| !idStr::Icmp( keyName, "shift" ) || !idStr::Icmp( keyName, "ctrl" )
+			|| !idStr::Icmp( keyName, "alt" ) || !idStr::Icmp( keyName, "space" )
+			|| keyLocalName.Length() > 3 ) {
+		strcpy( keyMaterial, "textures/interface/tips/keywide" );
+		strcpy( key, keyLocalName );
+		isBound = true;
+	} else {
+		strcpy( keyMaterial, "textures/interface/tips/key" );
+		strcpy( key, keyLocalName );
+	}
 }
 

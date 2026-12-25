@@ -1789,9 +1789,13 @@ hhProfilerGraph::ImageForTime
 ==============
 */
 cinData_t hhProfilerGraph::ImageForTime( int milliseconds ) {
+#if INGAME_PROFILER_ENABLED
+	return profiler->ImageForTime( milliseconds );
+#else
 	cinData_t cinData;
 	memset( &cinData, 0, sizeof( cinData ) );
 	return cinData;
+#endif
 }
 
 /*

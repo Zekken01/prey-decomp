@@ -112,6 +112,27 @@ idSoundSystemLocal	soundSystemLocal;
 
 /*
 ===============
+SoundReloadSounds_f
+
+  this is called from the main thread
+===============
+*/
+static void SoundReloadSounds_f( const idCmdArgs &args ) {
+	if ( !soundSystemLocal.soundCache ) {
+		return;
+	}
+	bool force = false;
+	if ( args.Argc() == 2 ) {
+		force = true;
+	}
+	soundSystem->SetMute( true );
+	soundSystemLocal.soundCache->ReloadSounds( force );
+	soundSystem->SetMute( false );
+	common->Printf( "sound: changed sounds reloaded\n" );
+}
+
+/*
+===============
 ListSounds_f
 
 Optional parameter to only list sounds containing that string
@@ -290,27 +311,6 @@ void TestSound_f( const idCmdArgs &args ) {
 	if ( soundSystemLocal.currentSoundWorld ) {
 		soundSystemLocal.currentSoundWorld->PlayShaderDirectly( args.Argv( 1 ) );
 	}
-}
-
-/*
-===============
-SoundReloadSounds_f
-
-  this is called from the main thread
-===============
-*/
-static void SoundReloadSounds_f( const idCmdArgs &args ) {
-	if ( !soundSystemLocal.soundCache ) {
-		return;
-	}
-	bool force = false;
-	if ( args.Argc() == 2 ) {
-		force = true;
-	}
-	soundSystem->SetMute( true );
-	soundSystemLocal.soundCache->ReloadSounds( force );
-	soundSystem->SetMute( false );
-	common->Printf( "sound: changed sounds reloaded\n" );
 }
 
 /*
@@ -1298,102 +1298,10 @@ idSoundWorld *idSoundSystemLocal::GetPlayingSoundWorld( void ) {
 	return currentSoundWorld;
 }
 
-/*
-===================
-idSoundSystemLocal::GetSubtitleIndex
 
-HUMANHEAD: written from the Mac binary. Returns the 1-based index of the
-subtitle list for a sound, adding an empty one the first time a sound is seen.
-Sounds are keyed by lower case path without extension.
-===================
-*/
-static void MakeSoundNameCanonical( const char *soundName, char *name, int size ) {
-	int		extension = -1;
-	int		i;
 
-	for ( i = 0; i < size; i++ ) {
-		if ( !soundName[i] ) {
-			break;
-		}
-		int c = soundName[i];
-		if ( c == '\\' ) {
-			name[i] = '/';
-		} else if ( c == '.' ) {
-			extension = i;
-			name[i] = '.';
-		} else {
-			name[i] = idStr::ToLower( c );
-		}
-	}
-	if ( extension != -1 ) {
-		name[extension] = '\0';
-	} else {
-		name[i] = '\0';
-	}
-}
 
-int idSoundSystemLocal::GetSubtitleIndex( const char *soundName ) {
-	char	name[1024];
-	int		i;
 
-	MakeSoundNameCanonical( soundName, name, sizeof( name ) );
-
-	int key = subtitleHash.GenerateKey( name, false );
-	for ( i = subtitleHash.First( key ); i >= 0; i = subtitleHash.Next( i ) ) {
-		if ( !subtitleList[i].soundName.Icmp( name ) ) {
-			return i + 1;
-		}
-	}
-
-	soundSubtitleList_t newList;
-	newList.soundName = soundName;
-	i = subtitleList.Append( newList );
-	subtitleHash.Add( key, i );
-	return i + 1;
-}
-
-/*
-===================
-idSoundSystemLocal::SetSubtitleData
-
-HUMANHEAD: written from the Mac binary; indexes are 1-based
-===================
-*/
-void idSoundSystemLocal::SetSubtitleData( int subIndex, int subNum, const char *subText, float subTime, int subChannel ) {
-	subIndex--;	// HUMANHEAD: both are 1-based
-	subNum--;
-	idList<soundSub_t> &subs = subtitleList[subIndex].subList;
-	soundSub_t blank;
-	memset( &blank, 0, sizeof( blank ) );
-	while ( subs.Num() <= subNum ) {
-		subs.Append( blank );
-	}
-	subs[subNum].subText = subText;
-	subs[subNum].subTime = subTime;
-	subs[subNum].subChannel = subChannel;
-}
-
-/*
-===================
-idSoundSystemLocal::GetSubNameFromIndex
-
-HUMANHEAD: written from the Mac binary; the index is 1-based
-===================
-*/
-const char *idSoundSystemLocal::GetSubNameFromIndex( int subIndex ) {
-	return subtitleList[subIndex-1].soundName.c_str();
-}
-
-/*
-===================
-idSoundSystemLocal::GetSubtitle
-
-HUMANHEAD: written from the Mac binary; both indexes are 1-based
-===================
-*/
-soundSub_t *idSoundSystemLocal::GetSubtitle( int subIndex, int subNum ) {
-	return &subtitleList[subIndex-1].subList[subNum-1];
-}
 
 /*
 ===================
@@ -1706,6 +1614,116 @@ void idSoundSystemLocal::DoEnviroSuit( float* samples, int numSamples, int numSp
 }
 
 /*
+===================
+idSoundSystemLocal::GetSubtitleIndex
+
+HUMANHEAD: written from the Mac binary. Returns the 1-based index of the
+subtitle list for a sound, adding an empty one the first time a sound is seen.
+Sounds are keyed by lower case path without extension.
+===================
+*/
+static void MakeSoundNameCanonical( const char *soundName, char *name, int size ) {
+	int		extension = -1;
+	int		i;
+
+	for ( i = 0; i < size; i++ ) {
+		if ( !soundName[i] ) {
+			break;
+		}
+		int c = soundName[i];
+		if ( c == '\\' ) {
+			name[i] = '/';
+		} else if ( c == '.' ) {
+			extension = i;
+			name[i] = '.';
+		} else {
+			name[i] = idStr::ToLower( c );
+		}
+	}
+	if ( extension != -1 ) {
+		name[extension] = '\0';
+	} else {
+		name[i] = '\0';
+	}
+}
+
+/*
+===================
+idSoundSystemLocal::GetSubNameFromIndex
+
+HUMANHEAD: written from the Mac binary; the index is 1-based
+===================
+*/
+const char *idSoundSystemLocal::GetSubNameFromIndex( int subIndex ) {
+	return subtitleList[subIndex-1].soundName.c_str();
+}
+
+/*
+===================
+idSoundSystemLocal::GetSubtitle
+
+HUMANHEAD: written from the Mac binary; both indexes are 1-based
+===================
+*/
+soundSub_t *idSoundSystemLocal::GetSubtitle( int subIndex, int subNum ) {
+	return &subtitleList[subIndex-1].subList[subNum-1];
+}
+
+/*
+===================
+idSoundSystemLocal::GetSubtitleList
+
+HUMANHEAD: written from the Mac binary; subIndex is 1-based
+===================
+*/
+soundSubtitleList_t *idSoundSystemLocal::GetSubtitleList( int subIndex ) {
+	return &subtitleList[subIndex-1];
+}
+
+/*
+===================
+idSoundSystemLocal::SetSubtitleData
+
+HUMANHEAD: written from the Mac binary; indexes are 1-based
+===================
+*/
+void idSoundSystemLocal::SetSubtitleData( int subIndex, int subNum, const char *subText, float subTime, int subChannel ) {
+	subIndex--;	// HUMANHEAD: both are 1-based
+	subNum--;
+	idList<soundSub_t> &subs = subtitleList[subIndex].subList;
+	soundSub_t blank;
+	memset( &blank, 0, sizeof( blank ) );
+	while ( subs.Num() <= subNum ) {
+		subs.Append( blank );
+	}
+	subs[subNum].subText = subText;
+	subs[subNum].subTime = subTime;
+	subs[subNum].subChannel = subChannel;
+}
+
+int idSoundSystemLocal::GetSubtitleIndex( const char *soundName ) {
+	char	name[1024];
+	int		i;
+
+	MakeSoundNameCanonical( soundName, name, sizeof( name ) );
+
+	int key = subtitleHash.GenerateKey( name, false );
+	for ( i = subtitleHash.First( key ); i >= 0; i = subtitleHash.Next( i ) ) {
+		if ( !subtitleList[i].soundName.Icmp( name ) ) {
+			return i + 1;
+		}
+	}
+
+	soundSubtitleList_t newList;
+	newList.soundName = soundName;
+	i = subtitleList.Append( newList );
+	subtitleHash.Add( key, i );
+	return i + 1;
+}
+
+
+
+/*
 =================
 idSoundSystemLocal::PrintMemInfo
 =================
@@ -1931,13 +1949,3 @@ const char *idSoundSystemLocal::GetDefaultDeviceName( void ) {
 idSoundSystem	*soundSystem  = &soundSystemLocal;
 
 
-/*
-===================
-idSoundSystemLocal::GetSubtitleList
-
-HUMANHEAD: written from the Mac binary; subIndex is 1-based
-===================
-*/
-soundSubtitleList_t *idSoundSystemLocal::GetSubtitleList( int subIndex ) {
-	return &subtitleList[subIndex-1];
-}

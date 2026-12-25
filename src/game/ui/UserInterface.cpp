@@ -73,6 +73,15 @@ void idUserInterfaceManagerLocal::SetDebuggerInteractive( bool interactive ) {
 	debuggerInteractive = interactive;
 }
 
+/*
+===================
+idUserInterfaceManagerLocal::DebuggerInteractive
+===================
+*/
+bool idUserInterfaceManagerLocal::DebuggerInteractive() {
+	return debuggerInteractive;
+}
+
 void idUserInterfaceManagerLocal::Touch( const char *name ) {
 	idUserInterface *gui = Alloc();
 	gui->InitFromFile( name );
@@ -215,15 +224,6 @@ idUserInterface *idUserInterfaceManagerLocal::FindGui( const char *qpath, bool a
 		}
 	}
 	return NULL;
-}
-
-/*
-===================
-idUserInterfaceManagerLocal::DebuggerInteractive
-===================
-*/
-bool idUserInterfaceManagerLocal::DebuggerInteractive() {
-	return debuggerInteractive;
 }
 
 /*

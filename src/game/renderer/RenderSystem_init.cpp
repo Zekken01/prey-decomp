@@ -820,6 +820,37 @@ static void R_ListModes_f( const idCmdArgs &args ) {
 	common->Printf( "\n" );
 }
 
+/*
+================
+R_RenderingFPS
+================
+*/
+static float R_RenderingFPS( const renderView_t *renderView ) {
+	qglFinish();
+
+	int		start = Sys_Milliseconds();
+	static const int SAMPLE_MSEC = 1000;
+	int		end;
+	int		count = 0;
+
+	while( 1 ) {
+		// render
+		renderSystem->BeginFrame( glConfig.vidWidth, glConfig.vidHeight );
+		tr.primaryWorld->RenderScene( renderView );
+		renderSystem->EndFrame( NULL, NULL );
+		qglFinish();
+		count++;
+		end = Sys_Milliseconds();
+		if ( end - start > SAMPLE_MSEC ) {
+			break;
+		}
+	}
+
+	float fps = count * 1000.0 / ( end - start );
+
+	return fps;
+}
+
 
 /*
 =================
@@ -865,6 +896,39 @@ R_InitCvars
 */
 void R_InitCvars( void ) {
 	// update latched cvars here
+}
+
+/*
+===============
+R_ForceBuildImage_f
+
+HUMANHEAD: reloads every image of the named material.
+Written from the Mac binary.
+===============
+*/
+static void R_ForceBuildImage_f( const idCmdArgs &args ) {
+	const idMaterial *material = declManager->FindMaterial( args.Argv( 1 ) );
+	if ( !material ) {
+		common->Warning( "No material named %s found.\n", args.Argv( 1 ) );
+		return;
+	}
+	material->ReloadImages( true );
+}
+
+/*
+===============
+R_TestMaterial_f
+
+HUMANHEAD: draws every surface with the named material; no argument
+turns it off. Written from the Mac binary.
+===============
+*/
+void R_TestMaterial_f( const idCmdArgs &args ) {
+	if ( args.Argc() != 2 ) {
+		tr.testMaterial = NULL;
+		return;
+	}
+	tr.testMaterial = declManager->FindMaterial( args.Argv( 1 ) );
 }
 
 
@@ -1108,36 +1172,6 @@ void R_ReportImageDuplication_f( const idCmdArgs &args ) {
 ============================================================================== 
 */ 
 
-/*
-================
-R_RenderingFPS
-================
-*/
-static float R_RenderingFPS( const renderView_t *renderView ) {
-	qglFinish();
-
-	int		start = Sys_Milliseconds();
-	static const int SAMPLE_MSEC = 1000;
-	int		end;
-	int		count = 0;
-
-	while( 1 ) {
-		// render
-		renderSystem->BeginFrame( glConfig.vidWidth, glConfig.vidHeight );
-		tr.primaryWorld->RenderScene( renderView );
-		renderSystem->EndFrame( NULL, NULL );
-		qglFinish();
-		count++;
-		end = Sys_Milliseconds();
-		if ( end - start > SAMPLE_MSEC ) {
-			break;
-		}
-	}
-
-	float fps = count * 1000.0 / ( end - start );
-
-	return fps;
-}
 
 /*
 ================
@@ -2109,38 +2143,7 @@ void R_TouchGui_f( const idCmdArgs &args ) {
 	uiManager->Touch( gui );
 }
 
-/*
-===============
-R_ForceBuildImage_f
 
-HUMANHEAD: reloads every image of the named material.
-Written from the Mac binary.
-===============
-*/
-static void R_ForceBuildImage_f( const idCmdArgs &args ) {
-	const idMaterial *material = declManager->FindMaterial( args.Argv( 1 ) );
-	if ( !material ) {
-		common->Warning( "No material named %s found.\n", args.Argv( 1 ) );
-		return;
-	}
-	material->ReloadImages( true );
-}
-
-/*
-===============
-R_TestMaterial_f
-
-HUMANHEAD: draws every surface with the named material; no argument
-turns it off. Written from the Mac binary.
-===============
-*/
-void R_TestMaterial_f( const idCmdArgs &args ) {
-	if ( args.Argc() != 2 ) {
-		tr.testMaterial = NULL;
-		return;
-	}
-	tr.testMaterial = declManager->FindMaterial( args.Argv( 1 ) );
-}
 
 /*
 =================

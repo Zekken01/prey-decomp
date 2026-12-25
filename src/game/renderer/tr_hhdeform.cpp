@@ -35,69 +35,6 @@ int HH_EntityWantsDynamicModel( const renderEntity_t *ent ) {	// HUMANHEAD: int,
 
 /*
 =================
-HH_DeformDeathEffect
-
-Melts the model down into the floor over a time span.
-parm1: start time in milliseconds, parm2: duration in milliseconds.
-=================
-*/
-void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
-	float startTime = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
-	float duration = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
-	float now = SEC2MS( tr.frameShaderTime );
-	float amount = idMath::ClampFloat( 0.0f, 1.0f, 1.0f - ( now - startTime ) / duration );
-	if ( amount >= 1.0f ) {
-		return;
-	}
-
-	idBounds bounds;
-	idVec3 p;
-	bounds.Clear();
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		idVec3 v;
-		v = tri->verts[i].xyz * ent->axis;
-		bounds.AddPoint( v );
-	}
-
-	float minZ = bounds[0].z;
-	float height = bounds[1].z - minZ;
-	float time = 5.0f * tr.frameShaderTime;
-	float level = height * amount;
-
-	if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
-		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
-		idVec3 bottom = ent->origin + idVec3( 0.0f, 0.0f, minZ );
-		view->renderWorld->DebugArrow( colorYellow, bottom, bottom + idVec3( 0.0f, 0.0f, height ), 5, 0 );
-		view->renderWorld->DebugArrow( colorRed, bottom, bottom + idVec3( 0.0f, 0.0f, level ), 5, 0 );
-		bounds[0].z = level + minZ;
-		bounds[1].z = level + minZ + 1.0f;
-		view->renderWorld->DebugBounds( colorRed, bounds, ent->origin, 0 );
-	}
-
-	for ( int i = 0; i < tri->numVerts; i++ ) {
-		const idVec3 &v = tri->verts[i].xyz;
-		p = v * ent->axis;
-		float wave = ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0f;
-		wave = wave * ( 1.0f - amount ) + level;
-		float z = wave * amount;
-		if ( z < 0.0f ) {
-			z = 0.0f;
-		}
-		double newZ = z + minZ;
-		if ( newZ < p.z ) {
-			idVec3 start = ent->origin + p;
-			p.z = newZ;
-			if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
-				view->renderWorld->DebugArrow( colorWhite, start, ent->origin + p, 1, 0 );
-			}
-			tri->verts[i].xyz = p * ent->axis.Inverse();
-		}
-	}
-}
-
-
-/*
-=================
 HH_DeformScale
 =================
 */
@@ -526,6 +463,68 @@ void HH_DeformPod( const viewDef_t *view, const renderEntity_t *ent, srfTriangle
 		v *= r;
 		v.z = height;
 		tri->verts[i].xyz = v;
+	}
+}
+
+/*
+=================
+HH_DeformDeathEffect
+
+Melts the model down into the floor over a time span.
+parm1: start time in milliseconds, parm2: duration in milliseconds.
+=================
+*/
+void HH_DeformDeathEffect( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	float startTime = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
+	float duration = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
+	float now = SEC2MS( tr.frameShaderTime );
+	float amount = idMath::ClampFloat( 0.0f, 1.0f, 1.0f - ( now - startTime ) / duration );
+	if ( amount >= 1.0f ) {
+		return;
+	}
+
+	idBounds bounds;
+	idVec3 p;
+	bounds.Clear();
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		idVec3 v;
+		v = tri->verts[i].xyz * ent->axis;
+		bounds.AddPoint( v );
+	}
+
+	float minZ = bounds[0].z;
+	float height = bounds[1].z - minZ;
+	float time = 5.0f * tr.frameShaderTime;
+	float level = height * amount;
+
+	if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
+		view->renderWorld->DebugBounds( colorBlue, bounds, ent->origin, 0 );
+		idVec3 bottom = ent->origin + idVec3( 0.0f, 0.0f, minZ );
+		view->renderWorld->DebugArrow( colorYellow, bottom, bottom + idVec3( 0.0f, 0.0f, height ), 5, 0 );
+		view->renderWorld->DebugArrow( colorRed, bottom, bottom + idVec3( 0.0f, 0.0f, level ), 5, 0 );
+		bounds[0].z = level + minZ;
+		bounds[1].z = level + minZ + 1.0f;
+		view->renderWorld->DebugBounds( colorRed, bounds, ent->origin, 0 );
+	}
+
+	for ( int i = 0; i < tri->numVerts; i++ ) {
+		const idVec3 &v = tri->verts[i].xyz;
+		p = v * ent->axis;
+		float wave = ( sin( ( time + p.x ) * 0.2f ) + cos( ( time + p.y ) * 0.2f ) ) * 10.0f;
+		wave = wave * ( 1.0f - amount ) + level;
+		float z = wave * amount;
+		if ( z < 0.0f ) {
+			z = 0.0f;
+		}
+		double newZ = z + minZ;
+		if ( newZ < p.z ) {
+			idVec3 start = ent->origin + p;
+			p.z = newZ;
+			if ( r_debugDeformations.GetInteger() && view && view->renderWorld ) {
+				view->renderWorld->DebugArrow( colorWhite, start, ent->origin + p, 1, 0 );
+			}
+			tri->verts[i].xyz = p * ent->axis.Inverse();
+		}
 	}
 }
 

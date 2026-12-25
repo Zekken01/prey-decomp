@@ -385,12 +385,12 @@ public:
 	virtual idFile *		OpenExplicitFileRead( const char *OSPath );
 	virtual idFile *		OpenExplicitFileWrite( const char *OSPath );
 	virtual idFile *		OpenExplicitFileAppend( const char *OSPath, bool sync );	// HUMANHEAD
-	virtual void			SetReadCount( int count ) { readCount = count; }	// HUMANHEAD
 	virtual void			FindMapScreenshot( const char *path, char *buf, int len, bool thumb );	// HUMANHEAD
 	virtual void			CloseFile( idFile *f );
 	virtual void			BackgroundDownload( backgroundDownload_t *bgl );
 	virtual void			ResetReadCount( void ) { readCount = 0; }
 	virtual void			AddToReadCount( int c ) { readCount += c; }
+	virtual void			SetReadCount( int count ) { readCount = count; }	// HUMANHEAD
 	virtual int				GetReadCount( void ) { return readCount; }
 	virtual void			FindDLL( const char *basename, char dllPath[ MAX_OSPATH ], bool updateChecksum );
 	virtual void			ClearDirCache( void );
