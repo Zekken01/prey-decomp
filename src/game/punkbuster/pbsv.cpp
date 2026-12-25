@@ -1,527 +1,254 @@
-/*
-===========================================================================
+// Copyright (C) 2001-2003 Even Balance, Inc.
+//
+//
+// pbsv.cpp
+//
+// EVEN BALANCE - T.RAY
+//
 
-PunkBuster server glue (pbsv).
 
-Written from the disassembly of the Mac PREY binary (functions 0x8040 to
-0xa6d8). PbAuthClient's signature is the PunkBuster SDK's. The file name is UNVERIFIED; the
-static initialiser is __GLOBAL__I_PbSvAddEvent, so PbSvAddEvent is the first
-public function defined here.
+#define _cplusplus
 
-PbPassConnectString, PbAuthClient and PbCaptureConsoleOutput belong to this
-unit: the compiler's scratch-register state carries from them into
-PbSvGameQuery, which only happens inside one compilation.
 
-Event numbers passed to the server library are kept as plain numbers: the
-binary has no names for them.
-
-DECOMP: PbSvCallbackOrder is a stand-in. It makes the compiler emit the
-functions in the binary's order; the original source got that order some
-other way. PbSvAddEvent and PbServerInitialize are put in order at link time.
-
-===========================================================================
-*/
 
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
+#define PbSdk_DEFINED
 #include "pbsdk.h"
+#include "pbmd5.h"
 
-/*
-================
-stPbSv::copyfile
+#if !defined(NOT_USE_PUNKBUSTER_SDK)
 
-Copies a file from the install's pb directory into the home one when the
-home copy is missing.
-================
-*/
-inline void stPbSv::copyfile( char *dst, char *src ) {
-	FILE *in = fopen( src, "rb" );
-	if ( in == NULL ) {
-		return;
-	}
-	FILE *out = fopen( dst, "wb" );
-	if ( out != NULL ) {
-		fseek( in, 0, SEEK_END );
-		int len = ftell( in );
-		if ( len > 0 ) {
-			char *data = new char[len];
-			if ( data != NULL ) {
-				fseek( in, 0, SEEK_SET );
-				fwrite( data, 1, fread( data, 1, len, in ), out );
-				delete data;
-			}
-		}
-		fclose( out );
-	}
-	fclose( in );
-}
-/*
-================
-stPbSv::needfile
+#ifdef __WITH_PB__
 
-Copies one PunkBuster module from the install's pb directory when the home
-copy is missing.  Name UNVERIFIED; the binary has it inlined three times.
-================
-*/
-inline void stPbSv::needfile( char *path, char *from, char *dir, char *base, char *name ) {
-	FILE *f;
-	strcpy( path, dir );
-	strcat( path, name );
-	f = fopen( path, "rb" );
-	if ( f != NULL ) {
-		fclose( f );
-	} else {
-		strcpy( from, base );
-		strcat( from, name );
-		copyfile( path, from );
-	}
+
+
+//
+// Functions and wrappers 
+//   these are declared in pbcommon.h
+
+extern "C" { 
+
+void __cdecl PbSvAddEvent ( int event , int clientIndex , int datalen , char *data )
+{
+	if ( pbsdk == NULL ) return ;
+	pbsdk->pbsv.AddPbEvent ( event , clientIndex , datalen , data , 0 ) ;
 }
 
-/*
-================
-stPbSv::makefn
-================
-*/
-inline char *stPbSv::makefn( char *buf, char *fn ) {
-	if ( m_PbDir[0] == 0 ) {
-		strncpy( m_PbDir, m_HomePath, 255 );
-		m_PbDir[255] = 0;
-		if ( m_PbDir[0] == 0 ) {
-			getcwd( m_PbDir, 251 );
-		}
-		if ( m_PbDir[0] != 0 && m_PbDir[strlen( m_PbDir ) - 1] != '/' ) {
-			strcat( m_PbDir, "/" );
-		}
-		strcat( m_PbDir, "pb/" );
+void __cdecl PbServerInitialize ( void )
+{
+	static int inited = 0 ;
+	if ( inited || pbsdk == NULL ) return ;
+	inited = 1 ;
+	pbsdk->pbsv.initialize() ;
 
-		char base[259];
-		strncpy( base, m_BasePath, 255 );
-		base[255] = 0;
-		if ( base[0] == 0 ) {
-			getcwd( base, 251 );
-		}
-		if ( base[0] != 0 && base[strlen( base ) - 1] != '/' ) {
-			strcat( base, "/" );
-		}
-		strcat( base, "pb/" );
+	pbsdk->pb_getBasePath ( pbsdk->pbsv.m_basepath , PB_Q_MAXRESULTLEN ) ;
+	pbsdk->pb_getHomePath ( pbsdk->pbsv.m_homepath , PB_Q_MAXRESULTLEN ) ;
 
-		if ( idStr::Icmp( base, m_PbDir ) && base[0] != 0 && m_PbDir[0] != 0 ) {
-			char dst[511], src[511];
-			mkdir( m_PbDir, 0777 );
-			needfile( dst, src, m_PbDir, base, "pbsv.mac" );
-			needfile( dst, src, m_PbDir, base, "pbcl.mac" );
-			needfile( src, dst, m_PbDir, base, "pbag.mac" );
-		}
-	}
-	strcpy( buf, m_PbDir );
-	strcat( buf, fn );
-	return buf;
+	PbSvAddEvent ( PB_EV_CONFIG , -1 , 0 , "" ) ;
+	if ( pbsdk->pbsv.m_AddPbEvent == NULL ) pbsdk->pb_SetSvPunkBuster ( "0" ) ;
 }
 
-/*
-================
-pbitoa
-================
-*/
-static void pbitoa( int val, char *str ) {
-	char buf[35];
-
-	if ( str == NULL ) {
-		return;
-	}
-	strcpy( str, "0" );
-	if ( val == 0 ) {
-		return;
-	}
-	unsigned int v = val;
-	int i = 34;
-	buf[34] = 0;
-	if ( val < 0 ) {
-		v = -val;
-	}
-	while ( v != 0 ) {
-		unsigned int d = v % 10;
-		buf[--i] = d < 10 ? '0' + d : 'a' + d - 10;
-		v = v / 10;
-	}
-	if ( val < 0 ) {
-		buf[--i] = '-';
-	}
-	strcpy( str, &buf[i] );
+void __cdecl PbServerProcessEvents ( void )
+{
+	if ( pbsdk == NULL ) return ;
+	PbServerInitialize() ;
+	pbsdk->pbsv.ProcessPbEvents() ;
 }
 
-/*
-================
-PbSvCallbackOrder
-
-UNVERIFIED reconstruction. The unit's static initialiser is named after
-PbSvAddEvent, so it was the first global defined, but the functions below
-are emitted ahead of it. GCC emits functions in the order it first sees
-them; this unused function names them first, as pbcl's does.
-================
-*/
-char *PbSvGameQuery( int queryType, char *query );
-int PbSvGameMsg( char *msg, int flags );
-int PbSvSendToClient( int datalen, char *data, int index );
-int PbSvSendToAddrPort( char *addr, unsigned short port, int datalen, char *data );
-int PbSvGameCommand( char *cmd, char *arg );
-extern "C" {
-
-/*
-================
-PbSvAddEvent
-================
-*/
-void PbSvAddEvent( int event, int clientIndex, int datalen, char *data ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->sv.AddEvent( event, clientIndex, datalen, data );
+void __cdecl PbServerForceProcess ( void )
+{
+	if ( pbsdk == NULL ) return ;
+	pbsdk->pbsv.ProcessPbEvents ( -1 ) ;
 }
 
-}	// extern "C"
-
-extern "C" {
-
-void	PbClientTrapConsole( char *msg, int len );
-
-void PbPassConnectString( char *fromAddr, char *connectString ) {
-	if ( pbsdk == NULL || pbsdk->sv.m_PassConnectString == NULL ) {
-		return;
-	}
-	pbsdk->sv.m_PassConnectString( &pbsdk->sv, fromAddr, connectString );
+void __cdecl PbServerCompleteCommand ( char *buf , int buflen )
+{
+	if ( pbsdk == NULL ) return ;
+	pbsdk->pbsv.AddPbEvent ( PB_EV_CMDCOMPL , -1 , buflen , buf ) ;
 }
 
-char *PbAuthClient( char *fromAddr, int cl_pb, char *cl_guid ) {
-	if ( pbsdk == NULL ) {
-		return NULL;
-	}
-	if ( pbsdk->sv.m_AuthClient == NULL ) {
-		return NULL;
-	}
-
-	char hash[33];
-	memset( hash, 0, sizeof( hash ) );
-	strncpy( hash, cl_guid, 32 );
-	idStr::ToLower( hash );
-
-	MD5_CTX ctx;
-	MD5Init( &ctx, 0x12063 );
-	MD5Update( &ctx, ( unsigned char * )hash, 32 );
-	MD5Final( &ctx );
-	sprintf( hash, "%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
-		ctx.digest[0], ctx.digest[1], ctx.digest[2], ctx.digest[3], ctx.digest[4], ctx.digest[5], ctx.digest[6], ctx.digest[7],
-		ctx.digest[8], ctx.digest[9], ctx.digest[10], ctx.digest[11], ctx.digest[12], ctx.digest[13], ctx.digest[14], ctx.digest[15] );
-
-	MD5_CTX ctx2;
-	MD5Init( &ctx2, 0x11c85 );
-	MD5Update( &ctx2, ( unsigned char * )hash, 32 );
-	MD5Final( &ctx2 );
-	sprintf( hash, "%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
-		ctx2.digest[0], ctx2.digest[1], ctx2.digest[2], ctx2.digest[3], ctx2.digest[4], ctx2.digest[5], ctx2.digest[6], ctx2.digest[7],
-		ctx2.digest[8], ctx2.digest[9], ctx2.digest[10], ctx2.digest[11], ctx2.digest[12], ctx2.digest[13], ctx2.digest[14], ctx2.digest[15] );
-
-	return pbsdk->sv.m_AuthClient( &pbsdk->sv, fromAddr, cl_pb, hash );
+void __cdecl PbPassConnectString ( char *fromAddr , char *connectString )
+{
+	if ( pbsdk == NULL ) return ;
+	if ( pbsdk->pbsv.m_PassConnectString == NULL ) return ;//means PB not installed/enabled
+	pbsdk->pbsv.m_PassConnectString ( &pbsdk->pbsv , fromAddr , connectString ) ;
 }
 
-void PbCaptureConsoleOutput( char *msg, int len ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	PbClientTrapConsole( msg, len );
-	if ( pbsdk->sv.m_CaptureConsoleOutput != NULL ) {
-		pbsdk->sv.m_CaptureConsoleOutput( &pbsdk->sv, msg, len );
-	}
-	char *buf = pbsdk->sv.m_ConsoleCapture;
-	if ( buf == NULL ) {
-		return;
-	}
-	int bufLen = strlen( buf );
-	if ( bufLen + ( int )strlen( msg ) < pbsdk->sv.m_ConsoleCaptureMax ) {
-		strcpy( buf + bufLen, msg );
-	}
+char * __cdecl PbAuthClient ( char *fromAddr , int cl_pb , char *cl_guid )
+{
+	if ( pbsdk == NULL ) return NULL ;
+	if ( pbsdk->pbsv.m_AuthClient == NULL ) return NULL ;//means PB not installed/enabled
+
+	//Prey: PB gets a hash of the game's guid
+	char hash[33] ;
+	memset ( hash , 0 , sizeof ( hash ) ) ;
+	strncpy ( hash , cl_guid , 32 ) ;
+	idStr::ToLower ( hash ) ;
+
+	MD5_CTX m ;
+	MD5Init ( &m , 73827 ) ;
+	MD5Update ( &m , (unsigned char *) hash , 32 ) ;
+	MD5Final ( &m ) ;
+	sprintf ( hash , "%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x" , m.digest[0] , m.digest[1] , m.digest[2] , m.digest[3] , m.digest[4] , m.digest[5] , m.digest[6] , m.digest[7] , m.digest[8] , m.digest[9] , m.digest[10] , m.digest[11] , m.digest[12] , m.digest[13] , m.digest[14] , m.digest[15] ) ;
+
+	MD5_CTX m2 ;
+	MD5Init ( &m2 , 72837 ) ;
+	MD5Update ( &m2 , (unsigned char *) hash , 32 ) ;
+	MD5Final ( &m2 ) ;
+	sprintf ( hash , "%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x" , m2.digest[0] , m2.digest[1] , m2.digest[2] , m2.digest[3] , m2.digest[4] , m2.digest[5] , m2.digest[6] , m2.digest[7] , m2.digest[8] , m2.digest[9] , m2.digest[10] , m2.digest[11] , m2.digest[12] , m2.digest[13] , m2.digest[14] , m2.digest[15] ) ;
+
+	return pbsdk->pbsv.m_AuthClient ( &pbsdk->pbsv , fromAddr , cl_pb , hash ) ;
 }
 
-}	// extern "C"
-
-extern "C" {
-void DisablePbSv( void );
-void PbServerProcessEvents( void );
-void PbServerInitialize( void );
-}	// extern "C"
-
-static void PbSvCallbackOrder( void ) {
-	PbSvGameQuery( 0, NULL );
-	PbSvGameMsg( NULL, 0 );
-	PbSvSendToClient( 0, NULL, 0 );
-	PbSvSendToAddrPort( NULL, 0, 0, NULL );
-	DisablePbSv();
-	PbServerProcessEvents();
-	PbSvGameCommand( NULL, NULL );
-	PbServerInitialize();
+int __cdecl isPbSvEnabled ( void )
+{
+	if ( pbsdk == NULL ) return 0 ;
+	return (int) pbsdk->pbsv.AddPbEvent ( PB_EV_ISENABLED , -1 , 0 , NULL ) ;
 }
 
-extern "C" {
-
-}	// extern "C"
-
-/*
-================
-PbSvGameQuery
-================
-*/
-char *PbSvGameQuery( int queryType, char *query ) {
-	char *result;
-
-	if ( pbsdk == NULL ) {
-		return NULL;
-	}
-	query[255] = 0;
-
-	switch ( queryType ) {
-		case 0x65:
-			pbitoa( PbSdkGetMaxClients(), query );
-			return NULL;
-		case 0x66: {
-			int index = atoi( query );
-			if ( !PbSdkGetClientInfo( index, ( stPbClientInfo * )query ) ) {
-				return "PB Error: Query Failed";
-			}
-			return NULL;
-		}
-		case 0x67:
-			result = PbSdkGetCvarValue( query, 1 );
-			strncpy( query, result, 255 );
-			return NULL;
-		case 0x72: {
-			int index = atoi( query );
-			if ( !PbSdkGetClientStats( index, query ) ) {
-				return "PB Error: Query Failed";
-			}
-			return NULL;
-		}
-	}
-	return NULL;
+void __cdecl EnablePbSv ( void )
+{
+	if ( pbsdk == NULL ) return ;
+	pbsdk->pbsv.AddPbEvent ( PB_EV_ENABLE , -1 , 0 , NULL ) ;
 }
 
-/*
-================
-PbSvGameMsg
-================
-*/
-int PbSvGameMsg( char *msg, int flags ) {
-	if ( pbsdk == NULL || !( flags & 1 ) ) {
-		return 0;
-	}
-	pbsdk->pb_Outf( 0xffffff00, "%s: %s\n", pbsdk->sv.m_Name, msg );
-	return 0;
+void __cdecl DisablePbSv ( void )
+{
+	if ( pbsdk == NULL ) return ;
+	pbsdk->pbsv.AddPbEvent ( PB_EV_DISABLE , -1 , 0 , NULL ) ;
 }
 
-/*
-================
-PbSvSendToClient
-================
-*/
-int PbSvSendToClient( int datalen, char *data, int index ) {
-	if ( pbsdk != NULL && pbsdk->m_SendSvPacket != NULL ) {
-		pbsdk->m_SendSvPacket( datalen, data, index );
-	}
-	return 0;
+} //extern "C"
+
+extern void __cdecl PbClientTrapConsole ( char *msg , int msglen ) ;//in pbcl.cpp
+void __cdecl PbCaptureConsoleOutput ( char *msg , int msglen )
+{
+	if ( pbsdk == NULL ) return ;
+
+#ifndef ID_DEDICATED	//the server has no PunkBuster client
+	PbClientTrapConsole ( msg , msglen ) ;
+#endif
+
+	if ( pbsdk->pbsv.m_TrapConsole != NULL ) pbsdk->pbsv.m_TrapConsole ( &pbsdk->pbsv , msg , msglen ) ;
+
+	if ( pbsdk->ConsoleCaptureBuf == NULL ) return ;
+	int sl = strlen ( pbsdk->ConsoleCaptureBuf ) ;
+	if ( sl + (int) strlen ( msg ) >= pbsdk->ConsoleCaptureBufLen ) return ;
+	strcpy ( pbsdk->ConsoleCaptureBuf + sl , msg ) ;
 }
 
-/*
-================
-PbSvSendToAddrPort
-================
-*/
-int PbSvSendToAddrPort( char *addr, unsigned short port, int datalen, char *data ) {
-	if ( pbsdk != NULL ) {
-		PbSdkSendUdpPacket( addr, port, datalen, data, true );
-	}
-	return 0;
-}
-
-extern "C" {
-
-/*
-================
-PbServerProcessEvents
-================
-*/
-void PbServerProcessEvents( void ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	PbServerInitialize();
-	pbsdk->sv.ProcessEvents( 0 );
-}
-
-void PbServerForceProcess( void );
-
-}	// extern "C"
-
-/*
-================
-PbSvGameCommand
-================
-*/
-int PbSvGameCommand( char *cmd, char *arg ) {
-	if ( pbsdk == NULL ) {
-		return 0;
-	}
-
-	if ( !idStr::Icmp( cmd, "set_sv_punkbuster" ) ) {
-		PbSdkSetSvPunkBuster( arg );
-	} else if ( !idStr::Icmp( cmd, "ConCapBufLen" ) ) {
-		pbsdk->sv.m_ConsoleCaptureMax = ( int )arg;
-	} else if ( !idStr::Icmp( cmd, "ConCapBuf" ) ) {
-		pbsdk->sv.m_ConsoleCapture = arg;
-	} else if ( !idStr::Icmp( cmd, "Cmd_Exec" ) ) {
-		if ( !idStr::Icmpn( arg, "Cmd_ForceTeam", 13 ) ) {
-			char *p = arg;
-			while ( *p != 0 && *p != ' ' ) {
-				p++;
-			}
-			*p = 0;
-			char *index = p + 1;
-			while ( *index == ' ' ) {
-				index++;
-			}
-			char *team = index;
-			while ( *team != 0 && *team != ' ' ) {
-				team++;
-			}
-			int clientIndex = atoi( index );
-			int teamNum = atoi( team );
-			PbSdkForceTeam( clientIndex, teamNum );
+//
+// PbSvGameCommand
+//
+char * __cdecl PbSvGameCommand ( char *Cmd , char *Result )
+{
+	if ( pbsdk == NULL ) return NULL ;
+	if ( !stricmp ( Cmd , "set_sv_punkbuster" ) ) pbsdk->pb_SetSvPunkBuster ( Result ) ;
+	else if ( !stricmp ( Cmd , "ConCapBufLen" ) ) pbsdk->ConsoleCaptureBufLen = (int) Result ;
+	else if ( !stricmp ( Cmd , "ConCapBuf" ) ) pbsdk->ConsoleCaptureBuf = Result ;
+	else if ( !stricmp ( Cmd , "Cmd_Exec" ) ) {
+		if ( !strnicmp ( Result , "Cmd_ForceTeam" , 13 ) ) {
+			char *cp = Result ;
+			while ( *cp && *cp != ' ' ) ++cp ;
+			*cp = 0 ;
+			++cp ;
+			while ( *cp && *cp == ' ' ) ++cp ;
+			char *arg1 = cp ;
+			while ( *cp && *cp != ' ' ) ++cp ;
+			int clientIndex = atoi ( arg1 ) ;
+			int team = atoi ( cp ) ;
+			pbsdk->pb_ForceTeam ( clientIndex , team ) ;
 		} else {
-			int notPb = idStr::Icmpn( arg, "pb_", 3 );
-			PbSdkExecCmd( arg );
-			if ( !notPb ) {
-				PbServerForceProcess();
-			}
+			int pb = !strnicmp ( Result , "pb_" , 3 ) ;
+			pbsdk->pb_ExecCmd ( Result ) ;
+			if ( pb ) PbServerForceProcess() ;
 		}
 	} else {
-		char *value = arg;
-		while ( *value == ' ' ) {
-			value++;
-		}
-		while ( *value != 0 && *value != ' ' ) {
-			value++;
-		}
-		char *end = value;
-		while ( *value == ' ' ) {
-			value++;
-		}
-		if ( !idStr::Icmp( cmd, "DropClient" ) ) {
-			int clientIndex = atoi( arg );
-			PbSdkDropClient( clientIndex, value );
-		} else if ( !idStr::Icmp( cmd, "Cvar_Set" ) ) {
-			char c = *end;
-			*end = 0;
-			PbSdkCvarSet( arg, value );
-			*end = c;
+		char *arg1 = Result ;
+		while ( *arg1 == ' ' ) ++arg1 ;
+		while ( *arg1 && *arg1 != ' ' ) ++arg1 ;
+		char *endResult = arg1 ;
+		while ( *arg1 == ' ' ) ++arg1 ;
+
+		if ( !stricmp ( Cmd , "DropClient" ) ) pbsdk->pb_DropClient ( atoi ( Result ) , arg1 ) ;
+		else if ( !stricmp ( Cmd , "Cvar_Set" ) ) {
+			char hold = *endResult ;
+			*endResult = 0 ;
+			pbsdk->pb_CvarSet ( Result , arg1 ) ;
+			*endResult = hold ;
 		}
 	}
-	return 0;
+	
+	return NULL ;
 }
 
-extern "C" {
 
-/*
-================
-PbServerInitialize
-================
-*/
-void PbServerInitialize( void ) {
-	static int inited = 0;
 
-	if ( inited || pbsdk == NULL ) {
-		return;
+//
+// PbSvGameQuery
+//
+// assumes Data buffer is appropriately size/allocated for Qtype call
+char * __cdecl PbSvGameQuery ( int Qtype , char *Data )
+{
+	if ( pbsdk == NULL ) return NULL ;
+	Data[PB_Q_MAXRESULTLEN] = 0 ;
+
+	int i ;
+	switch ( Qtype ) {
+	case PB_Q_MAXCLIENTS: itoa ( pbsdk->pb_GetMaxClients() , Data , 10 ) ; break ;
+	case PB_Q_CLIENT:
+		i = atoi ( Data ) ;
+		if ( !pbsdk->pb_GetClientInfo ( i , (stPb_Sv_Client *) Data ) ) return PbsQueryFail ;
+		break ;
+	case PB_Q_CVAR: strncpy ( Data , pbsdk->pb_GetCvarValue ( Data , 1 ) , PB_Q_MAXRESULTLEN ) ; break ;
+	case PB_Q_STATS:
+		i = atoi ( Data ) ;
+		if ( !pbsdk->pb_GetClientStats ( i , Data ) ) return PbsQueryFail ;
+		break ;
 	}
-	inited = 1;
-
-	stPbSv *sv = &pbsdk->sv;
-	sv->m_PassConnectString = NULL;
-	sv->m_AuthClient = NULL;
-	sv->m_CaptureConsoleOutput = NULL;
-	sv->m_GameCommand = PbSvGameCommand;
-	sv->m_GameQuery = PbSvGameQuery;
-	sv->m_GameMsg = PbSvGameMsg;
-	sv->m_SendToClient = PbSvSendToClient;
-	sv->m_SendToAddrPort = PbSvSendToAddrPort;
-
-	PbSdkGetBasePath( pbsdk->sv.m_BasePath, 255 );
-	PbSdkGetHomePath( pbsdk->sv.m_HomePath, 255 );
-
-	if ( pbsdk != NULL ) {
-		pbsdk->sv.AddEvent( 16, -1, 0, "" );
-	}
-
-	if ( pbsdk->sv.m_AddEvent == NULL && pbsdk->m_SetSvPunkBuster != NULL ) {
-		pbsdk->m_SetSvPunkBuster( "0" );
-	}
+	return NULL ;
 }
 
-/*
-================
-PbServerForceProcess
-================
-*/
-void PbServerForceProcess( void ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->sv.ProcessEvents( -1 );
+
+
+//
+// PbSvGameMsg
+//
+char * __cdecl PbSvGameMsg ( char *Msg , int Type )
+{
+	if ( pbsdk == NULL ) return NULL ;
+
+	if ( !( Type & PB_MSG_CONSOLE ) ) return NULL ;
+	pbsdk->pb_Outf ( 0xffffff00 , "%s: %s\n" , pbsdk->pbsv.m_msgPrefix , Msg ) ;
+	return NULL ;
 }
 
-/*
-================
-PbServerCompleteCommand
-================
-*/
-void PbServerCompleteCommand( char *buf, int buflen ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->sv.AddEvent( 0x33, -1, buflen, buf );
+
+
+//
+// PbSvSendToClient
+//
+char * __cdecl PbSvSendToClient ( int DataLen , char *Data , int clientIndex )
+{
+	if ( pbsdk != NULL ) pbsdk->pb_SendSvPacket ( DataLen , Data , clientIndex ) ;
+	return NULL ;
 }
 
-/*
-================
-isPbSvEnabled
-================
-*/
-int isPbSvEnabled( void ) {
-	if ( pbsdk == NULL ) {
-		return 0;
-	}
-	return pbsdk->sv.AddEvent( 0x71, -1, 0, NULL );
+
+
+//
+// PbSvSendToAddrPort
+//
+char * __cdecl PbSvSendToAddrPort ( char *addr , unsigned short port , int DataLen , char *Data )
+{
+	if ( pbsdk != NULL ) pbsdk->pb_SendUdpPacket ( addr , port , DataLen , Data , true ) ;
+	return NULL ;
 }
 
-/*
-================
-EnablePbSv
-================
-*/
-void EnablePbSv( void ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->sv.AddEvent( 0x75, -1, 0, NULL );
-}
 
-/*
-================
-DisablePbSv
-================
-*/
-void DisablePbSv( void ) {
-	if ( pbsdk == NULL ) {
-		return;
-	}
-	pbsdk->sv.AddEvent( 0x76, -1, 0, NULL );
-}
 
-}	// extern "C"
+
+#endif //#ifdef __WITHPB__
+#endif // NOT_USE_PUNKBUSTER_SDK

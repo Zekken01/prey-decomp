@@ -260,7 +260,7 @@ src/game/            all source for both binaries, laid out like Prey's own tree
   idLib/             shared library (Prey SDK)
   cm/                collision models (Prey SDK, first release)
   framework/ renderer/ sound/ ui/ sys/ tools/   engine (Doom 3 GPL + Human Head changes)
-  punkbuster/        PunkBuster client/server glue (from disassembly)
+  punkbuster/        PunkBuster client/server glue (Even Balance's SDK, adapted to the binary)
   curl/ runtime/     libcurl, C runtime start files
 src/oink/            SecuROM for Mac, the payload of the engine's __OINK segment
 config/PREY/         engine: symbols, build list, per-directory flags, scoreboard
@@ -290,7 +290,7 @@ Code starts from published source wherever it exists. Everything else is written
 | Prey SDK, 2006-10-09 release (same page) | `cm/` only. This release shipped Human Head's collision-model source by mistake, and the next release removed it. |
 | [Doom 3 GPL source](https://github.com/id-Software/DOOM-3) | The rest of the engine. Prey forked from an earlier Doom 3, so files were changed back wherever the binary shows Prey's code. `config/PREY/doom3_copied.txt` lists them. |
 | [libcurl](https://curl.se/), [libogg/libvorbis](https://xiph.org/vorbis/), [libjpeg](https://ijg.org/), Apple [Csu](https://github.com/apple-oss-distributions/Csu) | Statically linked third-party code, at the versions the binary contains. |
-| Disassembly only | Human Head's engine additions, the Mac system layer, and PunkBuster. For PunkBuster, the signatures of a few functions, such as `PbAuthClient` and the client's `AddEvent`, were checked against the PunkBuster SDK. |
+| Disassembly only | Human Head's engine additions and the Mac system layer. PunkBuster's glue code is Even Balance's SDK with Prey's changes; the engine callbacks in `pbsdk.cpp` are from the disassembly. |
 
 Human Head's engine additions include GUI window classes, game portals, mesh deforms, render demos and sound areas.
 
