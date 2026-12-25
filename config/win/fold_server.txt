@@ -139,12 +139,8 @@ nafxcw:wincore.obj ??1?$CComPtr@UIAccessibleProxy@@@ATL@@QAE@XZ = nafxcw:olemisc
 nafxcw:wincore.obj ?OnHScroll@CWnd@@IAEXIIPAVCScrollBar@@@Z = nafxcw:wincore.obj ?OnVScroll@CWnd@@IAEXIIPAVCScrollBar@@@Z
 nafxcw:wincore.obj ?OnCharToItem@CWnd@@IAEHIPAVCListBox@@I@Z = nafxcw:wincore.obj ?OnVKeyToItem@CWnd@@IAEHIPAVCListBox@@I@Z
 nafxcw:wincore.obj ?put_accName@?$IAccessibleProxyImpl@VCAccessibleProxy@ATL@@@ATL@@UAGJUtagVARIANT@@PA_W@Z = nafxcw:wincore.obj ?put_accValue@?$IAccessibleProxyImpl@VCAccessibleProxy@ATL@@@ATL@@UAGJUtagVARIANT@@PA_W@Z
-nafxcw:wincore.obj ?SetActiveWindow@CWnd@@QAEPAV1@XZ = nafxcw:cmdtarg.obj ?GetParent@CWnd@@QBEPAV1@XZ
 nafxcw:wincore.obj ?GetMessageMap@CWnd@@MBEPBUAFX_MSGMAP@@XZ = nafxcw:wincore.obj ?GetThisMessageMap@CWnd@@KGPBUAFX_MSGMAP@@XZ
 nafxcw:winmenu.obj ?Destruct@?$ConstructDestruct@VCMenu@@@@SGXPAVCObject@@@Z = nafxcw:wincore.obj ?Destruct@?$ConstructDestruct@VCWnd@@@@SGXPAVCObject@@@Z | nafxcw:wingdi.obj ?Destruct@?$ConstructDestruct@VCDC@@@@SGXPAVCObject@@@Z | nafxcw:wingdi.obj ?Destruct@?$ConstructDestruct@VCGdiObject@@@@SGXPAVCObject@@@Z
-nafxcw:wingdi.obj ?SetGraphicsMode@CDC@@QAEHH@Z = nafxcw:wingdi.obj ?SetBkMode@CDC@@QAEHH@Z | nafxcw:wingdi.obj ?SetPolyFillMode@CDC@@QAEHH@Z | nafxcw:wingdi.obj ?SetROP2@CDC@@QAEHH@Z | nafxcw:wingdi.obj ?SetStretchBltMode@CDC@@QAEHH@Z | nafxcw:wingdi.obj ?SetWorldTransform@CDC@@QAEHPBUtagXFORM@@@Z | nafxcw:wingdi.obj ?SetMapMode@CDC@@UAEHH@Z | nafxcw:wingdi.obj ?SetArcDirection@CDC@@QAEHH@Z | nafxcw:wingdi.obj ?SetColorAdjustment@CDC@@QAEHPBUtagCOLORADJUSTMENT@@@Z
-nafxcw:wingdi.obj ?PtVisible@CDC@@UBEHHH@Z = nafxcw:cmdtarg.obj ?CheckMenuItem@CMenu@@QAEIII@Z | nafxcw:cmdtarg.obj ?EnableMenuItem@CMenu@@QAEIII@Z | nafxcw:cmdtarg.obj ?GetMenuState@CMenu@@QBEIII@Z | nafxcw:winmenu.obj ?GetObjectA@CGdiObject@@QBEHHPAX@Z | nafxcw:wingdi.obj ?GetPixel@CDC@@QBEKHH@Z | nafxcw:filelist.obj ?DeleteMenu@CMenu@@QAEHII@Z
-nafxcw:wingdi.obj ?DrawTextExA@CDC@@UAEHPADHPAUtagRECT@@IPAUtagDRAWTEXTPARAMS@@@Z = nafxcw:wingdix.obj ?PatBlt@CDC@@QAEHHHHHK@Z
 nafxcw:wingdi.obj ?SelectObject@CDC@@QAEPAVCPen@@PAV2@@Z = nafxcw:wingdi.obj ?SelectObject@CDC@@QAEPAVCBrush@@PAV2@@Z | nafxcw:wingdi.obj ?SelectObject@CDC@@UAEPAVCFont@@PAV2@@Z
 libcmt:fpinit.obj __fpclear = nafxcw:afxtls.obj ??3@YAXPAX0@Z | nafxcw:wincore.obj ?PreSubclassWindow@CWnd@@UAEXXZ | nafxcw:wincore.obj ?PostNcDestroy@CWnd@@MAEXXZ | libcmt:winxfltr.obj __initp_misc_winxfltr
 libcmt:trnsctrl.obj ?_CallMemberFunction0@@YGXPAX0@Z = libcmt:trnsctrl.obj ?_CallMemberFunction1@@YGXPAX00@Z | libcmt:trnsctrl.obj ?_CallMemberFunction2@@YGXPAX00H@Z
@@ -451,9 +447,13 @@ nafxcw:wingdi.obj __unwindtable$?afxMapHDC@@YGPAVCHandleMap@@H@Z = nafxcw:wincor
 libcmt:fputc.obj __sehtable$_fputc = libcmt:fputc.obj __sehtable$_putc
 libcmt:typname.obj __sehtable$?_Type_info_dtor@type_info@@CAXPAV1@@Z = libcmt:typname.obj __sehtable$?_Type_info_dtor_internal@type_info@@CAXPAV1@@Z
 take libcmt:mktime64.obj before libcmt:realloc.obj
+move framework__DeclFX.obj __real@41700000 after -
+move framework__DeclFX.obj __real@4479c000 after __real@41700000
+move framework__Session.obj ??_C@_0M@JLHDLNIL@messagetype?$AA@ after ??_C@_0BF@EHLBIMKE@auth?5key?5is?5invalid?6?$AA@
+move framework__Session_menu.obj ??_C@_0BC@ELFOAABE@gui_sv_punkbuster?$AA@ after ??_C@_0BD@HLEBAJ@serverList_selid_0?$AA@
 move preyengine__profiler.obj ?FindNode@?$hhTree@H@@QAEHH@Z after ?ClearTimings@hhProfilerLocal@@AAEXXZ
 move preyengine__profiler.obj ?AllocNode@?$hhTree@H@@AAEHXZ after ??0?$hhTree@H@@QAE@XZ
 move preyengine__profiler.obj ?FrameCommand@hhProfilerLocal@@AAEXXZ after ?AddNode@?$hhTree@H@@QAEHHH@Z
+move preyengine__profiler.obj __real@3fa99999999999a0 after ??_C@_0BM@GMCLIPBK@frame?5event?5returned?3?5?8?$CFs?8?6?$AA@
 move nafxcw:oleunk.obj ?InternalAddRef@CCmdTarget@@QAEKXZ after ?ExternalAddRef@CCmdTarget@@QAEKXZ
-move nafxcw:wincore.obj ?SetActiveWindow@CWnd@@QAEPAV1@XZ after ?GetOwner@CWnd@@QBEPAV1@XZ
-move nafxcw:wincore.obj ?ScreenToClient@CWnd@@QBEXPAUtagPOINT@@@Z after ?PreCreateWindow@CWnd@@UAEHAAUtagCREATESTRUCTA@@@Z
+move nafxcw:cmdtarg.obj ?GetParent@CWnd@@QBEPAV1@XZ after ?SetRadio@CCmdUI@@UAEXH@Z

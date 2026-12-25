@@ -41,6 +41,18 @@ class Image:
                 if x >> 12 == 3:
                     self.fixups.add(self.base + page + (x & 0xfff))
             i += size
+        self.imports, at = {}, self.base + struct.unpack_from("<I", d, pe + 128)[0]
+        text = lambda a: [raw[a - va:a - va + 200] for va, vs, _, raw in self.secs if va <= a < va + vs][0].split(b"\0")[0].decode("latin1")
+        while at != self.base:
+            names, _, _, dll, slots = struct.unpack("<5I", self.read(at, 20))
+            if not dll:
+                break
+            for i in range(100000):
+                v, = struct.unpack("<I", self.read(self.base + (names or slots) + 4 * i, 4))
+                if not v:
+                    break
+                self.imports[self.base + slots + 4 * i] = (text(self.base + dll), "" if v >> 31 else text(self.base + v + 2))
+            at += 20
         self.text_at, _, _, self.text = [s for s in self.secs if s[2] == ".text"][0]
 
     def read(self, a, n):
@@ -168,6 +180,16 @@ def fits(img, u, at, cache):
     return cache[k]
 
 
+def imports(img, u, at):
+    """Whether the functions of other programs u calls, were it at this place, have the right names."""
+    for off, typ, t, name in u.rel:
+        if isinstance(t, str) and t.startswith("__imp__"):
+            _, there = img.imports.get(target(img, u, at, off, typ), ("", ""))
+            if there and there != t[7:].split("@")[0]:
+                return False
+    return True
+
+
 def deep(img, u, at, cache, depth=0):
     """Whether the data u refers to has the right contents too, and what that refers to."""
     k = (id(u), at, "deep")
@@ -236,7 +258,7 @@ def run(img, units):
             own = votes.get(id(u)) if u.code else secs.get(id(u))
             was, second = u.at, None
             for a, _ in own.most_common(6) if own else ():
-                if fits(img, u, a, cache) and (u.size > 40 or deep(img, u, a, cache)):
+                if fits(img, u, a, cache) and imports(img, u, a) and (u.size > 40 or deep(img, u, a, cache)):
                     if agrees(u, a, best):
                         new = a
                         break
@@ -271,7 +293,7 @@ def run(img, units):
                     good = []
                     for c in u.cand:
                         u.at = c
-                        if c not in taken and all(place(k, a) == a for k, a, _ in refs(u)) and deep(img, u, c, cache):
+                        if c not in taken and all(place(k, a) == a for k, a, _ in refs(u)) and deep(img, u, c, cache) and imports(img, u, c):
                             good.append(c)
                     u.at = good[0] if len(good) == 1 else None
                     changed += u.at is not None
