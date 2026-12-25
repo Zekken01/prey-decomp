@@ -792,7 +792,7 @@ Sys_GenerateEvents
 ================
 */
 void Sys_GenerateEvents( void ) {
-	static int entered = false;
+	static bool entered = false;
 	char *s;
 
 	if ( entered ) {

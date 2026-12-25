@@ -122,15 +122,21 @@ void PBsdk_ExecCmd( const char *cmd ) {
 	cmdSystem->ExecuteCommandBuffer();
 }
 
-static __forceinline void PBoutLines( char *msg ) {
+void PBsdk_Out( char *msg, int level ) {
+	if ( !idStr::Icmpn( msg, "[skipnotify]", 12 ) ) {
+		common->Printf( msg + 12 );
+		return;
+	}
+
 	idCmdArgs args;
+	char *start = msg;
 	char *p = msg;
-	while ( *msg ) {
+	while ( *p ) {
 		while ( *p && *p != '\n' ) {
 			p++;
 		}
 		*p = 0;
-		idStr line = msg;
+		idStr line = start;
 		args.AppendArg( "addChatLine" );
 		args.AppendArg( "\"" );
 		args.AppendArg( line );
@@ -138,31 +144,7 @@ static __forceinline void PBoutLines( char *msg ) {
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, args.Args( 0, -1, false ) );
 		cmdSystem->ExecuteCommandBuffer();
 		args.Clear();
-		msg = ++p;
-	}
-}
-
-void PBsdk_Out( char *msg, int level ) {
-	if ( !idStr::Icmpn( msg, "[skipnotify]", 12 ) ) {
-		common->Printf( msg + 12 );
-	} else {
-		idCmdArgs args;
-		char *p = msg;
-		while ( *msg ) {
-			while ( *p && *p != '\n' ) {
-				p++;
-			}
-			*p = 0;
-			idStr line = msg;
-			args.AppendArg( "addChatLine" );
-			args.AppendArg( "\"" );
-			args.AppendArg( line );
-			args.AppendArg( "\"" );
-			cmdSystem->BufferCommandText( CMD_EXEC_NOW, args.Args( 0, -1, false ) );
-			cmdSystem->ExecuteCommandBuffer();
-			args.Clear();
-			msg = ++p;
-		}
+		start = ++p;
 	}
 }
 

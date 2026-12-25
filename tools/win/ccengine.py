@@ -11,7 +11,8 @@ import cc
 INCLUDES = ["/Isound\\OggVorbis\\ogg", "/Isound\\OggVorbis\\vorbis", "/Icurl\\include", "/Icurl\\lib"]
 # curl is a project of its own in Doom 3's solution, with other settings (curl/lib/curllib.vcproj)
 CURL = "/nologo /c /O2 /Ob1 /GF /MT /Gy /Z7 /W0 /DWIN32 /DNDEBUG /D_WINDOWS /D_USRDLL /DCURLLIB_EXPORTS /Icurl\\include".split()
-DEFINES = ["WIN32", "NDEBUG", "_WINDOWS", "__DOOM__", "__DOOM_DLL__", "HUMANHEAD", "_DOTNET_2005"]
+# _ENABLE_GOLD_ is one of the switches "build automation" sets in BuildDefines.h; it turns the console lock on
+DEFINES = ["WIN32", "NDEBUG", "_WINDOWS", "__DOOM__", "__DOOM_DLL__", "HUMANHEAD", "_DOTNET_2005", "_ENABLE_GOLD_"]
 
 
 def files(which):

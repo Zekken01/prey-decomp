@@ -528,6 +528,26 @@ static bool HasDAZ( void ) {
 
 /*
 ================
+HasLongMode
+
+HUMANHEAD: 64-bit mode; name taken from CPUID_LONGMODE
+================
+*/
+static bool HasLongMode( void ) {
+	unsigned regs[4];
+
+	CPUID( 0x80000000, regs );
+	if ( regs[_REG_EAX] <= 0x80000000 ) {
+		return false;
+	}
+
+	// bit 29 of EDX denotes long mode support
+	CPUID( 0x80000001, regs );
+	return ( regs[_REG_EDX] & ( 1 << 29 ) ) != 0;
+}
+
+/*
+================
 Sys_GetCPUId
 ================
 */
@@ -584,6 +604,11 @@ cpuid_t Sys_GetCPUId( void ) {
 	// check for Denormals-Are-Zero mode
 	if ( HasDAZ() ) {
 		flags |= CPUID_DAZ;
+	}
+
+	// HUMANHEAD: check for 64-bit mode
+	if ( HasLongMode() ) {
+		flags |= CPUID_LONGMODE;
 	}
 
 	return (cpuid_t)flags;

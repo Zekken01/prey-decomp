@@ -150,14 +150,15 @@ char * __cdecl PbSvGameCommand ( char *Cmd , char *Result )
 	else if ( !stricmp ( Cmd , "ConCapBuf" ) ) pbsdk->ConsoleCaptureBuf = Result ;
 	else if ( !stricmp ( Cmd , "Cmd_Exec" ) ) {
 		if ( !strnicmp ( Result , "Cmd_ForceTeam" , 13 ) ) {
-			while ( *Result && *Result != ' ' ) ++Result ;
-			*Result = 0 ;
-			++Result ;
-			while ( *Result && *Result == ' ' ) ++Result ;
-			char *arg1 = Result ;
-			while ( *Result && *Result != ' ' ) ++Result ;
+			char *cp = Result ;
+			while ( *cp && *cp != ' ' ) ++cp ;
+			*cp = 0 ;
+			++cp ;
+			while ( *cp && *cp == ' ' ) ++cp ;
+			char *arg1 = cp ;
+			while ( *cp && *cp != ' ' ) ++cp ;
 			int clientIndex = atoi ( arg1 ) ;
-			int team = atoi ( Result ) ;
+			int team = atoi ( cp ) ;
 			pbsdk->pb_ForceTeam ( clientIndex , team ) ;
 		} else {
 			int pb = !strnicmp ( Result , "pb_" , 3 ) ;

@@ -1375,7 +1375,7 @@ void idSoundSystemLocal::FreeOpenALSource( ALuint handle ) {
 	for ( i = 0; i < openalSourceCount; i++ ) {
 		if ( openalSources[i].handle == handle ) {
 			if ( openalSources[i].chan ) {
-				openalSources[i].chan->openalSource = NULL;
+				openalSources[i].chan->openalSource = (ALuint)-1;
 			}
 #if ID_OPENAL
 			// Reset source EAX ROOM level when freeing stereo source
@@ -1389,7 +1389,6 @@ void idSoundSystemLocal::FreeOpenALSource( ALuint handle ) {
 			openalSources[i].chan = NULL;
 			openalSources[i].inUse = false;
 			openalSources[i].looping = false;
-			openalSources[i].stereo = false;
 		}
 	}
 }

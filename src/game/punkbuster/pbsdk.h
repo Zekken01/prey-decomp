@@ -218,8 +218,9 @@ struct stPbSdk {
 	stPbSdk() { 
 		memset ( this , 0 , sizeof ( stPbSdk ) ) ;
 		PBSDKID = CONST_PBSDKID ;
-		pbsv.init() ;
+		pbcl.m_GlQuery = m_GlQuery ;
 		pbcl.init() ;
+		pbsv.init() ;
 	}
 
 	void shutdown ( void ) ;//Prey: both halves

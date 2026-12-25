@@ -204,7 +204,12 @@ void __cdecl PbClientInitialize ( void *exeInst )
 
 void __cdecl PbClientProcessEvents ( void )
 {
+	static int inited = 0 ;
 	if ( pbsdk == NULL ) return ;
+	if ( !inited ) {
+		inited = 1 ;
+		PbClientInitialize ( NULL ) ;
+	}
 	pbsdk->pbcl.ProcessPbEvents() ;
 }
 

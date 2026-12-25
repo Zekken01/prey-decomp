@@ -185,11 +185,10 @@ per pair of elements. Written from the Mac binary.
 =================
 */
 float idDeclTable::IntegratePreviousAreas( int numAreas, float inverseNumAreas ) const {
-	int previousArea = numAreas - 1;
-	if ( numAreas > 0 ) {
-		return IntegratePreviousAreas( previousArea, inverseNumAreas ) + IntegrateArea( previousArea, numAreas, inverseNumAreas );
+	if ( numAreas <= 0 ) {
+		return 0.0f;
 	}
-	return 0.0f;
+	return IntegratePreviousAreas( numAreas - 1, inverseNumAreas ) + IntegrateArea( numAreas - 1, numAreas, inverseNumAreas );
 }
 
 /*

@@ -196,7 +196,7 @@ void idDemoFile::Close() {
 // HUMANHEAD
 		if ( writing ) {
 			if ( f->Seek( 15, FS_SEEK_SET ) != -1 ) {
-				f->WriteInt( numFrames );
+				f->Write( &numFrames, sizeof( numFrames ) );
 			}
 		}
 // HUMANHEAD END

@@ -59,7 +59,7 @@ dropped, adds that it held five addresses.
 
 ## Engine
 
-State on 25 December 2026, addresses included: 83.6% of the server's code bytes and 80.9% of the client's.
+State on 25 December 2026, addresses included: 84.4% of the server's code bytes and 81.5% of the client's.
 
     python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib_eng sp1 "" engine
     python tools/win/ccengine.py server build/win/server
@@ -68,6 +68,9 @@ State on 25 December 2026, addresses included: 83.6% of the server's code bytes 
 - The engine's idLib is the SDK's, without the double-byte text of the game library (`DOUBLE_BYTE_TEXT`).
 - curl is version 7.11.1 from Doom 3's GPL release, where the Mac version has 7.15.0. It was built with the settings
   of Doom 3's `curllib.vcproj`: `/Ob1`, and `/GS` left on.
+- `_ENABLE_GOLD_` is defined, one of the switches that "build automation" sets in `BuildDefines.h`. It turns the
+  console lock on, which adds a field to `idSessionLocal`.
+- `tools/win/pair.py` pairs functions that do not match with the unclaimed code of the original.
 - Ogg Vorbis and the JPEG library match with the engine's own settings.
 - PunkBuster's glue code is Even Balance's SDK with the changes the binaries show. The server has only the server half:
   every call into the client half is left out with `ID_DEDICATED`. All of it matches except `PBsdk_Out`.

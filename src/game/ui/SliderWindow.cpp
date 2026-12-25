@@ -130,6 +130,8 @@ idWinVar *idSliderWindow::GetWinVarByName(const char *_name, bool fixup, drawWin
 
 const char *idSliderWindow::HandleEvent(const sysEvent_t *event, bool *updateVisuals) {
 
+	bool changed = false;	// HUMANHEAD
+
 	cmd = "";	// HUMANHEAD
 
 	if (!(event->evType == SE_KEY && event->evValue2)) {
@@ -143,8 +145,6 @@ const char *idSliderWindow::HandleEvent(const sysEvent_t *event, bool *updateVis
 		RouteMouseCoords(0.0f, 0.0f);
 		return "";
 	} 
-
-	bool changed = false;	// HUMANHEAD
 
 	if ( key == K_RIGHTARROW || key == K_KP_RIGHTARROW || ( key == K_MOUSE2 && gui->CursorY() > thumbRect.y ) )  {
 		value = value + stepSize;
