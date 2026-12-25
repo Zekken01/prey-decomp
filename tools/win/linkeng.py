@@ -75,7 +75,9 @@ def stamp(path, time, pdb, relocations):
 
 
 def loaded(output):
-    """The libraries' members the linker took, in order: [(library, member, place in the library, pass, symbol)]."""
+    """The libraries' members the linker took, in order: [(library, member, place in the library, pass, symbol)].
+
+    Of the libraries that only name functions of a .dll, the place in the library is None."""
     libraries, seen, found, library, symbol, searched, turn = {}, set(), [], None, "", set(), 1
     for l in output.splitlines():
         m = re.match(r"\s+(Searching|Found|Loaded) (.*)", l)
@@ -90,9 +92,12 @@ def loaded(output):
             symbol = m[2].rsplit(" (", 1)[1].rstrip(")") if m[2].endswith(")") else m[2].split(" ")[0]
         else:
             member = m[2][m[2].index("(") + 1:-1].split("\\")[-1]
-            if member.lower().endswith((".dll", ".drv")) or (library, member) in seen:
+            if (library, member) in seen:
                 continue
             seen.add((library, member))
+            if member.lower().endswith((".dll", ".drv")):
+                found.append((library, member, None, turn, symbol))
+                continue
             if library not in libraries:
                 libraries[library] = mfc.members(library)
             places = [i for i, (n, d) in enumerate(libraries[library]) if n == member]
@@ -110,6 +115,10 @@ def directed(arguments, output, common, choices, folder, tool):
     common: the variables without a section, in the order the undirected link gives them.
     """
     libraries, members = loaded(output)
+    searched = list(dict.fromkeys(m[0].lower() for m in members))
+    named = {os.path.basename(a).lower() for a in arguments}
+    imports = {m[0].lower(): m[0] for m in members if m[2] is None and os.path.basename(m[0]).lower() not in named}
+    members = [m for m in members if m[2] is not None]
     members = [m for m in members if os.path.basename(m[0]).lower() != "dinput.lib"]  # it has imports too and nothing to direct
     label = lambda m: "%s:%s" % (os.path.basename(m[0])[:-4], m[1])
     for one, other in fold.read_takes(choices):
@@ -158,9 +167,9 @@ def directed(arguments, output, common, choices, folder, tool):
             out += single.pop(key[0]) if key else []
             out.append(a)
     # what the objects themselves ask for comes after everything on the command line
-    order = list(dict.fromkeys(m[0].lower() for m in members))
     at = out.index(files[objects[0]])
-    return out[:at] + [p for k in order for p in single.get(k, [])] + out[at:]
+    rest = [p for k in searched for p in single.get(k, []) + ([imports[k]] if k in imports else [])]
+    return out[:at] + rest + out[at:]
 
 
 def main():

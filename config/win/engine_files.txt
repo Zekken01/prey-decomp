@@ -186,6 +186,7 @@ sys/win32/win_syscon.cpp                             both
 sys/win32/win_taskkeyhook.cpp                        client
 sys/win32/win_wndproc.cpp                            both
 sys/win32/rc/CreateResourceIDs.cpp                   both
+sys/win32/win_message.cpp                            both
 ui/BindWindow.cpp                                    both
 ui/ChoiceWindow.cpp                                  both
 ui/DeviceContext.cpp                                 both
@@ -414,7 +415,6 @@ tools/materialeditor/ToggleListView.cpp              client
 renderer/tr_hhdeform.cpp                             both
 preyengine/lwo_export.cpp                            both
 preyengine/lwo_tris.cpp                              both
-preyengine/message.cpp                               both
 preyengine/profiler.cpp                              both
 punkbuster/pbcl.cpp                                  both
 punkbuster/pbmd5.cpp                                 both

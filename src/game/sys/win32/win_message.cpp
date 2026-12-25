@@ -1,12 +1,13 @@
-// message.cpp
+// win_message.cpp
 //
 // HUMANHEAD: name, place and contents UNVERIFIED. The originals were linked with a C++ file of which nothing is left,
-// and the import table of the server shows that something after sys/win32 called MessageBox without being used itself.
+// and the import tables of both programs show that something between sys/win32 and the AAS compiler called MessageBox
+// without being used itself.
 
-#include "../idlib/precompiled.h"
+#include "../../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "../sys/win32/win_local.h"
+#include "win_local.h"
 
 /*
 ================

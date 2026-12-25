@@ -37,7 +37,7 @@ The repository holds source code only: no game data and no original binaries.
 ## Good to know
 
 - The Windows files have no function names. Names come from the Mac version and from the Linux 1.4 game library.
-- Some code is a stand-in for something the original linker dropped, with names and contents that are not known: the function `DoubleByteShare` in `idLib/Lexer.cpp`, and the files `sound/snd_ogg.cpp` and `preyengine/message.cpp`.
+- Some code is a stand-in for something the original linker dropped, with names and contents that are not known: the function `DoubleByteShare` in `idLib/Lexer.cpp`, and the files `sound/snd_ogg.cpp` and `sys/win32/win_message.cpp`.
 - Which of several identical functions the original kept, and where a few functions stand, cannot be told from source. [`config/win/fold_server.txt`](config/win/fold_server.txt) lists it for the server, and the link follows the list.
 - The scripts in `tools/` and `toolchain/` outside `tools/win/` belong to the Mac version and do not work on this branch.
 
