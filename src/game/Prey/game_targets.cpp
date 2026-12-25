@@ -603,7 +603,7 @@ void hhTarget_EndLevel::Event_Activate(idEntity *activator) {
 		if (uiManager->CheckGui( guiMap ) ) {
 			guiLoading = uiManager->FindGui( guiMap, true, false, true );
 		} else {
-			guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
+			guiLoading = uiManager->FindGui( "japanese/guis/map/loading.gui", true, false, true );
 		}
 		guiLoading->SetStateFloat("map_loading", 0.0f);
 		guiLoading->SetStateBool("showddainfo", true);

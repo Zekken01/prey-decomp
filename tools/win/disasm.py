@@ -1,6 +1,6 @@
 """Disassemble the original with the names check.py found.
 
-Usage: python tools/win/dis.py <original> <report of check.py> <names file> <address> <bytes>
+Usage: python tools/win/disasm.py <original> <report of check.py> <names file> <address> <bytes>
 
 The names file has one "address name" per line (build/vars07.txt).
 """
