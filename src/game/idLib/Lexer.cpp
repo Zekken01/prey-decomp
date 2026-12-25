@@ -402,6 +402,18 @@ int idLexer::ReadEscapeCharacter( char *ch ) {
 
 /*
 ================
+IsDoubleByte
+
+Added in 1.4: is this the first byte of a double-byte character? The name is ours. That there was such a function
+shows only in the order the linker folds identical functions in: this file has one more function than the SDK's.
+================
+*/
+bool IsDoubleByte( const char c ) {
+	return (unsigned char)c >= 0x80;
+}
+
+/*
+================
 idLexer::ReadString
 
 Escape characters are interpretted.
@@ -481,7 +493,7 @@ int idLexer::ReadString( idToken *token, int quote ) {
 				idLexer::Error( "newline inside string" );
 				return 0;
 			}
-			if ( (unsigned char)*idLexer::script_p < 0x80 ) {
+			if ( !IsDoubleByte( *idLexer::script_p ) ) {
 				token->AppendDirty( *idLexer::script_p++ );
 			} else {
 				// first byte of a double-byte character: take both
@@ -517,7 +529,7 @@ int idLexer::ReadName( idToken *token ) {
 
 	token->type = TT_NAME;
 	do {
-		if ( (unsigned char)*idLexer::script_p < 0x80 ) {
+		if ( !IsDoubleByte( *idLexer::script_p ) ) {
 			token->AppendDirty( *idLexer::script_p++ );
 			c = *idLexer::script_p;
 		} else {
