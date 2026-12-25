@@ -303,9 +303,9 @@ void CStaticEntityListDlg::OnNotInline()
 			ent->epairs.Set("inline", "0");
 			listEntities.DeleteString(index);
 			listEntities.SetCurSel(index);
-			OnLbnSelchangeListEntities();
 		}
 	}
+	OnLbnSelchangeListEntities();
 }
 
 void CStaticEntityListDlg::OnResetInlines()

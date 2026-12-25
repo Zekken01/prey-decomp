@@ -1,11 +1,11 @@
 // lwo_export.cpp
 //
-// HUMANHEAD: writes a Lightwave 6 object. The level editor's "Export to LWO" uses it.
+// HUMANHEAD: writes a Lightwave 6 object.
 
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
-#define LWEX_NAME_LENGTH		512
+#include "lwo_export.h"
 
 #define LWEX_ID( a, b, c, d )	( ( (a) << 24 ) | ( (b) << 16 ) | ( (c) << 8 ) | (d) )
 
@@ -22,47 +22,6 @@ enum {
 	LWEX_CHUNK_COLR,
 	LWEX_CHUNK_DIFF,
 	LWEX_CHUNK_VMAP
-};
-
-struct lwex_vert {
-	idVec3			xyz;
-	idVec2			st;
-	idVec3			normal;
-};
-
-struct lwex_face {
-	int				v[3];
-	int				material;
-	int				flags;
-};
-
-struct lwex_object;
-
-struct lwex_layer {
-	int				FindVert( const idVec3 &xyz, const idVec2 &st ) const;
-	int				AddVert( const idVec3 &xyz, const idVec2 &st );
-
-	lwex_vert *		verts;
-	int				numVerts;
-	int				maxVerts;
-	lwex_face *		faces;
-	int				numFaces;
-	int				maxFaces;
-	idVec3			pivot;
-	char			name[LWEX_NAME_LENGTH];
-	int				index;
-	lwex_object *	object;
-};
-
-struct lwex_object {
-	int				FindMaterial( const char *name ) const;
-
-	lwex_layer **	layers;
-	int				numLayers;
-	char			(*names)[LWEX_NAME_LENGTH];
-	int				numNames;
-	idList<char *>	tags;
-	int				currentLayer;
 };
 
 // the length of a chunk is only known when it ends
@@ -416,112 +375,4 @@ void WriteObject( idFile *f, lwex_object *object ) {
 		WriteSurface( f, object->names[i] );
 	}
 	EndChunk( f, LWEX_CHUNK_FORM );
-}
-
-void Tris_ToLWO( const char *outFile, idList<srfTriangles_t *> *tris, idList<const idMaterial *> *mats, bool center ) {
-	int i, j, k;
-
-	idFile *f = fileSystem->OpenExplicitFileWrite( outFile );
-	if ( !f ) {
-		return;
-	}
-	common->Printf( "Exporting selection to '%s'\n", outFile );
-
-	// the middle of the selection becomes the origin
-	idVec3 origin;
-	origin.Zero();
-	if ( center ) {
-		idBounds bounds;
-		bounds.Clear();
-		for ( i = 0; i < tris->Num(); i++ ) {
-			for ( j = 0; j < (*tris)[i]->numVerts; j++ ) {
-				bounds.AddPoint( (*tris)[i]->verts[j].xyz );
-			}
-		}
-		origin = bounds.GetCenter();
-	}
-
-	lwex_object *object = (lwex_object *)Mem_ClearedAlloc( sizeof( lwex_object ) );
-	if ( !object ) {
-		return;
-	}
-
-	idList<idStr *> names;
-	for ( i = 0; i < mats->Num(); i++ ) {
-		bool found = false;
-		for ( j = 0; j < names.Num(); j++ ) {
-			if ( idStr::Icmp( names[j]->c_str(), (*mats)[i]->GetName() ) == 0 ) {
-				found = true;
-			}
-		}
-		if ( !found ) {
-			names.Append( new idStr( (*mats)[i]->GetName() ) );
-		}
-	}
-
-	object->numNames = names.Num();
-	object->names = (char (*)[LWEX_NAME_LENGTH])Mem_ClearedAlloc( names.Num() * LWEX_NAME_LENGTH );
-	if ( !object->names ) {
-		return;
-	}
-	for ( i = 0; i < names.Num(); i++ ) {
-		if ( strlen( names[i]->c_str() ) < LWEX_NAME_LENGTH ) {
-			strcpy( object->names[i], names[i]->c_str() );
-		}
-	}
-	names.DeleteContents( true );
-	common->Printf( "located %d unique materials\n", object->numNames );
-
-	object->numLayers = 1;
-	object->layers = (lwex_layer **)Mem_ClearedAlloc( object->numLayers * sizeof( lwex_layer * ) );
-	if ( !object->layers ) {
-		return;
-	}
-
-	int numVerts = 0;
-	int numFaces = 0;
-	for ( i = 0; i < tris->Num(); i++ ) {
-		srfTriangles_t *tri = (*tris)[i];
-		numVerts += tri->numIndexes;
-		numFaces += tri->numIndexes / 3;
-	}
-
-	object->layers[object->currentLayer] = AllocLayer( 0, numVerts, numFaces, NULL, object );
-	lwex_layer *layer = object->layers[object->currentLayer];
-	if ( !layer ) {
-		return;
-	}
-
-	for ( int i = 0; i < tris->Num(); i++ ) {
-		srfTriangles_t *tri = (*tris)[i];
-		int material = 0;
-		if ( i < mats->Num() ) {
-			material = object->FindMaterial( (*mats)[i]->GetName() );
-		}
-		for ( j = 0; j < tri->numIndexes / 3; j++ ) {
-			lwex_face *face = &layer->faces[layer->numFaces];
-			for ( k = 0; k < 3; k++ ) {
-				const idDrawVert &v = tri->verts[tri->indexes[j * 3 + k]];
-				// y is up
-				float x = v.xyz.x - origin.x;
-				float z = v.xyz.y - origin.y;
-				float y = v.xyz.z - origin.z;
-				idVec3 xyz( x, y, z );
-				idVec2 st = v.st;
-				st.y = 1.0f - st.y;
-				int index = layer->FindVert( xyz, st );
-				if ( index < 0 ) {
-					index = layer->AddVert( xyz, st );
-				}
-				face->v[k] = index;
-			}
-			face->material = material;
-			layer->numFaces++;
-		}
-	}
-	common->Printf( "Exporting %d vertexes / %d faces", layer->numVerts, layer->numFaces );
-
-	WriteObject( f, object );
-	fileSystem->CloseFile( f );
-	FreeObject( object );
 }

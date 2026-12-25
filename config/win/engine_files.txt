@@ -412,6 +412,7 @@ tools/materialeditor/StageView.cpp                   client
 tools/materialeditor/ToggleListView.cpp              client
 renderer/tr_hhdeform.cpp                             both
 preyengine/lwo_export.cpp                            client
+preyengine/lwo_tris.cpp                              client
 preyengine/profiler.cpp                              both
 punkbuster/pbcl.cpp                                  client
 punkbuster/pbmd5.cpp                                 both

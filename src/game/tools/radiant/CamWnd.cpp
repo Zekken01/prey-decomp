@@ -2020,7 +2020,7 @@ void Tris_ToASE(const char *outFile, idTriList *tris, idMatList *mats, bool cent
 	}
 }
 
-// writes a Lightwave 6 object, in preyengine/lwo_export.cpp
+// writes a Lightwave 6 object, in preyengine/lwo_tris.cpp
 extern void Tris_ToLWO(const char *outFile, idTriList *tris, idMatList *mats, bool center);
 // HUMANHEAD END
 

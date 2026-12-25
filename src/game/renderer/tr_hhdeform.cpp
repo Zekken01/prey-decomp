@@ -286,26 +286,29 @@ Random shake plus a gust along x that grows with distance from the origin.
 =================
 */
 void HH_DeformWindBlast( const viewDef_t *view, const renderEntity_t *ent, srfTriangles_t *tri ) {
+	int unused0 = 0;
+	int unused1 = 0;
 	idMat3 mat;
 	float strength = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM1];
 	float amount = ent->shaderParms[SHADERPARM_ANY_DEFORM_PARM2];
 	float height = ent->bounds[1].LengthFast();
 
-	mat = mat3_identity;
+	mat.Identity();
 	float freq = amount * 7.5f;
 	for ( int i = 0; i < 3; i++ ) {
 		for ( int j = 0; j < 3; j++ ) {
-			mat[i][j] += randomMac.CRandomFloat() * 0.035 * amount;
+			mat[i][j] = mat[i][j] + randomMac.CRandomFloat() * 0.035 * amount;
 		}
 	}
 
-	float gust = ( idMath::Sin( freq * tr.frameShaderTime ) + strength ) * 5.5f;
+	float gust = 5.5f * ( strength + idMath::Sin( freq * tr.frameShaderTime ) );
 
 	for ( int i = 0; i < tri->numVerts; i++ ) {
 		idVec3 v;
 		v = tri->verts[i].xyz;
 		float len = v.NormalizeFast();
-		idVec3 push( len / height * gust, 0.0f, 0.0f );
+		idVec3 push( 0.0f, 0.0f, 0.0f );
+		push.x = len / height * gust;
 		tri->verts[i].xyz *= mat;
 		tri->verts[i].xyz += push;
 	}

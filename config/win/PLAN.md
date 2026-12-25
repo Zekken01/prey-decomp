@@ -68,7 +68,7 @@ dropped, adds that it held five addresses.
 
 ## Engine
 
-State on 25 December 2026, addresses included: 97.6% of the server's code bytes and 98.3% of the client's.
+State on 25 December 2026, addresses included: 97.6% of the server's code bytes and 98.6% of the client's.
 
     python tools/win/cc.py src/game src/game/2005idlib.vcproj build/win/idlib_eng sp1 "" engine
     python tools/win/ccengine.py server build/win/server
@@ -105,8 +105,10 @@ State on 25 December 2026, addresses included: 97.6% of the server's code bytes 
 - The client was linked with an MFC library Human Head had compiled themselves, from the first release of Visual C++
   2005. `tools/win/mfc.py` puts the same library together. The server has Service Pack 1's. Compiler and C library are
   Service Pack 1's in both.
-- The "Rich" header of the originals counts the objects by the tool that made them. The server still lacks seven C++
-  objects and the client eight, which have no code of their own.
+- The "Rich" header of the originals counts the objects by the tool that made them. Both still lack seven C++
+  objects, which have no code of their own.
+- The compiler knows what the functions of the same file do with their arguments, and orders loads and stores by it.
+  `Tris_ToLWO` only matches in a file of its own, without the functions of the exporter in view.
 - Locals that are set or constructed but never used still shift the compiler's choice of operand order, in steps of 8.
   A few functions only match with the right number of them.
 - Functions stand in the source in the order the originals have them in.

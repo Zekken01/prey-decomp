@@ -484,6 +484,7 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 		if ( soundSystemLocal.s_useEAXReverb.GetBool() ) {
 			if ( soundSystemLocal.efxloaded && !isMenuWorld ) {
 				float			dists[4];
+				int				unused0 = 0, unused1 = 0, unused2 = 0, unused3 = 0;	// shift the operand order like the original's
 				int				areas[4];
 				exitPortal_t	portals[4];
 				bool			slotAvailable[4];
@@ -578,7 +579,7 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 								dir = portals[j].w->GetCenter() - listenerQU;
 								dir.Normalize();
 								pan[0] = dir * listenerAxis[0];
-								pan[1] = dir * listenerAxis[1];
+								pan[1] = listenerAxis[1] * dir;
 								pan[2] = dir * listenerAxis[2];
 								pan *= ( edge0 * edge1 + 1.0f ) * 0.181f + 0.637f;
 							}
@@ -655,8 +656,8 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 								edge1.Normalize();
 								dir = portals[closest].w->GetCenter() - listenerQU;
 								dir.Normalize();
-								pan[0] = dir * listenerAxis[0];
-								pan[1] = dir * listenerAxis[1];
+								pan[0] = dir.x * listenerAxis[0].x + dir.y * listenerAxis[0].y + dir.z * listenerAxis[0].z;
+								pan[1] = dir.x * listenerAxis[1].x + dir.y * listenerAxis[1].y + dir.z * listenerAxis[1].z;
 								pan[2] = dir * listenerAxis[2];
 								pan *= ( edge0 * edge1 + 1.0f ) * 0.3185f - 0.637f;
 							} else {
@@ -670,8 +671,8 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 							edge1.Normalize();
 							dir = portals[j].w->GetCenter() - listenerQU;
 							dir.Normalize();
-							pan[0] = dir * listenerAxis[0];
-							pan[1] = dir * listenerAxis[1];
+							pan[0] = dir.x * listenerAxis[0].x + dir.y * listenerAxis[0].y + dir.z * listenerAxis[0].z;
+							pan[1] = dir.x * listenerAxis[1].x + dir.y * listenerAxis[1].y + dir.z * listenerAxis[1].z;
 							pan[2] = dir * listenerAxis[2];
 							pan *= ( edge0 * edge1 + 1.0f ) * 0.181f + 0.637f;
 						}
